@@ -1,6 +1,6 @@
 # MEMBER-ACCESS-HUB — Tahap 4: Build Phase 05 — Akses berbatas waktu
 
-**Status:** Kandidat teruji
+**Status:** Di main (#150)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-5.1, AC-5.2, AC-5.3
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-001, AUTH-012, AUTH-014, DATA-002

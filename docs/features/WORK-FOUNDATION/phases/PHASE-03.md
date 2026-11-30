@@ -1,6 +1,6 @@
 # WORK-FOUNDATION — Tahap 4: Build Phase 03 — Effort Subtask
 
-**Status:** Kandidat teruji
+**Status:** Di main (#134)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-3.1, AC-3.2, AC-3.3, AC-3.4
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, FLOW-002, FLOW-009, DATA-002, DATA-005

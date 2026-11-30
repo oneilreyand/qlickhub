@@ -1,6 +1,6 @@
 # MY-WORK-REPORT — Tahap 4: Build Phase 01 — API + halaman Laporan Saya
 
-**Status:** Kandidat teruji
+**Status:** Di main (#139)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1–AC-1.5 (dibangun bersama P2: AC-2.1, AC-2.2)
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, FLOW-013, AUTH-011

@@ -1,6 +1,6 @@
 # WORK-FOUNDATION — Tahap 4: Build Phase 01 — Audit histori status
 
-**Status:** Kandidat teruji
+**Status:** Di main (#134)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014

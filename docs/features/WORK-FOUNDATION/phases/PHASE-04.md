@@ -1,6 +1,6 @@
 # WORK-FOUNDATION — Tahap 4: Build Phase 04 — Kapasitas pribadi + cuti
 
-**Status:** Kandidat teruji
+**Status:** Di main (#138)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-4.1, AC-4.2, AC-4.3, AC-4.4
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-015, FLOW-008, FLOW-012, DATA-002

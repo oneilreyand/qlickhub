@@ -1,6 +1,6 @@
 # LEADER-PIPELINE-HUB — Tahap 4: Build Phase 05 — Pembaruan langsung (realtime)
 
-**Status:** Kandidat teruji
+**Status:** Di main (#151)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-5.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-001, AUTH-013

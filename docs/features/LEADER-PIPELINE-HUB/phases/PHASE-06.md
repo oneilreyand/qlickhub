@@ -1,6 +1,6 @@
 # LEADER-PIPELINE-HUB — Tahap 4: Build Phase 06 — Metrik alur + timeframe kualitas
 
-**Status:** Kandidat teruji
+**Status:** Di main (#152)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-6.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-001, DATA-005

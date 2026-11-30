@@ -28,8 +28,8 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | --------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
 | [FEAT-PRD-MERMAID-STUDIO](FEAT-PRD-MERMAID-STUDIO/README.md)                                  | Owner/Admin/PO; member view-only      | Input Mermaid, preview, edit blok tersimpan                 | Rilis Production; G6 2026-11-11                                 |
 | [TASK-READ-ACCESS](TASK-READ-ACCESS/README.md)                                                | Owner/Admin/PO; Developer/QA dibatasi | Baca data task mengikuti akses task (AUTH-013)              | Phase 1 kandidat lokal                                          |
-| [WORK-FOUNDATION](WORK-FOUNDATION/README.md)                                                  | Owner/Admin, PO, Developer, QA        | Kalender kerja, effort Subtask, kapasitas orang, hambatan   | G0–G3 disetujui; P1–P3, P5 di main (#134); P4 kandidat lokal    |
-| [LEADER-PIPELINE-HUB](LEADER-PIPELINE-HUB/README.md)                                          | Owner/Admin                           | Pipeline SDLC, kesehatan, hambatan, beban tim               | G0–G3 disetujui; P1–P4 di main; P5–P6 lokal; P7 ditunda         |
+| [WORK-FOUNDATION](WORK-FOUNDATION/README.md)                                                  | Owner/Admin, PO, Developer, QA        | Kalender kerja, effort Subtask, kapasitas orang, hambatan   | G0–G3 disetujui; P1–P5 di main (#134, #138)                     |
+| [LEADER-PIPELINE-HUB](LEADER-PIPELINE-HUB/README.md)                                          | Owner/Admin                           | Pipeline SDLC, kesehatan, hambatan, beban tim               | G0–G3 disetujui; P1–P6 di main; P7 ditunda; P8–P12 menunggu G2  |
 | [MY-WORK-REPORT](MY-WORK-REPORT/README.md)                                                    | Semua role                            | Laporan Saya lintas Workspace                               | G0–G3 disetujui; P1–P4 di main; P5 diganti (Laporan dihapus)    |
 | [Subtask Schedule Within Feature](SUBTASK-SCHEDULE-WITHIN-FEATURE/README.md)                  | Owner/Admin, PO, Developer, QA        | Batas jadwal subtask di dalam Feature dan penanda legacy.   | G5 lokal Accepted — PR Tier 2/release pending; belum Production |
 | [Feature References & Media](FEATURE-REFERENCES-MEDIA/README.md)                              | Owner/Admin, PO, Developer, QA        | Tautan eksternal, galeri gambar, dan video embed di PRD.    | Draft — G0–G3 menunggu persetujuan Owner                        |
@@ -65,12 +65,12 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 
 ## 3. Workspace, Membership, dan Collaboration
 
-| Feature                                                               | Pembaca utama   | Tujuan singkat                                         | Status                                       |
-| --------------------------------------------------------------------- | --------------- | ------------------------------------------------------ | -------------------------------------------- |
-| [MEMBER-ACCESS-HUB](MEMBER-ACCESS-HUB/README.md)                      | Owner/Admin     | Tim & Akses lintas Workspace, akses berbatas waktu     | G0–G3 disetujui; P1–P6 di main                |
-| [Discussion Author-Only Mutation](DISCUSSION_AUTHOR_ONLY_MUTATION.md) | Semua role      | Membatasi perubahan Discussion pada penulisnya.        | Active                                       |
-| [Multi-Workspace Member Access](MULTI_WORKSPACE_MEMBER_ACCESS_UX.md)  | Owner/Admin, PO | Akses anggota pada banyak Workspace.                   | Active                                       |
-| [Workspace Permanent Deletion](WORKSPACE_PERMANENT_DELETION.md)       | Owner/Admin     | Penghapusan permanen Workspace dengan guard.           | Active                                       |
+| Feature                                                               | Pembaca utama   | Tujuan singkat                                     | Status                         |
+| --------------------------------------------------------------------- | --------------- | -------------------------------------------------- | ------------------------------ |
+| [MEMBER-ACCESS-HUB](MEMBER-ACCESS-HUB/README.md)                      | Owner/Admin     | Tim & Akses lintas Workspace, akses berbatas waktu | G0–G3 disetujui; P1–P6 di main |
+| [Discussion Author-Only Mutation](DISCUSSION_AUTHOR_ONLY_MUTATION.md) | Semua role      | Membatasi perubahan Discussion pada penulisnya.    | Active                         |
+| [Multi-Workspace Member Access](MULTI_WORKSPACE_MEMBER_ACCESS_UX.md)  | Owner/Admin, PO | Akses anggota pada banyak Workspace.               | Active                         |
+| [Workspace Permanent Deletion](WORKSPACE_PERMANENT_DELETION.md)       | Owner/Admin     | Penghapusan permanen Workspace dengan guard.       | Active                         |
 
 ## 4. Security dan Reliability
 
@@ -100,6 +100,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [SIMPLE-UI-DELIVERY-FLOW](SIMPLE-UI-DELIVERY-FLOW/README.md) | Semua role             | UI sederhana, alur Plan → PRD → Task → Apply, Tugas Saya per peran, dan rilis Production terverifikasi. | Draft — G0/G1 menunggu persetujuan |
 | [DEADLINE-REMINDER-CRON](DEADLINE-REMINDER-CRON/README.md)   | Owner/Admin, Developer | Pengingat deadline harian dari Supabase Cron, bukan browser.                                            | Draft                              |
 | [E2E-SDLC-FLOW](E2E-SDLC-FLOW/README.md)                     | PO, Developer, QA      | Satu Feature berjalan dari ide sampai Keputusan Rilis lewat UI; gerbang uji per Requirement di API.     | Active                             |
+| [E2E-BROWSER-COVERAGE](E2E-BROWSER-COVERAGE/README.md)       | QA, Owner, PO          | Browser E2E untuk auth, Workspace, Task Hub, folder, Laporan Saya, Leader Hub, dan matriks gap UAT.     | Active — verifikasi berjalan       |
 
 ## Format Feature ke depan
 
