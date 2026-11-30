@@ -1,6 +1,6 @@
 # MEMBER-ACCESS-HUB — Tahap 4: Build Phase 01 — API agregat Anggota & Akses
 
-**Status:** Kandidat teruji
+**Status:** Di main (#135)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1, AC-1.2
 **Applicable Policy IDs:** AI-009, AI-013, AI-014
