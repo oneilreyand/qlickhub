@@ -18,9 +18,16 @@ leaderPipelineRoutes.get('/leader/pipeline', async (req: AuthenticatedRequest, r
   try {
     const parsed = LeaderPipelineQuerySchema.safeParse(req.query);
     if (!parsed.success) {
-      return sendProblemDetails(res, parsed.error, { zodDetail: 'Filter Workspace tidak valid.' });
+      return sendProblemDetails(res, parsed.error, {
+        zodDetail: 'Filter Workspace atau minggu tidak valid.',
+      });
     }
-    const data = await getLeaderPipelineSummary(req.user!.userId, parsed.data.workspaceIds);
+    const data = await getLeaderPipelineSummary(
+      req.user!.userId,
+      parsed.data.workspaceIds,
+      new Date(),
+      parsed.data.week,
+    );
     return res.status(200).json({ data });
   } catch (error) {
     return sendProblemDetails(res, error);

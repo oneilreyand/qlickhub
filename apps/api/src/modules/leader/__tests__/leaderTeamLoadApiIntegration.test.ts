@@ -183,6 +183,39 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     );
   });
 
+  test('AC-2.2: week=previous/next moves only the team load; health keeps this week', async () => {
+    for (const [weekParam, offset] of [
+      ['previous', -7],
+      ['next', 7],
+    ] as const) {
+      const response = await fetch(
+        `${baseUrl}/leader/pipeline?workspaceIds=${wsA.id}&week=${weekParam}`,
+        { headers: { Cookie: cookies.owner } },
+      );
+      assert.strictEqual(response.status, 200);
+      const { data } = (await response.json()) as { data: any };
+      assert.deepStrictEqual(
+        [data.teamLoad.weekFrom, data.teamLoad.weekTo],
+        [addDays(week.from, offset), addDays(week.to, offset)],
+      );
+      // The seeded Subtasks sit in this week only, so the other week has no load.
+      assert.ok(data.teamLoad.members.length > 0);
+      assert.ok(data.teamLoad.members.every((m: { percent: number }) => m.percent === 0));
+      const feature = data.features.find(
+        (f: { featureName: string }) => f.featureName === `Feature A ${stamp}`,
+      );
+      assert.ok(
+        feature.reasons.some((r: { code: string }) => r.code === 'assignee_over_capacity'),
+        'health still reflects this week',
+      );
+    }
+
+    const invalid = await fetch(`${baseUrl}/leader/pipeline?week=bulan-ini`, {
+      headers: { Cookie: cookies.owner },
+    });
+    assert.strictEqual(invalid.status, 400);
+  });
+
   test('timeline: "overloaded" follows points vs capacity, not "≥3 active Subtasks" (P2)', async () => {
     // qa gets 3 more tiny Subtasks on separate days: 3 tasks, still far below capacity.
     const featureA = await TaskModel.findOne({ where: { title: `Feature A ${stamp}` } });

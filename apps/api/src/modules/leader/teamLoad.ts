@@ -59,6 +59,17 @@ function areaOf(rows: MemberRow[]): LeaderTeamAreaKey {
   return 'lead';
 }
 
+/** The current ISO week moved back or forward one week (Leader Hub "Minggu lalu/ini/depan"). */
+export function shiftedWeek(
+  timeZone: string,
+  now: Date,
+  week: 'previous' | 'current' | 'next',
+): { from: string; to: string } {
+  const base = currentWeek(timeZone, now);
+  const offset = week === 'previous' ? -7 : week === 'next' ? 7 : 0;
+  return { from: addDays(base.from, offset), to: addDays(base.to, offset) };
+}
+
 export async function getLeaderTeamLoad(
   workspaceIds: string[],
   timeZone: string,

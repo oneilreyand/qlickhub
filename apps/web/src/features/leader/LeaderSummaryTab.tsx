@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { LeaderPipelineSummary } from '@qlick/contracts';
+import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
 import {
   LeaderHubSummaryView,
   type LeaderHubSummaryState,
@@ -17,7 +17,17 @@ const PREVIEW = 4;
  * LEADER-PIPELINE-HUB P2: "Ringkasan" tab — SDLC pipeline and health per Feature, open blockers
  * with Ping PIC, and team load in points, all computed by the backend.
  */
-export const LeaderSummaryTab: React.FC<{ workspaceIds?: string[] }> = ({ workspaceIds }) => {
+const WEEK_LABEL: Record<LeaderPipelineWeek, string> = {
+  previous: 'minggu lalu',
+  current: 'minggu ini',
+  next: 'minggu depan',
+};
+
+export const LeaderSummaryTab: React.FC<{
+  workspaceIds?: string[];
+  /** AC-2.2: week for team load; stages and health stay current. */
+  week?: LeaderPipelineWeek;
+}> = ({ workspaceIds, week = 'current' }) => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [summary, setSummary] = useState<LeaderPipelineSummary | null>(null);
@@ -32,7 +42,7 @@ export const LeaderSummaryTab: React.FC<{ workspaceIds?: string[] }> = ({ worksp
     async (silent = false) => {
       if (!silent) setState({ status: 'loading' });
       try {
-        const data = await leaderService.getPipeline(key ? key.split(',') : undefined);
+        const data = await leaderService.getPipeline(key ? key.split(',') : undefined, week);
         setSummary(data);
         setState({ status: 'ready', data: mapLeaderPipeline(data) });
         setUpdatedAt(new Date());
@@ -43,7 +53,7 @@ export const LeaderSummaryTab: React.FC<{ workspaceIds?: string[] }> = ({ worksp
         setState(status === 403 ? { status: 'denied' } : { status: 'error', message });
       }
     },
-    [key],
+    [key, week],
   );
 
   useEffect(() => {
@@ -109,6 +119,7 @@ export const LeaderSummaryTab: React.FC<{ workspaceIds?: string[] }> = ({ worksp
       onSeeAllBlockers={showAllBlockers ? undefined : () => setShowAllBlockers(true)}
       blockerPreviewLimit={showAllBlockers ? Number.MAX_SAFE_INTEGER : PREVIEW}
       live={{ status: liveStatus, updatedAt }}
+      weekLabel={WEEK_LABEL[week]}
     />
   );
 };

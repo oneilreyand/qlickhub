@@ -45,7 +45,7 @@ export const MyWorkReportHeader: React.FC<MyWorkReportHeaderProps> = ({
           : 'Semua kerjaan kamu di workspace yang kamu ikuti'}
       </p>
     </div>
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">
       <div className="w-full min-[420px]:w-44">
         <Select
           aria-label="Periode laporan"

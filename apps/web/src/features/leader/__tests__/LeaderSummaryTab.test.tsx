@@ -4,7 +4,7 @@ import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LeaderPipelineSummary } from '@qlick/contracts';
+import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
 import uiReducer from '../../../store/uiSlice';
 import { LeaderSummaryTab } from '../LeaderSummaryTab';
 
@@ -99,12 +99,15 @@ const summary: LeaderPipelineSummary = {
   },
 };
 
-function renderTab() {
+function renderTab(week?: LeaderPipelineWeek) {
   return render(
     <Provider store={configureStore({ reducer: { ui: uiReducer } })}>
       <MemoryRouter initialEntries={['/leader-hub']}>
         <Routes>
-          <Route path="/leader-hub" element={<LeaderSummaryTab workspaceIds={[WS]} />} />
+          <Route
+            path="/leader-hub"
+            element={<LeaderSummaryTab workspaceIds={[WS]} week={week} />}
+          />
           <Route path="/work/subtasks/:id" element={<p>Halaman subtask</p>} />
         </Routes>
       </MemoryRouter>
@@ -122,7 +125,7 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     service.getPipeline.mockResolvedValue(summary);
     renderTab();
     expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
-    expect(service.getPipeline).toHaveBeenCalledWith([WS]);
+    expect(service.getPipeline).toHaveBeenCalledWith([WS], 'current');
     expect(
       screen.getByText(/Hambatan: Menunggu akses sandbox · PIC Dimas \(\+1 alasan lain\)/),
     ).toBeInTheDocument();
@@ -132,6 +135,15 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
       'aria-valuenow',
       '130',
     );
+  });
+
+  it('loads the chosen week and labels team load with it (AC-2.2)', async () => {
+    service.getPipeline.mockResolvedValue(summary);
+    renderTab('previous');
+    expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
+    expect(service.getPipeline).toHaveBeenCalledWith([WS], 'previous');
+    expect(screen.getByRole('heading', { name: 'Beban tim minggu lalu' })).toBeInTheDocument();
+    expect(screen.getByText('anggota minggu lalu')).toBeInTheDocument();
   });
 
   it('pings the PIC once and then shows the cooldown; Buka opens the Subtask', async () => {

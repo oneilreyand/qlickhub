@@ -1,6 +1,7 @@
 import { Op, QueryTypes } from 'sequelize';
 import { BLOCKER_PING_COOLDOWN_MINUTES } from '@qlick/contracts';
 import type {
+  LeaderPipelineWeek,
   FeaturePlanningStage,
   LeaderOpenBlocker,
   LeaderPipelineFeature,
@@ -24,7 +25,7 @@ import {
 } from '../../db/models/index.js';
 import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
 import { computeFeaturePipeline, type PipelineSubtask } from './leaderPipelineRules.js';
-import { getLeaderTeamLoad } from './teamLoad.js';
+import { getLeaderTeamLoad, shiftedWeek } from './teamLoad.js';
 
 /**
  * LEADER-PIPELINE-HUB P1 (ADR-045): load and compute the pipeline summary for the Workspaces the
@@ -38,6 +39,7 @@ export async function getLeaderPipelineSummary(
   actorId: string,
   requestedWorkspaceIds: string[],
   now: Date = new Date(),
+  week: LeaderPipelineWeek = 'current',
 ): Promise<LeaderPipelineSummary> {
   const led = await WorkspaceMemberModel.findAll({
     where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
@@ -60,14 +62,20 @@ export async function getLeaderPipelineSummary(
   });
   const activeIds = workspaces.map((workspace) => workspace.id);
   const workspaceById = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
-  // P3: week of the first Workspace (alphabetical) decides "this week" for the team load.
+  // P3: week of the first Workspace (alphabetical) decides "this week" for the team load;
+  // AC-2.2 can move it one week back or forward.
+  const timeZone = workspaces[0]?.timezone ?? 'Asia/Jakarta';
   const teamLoad = await getLeaderTeamLoad(
     activeIds,
-    workspaces[0]?.timezone ?? 'Asia/Jakarta',
+    timeZone,
     now,
+    shiftedWeek(timeZone, now, week),
   );
+  // AC-2.2: the chosen week only changes the team load shown; health keeps using this week.
+  const currentLoad =
+    week === 'current' ? teamLoad : await getLeaderTeamLoad(activeIds, timeZone, now);
   const overCapacity = new Map(
-    teamLoad.members.filter((member) => member.percent > 100).map((m) => [m.userId, m]),
+    currentLoad.members.filter((member) => member.percent > 100).map((m) => [m.userId, m]),
   );
   const empty: LeaderPipelineSummary = {
     generatedAt: now.toISOString(),
