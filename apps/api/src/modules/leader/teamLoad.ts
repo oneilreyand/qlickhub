@@ -70,6 +70,15 @@ export function shiftedWeek(
   return { from: addDays(base.from, offset), to: addDays(base.to, offset) };
 }
 
+/** Team load plus the per-person details the weekly workload table needs (P8). */
+export interface LeaderTeamLoadDetail {
+  load: LeaderTeamLoad;
+  /** People whose every working day in the week is time off ("Cuti"). */
+  onLeaveUserIds: Set<string>;
+  /** Scheduled Subtasks in the week without effort, per person. */
+  unmeasuredTaskIds: Map<string, string[]>;
+}
+
 export async function getLeaderTeamLoad(
   workspaceIds: string[],
   timeZone: string,
@@ -77,8 +86,25 @@ export async function getLeaderTeamLoad(
   /** Defaults to the current week; the timeline passes its own period. */
   period?: { from: string; to: string },
 ): Promise<LeaderTeamLoad> {
+  return (await getLeaderTeamLoadDetail(workspaceIds, timeZone, now, period)).load;
+}
+
+export async function getLeaderTeamLoadDetail(
+  workspaceIds: string[],
+  timeZone: string,
+  now: Date,
+  period?: { from: string; to: string },
+): Promise<LeaderTeamLoadDetail> {
   const week = period ?? currentWeek(timeZone, now);
-  const empty: LeaderTeamLoad = { weekFrom: week.from, weekTo: week.to, areas: [], members: [] };
+  const onLeaveUserIds = new Set<string>();
+  const unmeasuredTaskIds = new Map<string, string[]>();
+  const emptyLoad: LeaderTeamLoad = {
+    weekFrom: week.from,
+    weekTo: week.to,
+    areas: [],
+    members: [],
+  };
+  const empty: LeaderTeamLoadDetail = { load: emptyLoad, onLeaveUserIds, unmeasuredTaskIds };
   if (!workspaceIds.length) return empty;
 
   const memberRows = await sequelize.query<MemberRow>(
@@ -201,6 +227,8 @@ export async function getLeaderTeamLoad(
       0,
     );
     const weekCapacity = load.dailyCapacityPoints * load.days.length;
+    if (load.days.length === 0 && load.timeOffDates.length > 0) onLeaveUserIds.add(userId);
+    if (load.unmeasuredTaskIds.length) unmeasuredTaskIds.set(userId, [...load.unmeasuredTaskIds]);
     const percent = weekCapacity > 0 ? Math.round((points / weekCapacity) * 100) : 0;
     // Owners/Admins and Product Owners only appear when they carry work themselves; delivery
     // roles (FE/BE/Mobile/Fullstack/QA) always show so spare capacity stays visible (U4).
@@ -223,7 +251,7 @@ export async function getLeaderTeamLoad(
   }
 
   members.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name, 'id'));
-  return {
+  const load: LeaderTeamLoad = {
     weekFrom: week.from,
     weekTo: week.to,
     areas: AREA_ORDER.filter((key) => areaTotals.has(key)).map((key) => {
@@ -237,4 +265,5 @@ export async function getLeaderTeamLoad(
     }),
     members,
   };
+  return { load, onLeaveUserIds, unmeasuredTaskIds };
 }

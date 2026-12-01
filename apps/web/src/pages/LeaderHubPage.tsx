@@ -4,7 +4,7 @@ import { AlertCircle, Crown } from 'lucide-react';
 import type { LeaderPipelineWeek, LeaderWorkspaceSummaryItem } from '@qlick/contracts';
 import { leaderService } from '../lib/api/leaderService';
 import {
-  LeaderTimelineTab,
+  LeaderWorkloadTab,
   LeaderQualityTab,
   LeaderDigestTab,
   LeaderSummaryTab,
@@ -141,12 +141,7 @@ export const LeaderHubPage: React.FC = () => {
       {currentTab === 'summary' && (
         <LeaderSummaryTab workspaceIds={effectiveWorkspaceIds} week={week} />
       )}
-      {currentTab === 'timeline' && (
-        <LeaderTimelineTab
-          workspaceIds={effectiveWorkspaceIds}
-          workspaceNameMap={workspaceNameMap}
-        />
-      )}
+      {currentTab === 'timeline' && <LeaderWorkloadTab workspaceIds={effectiveWorkspaceIds} />}
       {currentTab === 'quality' && (
         <LeaderQualityTab
           workspaceIds={effectiveWorkspaceIds}

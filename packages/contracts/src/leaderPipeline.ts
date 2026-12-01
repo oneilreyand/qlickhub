@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { TaskBlockerCategorySchema } from './blocker.js';
+import { TaskEffortSchema } from './task.js';
 
 /**
  * LEADER-PIPELINE-HUB P1 (ADR-045): SDLC pipeline and Feature health for the Workspaces a leader
@@ -252,3 +253,81 @@ export const LeaderFlowMetricsSchema = z.object({
   }),
 });
 export type LeaderFlowMetrics = z.infer<typeof LeaderFlowMetricsSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2): weekly workload per member for the "Beban kerja" tab.
+ * Percentages follow ADR-044 (effort points vs capacity across all of a person's Workspaces).
+ * Subtask titles are only returned for Workspaces the leader leads (AUTH-011 redaction).
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_WORKLOAD_WEEK_COUNTS = [4, 8] as const;
+
+export const LeaderWorkloadQuerySchema = z.object({
+  /** Comma-separated Workspace ids; defaults to every Workspace the actor leads. */
+  workspaceIds: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : [],
+    )
+    .pipe(z.array(z.string().uuid())),
+  /** Number of weeks starting with the current week. */
+  weeks: z
+    .enum(['4', '8'])
+    .default('4')
+    .transform((value) => Number(value) as (typeof LEADER_WORKLOAD_WEEK_COUNTS)[number]),
+});
+export type LeaderWorkloadQuery = z.input<typeof LeaderWorkloadQuerySchema>;
+
+export const LeaderWorkloadCellSchema = z.object({
+  weekFrom: z.string(),
+  percent: z.number().int().min(0),
+  /** Every working day of this person in the week is time off. */
+  onLeave: z.boolean(),
+  /** Scheduled Subtasks in this week without effort (not counted in percent). */
+  unmeasuredCount: z.number().int().min(0),
+});
+export type LeaderWorkloadCell = z.infer<typeof LeaderWorkloadCellSchema>;
+
+export const LeaderWorkloadSubtaskSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  featureId: z.string().uuid(),
+  featureTitle: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  effort: TaskEffortSchema.nullable(),
+  startDate: z.string(),
+  dueDate: z.string(),
+  status: z.string(),
+});
+export type LeaderWorkloadSubtask = z.infer<typeof LeaderWorkloadSubtaskSchema>;
+
+export const LeaderWorkloadMemberSchema = z.object({
+  userId: z.string().uuid(),
+  name: z.string(),
+  area: LeaderTeamAreaKeySchema,
+  workspaceCount: z.number().int().min(0),
+  weeks: z.array(LeaderWorkloadCellSchema),
+  /** "Lihat kerjaan": scheduled Subtasks in the range, only from Workspaces the leader leads. */
+  subtasks: z.array(LeaderWorkloadSubtaskSchema),
+  /** Subtasks in the range from Workspaces the leader does not lead (counted, never named). */
+  otherWorkspaceSubtaskCount: z.number().int().min(0),
+});
+export type LeaderWorkloadMember = z.infer<typeof LeaderWorkloadMemberSchema>;
+
+export const LeaderWorkloadSchema = z.object({
+  generatedAt: z.string(),
+  weeks: z.array(z.object({ from: z.string(), to: z.string() })),
+  /** Area cards: load of the first (current) week, same rules as the Ikhtisar panel. */
+  areas: LeaderTeamLoadSchema.shape.areas,
+  members: z.array(LeaderWorkloadMemberSchema),
+  /** Distinct scheduled Subtasks in the range without effort ("beban belum diukur"). */
+  unmeasuredSubtaskCount: z.number().int().min(0),
+});
+export type LeaderWorkload = z.infer<typeof LeaderWorkloadSchema>;

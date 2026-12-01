@@ -21,6 +21,14 @@ View-model UI di `organisms/leaderHub/types.ts` dipetakan dari contract.
 (persen gabungan per spesialisasi), `members` (persen per anggota dari semua Workspace aktifnya,
 kapasitas mingguan, jumlah Subtask tanpa effort). Hanya angka; judul kerjaan dari Workspace lain tidak dikirim.
 
+### Beban kerja per minggu (P8)
+
+`GET /v1/leader/workload?weeks=4|8&workspaceIds=` (`LeaderWorkloadQuerySchema` → `LeaderWorkloadSchema`):
+`weeks` (minggu berjalan lalu ke depan), `areas` (minggu pertama, aturan sama dengan Ikhtisar), `members[]`
+dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja orang itu cuti, `unmeasuredCount`), `subtasks[]`
+untuk "Lihat kerjaan" (hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
+serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Nilai `weeks` lain → 400.
+
 ### Ping PIC (P4)
 
 `POST /v1/workspaces/:workspaceId/tasks/:taskId/blockers/:blockerId/ping`, hanya Owner/Admin Workspace itu.
