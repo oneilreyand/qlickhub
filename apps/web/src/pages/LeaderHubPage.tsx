@@ -5,6 +5,7 @@ import type { LeaderPipelineWeek, LeaderWorkspaceSummaryItem } from '@qlick/cont
 import { leaderService } from '../lib/api/leaderService';
 import {
   LeaderWorkloadTab,
+  LeaderBlockersTab,
   LeaderQualityTab,
   LeaderDigestTab,
   LeaderSummaryTab,
@@ -12,11 +13,12 @@ import {
 import { Card } from '../components/ui/atoms/Card';
 import { LeaderHubHeader } from '../components/ui/organisms/leaderHub';
 
-type LeaderTab = 'summary' | 'timeline' | 'quality' | 'digest';
+type LeaderTab = 'summary' | 'timeline' | 'blockers' | 'quality' | 'digest';
 
 const LEADER_TABS: { id: LeaderTab; label: string }[] = [
   { id: 'summary', label: 'Ikhtisar' },
   { id: 'timeline', label: 'Beban kerja' },
+  { id: 'blockers', label: 'Hambatan' },
   { id: 'quality', label: 'Alur & Kualitas' },
   { id: 'digest', label: 'Laporan tim' },
 ];
@@ -142,6 +144,7 @@ export const LeaderHubPage: React.FC = () => {
         <LeaderSummaryTab workspaceIds={effectiveWorkspaceIds} week={week} />
       )}
       {currentTab === 'timeline' && <LeaderWorkloadTab workspaceIds={effectiveWorkspaceIds} />}
+      {currentTab === 'blockers' && <LeaderBlockersTab workspaceIds={effectiveWorkspaceIds} />}
       {currentTab === 'quality' && (
         <LeaderQualityTab
           workspaceIds={effectiveWorkspaceIds}

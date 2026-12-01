@@ -29,6 +29,14 @@ dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja orang itu cuti, `un
 untuk "Lihat kerjaan" (hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
 serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Nilai `weeks` lain → 400.
 
+### Papan hambatan (P9)
+
+`GET /v1/leader/blockers?workspaceIds=` (`LeaderBlockerBoardSchema`): `open[]` = daftar `openBlockers` ringkasan
+Ikhtisar (Workspace dan cooldown Ping sama) ditambah `featureTitle` dan `overThreeDays` (> 72 jam); `stats`
+(`open`, `openWorkspaceCount`, `overThreeDays`, `averageOpenAgeDays`, `resolvedLast30Days`,
+`averageResolutionDays`, satu desimal, `null` bila tidak ada data); `pattern30Days` = jumlah hambatan yang dibuka
+30 hari terakhir per kategori, terbanyak dulu, tanpa data orang.
+
 ### Ping PIC (P4)
 
 `POST /v1/workspaces/:workspaceId/tasks/:taskId/blockers/:blockerId/ping`, hanya Owner/Admin Workspace itu.

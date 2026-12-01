@@ -20,6 +20,7 @@ vi.mock('../../features/leader', () => ({
       {props.week}
     </div>
   ),
+  LeaderBlockersTab: () => <div data-testid="mock-leader-blockers" />,
   LeaderWorkloadTab: (props: any) => (
     <div data-testid="mock-leader-timeline">
       Timeline View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
@@ -105,6 +106,9 @@ describe('LeaderHubPage Component', () => {
     fireEvent.click(screen.getByText('Beban kerja'));
     expect(screen.getByTestId('mock-leader-timeline')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Periode' })).toBeNull();
+
+    fireEvent.click(screen.getByText('Hambatan'));
+    expect(screen.getByTestId('mock-leader-blockers')).toBeInTheDocument();
 
     // Click on Quality tab
     const qualityTabButton = screen.getByText(/Alur & Kualitas/i);

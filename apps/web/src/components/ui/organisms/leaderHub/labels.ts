@@ -111,3 +111,19 @@ export function workloadLevel(percent: number): WorkloadLevel {
   if (percent >= 40) return 'balanced';
   return 'light';
 }
+
+/* Blocker age chip and Ping PIC cooldown, shared by Ikhtisar and the Hambatan tab (P4, P9). */
+export function blockerAgeChipClass(ageDays: number): string {
+  if (ageDays >= 4) return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+  if (ageDays >= 3) return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
+  return 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300';
+}
+
+const pingTimeFormatter = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+/** Returns the time label when the ping is still cooling down, otherwise null. */
+export function pingCooldownLabel(nextPingAvailableAt: string | null | undefined, now: Date) {
+  if (!nextPingAvailableAt) return null;
+  const next = new Date(nextPingAvailableAt);
+  return next.getTime() > now.getTime() ? pingTimeFormatter.format(next) : null;
+}
