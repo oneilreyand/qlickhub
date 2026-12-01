@@ -104,6 +104,7 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     await member('dev', wsB, 'dev');
     await member('qa', wsA, 'qa');
     await member('other', wsB, 'po');
+    await member('idlepo', wsA, 'po'); // U4: a Product Owner without work is not a load area
     await WorkspaceMemberSpecialtyModel.create({
       workspaceId: wsA.id,
       workspaceMemberId: devA.id,
@@ -160,6 +161,7 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     );
     assert.strictEqual((byName.get('Load qa') as { percent: number }).percent, 20);
     assert.ok(!byName.has('Load owner'), 'leaders without work are not listed');
+    assert.ok(!byName.has('Load idlepo'), 'Product Owners without work are not listed (U4)');
     assert.deepStrictEqual(
       data.teamLoad.areas.map((a: { key: string; percent: number }) => [a.key, a.percent]),
       [

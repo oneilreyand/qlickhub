@@ -21,3 +21,5 @@ Antigravity dijalankan melalui CLI `agy` pada checkout yang sama. Kegagalan awal
 ## 5. Hasil
 
 Kandidat memiliki bukti runtime Agy, tetapi G5 belum Accepted karena sepuluh kegagalan spec lama desktop dan 64 gap katalog.
+
+**Pembaruan 2026-12-01:** Owner menyetujui baseline pindah ke `main` (PR #154, `5c0b4cf`) dan window diperpanjang sampai 2026-12-17 23:59 WIB untuk menjalankan ulang suite penuh dan triase 10 kegagalan spec lama (T1).

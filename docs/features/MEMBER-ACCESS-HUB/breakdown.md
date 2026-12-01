@@ -21,14 +21,15 @@ flowchart LR
   P6["P6 Tab Pengaturan (butuh WORK-FOUNDATION P2)"]
 ```
 
-| Phase | Tujuan                          | AC             | WRA  | Bergantung         | Status         |
-| ----- | ------------------------------- | -------------- | ---- | ------------------ | -------------- |
-| P1    | API agregat akses               | AC-1.1, AC-1.2 | 6/16 | —                  | Di main (#135) |
-| P2    | Halaman matriks + undang        | AC-2.1–AC-2.3  | 6/16 | P1                 | Di main (#146) |
-| P3    | Kirim ulang / batalkan undangan | AC-3.1–AC-3.3  | 6/16 | P1                 | Di main (#147) |
-| P4    | Template role + CSV             | AC-4.1, AC-4.2 | 8/16 | P2                 | Di main (#149) |
-| P5    | Akses berbatas waktu            | AC-5.1–AC-5.3  | 8/16 | P1                 | Di main (#150) |
-| P6    | Tab Pengaturan Workspace        | AC-6.1         | 5/16 | WORK-FOUNDATION P2 | Di main (#148) |
+| Phase | Tujuan                                             | AC                     | WRA  | Bergantung         | Status                                          |
+| ----- | -------------------------------------------------- | ---------------------- | ---- | ------------------ | ----------------------------------------------- |
+| P1    | API agregat akses                                  | AC-1.1, AC-1.2         | 6/16 | —                  | Di main (#135)                                  |
+| P2    | Halaman matriks + undang                           | AC-2.1–AC-2.3          | 6/16 | P1                 | Di main (#146)                                  |
+| P3    | Kirim ulang / batalkan undangan                    | AC-3.1–AC-3.3          | 6/16 | P1                 | Di main (#147)                                  |
+| P4    | Template role + CSV                                | AC-4.1, AC-4.2         | 8/16 | P2                 | Di main (#149)                                  |
+| P5    | Akses berbatas waktu                               | AC-5.1–AC-5.3          | 8/16 | P1                 | Di main (#150)                                  |
+| P6    | Tab Pengaturan Workspace                           | AC-6.1                 | 5/16 | WORK-FOUNDATION P2 | Di main (#148)                                  |
+| P7    | Form undang sesuai desain 04 + tab Akses sementara | AC-2.2, AC-4.1, AC-5.3 | 6/16 | P4, P5             | Disetujui Owner 2026-12-01 (U5/U6); belum mulai |
 
 ## 2. Task per phase
 

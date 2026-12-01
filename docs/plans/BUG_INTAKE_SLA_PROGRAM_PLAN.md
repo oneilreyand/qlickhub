@@ -1,6 +1,6 @@
 # BUG-INTAKE-SLA — Rencana Program: Bug Temuan Dev, Bug Production, dan Tiket User ber-SLA
 
-**Status:** Draft — Tahap 0 (Problem) dan Tahap 1 (Opsi Solusi), menunggu G0/G1 Owner
+**Status:** G0/G1 disetujui Owner 2026-12-01 (D1–D7 sesuai rekomendasi; D8 menunggu U1). Tahap 2 (PRD) belum mulai.
 **Disusun:** Claude, 2026-10-30 (Asia/Jakarta); dipindahkan dari Project qlickHub ke repo 2026-11-16
 **Baseline inspeksi:** `main` 2026-10-30 (read-only, tanpa perubahan repository). Fakta §1 perlu
 dicek ulang terhadap `main` saat Tahap 2 dimulai.
@@ -163,6 +163,8 @@ tiket dan bug wajib mengikuti `AUTH-013` (ADR-043).
 | AC-B6: Laporan bug per sumber dan kepatuhan SLA cocok dengan daftar sumbernya.                                   | Rekonsiliasi angka                      |
 
 ## 9. Langkah berikutnya
+
+**Keputusan Owner 2026-12-01:** G0 dan G1 disetujui; D1–D7 memakai rekomendasi §6; D8 (angka SLA) menunggu U1. U1–U3 masih ditunggu dari Owner. Fakta §1 dicek ulang terhadap `main` saat Tahap 2 dimulai.
 
 1. Owner mengirim angka SLA yang berlaku (U1) dan nama sistem asal integrasi (U2).
 2. Owner memutuskan D1–D8 (boleh "pakai semua rekomendasi").

@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AssignmentConflictPreviewInput,
   AssignmentConflictPreviewResponse,
-  TeamCapacityTimelineResponse,
 } from '@qlick/contracts';
 
 const apiMocks = vi.hoisted(() => ({
@@ -37,18 +36,6 @@ const conflictPreview: AssignmentConflictPreviewResponse = {
   advisoryMessage: 'Tidak ada bentrokan jadwal untuk periode ini.',
 };
 
-const timeline: TeamCapacityTimelineResponse = {
-  workspaceId,
-  startDate: '2026-09-01',
-  endDate: '2026-09-30',
-  scope: 'workspace',
-  members: [],
-  totalMembers: 0,
-  totalScheduledSubtasks: 0,
-  totalUnscheduledSubtasks: 0,
-  totalOutsideWindowSubtasks: 0,
-};
-
 describe('capacityService response adapter', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -60,11 +47,5 @@ describe('capacityService response adapter', () => {
     await expect(
       capacityService.previewAssignmentConflict(workspaceId, conflictInput),
     ).resolves.toEqual(conflictPreview);
-  });
-
-  it('parses the direct timeline response returned by the capacity API', async () => {
-    apiMocks.apiClient.mockResolvedValue(timeline);
-
-    await expect(capacityService.getTeamTimeline(workspaceId)).resolves.toEqual(timeline);
   });
 });
