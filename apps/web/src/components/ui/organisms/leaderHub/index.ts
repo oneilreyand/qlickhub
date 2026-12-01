@@ -9,3 +9,5 @@ export { TeamLoadPanel } from './TeamLoadPanel';
 export { FlowMetricsPanel } from './FlowMetricsPanel';
 export { LeaderHubSummaryView } from './LeaderHubSummaryView';
 export type { LeaderHubSummaryState, LeaderHubSummaryViewProps } from './LeaderHubSummaryView';
+export { LeaderWorkloadView } from './LeaderWorkloadView';
+export type { LeaderWorkloadState, LeaderWorkloadViewProps } from './LeaderWorkloadView';

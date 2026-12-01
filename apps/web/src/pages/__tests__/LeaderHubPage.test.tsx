@@ -7,7 +7,7 @@ import { leaderService } from '../../lib/api/leaderService';
 vi.mock('../../lib/api/leaderService', () => ({
   leaderService: {
     getWorkspaces: vi.fn(),
-    getTimeline: vi.fn(),
+    getWorkload: vi.fn(),
     getQuality: vi.fn(),
     getDigest: vi.fn(),
   },
@@ -20,7 +20,7 @@ vi.mock('../../features/leader', () => ({
       {props.week}
     </div>
   ),
-  LeaderTimelineTab: (props: any) => (
+  LeaderWorkloadTab: (props: any) => (
     <div data-testid="mock-leader-timeline">
       Timeline View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>

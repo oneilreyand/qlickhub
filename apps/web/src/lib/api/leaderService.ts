@@ -1,13 +1,12 @@
 import {
   LeaderWorkspacesResponseSchema,
-  LeaderTimelineResponseSchema,
+  LeaderWorkloadSchema,
   LeaderQualityMetricsResponseSchema,
   LeaderReportDigestResponseSchema,
   type LeaderWorkspacesResponse,
-  type LeaderTimelineResponse,
   type LeaderQualityMetricsResponse,
   type LeaderReportDigestResponse,
-  type LeaderTimelineQuery,
+  type LeaderWorkload,
   type LeaderPipelineSummary,
   type LeaderPipelineWeek,
   type LeaderFlowMetrics,
@@ -75,23 +74,13 @@ export const leaderService = {
     return LeaderWorkspacesResponseSchema.parse(response);
   },
 
-  async getTimeline(query: LeaderTimelineQuery = {}): Promise<LeaderTimelineResponse> {
+  /** LEADER-PIPELINE-HUB P8: weekly load per member (AC-8.1, AC-8.2). */
+  async getWorkload(workspaceIds: string[] | undefined, weeks: 4 | 8 = 4): Promise<LeaderWorkload> {
     const params: Record<string, string> = {};
-    if (query.workspaceIds) {
-      params.workspaceIds = Array.isArray(query.workspaceIds)
-        ? query.workspaceIds.join(',')
-        : query.workspaceIds;
-    }
-    if (query.startDate) params.startDate = query.startDate;
-    if (query.endDate) params.endDate = query.endDate;
-    if (query.specialty && query.specialty !== 'all') params.specialty = query.specialty;
-    if (query.assigneeId) params.assigneeId = query.assigneeId;
-
-    const response = await apiClient<unknown>('/leader/timeline', {
-      method: 'GET',
-      params,
-    });
-    return LeaderTimelineResponseSchema.parse(response);
+    if (workspaceIds?.length) params.workspaceIds = workspaceIds.join(',');
+    if (weeks !== 4) params.weeks = String(weeks);
+    const res = await apiClient<{ data: LeaderWorkload }>('/leader/workload', { params });
+    return LeaderWorkloadSchema.parse(res.data);
   },
 
   async getQuality(query: LeaderQualityQuery = {}): Promise<LeaderQualityMetricsResponse> {

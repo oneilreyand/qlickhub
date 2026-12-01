@@ -1,9 +1,14 @@
 import { Router, type Response } from 'express';
-import { LeaderFlowQuerySchema, LeaderPipelineQuerySchema } from '@qlick/contracts';
+import {
+  LeaderFlowQuerySchema,
+  LeaderPipelineQuerySchema,
+  LeaderWorkloadQuerySchema,
+} from '@qlick/contracts';
 import { authenticate, type AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
 import { getLeaderFlowMetrics } from './flowMetrics.js';
+import { getLeaderWorkload } from './workload.js';
 import { ledWorkspaceIds, openLeaderStream, registerLeaderLiveHooks } from './leaderLiveUpdates.js';
 
 /** LEADER-PIPELINE-HUB P1 (ADR-045): pipeline + health summary for leaders (Owner/Admin). */
@@ -12,6 +17,7 @@ export const leaderPipelineRoutes = Router();
 leaderPipelineRoutes.use('/leader/pipeline', authenticate);
 leaderPipelineRoutes.use('/leader/stream', authenticate);
 leaderPipelineRoutes.use('/leader/flow', authenticate);
+leaderPipelineRoutes.use('/leader/workload', authenticate);
 registerLeaderLiveHooks();
 
 leaderPipelineRoutes.get('/leader/pipeline', async (req: AuthenticatedRequest, res: Response) => {
@@ -65,6 +71,28 @@ leaderPipelineRoutes.get('/leader/flow', async (req: AuthenticatedRequest, res: 
     const requested = parsed.data.workspaceIds;
     const workspaceIds = requested.length ? requested.filter((id) => led.includes(id)) : led;
     const data = await getLeaderFlowMetrics(workspaceIds, parsed.data.timeframe);
+    return res.status(200).json({ data });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+});
+
+// LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2): weekly load per member for the "Beban kerja" tab.
+leaderPipelineRoutes.get('/leader/workload', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const parsed = LeaderWorkloadQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return sendProblemDetails(res, parsed.error, {
+        zodDetail: 'Filter Workspace atau jumlah minggu tidak valid.',
+      });
+    }
+    const led = await ledWorkspaceIds(req.user!.userId);
+    if (led.length === 0) {
+      throw new Error('FORBIDDEN: Leader Hub hanya untuk Owner atau Admin sebuah Workspace.');
+    }
+    const requested = parsed.data.workspaceIds;
+    const workspaceIds = requested.length ? requested.filter((id) => led.includes(id)) : led;
+    const data = await getLeaderWorkload(workspaceIds, parsed.data.weeks);
     return res.status(200).json({ data });
   } catch (error) {
     return sendProblemDetails(res, error);
