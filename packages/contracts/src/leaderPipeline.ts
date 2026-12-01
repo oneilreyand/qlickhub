@@ -171,6 +171,10 @@ export const LeaderPipelineSummarySchema = z.object({
 });
 export type LeaderPipelineSummary = z.infer<typeof LeaderPipelineSummarySchema>;
 
+export const LEADER_PIPELINE_WEEKS = ['previous', 'current', 'next'] as const;
+export const LeaderPipelineWeekSchema = z.enum(LEADER_PIPELINE_WEEKS);
+export type LeaderPipelineWeek = z.infer<typeof LeaderPipelineWeekSchema>;
+
 export const LeaderPipelineQuerySchema = z.object({
   /** Comma-separated Workspace ids; defaults to every Workspace the actor leads. */
   workspaceIds: z
@@ -185,6 +189,8 @@ export const LeaderPipelineQuerySchema = z.object({
         : [],
     )
     .pipe(z.array(z.string().uuid())),
+  /** Week used for team load and "over capacity" (AC-2.2); stages and health stay current. */
+  week: LeaderPipelineWeekSchema.default('current'),
 });
 export type LeaderPipelineQuery = z.infer<typeof LeaderPipelineQuerySchema>;
 
@@ -231,9 +237,7 @@ export const LeaderFlowMetricsSchema = z.object({
   to: z.string(),
   /** Throughput: Subtasks completed inside the window. */
   completed: z.number().int().min(0),
-  throughputByWeek: z.array(
-    z.object({ weekStart: z.string(), count: z.number().int().min(0) }),
-  ),
+  throughputByWeek: z.array(z.object({ weekStart: z.string(), count: z.number().int().min(0) })),
   /** Created → done. */
   leadTime: DurationStatsSchema,
   /** First move to `in_progress` → done; Subtasks without that event are excluded. */

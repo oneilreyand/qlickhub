@@ -10,14 +10,17 @@ export interface LeaderHubOption {
 export interface LeaderHubHeaderProps {
   /** e.g. "diperbarui 10 detik lalu"; omit while the first load is in flight. */
   freshnessLabel?: string;
+  /** Show the "Realtime" line (default). Off when the page shows live status elsewhere. */
+  realtime?: boolean;
   workspaceCount: number;
-  memberCount: number;
+  memberCount?: number;
   workspaceOptions: LeaderHubOption[];
   workspaceValue: string;
   onWorkspaceChange: (value: string) => void;
-  periodOptions: LeaderHubOption[];
-  periodValue: string;
-  onPeriodChange: (value: string) => void;
+  /** Omit to hide the period filter (tabs that have their own period). */
+  periodOptions?: LeaderHubOption[];
+  periodValue?: string;
+  onPeriodChange?: (value: string) => void;
   tabs: TabItem[];
   activeTabId: string;
   onTabChange: (id: string) => void;
@@ -25,6 +28,7 @@ export interface LeaderHubHeaderProps {
 
 export const LeaderHubHeader: React.FC<LeaderHubHeaderProps> = ({
   freshnessLabel,
+  realtime = true,
   workspaceCount,
   memberCount,
   workspaceOptions,
@@ -44,10 +48,13 @@ export const LeaderHubHeader: React.FC<LeaderHubHeaderProps> = ({
           Leader Hub
         </h1>
         <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-stone-500 dark:text-stone-400">
-          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          {realtime && (
+            <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
+          )}
           <span>
-            Realtime{freshnessLabel ? ` · ${freshnessLabel}` : ''} · {workspaceCount} workspace,{' '}
-            {memberCount} anggota
+            {realtime ? `Realtime${freshnessLabel ? ` · ${freshnessLabel}` : ''} · ` : ''}
+            {workspaceCount} workspace{realtime ? '' : ' dipimpin'}
+            {memberCount !== undefined ? `, ${memberCount} anggota` : ''}
           </span>
         </p>
       </div>
@@ -65,19 +72,21 @@ export const LeaderHubHeader: React.FC<LeaderHubHeaderProps> = ({
             ))}
           </Select>
         </div>
-        <div className="w-full min-[420px]:w-40">
-          <Select
-            aria-label="Periode"
-            value={periodValue}
-            onChange={(event) => onPeriodChange(event.target.value)}
-          >
-            {periodOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-        </div>
+        {periodOptions && onPeriodChange && (
+          <div className="w-full min-[420px]:w-40">
+            <Select
+              aria-label="Periode"
+              value={periodValue ?? periodOptions[0]?.value}
+              onChange={(event) => onPeriodChange(event.target.value)}
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
       </div>
     </div>
     <Tabs

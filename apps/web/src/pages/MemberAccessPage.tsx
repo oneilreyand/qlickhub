@@ -204,7 +204,7 @@ export const MemberAccessPage: React.FC = () => {
           </p>
         </div>
         {data && manageable.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">
             <Button
               variant="outline"
               leftIcon={<BookmarkCheck className="h-4 w-4" />}

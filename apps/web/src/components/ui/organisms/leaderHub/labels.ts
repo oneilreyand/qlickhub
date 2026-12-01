@@ -58,7 +58,10 @@ export interface LeaderStatTile {
   tone: LeaderStatTone;
 }
 
-export function buildLeaderStatTiles(stats: LeaderSummaryStats): LeaderStatTile[] {
+export function buildLeaderStatTiles(
+  stats: LeaderSummaryStats,
+  weekLabel = 'minggu ini',
+): LeaderStatTile[] {
   return [
     {
       label: 'Feature aktif',
@@ -81,7 +84,7 @@ export function buildLeaderStatTiles(stats: LeaderSummaryStats): LeaderStatTile[
     {
       label: 'Melebihi kapasitas',
       value: stats.overCapacityMembers,
-      caption: 'anggota minggu ini',
+      caption: `anggota ${weekLabel}`,
       tone: stats.overCapacityMembers > 0 ? 'bad' : 'neutral',
     },
   ];

@@ -9,6 +9,7 @@ import {
   type LeaderReportDigestResponse,
   type LeaderTimelineQuery,
   type LeaderPipelineSummary,
+  type LeaderPipelineWeek,
   type LeaderFlowMetrics,
   type LeaderMetricsTimeframe,
   type TaskBlockerPingResult,
@@ -33,9 +34,13 @@ export interface LeaderDigestQuery {
 
 export const leaderService = {
   /** LEADER-PIPELINE-HUB P1/P3/P4: pipeline, health, open blockers and team load. */
-  async getPipeline(workspaceIds?: string[]): Promise<LeaderPipelineSummary> {
+  async getPipeline(
+    workspaceIds?: string[],
+    week: LeaderPipelineWeek = 'current',
+  ): Promise<LeaderPipelineSummary> {
     const params: Record<string, string> = {};
     if (workspaceIds?.length) params.workspaceIds = workspaceIds.join(',');
+    if (week !== 'current') params.week = week;
     const res = await apiClient<{ data: LeaderPipelineSummary }>('/leader/pipeline', { params });
     return res.data;
   },

@@ -6,15 +6,21 @@ const isOver = (percent: number) => percent > 100;
 export interface TeamLoadPanelProps {
   areas: LeaderTeamAreaLoad[];
   overCapacity: LeaderOverCapacityMember[];
+  /** e.g. "minggu ini", "minggu lalu" (AC-2.2). */
+  weekLabel?: string;
 }
 
-export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({ areas, overCapacity }) => (
+export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({
+  areas,
+  overCapacity,
+  weekLabel = 'minggu ini',
+}) => (
   <section
     aria-labelledby="leader-team-load-title"
     className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs dark:border-stone-800/80 dark:bg-[#1C1A19]"
   >
     <h2 id="leader-team-load-title" className="text-lg font-bold text-stone-900 dark:text-white">
-      Beban tim minggu ini
+      Beban tim {weekLabel}
     </h2>
     <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
       Poin effort aktif dibanding kapasitas, semua workspace.

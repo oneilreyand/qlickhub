@@ -30,6 +30,8 @@ export interface LeaderHubSummaryViewProps {
   blockerPreviewLimit?: number;
   /** LEADER-PIPELINE-HUB P5: live-update state shown above the summary. */
   live?: { status: 'connecting' | 'live' | 'reconnecting' | 'polling'; updatedAt: Date | null };
+  /** AC-2.2: the week shown for team load, e.g. "minggu lalu". */
+  weekLabel?: string;
 }
 
 const LIVE_TEXT = {
@@ -90,6 +92,7 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
   onSeeAllBlockers,
   blockerPreviewLimit = 4,
   live,
+  weekLabel,
 }) => {
   if (state.status === 'loading') return <LoadingSkeleton />;
 
@@ -139,7 +142,7 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
   return (
     <div className="space-y-5">
       {live && <LiveIndicator live={live} />}
-      <LeaderSummaryStatGrid stats={data.stats} />
+      <LeaderSummaryStatGrid stats={data.stats} weekLabel={weekLabel} />
       <SdlcPipelineTable rows={data.pipeline} onOpenFeature={onOpenFeature} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <OpenBlockersPanel
@@ -150,7 +153,11 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
           onOpenBlocker={onOpenBlocker}
           onSeeAll={onSeeAllBlockers}
         />
-        <TeamLoadPanel areas={data.teamLoad.areas} overCapacity={data.teamLoad.overCapacity} />
+        <TeamLoadPanel
+          areas={data.teamLoad.areas}
+          overCapacity={data.teamLoad.overCapacity}
+          weekLabel={weekLabel}
+        />
       </div>
     </div>
   );
