@@ -43,3 +43,4 @@
 
 - PR: Tier 2 (ADR berubah status) — lanjut ke [testing.md](../testing.md).
 - Menjalankan audit ke database Production adalah stop condition: hanya read-only dan dengan izin Owner.
+- 2026-12-01: Owner mengizinkan audit read-only ke Production satu kali (K3). Owner menjalankan dengan kredensial sendiri; hasil JSON dianalisis dan dicatat di sini sebelum AC-1.1 dinilai E4.

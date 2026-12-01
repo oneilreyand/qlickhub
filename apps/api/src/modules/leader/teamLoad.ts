@@ -202,8 +202,10 @@ export async function getLeaderTeamLoad(
     );
     const weekCapacity = load.dailyCapacityPoints * load.days.length;
     const percent = weekCapacity > 0 ? Math.round((points / weekCapacity) * 100) : 0;
-    // Owners/Admins only appear when they carry work themselves.
-    if (area === 'lead' && points === 0 && load.unmeasuredTaskIds.length === 0) continue;
+    // Owners/Admins and Product Owners only appear when they carry work themselves; delivery
+    // roles (FE/BE/Mobile/Fullstack/QA) always show so spare capacity stays visible (U4).
+    if ((area === 'lead' || area === 'po') && points === 0 && load.unmeasuredTaskIds.length === 0)
+      continue;
     members.push({
       userId,
       name: rows[0].name,
