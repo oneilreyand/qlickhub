@@ -37,7 +37,7 @@ flowchart LR
 | P9    | Tab Hambatan                        | AC-9.1, AC-9.2   | 5/16 | P4; G2 2026-12-01              | Kandidat lokal                          |
 | P10   | Tab Alur & Kualitas                 | AC-10.1, AC-10.2 | 6/16 | P6; G2 2026-12-01              | Disetujui 2026-12-01 (urutan 4)         |
 | P11   | Tab Laporan tim                     | AC-11.1, AC-11.2 | 7/16 | P6; G2 2026-12-01              | Disetujui 2026-12-01 (urutan 5)         |
-| P12   | Detail Feature                      | AC-12.1          | 6/16 | P1; G2 2026-12-01              | Disetujui 2026-12-01 (urutan 3)         |
+| P12   | Detail Feature                      | AC-12.1          | 6/16 | P1; G2 2026-12-01              | Kandidat lokal                          |
 
 ## 2. Task per phase
 

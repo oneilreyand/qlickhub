@@ -1,5 +1,6 @@
 import {
   LEADER_PIPELINE_STAGES,
+  LEADER_PIPELINE_STAGE_LABELS,
   LEADER_STAGE_HELD_THRESHOLD_DAYS,
   type FeaturePlanningStage,
   type LeaderFeatureHealth,
@@ -144,7 +145,7 @@ export function computeFeaturePipeline(input: PipelineInput): PipelineResult {
     blockedReasons.push(
       reason(
         'stage_held',
-        `${days} hari di tahap ${stage} (batas ${LEADER_STAGE_HELD_THRESHOLD_DAYS[stage]} hari)`,
+        `${days} hari di tahap ${LEADER_PIPELINE_STAGE_LABELS[stage]} (batas ${LEADER_STAGE_HELD_THRESHOLD_DAYS[stage]} hari)`,
       ),
     );
   }

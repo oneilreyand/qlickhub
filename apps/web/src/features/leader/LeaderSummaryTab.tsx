@@ -112,7 +112,7 @@ export const LeaderSummaryTab: React.FC<{
     <LeaderHubSummaryView
       state={state}
       onRetry={() => void load()}
-      onOpenFeature={(featureId) => navigate(`/work/features/${featureId}`)}
+      onOpenFeature={(featureId) => navigate(`/leader-hub/features/${featureId}`)}
       onPingPic={(id) => void pingPic(id)}
       pingingBlockerId={pingingId}
       onOpenBlocker={openBlocker}
