@@ -1,12 +1,16 @@
 import {
   LeaderWorkspacesResponseSchema,
   LeaderWorkloadSchema,
+  LeaderBlockerBoardSchema,
+  LeaderFeatureDetailSchema,
   LeaderQualityMetricsResponseSchema,
   LeaderReportDigestResponseSchema,
   type LeaderWorkspacesResponse,
   type LeaderQualityMetricsResponse,
   type LeaderReportDigestResponse,
   type LeaderWorkload,
+  type LeaderBlockerBoard,
+  type LeaderFeatureDetail,
   type LeaderPipelineSummary,
   type LeaderPipelineWeek,
   type LeaderFlowMetrics,
@@ -72,6 +76,22 @@ export const leaderService = {
       method: 'GET',
     });
     return LeaderWorkspacesResponseSchema.parse(response);
+  },
+
+  /** LEADER-PIPELINE-HUB P9: open blockers, 30-day resolution and category pattern. */
+  async getBlockerBoard(workspaceIds?: string[]): Promise<LeaderBlockerBoard> {
+    const params: Record<string, string> = {};
+    if (workspaceIds?.length) params.workspaceIds = workspaceIds.join(',');
+    const res = await apiClient<{ data: LeaderBlockerBoard }>('/leader/blockers', { params });
+    return LeaderBlockerBoardSchema.parse(res.data);
+  },
+
+  /** LEADER-PIPELINE-HUB P12: one Feature in a led Workspace (AC-12.1). */
+  async getFeatureDetail(featureId: string): Promise<LeaderFeatureDetail> {
+    const res = await apiClient<{ data: LeaderFeatureDetail }>(
+      `/leader/features/${encodeURIComponent(featureId)}`,
+    );
+    return LeaderFeatureDetailSchema.parse(res.data);
   },
 
   /** LEADER-PIPELINE-HUB P8: weekly load per member (AC-8.1, AC-8.2). */

@@ -50,6 +50,14 @@ const LeaderHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('leader-hub', () => import('../pages/LeaderHubPage')))
     .LeaderHubPage,
 }));
+const LeaderFeatureDetailPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery(
+      'leader-feature-detail',
+      () => import('../pages/LeaderFeatureDetailPage'),
+    )
+  ).LeaderFeatureDetailPage,
+}));
 const UserFlowPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('user-flows', () => import('../pages/UserFlowPage')))
     .UserFlowPage,
@@ -278,6 +286,18 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <LeaderHubPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leader-hub/features/:featureId"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <LeaderFeatureDetailPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

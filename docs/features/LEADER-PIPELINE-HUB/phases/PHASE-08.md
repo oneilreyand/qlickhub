@@ -1,6 +1,6 @@
 # LEADER-PIPELINE-HUB — Tahap 4: Build Phase 08 — Tab Beban kerja
 
-**Status:** Kandidat teruji
+**Status:** Di main (#157)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-8.1, AC-8.2
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-001, AUTH-011, DATA-005, UI-001, UI-003
@@ -48,5 +48,5 @@
 - `npx vitest run` (apps/web) — 0 — 936/0/0 (157 file); `npm --prefix packages/contracts run test` — 0 — 117/0/0.
 - `tsc --noEmit` web dan API — 0; ESLint file yang disentuh — 0 masalah; `vite build` — 0.
 - Playwright lokal (`db:seed:full`, beberapa Subtask digeser ke minggu ini): `GET /v1/leader/workload` 200, `weeks=8` → 8 minggu; tabel 1054/1054 px di 1440; iPhone 13 tanpa overflow (390/390) setelah label `sr-only` dikurung `relative`.
-- Temuan di luar scope: modal Onboarding di iPhone 13 (390×664) keluar layar sehingga "Lewati untuk Sekarang" (y=773) tidak bisa diklik — kandidat Quick Card terpisah.
+- Koreksi 2026-12-01: "modal Onboarding keluar layar di iPhone 13" ternyata efek label `sr-only` yang sama (halaman melebar ke 630 px). Setelah perbaikan, tombol "Lewati untuk Sekarang" terjangkau dan bisa diklik di iPhone 13, iPhone SE, dan Pixel 5 pada lima halaman; tidak ada perubahan Onboarding.
 - PR: Tier 1 (tanpa migrasi), setelah PR keputusan Owner 2026-12-01.

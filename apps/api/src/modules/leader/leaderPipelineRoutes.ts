@@ -1,14 +1,18 @@
 import { Router, type Response } from 'express';
+import { z } from 'zod';
 import {
   LeaderFlowQuerySchema,
   LeaderPipelineQuerySchema,
   LeaderWorkloadQuerySchema,
+  LeaderBlockerBoardQuerySchema,
 } from '@qlick/contracts';
 import { authenticate, type AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
 import { getLeaderFlowMetrics } from './flowMetrics.js';
 import { getLeaderWorkload } from './workload.js';
+import { getLeaderBlockerBoard } from './blockerBoard.js';
+import { getLeaderFeatureDetail } from './featureDetail.js';
 import { ledWorkspaceIds, openLeaderStream, registerLeaderLiveHooks } from './leaderLiveUpdates.js';
 
 /** LEADER-PIPELINE-HUB P1 (ADR-045): pipeline + health summary for leaders (Owner/Admin). */
@@ -18,6 +22,8 @@ leaderPipelineRoutes.use('/leader/pipeline', authenticate);
 leaderPipelineRoutes.use('/leader/stream', authenticate);
 leaderPipelineRoutes.use('/leader/flow', authenticate);
 leaderPipelineRoutes.use('/leader/workload', authenticate);
+leaderPipelineRoutes.use('/leader/blockers', authenticate);
+leaderPipelineRoutes.use('/leader/features', authenticate);
 registerLeaderLiveHooks();
 
 leaderPipelineRoutes.get('/leader/pipeline', async (req: AuthenticatedRequest, res: Response) => {
@@ -98,3 +104,34 @@ leaderPipelineRoutes.get('/leader/workload', async (req: AuthenticatedRequest, r
     return sendProblemDetails(res, error);
   }
 });
+
+// LEADER-PIPELINE-HUB P9 (AC-9.1, AC-9.2): open blockers, 30-day resolution and category pattern.
+leaderPipelineRoutes.get('/leader/blockers', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const parsed = LeaderBlockerBoardQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return sendProblemDetails(res, parsed.error, { zodDetail: 'Filter Workspace tidak valid.' });
+    }
+    const data = await getLeaderBlockerBoard(req.user!.userId, parsed.data.workspaceIds);
+    return res.status(200).json({ data });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+});
+
+// LEADER-PIPELINE-HUB P12 (AC-12.1): one active Feature with stages, reasons and Subtasks.
+leaderPipelineRoutes.get(
+  '/leader/features/:featureId',
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const parsed = z.string().uuid().safeParse(req.params.featureId);
+      if (!parsed.success) {
+        throw new Error('NOT_FOUND: Feature tidak ditemukan di Workspace yang kamu pimpin.');
+      }
+      const data = await getLeaderFeatureDetail(req.user!.userId, parsed.data);
+      return res.status(200).json({ data });
+    } catch (error) {
+      return sendProblemDetails(res, error);
+    }
+  },
+);
