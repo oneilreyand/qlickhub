@@ -424,3 +424,60 @@ export const LeaderFeatureDetailSchema = z.object({
   openBlockers: z.array(LeaderOpenBlockerSchema),
 });
 export type LeaderFeatureDetail = z.infer<typeof LeaderFeatureDetailSchema>;
+
+/**
+ * LEADER-PIPELINE-HUB P10 (AC-10.1, AC-10.2): quality for the "Alur & Kualitas" tab. Counted per
+ * Feature and per team, never per person (no individual ranking).
+ */
+export const LeaderQualityBoardQuerySchema = LeaderFlowQuerySchema;
+export type LeaderQualityBoardQuery = z.input<typeof LeaderQualityBoardQuerySchema>;
+
+const RateSchema = z.object({
+  /** Percent, one decimal; null when the denominator is 0. */
+  percent: z.number().min(0).max(100).nullable(),
+  count: z.number().int().min(0),
+  of: z.number().int().min(0),
+});
+
+export const LeaderQualityFeatureStatusSchema = z.enum(['active', 'released', 'done', 'canceled']);
+export type LeaderQualityFeatureStatus = z.infer<typeof LeaderQualityFeatureStatusSchema>;
+
+export const LeaderQualityFeatureRowSchema = z.object({
+  featureId: z.string().uuid(),
+  title: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  reopenedBugs: z.number().int().min(0),
+  status: LeaderQualityFeatureStatusSchema,
+  /** Pipeline stage while active (same as Ikhtisar); null otherwise. */
+  currentStage: LeaderPipelineStageSchema.nullable(),
+  /** Active approved release decision date when released. */
+  releasedAt: z.string().nullable(),
+});
+export type LeaderQualityFeatureRow = z.infer<typeof LeaderQualityFeatureRowSchema>;
+
+export const LeaderQualityBoardSchema = z.object({
+  timeframe: z.enum(['week', 'month', 'quarter', 'all']),
+  from: z.string().nullable(),
+  to: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  /** Production bugs out of all bugs reported in the window. */
+  defectEscape: RateSchema,
+  /** Bugs reopened after a fix out of bugs that were fixed at least once. */
+  reopen: RateSchema,
+  /** Subtasks done in the window that never went to "Perlu revisi", out of those with status history. */
+  firstPass: RateSchema.extend({ withoutHistory: z.number().int().min(0) }),
+  /** Bugs reported per week (Monday, workspace time); at most the last 13 weeks. */
+  bugsByWeek: z.array(
+    z.object({
+      weekStart: z.string(),
+      staging: z.number().int().min(0),
+      production: z.number().int().min(0),
+    }),
+  ),
+  features: z.array(LeaderQualityFeatureRowSchema),
+});
+export type LeaderQualityBoard = z.infer<typeof LeaderQualityBoardSchema>;

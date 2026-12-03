@@ -1,3 +1,4 @@
+import { LEADER_PIPELINE_STAGE_LABELS, type LeaderQualityFeatureRow } from '@qlick/contracts';
 import type {
   LeaderBlockerCategory,
   LeaderFeatureHealth,
@@ -126,4 +127,20 @@ export function pingCooldownLabel(nextPingAvailableAt: string | null | undefined
   if (!nextPingAvailableAt) return null;
   const next = new Date(nextPingAvailableAt);
   return next.getTime() > now.getTime() ? pingTimeFormatter.format(next) : null;
+}
+
+const releasedDate = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'Asia/Jakarta',
+});
+
+/** LEADER-PIPELINE-HUB P10: "Tahap" column of the per-Feature quality table. */
+export function qualityStageLabel(row: LeaderQualityFeatureRow): string {
+  if (row.status === 'released' && row.releasedAt) {
+    return `Dirilis ${releasedDate.format(new Date(row.releasedAt))}`;
+  }
+  if (row.status === 'done') return 'Selesai';
+  if (row.status === 'canceled') return 'Dibatalkan';
+  return row.currentStage ? LEADER_PIPELINE_STAGE_LABELS[row.currentStage] : '—';
 }
