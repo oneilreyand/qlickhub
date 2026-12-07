@@ -6,6 +6,7 @@ import {
   LeaderPipelineQuerySchema,
   LeaderWorkloadQuerySchema,
   LeaderBlockerBoardQuerySchema,
+  LeaderTeamReportQuerySchema,
 } from '@qlick/contracts';
 import { authenticate, type AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
@@ -15,6 +16,7 @@ import { getLeaderQualityBoard } from './qualityBoard.js';
 import { getLeaderWorkload } from './workload.js';
 import { getLeaderBlockerBoard } from './blockerBoard.js';
 import { getLeaderFeatureDetail } from './featureDetail.js';
+import { getLeaderTeamReport } from './teamReport.js';
 import { ledWorkspaceIds, openLeaderStream, registerLeaderLiveHooks } from './leaderLiveUpdates.js';
 
 /** LEADER-PIPELINE-HUB P1 (ADR-045): pipeline + health summary for leaders (Owner/Admin). */
@@ -27,6 +29,7 @@ leaderPipelineRoutes.use('/leader/workload', authenticate);
 leaderPipelineRoutes.use('/leader/blockers', authenticate);
 leaderPipelineRoutes.use('/leader/features', authenticate);
 leaderPipelineRoutes.use('/leader/quality-board', authenticate);
+leaderPipelineRoutes.use('/leader/team-report', authenticate);
 registerLeaderLiveHooks();
 
 leaderPipelineRoutes.get('/leader/pipeline', async (req: AuthenticatedRequest, res: Response) => {
@@ -161,6 +164,36 @@ leaderPipelineRoutes.get(
         throw new Error('NOT_FOUND: Feature tidak ditemukan di Workspace yang kamu pimpin.');
       }
       const data = await getLeaderFeatureDetail(req.user!.userId, parsed.data);
+      return res.status(200).json({ data });
+    } catch (error) {
+      return sendProblemDetails(res, error);
+    }
+  },
+);
+
+// LEADER-PIPELINE-HUB P11 (AC-11.1, AC-11.2): weekly/monthly team report ("Laporan tim").
+leaderPipelineRoutes.get(
+  '/leader/team-report',
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const parsed = LeaderTeamReportQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        return sendProblemDetails(res, parsed.error, {
+          zodDetail: 'Filter Workspace, periode atau tanggal laporan tidak valid.',
+        });
+      }
+      const led = await ledWorkspaceIds(req.user!.userId);
+      if (led.length === 0) {
+        throw new Error('FORBIDDEN: Leader Hub hanya untuk Owner atau Admin sebuah Workspace.');
+      }
+      const requested = parsed.data.workspaceIds;
+      const workspaceIds = requested.length ? requested.filter((id) => led.includes(id)) : led;
+      const data = await getLeaderTeamReport(
+        req.user!.userId,
+        workspaceIds,
+        parsed.data.period,
+        parsed.data.date,
+      );
       return res.status(200).json({ data });
     } catch (error) {
       return sendProblemDetails(res, error);

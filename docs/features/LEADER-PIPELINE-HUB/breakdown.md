@@ -34,10 +34,10 @@ flowchart LR
 | P6    | Metrik alur + timeframe kualitas    | AC-6.1           | 6/16 | WF P1                          | Di main (#152)                          |
 | P7    | Tahap Plan, Verif. Prod, Monitoring | AC-7.1           | 5/16 | SIMPLE-UI                      | Ditunda (SIMPLE-UI P7b/P8b belum mulai) |
 | P8    | Tab Beban kerja                     | AC-8.1, AC-8.2   | 6/16 | P3; G2 2026-12-01              | Di main (#157)                          |
-| P9    | Tab Hambatan                        | AC-9.1, AC-9.2   | 5/16 | P4; G2 2026-12-01              | Kandidat lokal                          |
-| P10   | Tab Alur & Kualitas                 | AC-10.1, AC-10.2 | 6/16 | P6; G2 2026-12-01              | Kandidat lokal                          |
-| P11   | Tab Laporan tim                     | AC-11.1, AC-11.2 | 7/16 | P6; G2 2026-12-01              | Disetujui 2026-12-01 (urutan 5)         |
-| P12   | Detail Feature                      | AC-12.1          | 6/16 | P1; G2 2026-12-01              | Kandidat lokal                          |
+| P9    | Tab Hambatan                        | AC-9.1, AC-9.2   | 5/16 | P4; G2 2026-12-01              | Di main (#159)                          |
+| P10   | Tab Alur & Kualitas                 | AC-10.1, AC-10.2 | 6/16 | P6; G2 2026-12-01              | Di main (#159)                          |
+| P11   | Tab Laporan tim                     | AC-11.1, AC-11.2 | 7/16 | P6; G2 2026-12-01              | Kandidat lokal                          |
+| P12   | Detail Feature                      | AC-12.1          | 6/16 | P1; G2 2026-12-01              | Di main (#159)                          |
 
 ## 2. Task per phase
 

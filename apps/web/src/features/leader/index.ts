@@ -1,5 +1,5 @@
 export { LeaderWorkloadTab } from './LeaderWorkloadTab';
 export { LeaderQualityTab } from './LeaderQualityTab';
-export { LeaderDigestTab } from './LeaderDigestTab';
+export { LeaderTeamReportTab } from './LeaderTeamReportTab';
 export { LeaderSummaryTab } from './LeaderSummaryTab';
 export { LeaderBlockersTab } from './LeaderBlockersTab';

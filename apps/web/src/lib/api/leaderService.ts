@@ -4,9 +4,10 @@ import {
   LeaderBlockerBoardSchema,
   LeaderFeatureDetailSchema,
   LeaderQualityBoardSchema,
-  LeaderReportDigestResponseSchema,
+  LeaderTeamReportSchema,
   type LeaderWorkspacesResponse,
-  type LeaderReportDigestResponse,
+  type LeaderTeamReport,
+  type LeaderTeamReportPeriod,
   type LeaderWorkload,
   type LeaderBlockerBoard,
   type LeaderFeatureDetail,
@@ -18,13 +19,6 @@ import {
   type TaskBlockerPingResult,
 } from '@qlick/contracts';
 import { apiClient } from './apiClient';
-
-export interface LeaderDigestQuery {
-  workspaceIds?: string[];
-  period?: 'weekly' | 'monthly';
-  startDate?: string;
-  endDate?: string;
-}
 
 export const leaderService = {
   /** LEADER-PIPELINE-HUB P1/P3/P4: pipeline, health, open blockers and team load. */
@@ -105,21 +99,16 @@ export const leaderService = {
     return LeaderWorkloadSchema.parse(res.data);
   },
 
-  async getDigest(query: LeaderDigestQuery = {}): Promise<LeaderReportDigestResponse> {
-    const params: Record<string, string> = {};
-    if (query.workspaceIds) {
-      params.workspaceIds = Array.isArray(query.workspaceIds)
-        ? query.workspaceIds.join(',')
-        : query.workspaceIds;
-    }
-    if (query.period) params.period = query.period;
-    if (query.startDate) params.startDate = query.startDate;
-    if (query.endDate) params.endDate = query.endDate;
-
-    const response = await apiClient<unknown>('/leader/digest', {
-      method: 'GET',
-      params,
-    });
-    return LeaderReportDigestResponseSchema.parse(response);
+  /** LEADER-PIPELINE-HUB P11: weekly/monthly team report (AC-11.1). `date` is any day inside it. */
+  async getTeamReport(
+    workspaceIds: string[] | undefined,
+    period: LeaderTeamReportPeriod,
+    date?: string,
+  ): Promise<LeaderTeamReport> {
+    const params: Record<string, string> = { period };
+    if (workspaceIds?.length) params.workspaceIds = workspaceIds.join(',');
+    if (date) params.date = date;
+    const res = await apiClient<{ data: LeaderTeamReport }>('/leader/team-report', { params });
+    return LeaderTeamReportSchema.parse(res.data);
   },
 };

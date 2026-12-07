@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TaskBlockerCategorySchema } from './blocker.js';
 import { TaskEffortSchema } from './task.js';
+import { BugEnvironmentSchema, BugSeveritySchema } from './bug.js';
 
 /**
  * LEADER-PIPELINE-HUB P1 (ADR-045): SDLC pipeline and Feature health for the Workspaces a leader
@@ -481,3 +482,121 @@ export const LeaderQualityBoardSchema = z.object({
   features: z.array(LeaderQualityFeatureRowSchema),
 });
 export type LeaderQualityBoard = z.infer<typeof LeaderQualityBoardSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P11 (AC-11.1, AC-11.2): "Laporan tim". One weekly or monthly period in the
+ * time zone of the first led Workspace (same rule as the workload tab). The backend returns facts;
+ * the page turns them into editable sentences. States at the period end (open blockers, open
+ * critical/high bugs) are read as of the period end; "Kapasitas minggu depan" is the week after it.
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_TEAM_REPORT_PERIODS = ['weekly', 'monthly'] as const;
+export const LeaderTeamReportPeriodSchema = z.enum(LEADER_TEAM_REPORT_PERIODS);
+export type LeaderTeamReportPeriod = z.infer<typeof LeaderTeamReportPeriodSchema>;
+
+export const LeaderTeamReportQuerySchema = LeaderPipelineQuerySchema.pick({
+  workspaceIds: true,
+}).extend({
+  period: LeaderTeamReportPeriodSchema.default('weekly'),
+  /** Any day inside the wanted period (YYYY-MM-DD); defaults to today. */
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
+    .optional(),
+});
+export type LeaderTeamReportQuery = z.input<typeof LeaderTeamReportQuerySchema>;
+
+export const LeaderTeamReportBlockerSchema = z.object({
+  id: z.string().uuid(),
+  taskTitle: z.string(),
+  category: TaskBlockerCategorySchema,
+  description: z.string(),
+  picName: z.string(),
+  /** Whole days open at the period end. */
+  ageDays: z.number().int().min(0),
+  /** Open for more than 72 hours at the period end. */
+  overThreeDays: z.boolean(),
+});
+export type LeaderTeamReportBlocker = z.infer<typeof LeaderTeamReportBlockerSchema>;
+
+export const LeaderTeamReportSchema = z.object({
+  generatedAt: z.string(),
+  timeZone: z.string(),
+  period: z.object({
+    type: LeaderTeamReportPeriodSchema,
+    from: z.string(),
+    to: z.string(),
+    /** The period contains today: states are "now", and there is no next period yet. */
+    isCurrent: z.boolean(),
+    previousDate: z.string(),
+    nextDate: z.string().nullable(),
+  }),
+  workspaces: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
+  /** Approved, not cancelled releases decided inside the period (one row per Feature). */
+  released: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      releasedAt: z.string(),
+      /** Production bugs reported after the release, up to the period end. */
+      productionBugsSinceRelease: z.number().int().min(0),
+    }),
+  ),
+  /** Subtasks completed inside the period; on time = completed on or before the due date. */
+  subtasksDone: z.object({
+    count: z.number().int().min(0),
+    onTime: z.number().int().min(0),
+    late: z.number().int().min(0),
+    withoutDueDate: z.number().int().min(0),
+    onTimePercent: z.number().int().min(0).max(100).nullable(),
+  }),
+  /** Blockers open at the period end, grouped per Feature (most blockers first). */
+  blockedFeatures: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      /** Current Ikhtisar stage; only for the current period. */
+      currentStage: LeaderPipelineStageSchema.nullable(),
+      blockers: z.array(LeaderTeamReportBlockerSchema),
+    }),
+  ),
+  /** Blockers resolved inside the period. */
+  blockersResolved: z.object({
+    count: z.number().int().min(0),
+    averageDays: z.number().min(0).nullable(),
+  }),
+  /** Current period only: at-risk/blocked Features without an open blocker, first reason. */
+  atRiskFeatures: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      health: LeaderFeatureHealthSchema,
+      currentStage: LeaderPipelineStageSchema,
+      reason: z.string().nullable(),
+    }),
+  ),
+  /** Critical/high bugs open at the period end, critical first. */
+  openCriticalHighBugs: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string(),
+      severity: BugSeveritySchema,
+      environment: BugEnvironmentSchema,
+      featureId: z.string().uuid(),
+      featureTitle: z.string(),
+      ageDays: z.number().int().min(0),
+    }),
+  ),
+  /** Team load (ADR-044 engine) for the week after the period and who is off all that week. */
+  nextWeek: z.object({
+    from: z.string(),
+    to: z.string(),
+    areas: LeaderTeamLoadSchema.shape.areas,
+    onLeave: z.array(z.object({ name: z.string(), area: LeaderTeamAreaKeySchema })),
+  }),
+});
+export type LeaderTeamReport = z.infer<typeof LeaderTeamReportSchema>;

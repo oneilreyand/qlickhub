@@ -141,3 +141,35 @@
     @apply text-stone-600 hover:text-stone-900 hover:bg-stone-200/50 font-medium dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800/50;
   }
 }
+
+/* LEADER-PIPELINE-HUB P11 "Unduh PDF": while the team report prints, only its print copy shows. */
+@media print {
+  body[data-printing='team-report'] * {
+    visibility: hidden;
+  }
+  body[data-printing='team-report'] [data-print-area='team-report'],
+  body[data-printing='team-report'] [data-print-area='team-report'] * {
+    visibility: visible;
+  }
+  body[data-printing='team-report'] [data-print-area='team-report'] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  body[data-printing='team-report'] [data-print-area='team-report'] h1 {
+    font-size: 16pt;
+    font-weight: 700;
+  }
+  body[data-printing='team-report'] [data-print-area='team-report'] h2 {
+    margin-top: 12pt;
+    font-size: 12pt;
+    font-weight: 700;
+  }
+  body[data-printing='team-report'] [data-print-area='team-report'] ul {
+    list-style: disc;
+    padding-left: 18pt;
+  }
+}
