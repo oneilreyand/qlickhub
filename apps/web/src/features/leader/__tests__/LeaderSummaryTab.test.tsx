@@ -109,6 +109,7 @@ function renderTab(week?: LeaderPipelineWeek) {
             element={<LeaderSummaryTab workspaceIds={[WS]} week={week} />}
           />
           <Route path="/work/subtasks/:id" element={<p>Halaman subtask</p>} />
+          <Route path="/leader-hub/features/:id" element={<p>Detail Feature leader</p>} />
         </Routes>
       </MemoryRouter>
     </Provider>,
@@ -164,6 +165,13 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Buka / }));
     expect(await screen.findByText('Halaman subtask')).toBeInTheDocument();
+  });
+
+  it('opens the leader Feature detail from the pipeline (P12)', async () => {
+    service.getPipeline.mockResolvedValue(summary);
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Refund otomatis' }));
+    expect(await screen.findByText('Detail Feature leader')).toBeInTheDocument();
   });
 
   it('shows the permission state on 403 and an error with retry otherwise', async () => {

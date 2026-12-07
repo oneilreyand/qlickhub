@@ -29,6 +29,43 @@ dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja orang itu cuti, `un
 untuk "Lihat kerjaan" (hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
 serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Nilai `weeks` lain → 400.
 
+### Papan hambatan (P9)
+
+`GET /v1/leader/blockers?workspaceIds=` (`LeaderBlockerBoardSchema`): `open[]` = daftar `openBlockers` ringkasan
+Ikhtisar (Workspace dan cooldown Ping sama) ditambah `featureTitle` dan `overThreeDays` (> 72 jam); `stats`
+(`open`, `openWorkspaceCount`, `overThreeDays`, `averageOpenAgeDays`, `resolvedLast30Days`,
+`averageResolutionDays`, satu desimal, `null` bila tidak ada data); `pattern30Days` = jumlah hambatan yang dibuka
+30 hari terakhir per kategori, terbanyak dulu, tanpa data orang.
+
+### Alur & Kualitas (P10)
+
+`GET /v1/leader/quality-board?workspaceIds=&timeframe=week|month|quarter|all` (`LeaderQualityBoardSchema`), periode
+sama dengan `/v1/leader/flow`. Bug = dilaporkan (`bugs.created_at`) di dalam periode, di Workspace yang dipimpin.
+`defectEscape` = bug production / semua bug; `reopen` = bug yang dibuka ulang setelah diperbaiki (status
+`reopened` atau retest `reopened`) / bug yang pernah diperbaiki (`resolved_at` terisi, status
+resolved/verified/reopened, atau pernah di-retest); `firstPass` = Subtask selesai di periode yang tidak pernah
+masuk `changes_requested` / Subtask selesai yang punya riwayat status, plus `withoutHistory` (tidak ditebak).
+Persen satu desimal, `null` bila penyebut 0. `bugsByWeek` = setiap minggu (Senin) di periode termasuk minggu
+kosong, paling banyak 13 minggu terakhir. `features[]` = Feature yang punya bug di periode: bug staging,
+production, reopen, `status` (`active`/`released`/`done`/`canceled`), `currentStage` dari Ikhtisar bila aktif,
+`releasedAt` dari keputusan rilis approved yang tidak dibatalkan. Tidak ada data per orang. `GET /v1/leader/quality`
+(P6, per developer) tidak lagi dipakai tab ini; masih dipakai isi Laporan tim sampai P11.
+
+### Detail Feature (P12)
+
+`GET /v1/leader/features/:featureId` (`LeaderFeatureDetailSchema`): `feature` (judul, Workspace, pembuat Feature
+dan perannya di Workspace, `targetDate` = jatuh tempo Feature, `health`, `currentStage`, `currentStageSince`,
+`stages`), `reasons[]`, `openBlockers[]` (cooldown Ping sama) dan `subtasks[]` (`deliveryArea`, assignee,
+`effort`, jadwal, `status`, `note`). Kesehatan, tahap, alasan dan hambatan diambil dari baris Feature itu di
+ringkasan Ikhtisar, jadi selalu sama. `note` per Subtask, satu nilai menurut urutan: `done` → `blocked` (ada
+hambatan terbuka) → `unscheduled` (tanpa tanggal mulai/jatuh tempo) → `late` (jatuh tempo sebelum hari ini) →
+`none`. `currentStageSince` = hari ini dikurangi umur tahap aktif/tertahan; tahap sebelumnya tidak punya tanggal
+tersimpan, jadi tidak diisi. Feature di Workspace yang tidak dipimpin, id Subtask, id tidak valid, atau Feature
+yang tidak aktif di Ikhtisar → 404 tanpa judul (AUTH-011); bukan Leader → 403.
+
+Kalimat alasan "N hari di tahap X" kini memakai nama tahap (`LEADER_PIPELINE_STAGE_LABELS`, mis. "QA"), bukan
+kode (`qa`).
+
 ### Ping PIC (P4)
 
 `POST /v1/workspaces/:workspaceId/tasks/:taskId/blockers/:blockerId/ping`, hanya Owner/Admin Workspace itu.

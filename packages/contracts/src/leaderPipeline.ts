@@ -21,6 +21,19 @@ export const LEADER_PIPELINE_STAGES = [
 export const LeaderPipelineStageSchema = z.enum(LEADER_PIPELINE_STAGES);
 export type LeaderPipelineStage = z.infer<typeof LeaderPipelineStageSchema>;
 
+/** Indonesian stage names shown to leaders (same as the Leader Hub columns). */
+export const LEADER_PIPELINE_STAGE_LABELS: Record<LeaderPipelineStage, string> = {
+  plan: 'Plan',
+  prd: 'PRD',
+  task: 'Task',
+  dev: 'Dev',
+  review: 'Review',
+  qa: 'QA',
+  release: 'Rilis',
+  prodVerify: 'Verif. Prod',
+  monitor: 'Monitor',
+};
+
 /**
  * Days a Feature may stay in a stage before it counts as held ("Terhambat"). Defaults per
  * ADR-045; adjustable after the pilot.
@@ -331,3 +344,140 @@ export const LeaderWorkloadSchema = z.object({
   unmeasuredSubtaskCount: z.number().int().min(0),
 });
 export type LeaderWorkload = z.infer<typeof LeaderWorkloadSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P9 (AC-9.1, AC-9.2): "Hambatan" tab. The open list is the same list the
+ * Ikhtisar shows; the 30-day pattern counts blockers per category, never per person.
+ * ------------------------------------------------------------------------------------------- */
+
+export const LeaderBlockerBoardQuerySchema = LeaderPipelineQuerySchema.pick({ workspaceIds: true });
+
+export const LeaderBlockerBoardItemSchema = LeaderOpenBlockerSchema.extend({
+  featureTitle: z.string(),
+  /** Open for more than 72 hours ("Lebih dari 3 hari"). */
+  overThreeDays: z.boolean(),
+});
+export type LeaderBlockerBoardItem = z.infer<typeof LeaderBlockerBoardItemSchema>;
+
+export const LeaderBlockerBoardSchema = z.object({
+  generatedAt: z.string(),
+  stats: z.object({
+    open: z.number().int().min(0),
+    /** Workspaces that have at least one open blocker. */
+    openWorkspaceCount: z.number().int().min(0),
+    overThreeDays: z.number().int().min(0),
+    /** Mean age of open blockers in days, one decimal; null when none are open. */
+    averageOpenAgeDays: z.number().min(0).nullable(),
+    resolvedLast30Days: z.number().int().min(0),
+    /** Mean days from opened to resolved for those resolved in 30 days; null when none. */
+    averageResolutionDays: z.number().min(0).nullable(),
+  }),
+  open: z.array(LeaderBlockerBoardItemSchema),
+  /** Blockers opened in the last 30 days per category, most first; categories with 0 omitted. */
+  pattern30Days: z.array(
+    z.object({ category: TaskBlockerCategorySchema, count: z.number().int().min(1) }),
+  ),
+});
+export type LeaderBlockerBoard = z.infer<typeof LeaderBlockerBoardSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P12 (AC-12.1): one Feature from the Leader Hub. Read only; actions go to the
+ * existing endpoints/pages (Ping PIC, Task Hub), nothing changes automatically (ADR-024).
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_SUBTASK_NOTES = ['blocked', 'late', 'unscheduled', 'done', 'none'] as const;
+export const LeaderSubtaskNoteSchema = z.enum(LEADER_SUBTASK_NOTES);
+export type LeaderSubtaskNote = z.infer<typeof LeaderSubtaskNoteSchema>;
+
+export const LeaderFeatureDetailSchema = z.object({
+  generatedAt: z.string(),
+  feature: z.object({
+    id: z.string().uuid(),
+    title: z.string(),
+    workspaceId: z.string().uuid(),
+    workspaceName: z.string(),
+    /** Who created the Feature and their Workspace role (usually the PO). */
+    ownerName: z.string().nullable(),
+    ownerRole: z.enum(['owner', 'admin', 'po', 'dev', 'qa']).nullable(),
+    targetDate: z.string().nullable(),
+    health: LeaderFeatureHealthSchema,
+    currentStage: LeaderPipelineStageSchema,
+    /** Date the Feature entered its current stage; earlier stage dates are not recorded. */
+    currentStageSince: z.string().nullable(),
+    stages: z.record(LeaderPipelineStageSchema, LeaderStageCellSchema),
+  }),
+  reasons: z.array(LeaderHealthReasonSchema),
+  subtasks: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string(),
+      deliveryArea: z.string().nullable(),
+      assigneeId: z.string().uuid().nullable(),
+      assigneeName: z.string().nullable(),
+      effort: TaskEffortSchema.nullable(),
+      startDate: z.string().nullable(),
+      dueDate: z.string().nullable(),
+      status: z.string(),
+      note: LeaderSubtaskNoteSchema,
+    }),
+  ),
+  openBlockers: z.array(LeaderOpenBlockerSchema),
+});
+export type LeaderFeatureDetail = z.infer<typeof LeaderFeatureDetailSchema>;
+
+/**
+ * LEADER-PIPELINE-HUB P10 (AC-10.1, AC-10.2): quality for the "Alur & Kualitas" tab. Counted per
+ * Feature and per team, never per person (no individual ranking).
+ */
+export const LeaderQualityBoardQuerySchema = LeaderFlowQuerySchema;
+export type LeaderQualityBoardQuery = z.input<typeof LeaderQualityBoardQuerySchema>;
+
+const RateSchema = z.object({
+  /** Percent, one decimal; null when the denominator is 0. */
+  percent: z.number().min(0).max(100).nullable(),
+  count: z.number().int().min(0),
+  of: z.number().int().min(0),
+});
+
+export const LeaderQualityFeatureStatusSchema = z.enum(['active', 'released', 'done', 'canceled']);
+export type LeaderQualityFeatureStatus = z.infer<typeof LeaderQualityFeatureStatusSchema>;
+
+export const LeaderQualityFeatureRowSchema = z.object({
+  featureId: z.string().uuid(),
+  title: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  reopenedBugs: z.number().int().min(0),
+  status: LeaderQualityFeatureStatusSchema,
+  /** Pipeline stage while active (same as Ikhtisar); null otherwise. */
+  currentStage: LeaderPipelineStageSchema.nullable(),
+  /** Active approved release decision date when released. */
+  releasedAt: z.string().nullable(),
+});
+export type LeaderQualityFeatureRow = z.infer<typeof LeaderQualityFeatureRowSchema>;
+
+export const LeaderQualityBoardSchema = z.object({
+  timeframe: z.enum(['week', 'month', 'quarter', 'all']),
+  from: z.string().nullable(),
+  to: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  /** Production bugs out of all bugs reported in the window. */
+  defectEscape: RateSchema,
+  /** Bugs reopened after a fix out of bugs that were fixed at least once. */
+  reopen: RateSchema,
+  /** Subtasks done in the window that never went to "Perlu revisi", out of those with status history. */
+  firstPass: RateSchema.extend({ withoutHistory: z.number().int().min(0) }),
+  /** Bugs reported per week (Monday, workspace time); at most the last 13 weeks. */
+  bugsByWeek: z.array(
+    z.object({
+      weekStart: z.string(),
+      staging: z.number().int().min(0),
+      production: z.number().int().min(0),
+    }),
+  ),
+  features: z.array(LeaderQualityFeatureRowSchema),
+});
+export type LeaderQualityBoard = z.infer<typeof LeaderQualityBoardSchema>;
