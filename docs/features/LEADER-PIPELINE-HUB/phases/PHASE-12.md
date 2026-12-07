@@ -1,6 +1,6 @@
 # LEADER-PIPELINE-HUB — Tahap 4: Build Phase 12 — Detail Feature
 
-**Status:** Kandidat teruji
+**Status:** Di main (#159)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-12.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-001, AUTH-011, UI-001, UI-003

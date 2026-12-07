@@ -7,7 +7,7 @@ import {
   LeaderWorkloadTab,
   LeaderBlockersTab,
   LeaderQualityTab,
-  LeaderDigestTab,
+  LeaderTeamReportTab,
   LeaderSummaryTab,
 } from '../features/leader';
 import { Card } from '../components/ui/atoms/Card';
@@ -152,7 +152,7 @@ export const LeaderHubPage: React.FC = () => {
         />
       )}
       {currentTab === 'digest' && (
-        <LeaderDigestTab workspaceIds={effectiveWorkspaceIds} workspaceNameMap={workspaceNameMap} />
+        <LeaderTeamReportTab workspaceIds={effectiveWorkspaceIds} />
       )}
     </div>
   );

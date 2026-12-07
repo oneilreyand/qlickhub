@@ -144,3 +144,10 @@ export function qualityStageLabel(row: LeaderQualityFeatureRow): string {
   if (row.status === 'canceled') return 'Dibatalkan';
   return row.currentStage ? LEADER_PIPELINE_STAGE_LABELS[row.currentStage] : '—';
 }
+
+/** LEADER-PIPELINE-HUB P11: one report point per non-empty line; a leading "- " is dropped. */
+export const sectionLines = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.trim().replace(/^-\s+/, ''))
+    .filter(Boolean);

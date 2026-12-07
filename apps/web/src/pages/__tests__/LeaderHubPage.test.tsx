@@ -9,7 +9,7 @@ vi.mock('../../lib/api/leaderService', () => ({
     getWorkspaces: vi.fn(),
     getWorkload: vi.fn(),
     getQuality: vi.fn(),
-    getDigest: vi.fn(),
+    getTeamReport: vi.fn(),
   },
 }));
 
@@ -31,9 +31,9 @@ vi.mock('../../features/leader', () => ({
       Quality View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>
   ),
-  LeaderDigestTab: (props: any) => (
-    <div data-testid="mock-leader-digest">
-      Digest View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
+  LeaderTeamReportTab: (props: any) => (
+    <div data-testid="mock-leader-team-report">
+      Team Report - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>
   ),
 }));
@@ -115,10 +115,10 @@ describe('LeaderHubPage Component', () => {
     fireEvent.click(qualityTabButton);
     expect(screen.getByTestId('mock-leader-quality')).toBeInTheDocument();
 
-    // Click on Digest tab
+    // Click on Laporan tim tab
     const digestTabButton = screen.getByText('Laporan tim');
     fireEvent.click(digestTabButton);
-    expect(screen.getByTestId('mock-leader-digest')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-leader-team-report')).toBeInTheDocument();
   });
 
   test('filters by workspace and week (AC-2.2)', async () => {

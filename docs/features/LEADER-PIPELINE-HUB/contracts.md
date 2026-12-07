@@ -49,7 +49,34 @@ Persen satu desimal, `null` bila penyebut 0. `bugsByWeek` = setiap minggu (Senin
 kosong, paling banyak 13 minggu terakhir. `features[]` = Feature yang punya bug di periode: bug staging,
 production, reopen, `status` (`active`/`released`/`done`/`canceled`), `currentStage` dari Ikhtisar bila aktif,
 `releasedAt` dari keputusan rilis approved yang tidak dibatalkan. Tidak ada data per orang. `GET /v1/leader/quality`
-(P6, per developer) tidak lagi dipakai tab ini; masih dipakai isi Laporan tim sampai P11.
+(P6, per developer) tidak lagi dipakai tab ini; sejak P11 juga tidak dipakai Laporan tim (lihat di bawah).
+
+### Laporan tim (P11)
+
+`GET /v1/leader/team-report?workspaceIds=&period=weekly|monthly&date=YYYY-MM-DD` (`LeaderTeamReportSchema`).
+Periode = minggu Senin–Minggu atau bulan kalender yang memuat `date` (default hari ini), di zona waktu Workspace
+pertama (alfabetis) yang dipimpin, aturan yang sama dengan tab Beban kerja. Periode yang belum berjalan → 400.
+`period` memuat `from`, `to`, `isCurrent`, `previousDate` dan `nextDate` (`null` untuk periode berjalan) untuk
+navigasi. "Akhir periode" = 00.00 hari setelah `to`, atau sekarang untuk periode berjalan.
+
+- `released[]`: keputusan rilis approved yang tidak dibatalkan, diputuskan di periode (satu baris per Feature),
+  dengan `productionBugsSinceRelease` = bug production yang dilaporkan setelah rilis sampai akhir periode.
+- `subtasksDone`: Subtask selesai di periode; tepat waktu = tanggal selesai ≤ `due_date` (aturan P6), tanpa tenggat
+  tidak dinilai.
+- `blockedFeatures[]`: hambatan yang masih terbuka di akhir periode, per Feature, dengan PIC, umur dan
+  `overThreeDays` (> 72 jam); `currentStage` dari Ikhtisar hanya untuk periode berjalan.
+- `blockersResolved`: hambatan yang selesai di periode dan rata-rata hari terbukanya.
+- `atRiskFeatures[]`: hanya periode berjalan — Feature berisiko/terhambat di Ikhtisar tanpa hambatan terbuka,
+  dengan alasan pertama.
+- `openCriticalHighBugs[]`: bug kritis/tinggi yang terbuka di akhir periode (dibuat sebelumnya dan berstatus
+  open/in_progress/reopened, atau baru diselesaikan setelahnya), kritis dulu.
+- `nextWeek`: beban per area (mesin ADR-044, sama dengan Ikhtisar) untuk minggu setelah periode, dan anggota yang
+  cuti sepanjang minggu itu.
+
+Kalimat empat bagian ("Yang berjalan baik", "Yang terhambat", "Kapasitas minggu depan", "Perlu keputusan") disusun
+di web dari fakta ini (`teamReportText.ts`) dan bisa diedit sebelum disalin atau dicetak; tidak ada teks yang
+disimpan di server. `GET /v1/leader/digest` dan `GET /v1/leader/quality` tidak lagi dipakai UI; keduanya masih ada di
+API dan menjadi kandidat dihapus di PR terpisah.
 
 ### Detail Feature (P12)
 
