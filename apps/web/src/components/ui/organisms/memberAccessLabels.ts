@@ -39,7 +39,7 @@ export function expiryInputValue(expiresAt: string | null): string {
   return `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`;
 }
 
-export type MemberAccessTab = 'all' | 'pending';
+export type MemberAccessTab = 'all' | 'pending' | 'temporary';
 
 export interface MemberAccessFilter {
   tab: MemberAccessTab;
@@ -74,10 +74,41 @@ export function filterPeople(
   const query = filter.query.trim().toLowerCase();
   return overview.people.filter((person) => {
     if (filter.tab === 'pending' && person.activation !== 'pending') return false;
+    if (filter.tab === 'temporary' && !hasTemporaryAccess(person)) return false;
     if (filter.role !== 'all' && !person.memberships.some((m) => m.role === filter.role)) {
       return false;
     }
     if (!query) return true;
     return person.name.toLowerCase().includes(query) || person.email.toLowerCase().includes(query);
   });
+}
+
+/** MEMBER-ACCESS-HUB P7 (U6): someone with an end date in at least one Workspace. */
+export const hasTemporaryAccess = (person: MemberAccessPerson) =>
+  person.memberships.some((membership) => membership.expiresAt !== null);
+
+/** P7: the membership whose access ends first, for the status column (`expired` from the server). */
+export function earliestExpiry(
+  person: MemberAccessPerson,
+): { expiresAt: string; expired: boolean } | null {
+  const limited = person.memberships
+    .filter((membership) => membership.expiresAt !== null)
+    .sort((a, b) => Date.parse(a.expiresAt!) - Date.parse(b.expiresAt!));
+  const first = limited[0];
+  return first ? { expiresAt: first.expiresAt!, expired: first.expired } : null;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Split on commas, semicolons, spaces or new lines; lower-case and de-duplicate. */
+export function parseEmails(raw: string): { valid: string[]; invalid: string[] } {
+  const parts = raw
+    .split(/[\s,;]+/)
+    .map((part) => part.trim().toLowerCase())
+    .filter(Boolean);
+  const unique = [...new Set(parts)];
+  return {
+    valid: unique.filter((part) => EMAIL_PATTERN.test(part)),
+    invalid: unique.filter((part) => !EMAIL_PATTERN.test(part)),
+  };
 }

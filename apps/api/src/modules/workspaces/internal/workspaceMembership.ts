@@ -19,6 +19,7 @@ import {
 import { emailService } from '../../../services/emailService.js';
 import { fcmService } from '../../../services/fcmService.js';
 import { createPasswordResetToken } from '../../auth/passwordResetToken.js';
+import { accessEndFor } from './memberExpiry.js';
 
 export function specialtyValues(member: WorkspaceMemberModel): DeveloperSpecialty[] {
   const rows =
@@ -325,6 +326,9 @@ export async function addWorkspaceMember(
         }),
       );
 
+  const expiresOn = input.expiresOn ?? null;
+  const actorRoleByWorkspace = new Map<string, string>();
+
   const mutation = await sequelize.transaction(async (transaction) => {
     const targetWorkspaceIds = assignments.map((assignment) => assignment.workspaceId);
     const targetWorkspaces = await WorkspaceModel.findAll({
@@ -342,10 +346,13 @@ export async function addWorkspaceMember(
           userId: actorId,
           role: { [Op.in]: ['owner', 'admin'] },
         },
-        attributes: ['workspaceId'],
+        attributes: ['workspaceId', 'role'],
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
+      for (const membership of actorMemberships) {
+        actorRoleByWorkspace.set(membership.workspaceId, membership.role);
+      }
       const authorizedWorkspaceIds = new Set(
         actorMemberships.map((membership) => membership.workspaceId),
       );
@@ -370,6 +377,34 @@ export async function addWorkspaceMember(
       );
     if (changedWorkspaceNames.length === 0) {
       throw new Error('CONFLICT: User is already a member of all selected workspaces.');
+    }
+
+    // MEMBER-ACCESS-HUB P7 (ADR-046): temporary access set in the same transaction, only on the
+    // memberships this invitation added or restored. Same rules as P5: an Admin cannot limit
+    // another Admin.
+    if (expiresOn) {
+      for (const result of assignmentResults) {
+        if (result.status === 'already_member') continue;
+        const member = processedMembers.get(result.workspaceId);
+        const workspace = workspaceById.get(result.workspaceId);
+        if (!member || !workspace) continue;
+        if (member.role === 'admin' && actorRoleByWorkspace.get(result.workspaceId) !== 'owner') {
+          throw new Error('FORBIDDEN: Admin tidak bisa memberi batas waktu pada Admin lain.');
+        }
+        const expiresAt = await accessEndFor(expiresOn, workspace.timezone, transaction);
+        member.expiresAt = expiresAt;
+        await member.save({ transaction });
+        await WorkspaceMembershipActivityModel.create(
+          {
+            workspaceId: result.workspaceId,
+            actorId: actorId || workspace.ownerId,
+            targetUserId: user.id,
+            action: 'member_expiry_updated',
+            metadata: { previousExpiresAt: null, expiresAt: expiresAt.toISOString(), expiresOn },
+          },
+          { transaction },
+        );
+      }
     }
 
     const primaryMember =

@@ -5,14 +5,16 @@ import type {
   DeveloperSpecialty,
   MemberAccessOverview,
   MemberAccessPerson,
-  WorkspaceMemberAssignment,
 } from '@qlick/contracts';
 import { Alert } from '../components/ui/atoms/Alert';
 import { Button } from '../components/ui/atoms/Button';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { Modal } from '../components/ui/molecules/Modal';
-import { InviteMemberModal } from '../components/ui/organisms/InviteMemberModal';
+import {
+  InviteMemberModal,
+  type InviteSubmission,
+} from '../components/ui/organisms/InviteMemberModal';
 import {
   MemberAccessMatrix,
   type MemberAccessFilter,
@@ -79,6 +81,15 @@ export const MemberAccessPage: React.FC = () => {
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** Refresh without the loading state so open dialogs keep their input (P7). */
+  const refresh = useCallback(async () => {
+    try {
+      setState({ status: 'ready', data: await memberAccessService.getOverview() });
+    } catch {
+      // Keep the current data; the next full load shows the error.
+    }
+  }, []);
 
   const data = state.status === 'ready' ? state.data : null;
   const manageable = useMemo(() => {
@@ -172,19 +183,47 @@ export const MemberAccessPage: React.FC = () => {
     }
   };
 
-  const invite = async (email: string, assignments: WorkspaceMemberAssignment[]) => {
+  // MEMBER-ACCESS-HUB P7: one invitation per email (the endpoint takes one person); failures
+  // stay in the form so they can be fixed and sent again.
+  const invite = async ({
+    emails,
+    assignments,
+    expiresOn,
+  }: InviteSubmission): Promise<{ failedEmails: string[] }> => {
     setIsInviting(true);
+    const failed: { email: string; message: string }[] = [];
     try {
-      const result = await workspaceService.addMember(assignments[0].workspaceId, {
-        email,
-        assignments,
-      });
-      const changed = result.assignmentResults.filter((a) => a.status !== 'already_member').length;
-      notify(`${email} mendapat akses ke ${changed} workspace.`, 'success');
-      setShowInvite(false);
-      await load();
-    } catch (error) {
-      notify(error instanceof Error ? error.message : 'Undangan gagal dikirim.', 'error');
+      for (const email of emails) {
+        try {
+          await workspaceService.addMember(assignments[0].workspaceId, {
+            email,
+            assignments,
+            ...(expiresOn ? { expiresOn } : {}),
+          });
+        } catch (error) {
+          failed.push({
+            email,
+            message: error instanceof Error ? error.message : 'Undangan gagal dikirim.',
+          });
+        }
+      }
+      const sent = emails.length - failed.length;
+      if (sent > 0) {
+        notify(
+          `${sent} undangan terkirim ke ${assignments.length} workspace${expiresOn ? ` (akses sampai ${expiresOn})` : ''}.`,
+          'success',
+        );
+        await refresh();
+      }
+      if (failed.length > 0) {
+        notify(
+          `Belum terkirim: ${failed.map((item) => `${item.email} — ${item.message}`).join('; ')}`,
+          'error',
+        );
+      } else {
+        setShowInvite(false);
+      }
+      return { failedEmails: failed.map((item) => item.email) };
     } finally {
       setIsInviting(false);
     }
@@ -351,12 +390,9 @@ export const MemberAccessPage: React.FC = () => {
         <InviteMemberModal
           isOpen={showInvite}
           onClose={() => setShowInvite(false)}
-          mode="invite"
-          currentWorkspaceId={manageable[0].id}
           workspaces={manageable}
           isSubmitting={isInviting}
-          onSubmit={(email, assignments) => void invite(email, assignments)}
-          lockCurrentWorkspace={false}
+          onSubmit={invite}
           templates={roleTemplates.templates ?? []}
           onSaveTemplate={roleTemplates.save}
         />
