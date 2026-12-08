@@ -56,3 +56,5 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-045](ADR-045-TASK-BLOCKERS-AND-FEATURE-HEALTH.md)                        | Task blockers and Feature health                                     |
 | [ADR-046](ADR-046-MEMBER-ACCESS-HUB-AND-TIME-BOUND-MEMBERSHIP.md)             | Member & Access hub, time-bound membership                           |
 | [ADR-047](ADR-047-CROSS-WORKSPACE-TASK-RELATIONS.md)                          | Cross-workspace task relations and redaction                         |
+| [ADR-048](ADR-048-BUG-SOURCES-AND-TRIAGE.md)                                  | Bug sources, developer-reported bugs and triage (Proposed)           |
+| [ADR-049](ADR-049-USER-TICKETS-SUPPORT-ROLE.md)                               | User tickets, the support role and reporter data (Proposed)          |
