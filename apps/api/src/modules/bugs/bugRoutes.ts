@@ -20,9 +20,10 @@ export const bugRoutes = Router({ mergeParams: true });
 bugRoutes.use(authenticate);
 
 bugRoutes.get('/workspaces/:workspaceId/bugs', requireWorkspaceMember(), listBugs);
+// A Developer may only log a `dev_finding`; bugService enforces source, status and AUTH-013.
 bugRoutes.post(
   '/workspaces/:workspaceId/bugs',
-  requireWorkspaceMember(['owner', 'admin', 'qa']),
+  requireWorkspaceMember(['owner', 'admin', 'qa', 'dev']),
   createBug,
 );
 bugRoutes.get('/workspaces/:workspaceId/bugs/:bugId', requireWorkspaceMember(), getBug);

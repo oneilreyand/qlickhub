@@ -1,4 +1,5 @@
 import {
+  type BugEnvironment,
   LEADER_PIPELINE_STAGE_LABELS,
   LEADER_TEAM_AREA_LABEL,
   type LeaderTeamReport,
@@ -52,7 +53,11 @@ export function weekRangeLabel(from: string, to: string): string {
 }
 
 const severityLabel = { critical: 'kritis', high: 'tinggi', medium: 'sedang', low: 'rendah' };
-const environmentLabel = { staging: 'staging', production: 'production' };
+const environmentLabel: Record<BugEnvironment, string> = {
+  development: 'development',
+  staging: 'staging',
+  production: 'production',
+};
 
 export function buildTeamReportSections(report: LeaderTeamReport): TeamReportSections {
   const { subtasksDone } = report;

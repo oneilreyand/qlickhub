@@ -1,6 +1,6 @@
 # BUG-SOURCES — Tahap 2: PRD (Product Requirements)
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui — G2 Owner (reyand), 2026-12-08
 **Gerbang:** G2 — disetujui oleh PO
 **Solusi terpilih:** [solution.md](solution.md)
 **Applicable Policy IDs:** DOC-005, UI-001, UI-002, SDLC-001, AUTH-013, DATA-005
@@ -104,7 +104,7 @@ Panel Triase: severity final · assignee Developer · Requirement · [Terima] [D
 
 ## 7. Unknown yang tersisa
 
-| Pertanyaan                                                                                                                                                                                      | Memengaruhi AC | Status                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------- |
-| Rujukan `release_id`. Rekomendasi: `release_decisions.id` (approved, tidak dibatalkan, Feature sama) karena entitas rilis SIMPLE-UI P7a belum ada; kolom bisa dipetakan ulang saat P7a dibangun | AC-1.2         | Open — diputuskan di G2                     |
-| Bug `production` lama tanpa Requirement: tidak ada (kolom masih wajib sampai migrasi)                                                                                                           | AC-1.1         | Diputuskan — migrasi hanya mengisi `source` |
+| Pertanyaan                                                                                                                                                                         | Memengaruhi AC | Status                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------- |
+| Rujukan `release_id`: `release_decisions.id` (approved, tidak dibatalkan, Feature sama) karena entitas rilis SIMPLE-UI P7a belum ada; kolom bisa dipetakan ulang saat P7a dibangun | AC-1.2         | Diputuskan G2 2026-12-08 sesuai rekomendasi |
+| Bug `production` lama tanpa Requirement: tidak ada (kolom masih wajib sampai migrasi)                                                                                              | AC-1.1         | Diputuskan — migrasi hanya mengisi `source` |

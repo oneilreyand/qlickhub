@@ -1,6 +1,6 @@
 # BUG-SOURCES — Tahap 3: Breakdown (Phase → Task BE · FE · QA)
 
-**Status:** Draft
+**Status:** Disetujui — G3 Owner (reyand), 2026-12-08 (Approval Window BI-P1)
 **Gerbang:** G3 — disetujui oleh Owner; persetujuan ini sekaligus Approval Window untuk phase pertama
 **PRD:** [product.md](product.md)
 **Applicable Policy IDs:** AI-002, AI-009, AI-014, SDLC-001, AUTH-013
@@ -17,11 +17,11 @@ flowchart LR
   P1["BI-P1 Asal bug + Dev mencatat"] --> P2["BI-P2 Antrean triase"] --> P3["BI-P3 Bug Hub lintas sumber"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)            | AC                                   | WRA  | Bergantung pada  | Status      |
-| ----- | ------------------------------------------------ | ------------------------------------ | ---- | ---------------- | ----------- |
-| BI-P1 | Developer mencatat temuan; setiap bug punya asal | AC-1.1–AC-1.3, AC-2.1–AC-2.3, AC-4.2 | 8/16 | ADR 048 Accepted | Belum mulai |
-| BI-P2 | QA menerima/menolak bug di antrean triase        | AC-3.1–AC-3.4                        | 7/16 | BI-P1            | Belum mulai |
-| BI-P3 | Daftar bug lintas sumber dan Workspace           | AC-4.1                               | 6/16 | BI-P2            | Belum mulai |
+| Phase | Tujuan (hasil yang bisa dilihat user)            | AC                                   | WRA  | Bergantung pada  | Status          |
+| ----- | ------------------------------------------------ | ------------------------------------ | ---- | ---------------- | --------------- |
+| BI-P1 | Developer mencatat temuan; setiap bug punya asal | AC-1.1–AC-1.3, AC-2.1–AC-2.3, AC-4.2 | 8/16 | ADR 048 Accepted | Kandidat teruji |
+| BI-P2 | QA menerima/menolak bug di antrean triase        | AC-3.1–AC-3.4                        | 7/16 | BI-P1            | Belum mulai     |
+| BI-P3 | Daftar bug lintas sumber dan Workspace           | AC-4.1                               | 6/16 | BI-P2            | Belum mulai     |
 
 ## 2. Task per phase
 

@@ -4,6 +4,7 @@ import type {
   BugActivity,
   BugActivityAction,
   BugEvidenceLink,
+  BugSource,
   BugStatus,
   BugWithContext,
   CreateBugEvidenceLinkInput,
@@ -29,6 +30,8 @@ import {
   BugResolutionEventModel,
   BugRetestAttemptModel,
   AcceptanceCriterionModel,
+  ReleaseDecisionCancellationModel,
+  ReleaseDecisionModel,
   FeatureReadinessBaselineRequirementModel,
   QaTestCycleModel,
   RequirementModel,
@@ -60,19 +63,27 @@ import { normalizeEvidenceUrl } from '../testManagement/evidenceNormalizer.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { iso } from '../../utils/dateUtils.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
+import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
 
 function formatBug(bug: BugModel): Bug {
   return {
     id: bug.id,
     workspaceId: bug.workspaceId,
     featureTaskId: bug.featureTaskId,
-    requirementId: bug.requirementId,
+    requirementId: bug.requirementId || null,
     testResultId: bug.testResultId || null,
     environment: bug.environment || 'staging',
-    assigneeId: bug.assigneeId,
+    assigneeId: bug.assigneeId || null,
     title: bug.title,
     severity: bug.severity,
     status: bug.status,
+    source: bug.source || 'qa_test',
+    releaseId: bug.releaseId || null,
+    triageOutcome: bug.triageOutcome || null,
+    duplicateOfBugId: bug.duplicateOfBugId || null,
+    triageNote: bug.triageNote || null,
+    triagedBy: bug.triagedBy || null,
+    triagedAt: bug.triagedAt ? iso(bug.triagedAt) : null,
     reproductionDetails: bug.reproductionDetails,
     resolutionNotes: bug.resolutionNotes || null,
     createdBy: bug.createdBy,
@@ -211,16 +222,20 @@ function formatBugWithContext(bug: ContextualBugModel): BugWithContext {
       id: featureTask?.id || bug.featureTaskId,
       title: featureTask?.title || 'Feature Task',
     },
-    requirement: {
-      id: requirement?.id || bug.requirementId,
-      code: requirement?.code || 'REQ',
-      title: requirement?.title || 'Requirement',
-    },
-    assignee: {
-      id: assignee?.id || bug.assigneeId,
-      name: assignee?.name || 'Assigned Developer',
-      email: assignee?.email || '',
-    },
+    requirement: bug.requirementId
+      ? {
+          id: requirement?.id || bug.requirementId,
+          code: requirement?.code || 'REQ',
+          title: requirement?.title || 'Requirement',
+        }
+      : null,
+    assignee: bug.assigneeId
+      ? {
+          id: assignee?.id || bug.assigneeId,
+          name: assignee?.name || 'Assigned Developer',
+          email: assignee?.email || '',
+        }
+      : null,
     originatingTestResult:
       result || bug.testResultId
         ? {
@@ -381,7 +396,7 @@ export class BugService {
     const member = await requireActiveMember(workspaceId, actorId);
     const bug = await BugModel.findOne({ where: { id: bugId, workspaceId } });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
-    assertCanReadBug(member.role, actorId, bug.assigneeId);
+    assertCanReadBug(member.role, actorId, bug);
     const [events, attempts, resolutionEvidence] = await Promise.all([
       BugResolutionEventModel.findAll({
         where: { workspaceId, bugId },
@@ -1150,6 +1165,8 @@ export class BugService {
     if (query.assigneeId) where.assigneeId = query.assigneeId;
     if (query.status) where.status = query.status;
     if (query.environment) where.environment = query.environment;
+    if (query.source) where.source = query.source;
+    if (query.severity) where.severity = query.severity;
 
     if (query.queue === 'assigned_work') {
       if (membership.role !== 'dev') {
@@ -1165,7 +1182,12 @@ export class BugService {
     }
 
     if (membership.role === 'dev' && !query.queue) {
-      where.assigneeId = actorId;
+      // A Developer sees Bugs assigned to them and the findings they logged (BI-P1).
+      if (query.assigneeId) {
+        where.assigneeId = actorId;
+      } else {
+        Object.assign(where, { [Op.or]: [{ assigneeId: actorId }, { createdBy: actorId }] });
+      }
     }
 
     const bugs = await BugModel.findAll({
@@ -1244,7 +1266,7 @@ export class BugService {
     });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
 
-    assertCanReadBug(membership.role, actorId, bug.assigneeId);
+    assertCanReadBug(membership.role, actorId, bug);
     const [formatted] = await formatBugsWithContext([bug as ContextualBugModel]);
     return formatted;
   }
@@ -1252,22 +1274,49 @@ export class BugService {
   async createBug(actorId: string, input: CreateBugInput): Promise<BugWithContext> {
     const bug = await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
-      assertCanCreateBug(membership.role);
+      // ADR-048: every Bug records its source. Legacy callers that omit it keep the old meaning.
+      const source: BugSource =
+        input.source || (input.environment === 'production' ? 'production' : 'qa_test');
+      assertCanCreateBug(membership.role, source);
+      const needsTriage = source === 'dev_finding';
+      const status: BugStatus = needsTriage ? 'needs_triage' : 'open';
+      const requirementId = input.requirementId || null;
+      const assigneeId = input.assigneeId || null;
 
-      await this.assertValidTrace(input, transaction);
-      await this.assertDeveloperAssignee(input.workspaceId, input.assigneeId, transaction);
+      if (!needsTriage) {
+        if (!assigneeId) {
+          throw new Error('BAD_REQUEST: An assignee Developer is required for this Bug.');
+        }
+        if (!requirementId && source !== 'production' && source !== 'user_ticket') {
+          throw new Error('BAD_REQUEST: A Requirement is required for this Bug.');
+        }
+      }
+
+      const featureTask = await this.assertValidTrace(
+        { ...input, requirementId, source },
+        transaction,
+      );
+      if (membership.role === 'dev') {
+        // AUTH-013: a Developer may only log a finding on a Feature they may read.
+        await assertTaskAccessForActor(input.workspaceId, featureTask, actorId, membership.role);
+      }
+      if (assigneeId) {
+        await this.assertDeveloperAssignee(input.workspaceId, assigneeId, transaction);
+      }
 
       const created = await BugModel.create(
         {
           workspaceId: input.workspaceId,
           featureTaskId: input.featureTaskId,
-          requirementId: input.requirementId,
+          requirementId,
           testResultId: input.testResultId || null,
           environment: input.environment || 'staging',
-          assigneeId: input.assigneeId,
+          assigneeId,
           title: input.title,
           severity: input.severity,
-          status: 'open',
+          status,
+          source,
+          releaseId: input.releaseId || null,
           reproductionDetails: input.reproductionDetails,
           createdBy: actorId,
         },
@@ -1281,24 +1330,57 @@ export class BugService {
             bugId: created.id,
             actorId,
             action: 'bug_created',
-            toStatus: 'open',
+            toStatus: status,
             metadata: {
               featureTaskId: input.featureTaskId,
-              requirementId: input.requirementId,
+              requirementId,
               testResultId: input.testResultId,
               severity: input.severity,
+              source,
+              environment: input.environment || 'staging',
+              ...(input.releaseId ? { releaseId: input.releaseId } : {}),
             },
           },
-          {
-            workspaceId: input.workspaceId,
-            bugId: created.id,
-            actorId,
-            action: 'bug_assigned',
-            metadata: { assigneeId: input.assigneeId },
-          },
+          ...(assigneeId
+            ? [
+                {
+                  workspaceId: input.workspaceId,
+                  bugId: created.id,
+                  actorId,
+                  action: 'bug_assigned' as const,
+                  metadata: { assigneeId },
+                },
+              ]
+            : []),
         ],
         { transaction },
       );
+
+      if (needsTriage) {
+        // Nothing is assigned yet: tell the Workspace's QA that a finding waits for triage.
+        const qaMembers = await WorkspaceMemberModel.findAll({
+          where: { workspaceId: input.workspaceId, role: 'qa' },
+          attributes: ['userId'],
+          transaction,
+        });
+        await reliableNotificationOutboxService.enqueue(
+          `bug-created:${created.id}`,
+          [...new Set(qaMembers.map((member) => member.userId))]
+            .filter((userId) => userId !== actorId)
+            .map((userId) => ({
+              userId,
+              workspaceId: input.workspaceId,
+              taskId: input.featureTaskId,
+              actorId,
+              type: 'bug_created' as const,
+              title: 'Temuan Developer perlu triase',
+              message: `Bug "${input.title}" dicatat Developer dan menunggu triase QA.`,
+              payload: { bugId: created.id, featureTaskId: input.featureTaskId },
+            })),
+          transaction,
+        );
+        return created;
+      }
 
       const stakeholderMembers = await WorkspaceMemberModel.findAll({
         where: {
@@ -1314,13 +1396,15 @@ export class BugService {
         transaction,
       });
       const recipients = [
-        input.assigneeId,
+        assigneeId,
         ...(input.severity === 'critical' || input.severity === 'high'
           ? stakeholderMembers
               .filter((member) => ['po', 'owner', 'admin'].includes(member.role))
               .map((member) => member.userId)
           : []),
-      ].filter((recipientId) => recipientId && recipientId !== actorId);
+      ].filter(
+        (recipientId): recipientId is string => Boolean(recipientId) && recipientId !== actorId,
+      );
       const notificationType = input.severity === 'critical' ? 'bug_critical' : 'bug_created';
       await reliableNotificationOutboxService.enqueue(
         `bug-created:${created.id}`,
@@ -1682,7 +1766,7 @@ export class BugService {
     const bug = await BugModel.findOne({ where: { id: bugId, workspaceId } });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
 
-    assertCanReadBug(membership.role, actorId, bug.assigneeId);
+    assertCanReadBug(membership.role, actorId, bug);
 
     const activity = await BugActivityModel.findAll({
       where: { workspaceId, bugId },
@@ -1691,7 +1775,10 @@ export class BugService {
     return activity.map(formatActivity);
   }
 
-  private async assertValidTrace(input: CreateBugInput, transaction: Transaction) {
+  private async assertValidTrace(
+    input: CreateBugInput & { requirementId: string | null; source: BugSource },
+    transaction: Transaction,
+  ): Promise<TaskModel> {
     const featureTask = await TaskModel.findOne({
       where: { id: input.featureTaskId, workspaceId: input.workspaceId },
       transaction,
@@ -1699,6 +1786,17 @@ export class BugService {
     if (!featureTask) throw new Error('BAD_REQUEST: Feature task not found in this workspace.');
     if (featureTask.parentTaskId) {
       throw new Error('BAD_REQUEST: Bugs must link to the root Feature task, not a subtask.');
+    }
+
+    if (input.releaseId) {
+      await this.assertReleaseReference(input, transaction);
+    }
+
+    if (!input.requirementId) {
+      if (input.testResultId) {
+        throw new Error('BAD_REQUEST: A Bug opened from a Test Result needs a Requirement.');
+      }
+      return featureTask;
     }
 
     const requirement = await RequirementModel.findOne({
@@ -1759,6 +1857,41 @@ export class BugService {
           'BAD_REQUEST: The originating Test Result does not cover the selected Requirement.',
         );
       }
+    }
+    return featureTask;
+  }
+
+  /**
+   * PRD §7 (decided at G2): a production Bug may point at an approved, not cancelled release
+   * decision on the same Feature. Remapped when the SIMPLE-UI P7a release entity exists.
+   */
+  private async assertReleaseReference(
+    input: {
+      workspaceId: string;
+      featureTaskId: string;
+      releaseId?: string | null;
+      source: BugSource;
+    },
+    transaction: Transaction,
+  ) {
+    if (input.source !== 'production') {
+      throw new Error('BAD_REQUEST: Only production Bugs may reference a release.');
+    }
+    const release = (await ReleaseDecisionModel.findOne({
+      where: { id: input.releaseId!, workspaceId: input.workspaceId },
+      include: [{ model: ReleaseDecisionCancellationModel, as: 'cancellation', required: false }],
+      transaction,
+    })) as
+      (ReleaseDecisionModel & { cancellation?: ReleaseDecisionCancellationModel | null }) | null;
+    if (
+      !release ||
+      release.featureTaskId !== input.featureTaskId ||
+      release.decision !== 'approved' ||
+      release.cancellation
+    ) {
+      throw new Error(
+        'BAD_REQUEST: The release must be an approved, not cancelled release decision on the same Feature.',
+      );
     }
   }
 

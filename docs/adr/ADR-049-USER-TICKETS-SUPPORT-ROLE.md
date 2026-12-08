@@ -1,6 +1,6 @@
 # ADR-049 — User tickets, the support role and reporter data
 
-- **Status:** Proposed — menunggu G2 USER-TICKETS
+- **Status:** Accepted — G2 USER-TICKETS disetujui Owner 2026-12-08; role `support` dan aturan data pelapor diterapkan ke SSoT di PR TK-P1, sebelum kode TK-P1
 - **Date:** 2026-12-07
 - **Decision owner:** Owner; arah disetujui di G0/G1 program BUG-INTAKE-SLA 2026-12-01 (D2, D3, D5, D7)
 - **Feature:** [USER-TICKETS](../features/USER-TICKETS/README.md)

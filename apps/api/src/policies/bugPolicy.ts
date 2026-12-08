@@ -1,15 +1,31 @@
-import type { BugStatus, UpdateBugInput, WorkspaceRole } from '@qlick/contracts';
+import type { BugSource, BugStatus, UpdateBugInput, WorkspaceRole } from '@qlick/contracts';
 
 const bugManagers: readonly WorkspaceRole[] = ['owner', 'admin', 'qa'];
 
-export function assertCanReadBug(role: WorkspaceRole, actorId: string, assigneeId: string): void {
-  if (role !== 'dev' || assigneeId === actorId) return;
-  throw new Error('FORBIDDEN: Developers can only access Bugs assigned to them.');
+/**
+ * A Developer reads a Bug assigned to them or one they logged themselves (BUG-SOURCES BI-P1).
+ * The wider Feature-based read rule (AUTH-013) for the cross-source Bug Hub arrives in BI-P3.
+ */
+export function assertCanReadBug(
+  role: WorkspaceRole,
+  actorId: string,
+  bug: { assigneeId: string | null; createdBy: string },
+): void {
+  if (role !== 'dev' || bug.assigneeId === actorId || bug.createdBy === actorId) return;
+  throw new Error('FORBIDDEN: Developers can only access Bugs assigned to them or logged by them.');
 }
 
-export function assertCanCreateBug(role: WorkspaceRole): void {
+/**
+ * Owner/Admin/QA open Bugs from any source. A Developer may only log a `dev_finding`, which the
+ * service stores as `needs_triage` (ADR-048). Product Owners cannot open Bugs.
+ */
+export function assertCanCreateBug(role: WorkspaceRole, source: BugSource): void {
   if (bugManagers.includes(role)) return;
-  throw new Error('FORBIDDEN: Only Owner, Admin, or QA can open Bugs.');
+  if (role === 'dev') {
+    if (source === 'dev_finding') return;
+    throw new Error('FORBIDDEN: Developers can only log their own findings (source dev_finding).');
+  }
+  throw new Error('FORBIDDEN: Only Owner, Admin, QA, or a Developer finding can open Bugs.');
 }
 
 export function assertCanReopenVerifiedBug(role: WorkspaceRole): void {
@@ -20,7 +36,7 @@ export function assertCanReopenVerifiedBug(role: WorkspaceRole): void {
 export function assertCanUpdateBug(
   role: WorkspaceRole,
   actorId: string,
-  assigneeId: string,
+  assigneeId: string | null,
   input: UpdateBugInput,
 ): void {
   if (bugManagers.includes(role)) return;
@@ -89,7 +105,7 @@ export function assertBugStatusTransition(
 export function assertCanAddBugEvidence(
   role: WorkspaceRole,
   actorId: string,
-  assigneeId: string,
+  assigneeId: string | null,
   kind: 'triage' | 'resolution' = 'triage',
 ): void {
   if (role === 'owner' || role === 'admin') return;
