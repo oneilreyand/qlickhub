@@ -158,7 +158,7 @@ export async function getLeaderPipelineSummary(
       where: {
         featureTaskId: { [Op.in]: featureIds },
         severity: { [Op.in]: ['critical', 'high'] },
-        status: { [Op.ne]: 'verified' },
+        status: { [Op.notIn]: ['verified', 'rejected'] },
       },
       attributes: ['id', 'featureTaskId', 'title', 'severity'],
     }),

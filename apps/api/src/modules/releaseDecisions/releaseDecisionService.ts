@@ -880,8 +880,13 @@ export class ReleaseDecisionService {
         latestRunByTestCaseId.set(run.testCaseId, run);
     }
 
+    // A Bug rejected at triage (duplicate / not a bug) never holds release readiness (ADR-048).
     const bugs = await BugModel.findAll({
-      where: { workspaceId, featureTaskId: { [Op.in]: featureTaskIds } },
+      where: {
+        workspaceId,
+        featureTaskId: { [Op.in]: featureTaskIds },
+        status: { [Op.ne]: 'rejected' },
+      },
       attributes: ['featureTaskId', 'severity', 'status'],
       transaction,
     });
@@ -1046,8 +1051,9 @@ export class ReleaseDecisionService {
       .map((run) => run.result || null)
       .filter((result): result is TestResultModel => Boolean(result));
 
+    // A Bug rejected at triage (duplicate / not a bug) never holds release readiness (ADR-048).
     const bugs = await BugModel.findAll({
-      where: { workspaceId, featureTaskId },
+      where: { workspaceId, featureTaskId, status: { [Op.ne]: 'rejected' } },
       attributes: ['severity', 'status'],
       transaction,
     });

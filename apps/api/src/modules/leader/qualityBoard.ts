@@ -113,6 +113,7 @@ export async function getLeaderQualityBoard(
          FROM bugs b
          JOIN workspaces w ON w.id = b.workspace_id
         WHERE b.workspace_id IN (:workspaceIds)
+          AND b.status <> 'rejected'
           AND b.created_at <= :to
           AND (CAST(:from AS timestamptz) IS NULL OR b.created_at >= CAST(:from AS timestamptz))`,
       { type: QueryTypes.SELECT, replacements: window },

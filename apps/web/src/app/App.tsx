@@ -46,6 +46,10 @@ const MemberAccessPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('members', () => import('../pages/MemberAccessPage')))
     .MemberAccessPage,
 }));
+const BugHubPage = lazy(async () => ({
+  default: (await loadRouteModuleWithRecovery('bug-hub', () => import('../pages/BugHubPage')))
+    .BugHubPage,
+}));
 const LeaderHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('leader-hub', () => import('../pages/LeaderHubPage')))
     .LeaderHubPage,
@@ -262,6 +266,18 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <MyWorkReportPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bugs"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <BugHubPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

@@ -32,7 +32,7 @@ describe('Bug policy', () => {
     }
   });
 
-  test('keeps Developer read access to assigned Bugs and Bugs they logged', () => {
+  test('keeps Developer read access to assigned, logged, and readable-Feature Bugs', () => {
     assert.doesNotThrow(() =>
       assertCanReadBug('dev', 'dev-1', { assigneeId: 'dev-1', createdBy: 'qa-1' }),
     );
@@ -42,6 +42,9 @@ describe('Bug policy', () => {
     assert.throws(
       () => assertCanReadBug('dev', 'dev-1', { assigneeId: 'dev-2', createdBy: 'qa-1' }),
       /assigned/,
+    );
+    assert.doesNotThrow(() =>
+      assertCanReadBug('dev', 'dev-1', { assigneeId: 'dev-2', createdBy: 'qa-1' }, true),
     );
     assert.doesNotThrow(() => assertCanUpdateBug('dev', 'dev-1', 'dev-1', assignedInput));
     assert.throws(

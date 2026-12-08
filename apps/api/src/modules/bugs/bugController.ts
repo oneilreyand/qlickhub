@@ -9,6 +9,8 @@ import {
   CreateBugRetestAttemptSchema,
   CreateBugRetestRunSchema,
   ReopenBugSchema,
+  TriageBugSchema,
+  ListMyBugsQuerySchema,
 } from '@qlick/contracts';
 import type { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { bugService } from './bugService.js';
@@ -96,6 +98,20 @@ export async function reopenBug(req: AuthenticatedRequest, res: Response) {
     return sendProblemDetails(res, error);
   }
 }
+export async function triageBug(req: AuthenticatedRequest, res: Response) {
+  try {
+    const input = TriageBugSchema.parse(req.body);
+    const bug = await bugService.triageBug(
+      req.user!.userId,
+      req.params.workspaceId,
+      req.params.bugId,
+      input,
+    );
+    return res.status(200).json({ bug });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
 export async function createBugRetestRun(req: AuthenticatedRequest, res: Response) {
   try {
     const input = CreateBugRetestRunSchema.parse({
@@ -151,6 +167,15 @@ export async function listBugActivity(req: AuthenticatedRequest, res: Response) 
       req.user!.userId,
     );
     return res.status(200).json({ activity });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
+
+export async function listMyBugs(req: AuthenticatedRequest, res: Response) {
+  try {
+    const query = ListMyBugsQuerySchema.parse(req.query);
+    return res.status(200).json(await bugService.listMyBugs(req.user!.userId, query));
   } catch (error) {
     return sendProblemDetails(res, error);
   }

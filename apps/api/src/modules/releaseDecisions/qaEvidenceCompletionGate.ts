@@ -99,8 +99,9 @@ export async function evaluateQaCompletionGate(
       return runWithResult;
     },
   );
+  // A Bug rejected at triage (duplicate / not a bug) never holds release readiness (ADR-048).
   const bugs = await BugModel.findAll({
-    where: { workspaceId, featureTaskId },
+    where: { workspaceId, featureTaskId, status: { [Op.ne]: 'rejected' } },
     attributes: ['id', 'status'],
     transaction,
     lock: transaction.LOCK.UPDATE,
