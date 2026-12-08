@@ -1,6 +1,6 @@
 # BUG-INTAKE-SLA — Rencana Program: Bug Temuan Dev, Bug Production, dan Tiket User ber-SLA
 
-**Status:** Draft — Tahap 0 (Problem) dan Tahap 1 (Opsi Solusi), menunggu G0/G1 Owner
+**Status:** G0/G1 disetujui Owner 2026-12-01 (D1–D7 sesuai rekomendasi; D8 menunggu U1). PRD BUG-SOURCES dan USER-TICKETS menunggu G2 (2026-12-07).
 **Disusun:** Claude, 2026-10-30 (Asia/Jakarta); dipindahkan dari Project qlickHub ke repo 2026-11-16
 **Baseline inspeksi:** `main` 2026-10-30 (read-only, tanpa perubahan repository). Fakta §1 perlu
 dicek ulang terhadap `main` saat Tahap 2 dimulai.
@@ -164,6 +164,15 @@ tiket dan bug wajib mengikuti `AUTH-013` (ADR-043).
 
 ## 9. Langkah berikutnya
 
+**Keputusan Owner 2026-12-01:** G0 dan G1 disetujui; D1–D7 memakai rekomendasi §6; D8 (angka SLA) menunggu U1. U1–U3 masih ditunggu dari Owner. Fakta §1 dicek ulang terhadap `main` saat Tahap 2 dimulai.
+
 1. Owner mengirim angka SLA yang berlaku (U1) dan nama sistem asal integrasi (U2).
 2. Owner memutuskan D1–D8 (boleh "pakai semua rekomendasi").
 3. Setelah G0/G1: buat folder Feature, ADR, lalu PRD BUG-SOURCES dan USER-TICKETS lebih dulu.
+
+**Pembaruan 2026-12-07:** folder [BUG-SOURCES](../features/BUG-SOURCES/README.md) dan
+[USER-TICKETS](../features/USER-TICKETS/README.md) dibuat; PRD keduanya **Menunggu persetujuan** (G2),
+ADR 048 dan ADR 049 **Proposed**. Fakta §1 dicek ulang terhadap `main` @ `e4dbaa4`: tetap berlaku, kecuali
+kalender kerja yang kini ada (`workspace_holidays`, WORK-FOUNDATION) dan gate rilis `unverified_bugs` yang
+menghitung semua bug yang belum `verified`. U1 (angka SLA) dan U2 (sistem asal) hanya menahan TICKET-SLA dan
+TICKET-INTEGRATION; U3 tersisa sebagai satu pertanyaan di USER-TICKETS (kolom kontak pelapor).

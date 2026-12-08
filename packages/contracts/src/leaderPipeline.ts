@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { TaskBlockerCategorySchema } from './blocker.js';
+import { TaskEffortSchema } from './task.js';
+import { BugEnvironmentSchema, BugSeveritySchema } from './bug.js';
 
 /**
  * LEADER-PIPELINE-HUB P1 (ADR-045): SDLC pipeline and Feature health for the Workspaces a leader
@@ -19,6 +21,19 @@ export const LEADER_PIPELINE_STAGES = [
 ] as const;
 export const LeaderPipelineStageSchema = z.enum(LEADER_PIPELINE_STAGES);
 export type LeaderPipelineStage = z.infer<typeof LeaderPipelineStageSchema>;
+
+/** Indonesian stage names shown to leaders (same as the Leader Hub columns). */
+export const LEADER_PIPELINE_STAGE_LABELS: Record<LeaderPipelineStage, string> = {
+  plan: 'Plan',
+  prd: 'PRD',
+  task: 'Task',
+  dev: 'Dev',
+  review: 'Review',
+  qa: 'QA',
+  release: 'Rilis',
+  prodVerify: 'Verif. Prod',
+  monitor: 'Monitor',
+};
 
 /**
  * Days a Feature may stay in a stage before it counts as held ("Terhambat"). Defaults per
@@ -171,6 +186,10 @@ export const LeaderPipelineSummarySchema = z.object({
 });
 export type LeaderPipelineSummary = z.infer<typeof LeaderPipelineSummarySchema>;
 
+export const LEADER_PIPELINE_WEEKS = ['previous', 'current', 'next'] as const;
+export const LeaderPipelineWeekSchema = z.enum(LEADER_PIPELINE_WEEKS);
+export type LeaderPipelineWeek = z.infer<typeof LeaderPipelineWeekSchema>;
+
 export const LeaderPipelineQuerySchema = z.object({
   /** Comma-separated Workspace ids; defaults to every Workspace the actor leads. */
   workspaceIds: z
@@ -185,5 +204,399 @@ export const LeaderPipelineQuerySchema = z.object({
         : [],
     )
     .pipe(z.array(z.string().uuid())),
+  /** Week used for team load and "over capacity" (AC-2.2); stages and health stay current. */
+  week: LeaderPipelineWeekSchema.default('current'),
 });
 export type LeaderPipelineQuery = z.infer<typeof LeaderPipelineQuerySchema>;
+
+/**
+ * LEADER-PIPELINE-HUB P6 (ADR-045): flow metrics over Subtasks completed inside the window, from
+ * `tasks.completed_at` and status changes in `task_activity`. Subtasks without recorded status
+ * history are counted in throughput/lead time but left out of cycle and stage times (DATA-005).
+ */
+export const LeaderFlowQuerySchema = z.object({
+  workspaceIds: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : [],
+    )
+    .pipe(z.array(z.string().uuid())),
+  timeframe: z.enum(['week', 'month', 'quarter', 'all']).default('month'),
+});
+export type LeaderFlowQuery = z.input<typeof LeaderFlowQuerySchema>;
+
+const DurationStatsSchema = z.object({
+  /** Days, one decimal; null when there is no sample. */
+  medianDays: z.number().nullable(),
+  p85Days: z.number().nullable(),
+  sampleSize: z.number().int().min(0),
+});
+export type LeaderFlowDurationStats = z.infer<typeof DurationStatsSchema>;
+
+export const LeaderFlowStageSchema = z.object({
+  status: z.enum(['todo', 'in_progress', 'in_review', 'changes_requested']),
+  medianDays: z.number().nullable(),
+  sampleSize: z.number().int().min(0),
+});
+export type LeaderFlowStage = z.infer<typeof LeaderFlowStageSchema>;
+
+export const LeaderFlowMetricsSchema = z.object({
+  timeframe: z.enum(['week', 'month', 'quarter', 'all']),
+  from: z.string().nullable(),
+  to: z.string(),
+  /** Throughput: Subtasks completed inside the window. */
+  completed: z.number().int().min(0),
+  throughputByWeek: z.array(z.object({ weekStart: z.string(), count: z.number().int().min(0) })),
+  /** Created → done. */
+  leadTime: DurationStatsSchema,
+  /** First move to `in_progress` → done; Subtasks without that event are excluded. */
+  cycleTime: DurationStatsSchema.extend({ withoutStartEvent: z.number().int().min(0) }),
+  stages: z.array(LeaderFlowStageSchema),
+  onTime: z.object({
+    onTime: z.number().int().min(0),
+    late: z.number().int().min(0),
+    withoutDueDate: z.number().int().min(0),
+    /** onTime / (onTime + late) × 100, rounded; null when nothing had a due date. */
+    percent: z.number().nullable(),
+  }),
+});
+export type LeaderFlowMetrics = z.infer<typeof LeaderFlowMetricsSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2): weekly workload per member for the "Beban kerja" tab.
+ * Percentages follow ADR-044 (effort points vs capacity across all of a person's Workspaces).
+ * Subtask titles are only returned for Workspaces the leader leads (AUTH-011 redaction).
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_WORKLOAD_WEEK_COUNTS = [4, 8] as const;
+
+export const LeaderWorkloadQuerySchema = z.object({
+  /** Comma-separated Workspace ids; defaults to every Workspace the actor leads. */
+  workspaceIds: z
+    .string()
+    .optional()
+    .transform((value) =>
+      value
+        ? value
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+        : [],
+    )
+    .pipe(z.array(z.string().uuid())),
+  /** Number of weeks starting with the current week. */
+  weeks: z
+    .enum(['4', '8'])
+    .default('4')
+    .transform((value) => Number(value) as (typeof LEADER_WORKLOAD_WEEK_COUNTS)[number]),
+});
+export type LeaderWorkloadQuery = z.input<typeof LeaderWorkloadQuerySchema>;
+
+export const LeaderWorkloadCellSchema = z.object({
+  weekFrom: z.string(),
+  percent: z.number().int().min(0),
+  /** Every working day of this person in the week is time off. */
+  onLeave: z.boolean(),
+  /** Scheduled Subtasks in this week without effort (not counted in percent). */
+  unmeasuredCount: z.number().int().min(0),
+});
+export type LeaderWorkloadCell = z.infer<typeof LeaderWorkloadCellSchema>;
+
+export const LeaderWorkloadSubtaskSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  featureId: z.string().uuid(),
+  featureTitle: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  effort: TaskEffortSchema.nullable(),
+  startDate: z.string(),
+  dueDate: z.string(),
+  status: z.string(),
+});
+export type LeaderWorkloadSubtask = z.infer<typeof LeaderWorkloadSubtaskSchema>;
+
+export const LeaderWorkloadMemberSchema = z.object({
+  userId: z.string().uuid(),
+  name: z.string(),
+  area: LeaderTeamAreaKeySchema,
+  workspaceCount: z.number().int().min(0),
+  weeks: z.array(LeaderWorkloadCellSchema),
+  /** "Lihat kerjaan": scheduled Subtasks in the range, only from Workspaces the leader leads. */
+  subtasks: z.array(LeaderWorkloadSubtaskSchema),
+  /** Subtasks in the range from Workspaces the leader does not lead (counted, never named). */
+  otherWorkspaceSubtaskCount: z.number().int().min(0),
+});
+export type LeaderWorkloadMember = z.infer<typeof LeaderWorkloadMemberSchema>;
+
+export const LeaderWorkloadSchema = z.object({
+  generatedAt: z.string(),
+  weeks: z.array(z.object({ from: z.string(), to: z.string() })),
+  /** Area cards: load of the first (current) week, same rules as the Ikhtisar panel. */
+  areas: LeaderTeamLoadSchema.shape.areas,
+  members: z.array(LeaderWorkloadMemberSchema),
+  /** Distinct scheduled Subtasks in the range without effort ("beban belum diukur"). */
+  unmeasuredSubtaskCount: z.number().int().min(0),
+});
+export type LeaderWorkload = z.infer<typeof LeaderWorkloadSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P9 (AC-9.1, AC-9.2): "Hambatan" tab. The open list is the same list the
+ * Ikhtisar shows; the 30-day pattern counts blockers per category, never per person.
+ * ------------------------------------------------------------------------------------------- */
+
+export const LeaderBlockerBoardQuerySchema = LeaderPipelineQuerySchema.pick({ workspaceIds: true });
+
+export const LeaderBlockerBoardItemSchema = LeaderOpenBlockerSchema.extend({
+  featureTitle: z.string(),
+  /** Open for more than 72 hours ("Lebih dari 3 hari"). */
+  overThreeDays: z.boolean(),
+});
+export type LeaderBlockerBoardItem = z.infer<typeof LeaderBlockerBoardItemSchema>;
+
+export const LeaderBlockerBoardSchema = z.object({
+  generatedAt: z.string(),
+  stats: z.object({
+    open: z.number().int().min(0),
+    /** Workspaces that have at least one open blocker. */
+    openWorkspaceCount: z.number().int().min(0),
+    overThreeDays: z.number().int().min(0),
+    /** Mean age of open blockers in days, one decimal; null when none are open. */
+    averageOpenAgeDays: z.number().min(0).nullable(),
+    resolvedLast30Days: z.number().int().min(0),
+    /** Mean days from opened to resolved for those resolved in 30 days; null when none. */
+    averageResolutionDays: z.number().min(0).nullable(),
+  }),
+  open: z.array(LeaderBlockerBoardItemSchema),
+  /** Blockers opened in the last 30 days per category, most first; categories with 0 omitted. */
+  pattern30Days: z.array(
+    z.object({ category: TaskBlockerCategorySchema, count: z.number().int().min(1) }),
+  ),
+});
+export type LeaderBlockerBoard = z.infer<typeof LeaderBlockerBoardSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P12 (AC-12.1): one Feature from the Leader Hub. Read only; actions go to the
+ * existing endpoints/pages (Ping PIC, Task Hub), nothing changes automatically (ADR-024).
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_SUBTASK_NOTES = ['blocked', 'late', 'unscheduled', 'done', 'none'] as const;
+export const LeaderSubtaskNoteSchema = z.enum(LEADER_SUBTASK_NOTES);
+export type LeaderSubtaskNote = z.infer<typeof LeaderSubtaskNoteSchema>;
+
+export const LeaderFeatureDetailSchema = z.object({
+  generatedAt: z.string(),
+  feature: z.object({
+    id: z.string().uuid(),
+    title: z.string(),
+    workspaceId: z.string().uuid(),
+    workspaceName: z.string(),
+    /** Who created the Feature and their Workspace role (usually the PO). */
+    ownerName: z.string().nullable(),
+    ownerRole: z.enum(['owner', 'admin', 'po', 'dev', 'qa']).nullable(),
+    targetDate: z.string().nullable(),
+    health: LeaderFeatureHealthSchema,
+    currentStage: LeaderPipelineStageSchema,
+    /** Date the Feature entered its current stage; earlier stage dates are not recorded. */
+    currentStageSince: z.string().nullable(),
+    stages: z.record(LeaderPipelineStageSchema, LeaderStageCellSchema),
+  }),
+  reasons: z.array(LeaderHealthReasonSchema),
+  subtasks: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string(),
+      deliveryArea: z.string().nullable(),
+      assigneeId: z.string().uuid().nullable(),
+      assigneeName: z.string().nullable(),
+      effort: TaskEffortSchema.nullable(),
+      startDate: z.string().nullable(),
+      dueDate: z.string().nullable(),
+      status: z.string(),
+      note: LeaderSubtaskNoteSchema,
+    }),
+  ),
+  openBlockers: z.array(LeaderOpenBlockerSchema),
+});
+export type LeaderFeatureDetail = z.infer<typeof LeaderFeatureDetailSchema>;
+
+/**
+ * LEADER-PIPELINE-HUB P10 (AC-10.1, AC-10.2): quality for the "Alur & Kualitas" tab. Counted per
+ * Feature and per team, never per person (no individual ranking).
+ */
+export const LeaderQualityBoardQuerySchema = LeaderFlowQuerySchema;
+export type LeaderQualityBoardQuery = z.input<typeof LeaderQualityBoardQuerySchema>;
+
+const RateSchema = z.object({
+  /** Percent, one decimal; null when the denominator is 0. */
+  percent: z.number().min(0).max(100).nullable(),
+  count: z.number().int().min(0),
+  of: z.number().int().min(0),
+});
+
+export const LeaderQualityFeatureStatusSchema = z.enum(['active', 'released', 'done', 'canceled']);
+export type LeaderQualityFeatureStatus = z.infer<typeof LeaderQualityFeatureStatusSchema>;
+
+export const LeaderQualityFeatureRowSchema = z.object({
+  featureId: z.string().uuid(),
+  title: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  reopenedBugs: z.number().int().min(0),
+  status: LeaderQualityFeatureStatusSchema,
+  /** Pipeline stage while active (same as Ikhtisar); null otherwise. */
+  currentStage: LeaderPipelineStageSchema.nullable(),
+  /** Active approved release decision date when released. */
+  releasedAt: z.string().nullable(),
+});
+export type LeaderQualityFeatureRow = z.infer<typeof LeaderQualityFeatureRowSchema>;
+
+export const LeaderQualityBoardSchema = z.object({
+  timeframe: z.enum(['week', 'month', 'quarter', 'all']),
+  from: z.string().nullable(),
+  to: z.string(),
+  stagingBugs: z.number().int().min(0),
+  productionBugs: z.number().int().min(0),
+  /** Production bugs out of all bugs reported in the window. */
+  defectEscape: RateSchema,
+  /** Bugs reopened after a fix out of bugs that were fixed at least once. */
+  reopen: RateSchema,
+  /** Subtasks done in the window that never went to "Perlu revisi", out of those with status history. */
+  firstPass: RateSchema.extend({ withoutHistory: z.number().int().min(0) }),
+  /** Bugs reported per week (Monday, workspace time); at most the last 13 weeks. */
+  bugsByWeek: z.array(
+    z.object({
+      weekStart: z.string(),
+      staging: z.number().int().min(0),
+      production: z.number().int().min(0),
+    }),
+  ),
+  features: z.array(LeaderQualityFeatureRowSchema),
+});
+export type LeaderQualityBoard = z.infer<typeof LeaderQualityBoardSchema>;
+
+/* ---------------------------------------------------------------------------------------------
+ * LEADER-PIPELINE-HUB P11 (AC-11.1, AC-11.2): "Laporan tim". One weekly or monthly period in the
+ * time zone of the first led Workspace (same rule as the workload tab). The backend returns facts;
+ * the page turns them into editable sentences. States at the period end (open blockers, open
+ * critical/high bugs) are read as of the period end; "Kapasitas minggu depan" is the week after it.
+ * ------------------------------------------------------------------------------------------- */
+
+export const LEADER_TEAM_REPORT_PERIODS = ['weekly', 'monthly'] as const;
+export const LeaderTeamReportPeriodSchema = z.enum(LEADER_TEAM_REPORT_PERIODS);
+export type LeaderTeamReportPeriod = z.infer<typeof LeaderTeamReportPeriodSchema>;
+
+export const LeaderTeamReportQuerySchema = LeaderPipelineQuerySchema.pick({
+  workspaceIds: true,
+}).extend({
+  period: LeaderTeamReportPeriodSchema.default('weekly'),
+  /** Any day inside the wanted period (YYYY-MM-DD); defaults to today. */
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)))
+    .optional(),
+});
+export type LeaderTeamReportQuery = z.input<typeof LeaderTeamReportQuerySchema>;
+
+export const LeaderTeamReportBlockerSchema = z.object({
+  id: z.string().uuid(),
+  taskTitle: z.string(),
+  category: TaskBlockerCategorySchema,
+  description: z.string(),
+  picName: z.string(),
+  /** Whole days open at the period end. */
+  ageDays: z.number().int().min(0),
+  /** Open for more than 72 hours at the period end. */
+  overThreeDays: z.boolean(),
+});
+export type LeaderTeamReportBlocker = z.infer<typeof LeaderTeamReportBlockerSchema>;
+
+export const LeaderTeamReportSchema = z.object({
+  generatedAt: z.string(),
+  timeZone: z.string(),
+  period: z.object({
+    type: LeaderTeamReportPeriodSchema,
+    from: z.string(),
+    to: z.string(),
+    /** The period contains today: states are "now", and there is no next period yet. */
+    isCurrent: z.boolean(),
+    previousDate: z.string(),
+    nextDate: z.string().nullable(),
+  }),
+  workspaces: z.array(z.object({ id: z.string().uuid(), name: z.string() })),
+  /** Approved, not cancelled releases decided inside the period (one row per Feature). */
+  released: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      releasedAt: z.string(),
+      /** Production bugs reported after the release, up to the period end. */
+      productionBugsSinceRelease: z.number().int().min(0),
+    }),
+  ),
+  /** Subtasks completed inside the period; on time = completed on or before the due date. */
+  subtasksDone: z.object({
+    count: z.number().int().min(0),
+    onTime: z.number().int().min(0),
+    late: z.number().int().min(0),
+    withoutDueDate: z.number().int().min(0),
+    onTimePercent: z.number().int().min(0).max(100).nullable(),
+  }),
+  /** Blockers open at the period end, grouped per Feature (most blockers first). */
+  blockedFeatures: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      /** Current Ikhtisar stage; only for the current period. */
+      currentStage: LeaderPipelineStageSchema.nullable(),
+      blockers: z.array(LeaderTeamReportBlockerSchema),
+    }),
+  ),
+  /** Blockers resolved inside the period. */
+  blockersResolved: z.object({
+    count: z.number().int().min(0),
+    averageDays: z.number().min(0).nullable(),
+  }),
+  /** Current period only: at-risk/blocked Features without an open blocker, first reason. */
+  atRiskFeatures: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceName: z.string(),
+      health: LeaderFeatureHealthSchema,
+      currentStage: LeaderPipelineStageSchema,
+      reason: z.string().nullable(),
+    }),
+  ),
+  /** Critical/high bugs open at the period end, critical first. */
+  openCriticalHighBugs: z.array(
+    z.object({
+      id: z.string().uuid(),
+      title: z.string(),
+      severity: BugSeveritySchema,
+      environment: BugEnvironmentSchema,
+      featureId: z.string().uuid(),
+      featureTitle: z.string(),
+      ageDays: z.number().int().min(0),
+    }),
+  ),
+  /** Team load (ADR-044 engine) for the week after the period and who is off all that week. */
+  nextWeek: z.object({
+    from: z.string(),
+    to: z.string(),
+    areas: LeaderTeamLoadSchema.shape.areas,
+    onLeave: z.array(z.object({ name: z.string(), area: LeaderTeamAreaKeySchema })),
+  }),
+});
+export type LeaderTeamReport = z.infer<typeof LeaderTeamReportSchema>;

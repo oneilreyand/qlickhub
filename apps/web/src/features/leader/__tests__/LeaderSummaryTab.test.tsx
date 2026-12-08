@@ -1,10 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LeaderPipelineSummary } from '@qlick/contracts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
 import uiReducer from '../../../store/uiSlice';
 import { LeaderSummaryTab } from '../LeaderSummaryTab';
 
@@ -99,13 +99,17 @@ const summary: LeaderPipelineSummary = {
   },
 };
 
-function renderTab() {
+function renderTab(week?: LeaderPipelineWeek) {
   return render(
     <Provider store={configureStore({ reducer: { ui: uiReducer } })}>
       <MemoryRouter initialEntries={['/leader-hub']}>
         <Routes>
-          <Route path="/leader-hub" element={<LeaderSummaryTab workspaceIds={[WS]} />} />
+          <Route
+            path="/leader-hub"
+            element={<LeaderSummaryTab workspaceIds={[WS]} week={week} />}
+          />
           <Route path="/work/subtasks/:id" element={<p>Halaman subtask</p>} />
+          <Route path="/leader-hub/features/:id" element={<p>Detail Feature leader</p>} />
         </Routes>
       </MemoryRouter>
     </Provider>,
@@ -122,7 +126,7 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     service.getPipeline.mockResolvedValue(summary);
     renderTab();
     expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
-    expect(service.getPipeline).toHaveBeenCalledWith([WS]);
+    expect(service.getPipeline).toHaveBeenCalledWith([WS], 'current');
     expect(
       screen.getByText(/Hambatan: Menunggu akses sandbox · PIC Dimas \(\+1 alasan lain\)/),
     ).toBeInTheDocument();
@@ -132,6 +136,15 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
       'aria-valuenow',
       '130',
     );
+  });
+
+  it('loads the chosen week and labels team load with it (AC-2.2)', async () => {
+    service.getPipeline.mockResolvedValue(summary);
+    renderTab('previous');
+    expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
+    expect(service.getPipeline).toHaveBeenCalledWith([WS], 'previous');
+    expect(screen.getByRole('heading', { name: 'Beban tim minggu lalu' })).toBeInTheDocument();
+    expect(screen.getByText('anggota minggu lalu')).toBeInTheDocument();
   });
 
   it('pings the PIC once and then shows the cooldown; Buka opens the Subtask', async () => {
@@ -154,6 +167,13 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     expect(await screen.findByText('Halaman subtask')).toBeInTheDocument();
   });
 
+  it('opens the leader Feature detail from the pipeline (P12)', async () => {
+    service.getPipeline.mockResolvedValue(summary);
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Refund otomatis' }));
+    expect(await screen.findByText('Detail Feature leader')).toBeInTheDocument();
+  });
+
   it('shows the permission state on 403 and an error with retry otherwise', async () => {
     service.getPipeline.mockRejectedValueOnce(
       Object.assign(new Error('Forbidden'), { status: 403 }),
@@ -168,5 +188,67 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     expect(await screen.findByText('Server sibuk')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Coba lagi/ }));
     expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
+  });
+
+  describe('live updates (P5)', () => {
+    class FakeEventSource {
+      static last: FakeEventSource | null = null;
+      listeners = new Map<string, () => void>();
+      onerror: (() => void) | null = null;
+      closed = false;
+      constructor(public url: string) {
+        FakeEventSource.last = this;
+      }
+      addEventListener(name: string, fn: () => void) {
+        this.listeners.set(name, fn);
+      }
+      close() {
+        this.closed = true;
+      }
+      emit(name: string) {
+        this.listeners.get(name)?.();
+      }
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal('EventSource', FakeEventSource);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    });
+
+    it('opens the leader stream and reloads silently, debounced, when a Workspace changes', async () => {
+      service.getPipeline.mockResolvedValue(summary);
+      renderTab();
+      expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
+      const source = FakeEventSource.last!;
+      expect(source.url).toMatch(/\/leader\/stream$/);
+      act(() => source.emit('leader:ready'));
+      expect(screen.getByRole('status', { name: '' })).toHaveTextContent(/Langsung/);
+
+      vi.useFakeTimers();
+      act(() => {
+        source.emit('leader:pipeline_changed');
+        source.emit('leader:pipeline_changed');
+      });
+      expect(service.getPipeline).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        vi.advanceTimersByTime(2100);
+      });
+      expect(service.getPipeline).toHaveBeenCalledTimes(2);
+      vi.useRealTimers();
+      // The summary stays on screen during the silent reload.
+      expect(screen.getByText('Refund otomatis')).toBeInTheDocument();
+    });
+
+    it('falls back to periodic refresh while the stream is down', async () => {
+      service.getPipeline.mockResolvedValue(summary);
+      renderTab();
+      await screen.findByText('Refund otomatis');
+      act(() => FakeEventSource.last!.onerror?.());
+      expect(screen.getByText(/Menyambung ulang/)).toBeInTheDocument();
+      expect(FakeEventSource.last!.closed).toBe(true);
+    });
   });
 });

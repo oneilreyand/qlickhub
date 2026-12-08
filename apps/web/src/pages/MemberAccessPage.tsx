@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshCw, UserRoundPlus } from 'lucide-react';
+import { BookmarkCheck, FileUp, RefreshCw, UserRoundPlus } from 'lucide-react';
 import type {
   AssignableWorkspaceRole,
   DeveloperSpecialty,
   MemberAccessOverview,
+  MemberAccessPerson,
   WorkspaceMemberAssignment,
 } from '@qlick/contracts';
 import { Alert } from '../components/ui/atoms/Alert';
 import { Button } from '../components/ui/atoms/Button';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
+import { Modal } from '../components/ui/molecules/Modal';
 import { InviteMemberModal } from '../components/ui/organisms/InviteMemberModal';
 import {
   MemberAccessMatrix,
@@ -17,6 +19,10 @@ import {
   type MemberCellTarget,
 } from '../components/ui/organisms/MemberAccessMatrix';
 import { MemberAccessCellModal } from '../components/ui/organisms/MemberAccessCellModal';
+import { RoleTemplatesModal } from '../components/ui/organisms/RoleTemplatesModal';
+import { MemberImportDialog } from '../features/memberAccess/MemberImportDialog';
+import { MemberPersonPanel } from '../features/memberAccess/MemberPersonPanel';
+import { useRoleTemplates } from '../features/memberAccess/useRoleTemplates';
 import { memberAccessService } from '../lib/api/memberAccessService';
 import { workspaceService } from '../lib/api/workspaceService';
 import { selectCurrentUserId } from '../store/authSlice';
@@ -30,8 +36,10 @@ type PageState =
   | { status: 'ready'; data: MemberAccessOverview };
 
 /**
- * MEMBER-ACCESS-HUB P2: "Anggota & Akses" — who can enter which Workspace, across every
- * Workspace the caller manages as Owner/Admin. Changes use the per-Workspace endpoints.
+ * MEMBER-ACCESS-HUB P2: "Tim & Akses" (renamed by UX-NAV-CLARITY) — the one place to manage
+ * people: who can enter which Workspace across every Workspace the caller manages as Owner/Admin,
+ * plus a per-person panel for capacity, time off and password. Changes use the per-Workspace
+ * endpoints.
  */
 export const MemberAccessPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -43,6 +51,13 @@ export const MemberAccessPage: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [isInviting, setIsInviting] = useState(false);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<MemberAccessPerson | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [personId, setPersonId] = useState<string | null>(null);
+  const roleTemplates = useRoleTemplates();
+  const { load: loadTemplates } = roleTemplates;
 
   const load = useCallback(async () => {
     setState({ status: 'loading' });
@@ -121,6 +136,42 @@ export const MemberAccessPage: React.FC = () => {
     );
   };
 
+  const saveExpiry = (expiresOn: string | null) => {
+    if (!target || !targetWorkspace) return;
+    void run(
+      () =>
+        workspaceService.updateMemberExpiry(target.workspaceId, target.person.userId, expiresOn),
+      expiresOn
+        ? `Akses ${target.person.name} di ${targetWorkspace.name} berlaku sampai ${expiresOn}.`
+        : `Batas akses ${target.person.name} di ${targetWorkspace.name} dihapus.`,
+    );
+  };
+
+  const invitationAction = async (person: MemberAccessPerson, kind: 'resend' | 'cancel') => {
+    setBusyUserId(person.userId);
+    try {
+      if (kind === 'resend') {
+        await memberAccessService.resendInvite(person.userId);
+        notify(
+          `Undangan baru dikirim ke ${person.email}. Tautan lama tidak berlaku lagi.`,
+          'success',
+        );
+      } else {
+        const result = await memberAccessService.cancelInvite(person.userId);
+        notify(
+          `Undangan ${person.email} dibatalkan di ${result.workspaceIds.length} workspace.`,
+          'success',
+        );
+        setCancelTarget(null);
+        await load();
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Aksi undangan gagal.', 'error');
+    } finally {
+      setBusyUserId(null);
+    }
+  };
+
   const invite = async (email: string, assignments: WorkspaceMemberAssignment[]) => {
     setIsInviting(true);
     try {
@@ -144,22 +195,46 @@ export const MemberAccessPage: React.FC = () => {
       <header className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-black tracking-tight text-stone-900 sm:text-3xl dark:text-white">
-            Anggota & Akses
+            Tim & Akses
           </h1>
           <p className="text-sm text-stone-500 dark:text-stone-400">
             {data
-              ? `Atur siapa bisa masuk ke workspace mana. Kamu mengelola ${data.workspaces.length} workspace sebagai Owner/Admin.`
+              ? `Atur siapa bisa masuk ke workspace mana. Klik nama untuk kapasitas, cuti, dan kata sandi. Kamu mengelola ${data.workspaces.length} workspace sebagai Owner/Admin.`
               : 'Atur siapa bisa masuk ke workspace mana.'}
           </p>
         </div>
         {data && manageable.length > 0 && (
-          <Button
-            leftIcon={<UserRoundPlus className="h-4 w-4" />}
-            onClick={() => setShowInvite(true)}
-            className="min-h-[44px]"
-          >
-            Undang anggota
-          </Button>
+          <div className="flex flex-wrap gap-2 lg:shrink-0 lg:flex-nowrap">
+            <Button
+              variant="outline"
+              leftIcon={<BookmarkCheck className="h-4 w-4" />}
+              onClick={() => {
+                setShowTemplates(true);
+                void loadTemplates();
+              }}
+              className="min-h-[44px]"
+            >
+              Template peran
+            </Button>
+            <Button
+              variant="outline"
+              leftIcon={<FileUp className="h-4 w-4" />}
+              onClick={() => setShowImport(true)}
+              className="min-h-[44px]"
+            >
+              Impor CSV
+            </Button>
+            <Button
+              leftIcon={<UserRoundPlus className="h-4 w-4" />}
+              onClick={() => {
+                setShowInvite(true);
+                void loadTemplates();
+              }}
+              className="min-h-[44px]"
+            >
+              Undang anggota
+            </Button>
+          </div>
         )}
       </header>
 
@@ -173,7 +248,7 @@ export const MemberAccessPage: React.FC = () => {
 
       {state.status === 'denied' && (
         <AccessRestricted
-          title="Anggota & Akses khusus Owner dan Admin"
+          title="Tim & Akses khusus Owner dan Admin"
           description="Kamu belum menjadi Owner atau Admin di workspace mana pun."
         />
       )}
@@ -201,6 +276,19 @@ export const MemberAccessPage: React.FC = () => {
           onFilterChange={setFilter}
           onEditCell={setTarget}
           currentUserId={currentUserId}
+          onResendInvite={(person) => void invitationAction(person, 'resend')}
+          onCancelInvite={setCancelTarget}
+          busyUserId={busyUserId}
+          onOpenPerson={(person) => setPersonId(person.userId)}
+        />
+      )}
+
+      {data && (
+        <MemberPersonPanel
+          person={data.people.find((p) => p.userId === personId) ?? null}
+          overview={data}
+          currentUserId={currentUserId}
+          onClose={() => setPersonId(null)}
         />
       )}
 
@@ -220,7 +308,44 @@ export const MemberAccessPage: React.FC = () => {
         onClose={() => setTarget(null)}
         onSave={save}
         onRemove={remove}
+        expiry={
+          targetMembership
+            ? { expiresAt: targetMembership.expiresAt, expired: targetMembership.expired }
+            : undefined
+        }
+        canSetExpiry={
+          !targetWorkspace?.archived &&
+          targetMembership?.role !== 'owner' &&
+          (targetWorkspace?.actorRole === 'owner' || targetMembership?.role !== 'admin')
+        }
+        onSaveExpiry={saveExpiry}
       />
+
+      <Modal
+        isOpen={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        title="Batalkan undangan?"
+        description={
+          cancelTarget
+            ? `${cancelTarget.email} dikeluarkan dari semua workspace yang kamu kelola dan tautan undangannya tidak berlaku lagi.`
+            : undefined
+        }
+        size="sm"
+      >
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setCancelTarget(null)}>
+            Kembali
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            isLoading={busyUserId !== null}
+            onClick={() => cancelTarget && void invitationAction(cancelTarget, 'cancel')}
+          >
+            Batalkan undangan
+          </Button>
+        </div>
+      </Modal>
 
       {manageable.length > 0 && (
         <InviteMemberModal
@@ -231,8 +356,26 @@ export const MemberAccessPage: React.FC = () => {
           workspaces={manageable}
           isSubmitting={isInviting}
           onSubmit={(email, assignments) => void invite(email, assignments)}
+          lockCurrentWorkspace={false}
+          templates={roleTemplates.templates ?? []}
+          onSaveTemplate={roleTemplates.save}
         />
       )}
+
+      <RoleTemplatesModal
+        isOpen={showTemplates}
+        onClose={() => setShowTemplates(false)}
+        templates={roleTemplates.templates}
+        error={roleTemplates.error}
+        deletingId={roleTemplates.deletingId}
+        onDelete={(template) => void roleTemplates.remove(template)}
+      />
+
+      <MemberImportDialog
+        isOpen={showImport}
+        onClose={() => setShowImport(false)}
+        onImported={() => void load()}
+      />
     </div>
   );
 };

@@ -1,0 +1,38 @@
+# USER-TICKETS — Data, API, and Shared Contracts
+
+**Applicable Policy IDs:** DOC-005, AUTH-013, DATA-005
+
+Status: Draft untuk G2. Nama final ditetapkan di phase.
+
+## Data and relations
+
+- Enum role Workspace menambah `support` (`workspace_members.role`, `WorkspaceRoleSchema`,
+  `AssignableWorkspaceRoleSchema`).
+- `support_tickets`: `id`, `workspace_id`, `number` (urut per Workspace, unik), `title`, `description`,
+  `severity` (enum bug), `channel` (`whatsapp | email | phone | in_app | other`), `received_at`,
+  `reporter_name`, `customer_ref` (nullable), `status` (`new | in_review | waiting_on_user | in_progress |
+resolved | closed`), `close_reason` (wajib bila `closed`), `created_by`, `created_at`, `updated_at`,
+  `external_ref` (nullable, unik per Workspace; dipakai TICKET-INTEGRATION).
+- `ticket_events` (append-only): `ticket_id`, `actor_id`, `type` (`status_changed | note | reply |
+linked_bug | unlinked_bug`), `payload_json`, `created_at`.
+- `ticket_bug_links`: `ticket_id`, `bug_id` (unik per pasangan), `linked_by`, `linked_at`.
+- Bug dari tiket: `bugs.source = 'user_ticket'` (BUG-SOURCES). Feature penampung per Workspace: task root
+  berjudul "Perbaikan production", ditandai `tasks.system_kind = 'production_fixes'` agar tidak dibuat ganda.
+
+## API and executable contract
+
+Contract baru `packages/contracts/src/ticket.ts`.
+
+- `GET/POST /v1/workspaces/:workspaceId/tickets`, `GET /v1/workspaces/:workspaceId/tickets/:number`.
+- `POST …/tickets/:number/status` `{ status, closeReason? }` — transisi divalidasi server (AC-4.1, AC-4.2).
+- `POST …/tickets/:number/notes` `{ kind: 'note' | 'reply', body }`.
+- `POST …/tickets/:number/to-bug` `{ featureTaskId | useProductionFixes: true, requirementId?, severity, assigneeId, title?, reproductionDetails? }`.
+- `POST …/tickets/:number/link-bug` `{ bugId }`.
+- Bug detail menambah `tickets: { count, items: [{ number, title, description, channel }] }` tanpa data
+  pelapor untuk Developer/PO.
+
+## Boundary notes
+
+Terdampak: enum role dan semua middleware role (role baru harus ditolak di modul lain), modul baru
+`tickets`, modul `bugs` (pembuatan dari tiket, ringkasan tiket), Tim & Akses (peran `support`), navigasi
+"Bug & Tiket". Tidak terdampak: alur resolusi/retest bug. Dipakai oleh TICKET-SLA dan TICKET-INTEGRATION.

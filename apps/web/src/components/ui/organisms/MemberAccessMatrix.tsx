@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { ChevronDown, Plus, Search } from 'lucide-react';
-import type { MemberAccessOverview, WorkspaceRole } from '@qlick/contracts';
+import type { MemberAccessOverview, MemberAccessPerson, WorkspaceRole } from '@qlick/contracts';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import {
   MEMBER_ROLE_LABEL,
   cellLabel,
+  expiryLastDay,
   filterPeople,
   initials,
   type MemberAccessFilter,
@@ -26,6 +27,18 @@ export interface MemberAccessMatrixProps {
   onFilterChange: (filter: MemberAccessFilter) => void;
   onEditCell: (target: MemberCellTarget) => void;
   currentUserId: string | null;
+  /** P3: pending invitations. */
+  onResendInvite?: (person: MemberAccessPerson) => void;
+  onCancelInvite?: (person: MemberAccessPerson) => void;
+  busyUserId?: string | null;
+  /** UX-NAV-CLARITY: opens the person panel (capacity, time off, password). */
+  onOpenPerson?: (person: MemberAccessPerson) => void;
+}
+
+const invitedFormatter = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
+function invitedLabel(person: MemberAccessPerson): string | null {
+  const times = person.memberships.map((m) => Date.parse(m.joinedAt)).filter(Number.isFinite);
+  return times.length ? `Diundang ${invitedFormatter.format(new Date(Math.min(...times)))}` : null;
 }
 
 export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
@@ -34,6 +47,10 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
   onFilterChange,
   onEditCell,
   currentUserId,
+  onResendInvite,
+  onCancelInvite,
+  busyUserId = null,
+  onOpenPerson,
 }) => {
   const people = useMemo(() => filterPeople(overview, filter), [overview, filter]);
   const pendingCount = overview.people.filter((p) => p.activation === 'pending').length;
@@ -147,14 +164,30 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                           {initials(person.name)}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold text-stone-900 dark:text-white">
-                            {person.name}
-                            {person.userId === currentUserId && (
-                              <span className="ml-1 text-xs font-normal text-stone-500">
-                                (kamu)
-                              </span>
-                            )}
-                          </span>
+                          {onOpenPerson ? (
+                            <button
+                              type="button"
+                              onClick={() => onOpenPerson(person)}
+                              aria-label={`Detail ${person.name}`}
+                              className="block max-w-full truncate text-left font-semibold text-stone-900 underline-offset-2 hover:underline dark:text-white"
+                            >
+                              {person.name}
+                              {person.userId === currentUserId && (
+                                <span className="ml-1 text-xs font-normal text-stone-500">
+                                  (kamu)
+                                </span>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="block truncate font-semibold text-stone-900 dark:text-white">
+                              {person.name}
+                              {person.userId === currentUserId && (
+                                <span className="ml-1 text-xs font-normal text-stone-500">
+                                  (kamu)
+                                </span>
+                              )}
+                            </span>
+                          )}
                           <span className="block truncate text-xs text-stone-500 dark:text-stone-400">
                             {person.email}
                           </span>
@@ -171,6 +204,41 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                       >
                         {person.activation === 'active' ? 'Aktif' : 'Menunggu aktivasi'}
                       </span>
+                      {person.activation === 'pending' && (
+                        <div className="mt-1 space-y-1">
+                          {invitedLabel(person) && (
+                            <span className="block text-xs text-stone-500 dark:text-stone-400">
+                              {invitedLabel(person)}
+                            </span>
+                          )}
+                          {(onResendInvite || onCancelInvite) && (
+                            <div className="flex flex-wrap gap-1">
+                              {onResendInvite && (
+                                <button
+                                  type="button"
+                                  disabled={busyUserId !== null}
+                                  onClick={() => onResendInvite(person)}
+                                  aria-label={`Kirim ulang undangan ke ${person.email}`}
+                                  className="min-h-[32px] rounded-lg border border-stone-200 px-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800"
+                                >
+                                  Kirim ulang
+                                </button>
+                              )}
+                              {onCancelInvite && (
+                                <button
+                                  type="button"
+                                  disabled={busyUserId !== null}
+                                  onClick={() => onCancelInvite(person)}
+                                  aria-label={`Batalkan undangan ${person.email}`}
+                                  className="min-h-[32px] rounded-lg px-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:text-rose-300 dark:hover:bg-rose-950/40"
+                                >
+                                  Batalkan
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </td>
                     {overview.workspaces.map((workspace) => {
                       const membership = person.memberships.find(
@@ -182,20 +250,42 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                         person.userId === currentUserId;
                       if (membership) {
                         const label = cellLabel(membership.role, membership.specialties);
+                        const expiryNote = membership.expired
+                          ? 'Akses berakhir'
+                          : membership.expiresAt
+                            ? `s/d ${expiryLastDay(membership.expiresAt)}`
+                            : null;
+                        const expiryTag = expiryNote && (
+                          <span
+                            className={`block text-[11px] font-medium ${
+                              membership.expired
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-amber-700 dark:text-amber-300'
+                            }`}
+                          >
+                            {expiryNote}
+                          </span>
+                        );
                         return (
                           <td key={workspace.id} className="px-3 py-3">
                             {readOnly ? (
                               <span className="inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-semibold text-stone-700 dark:text-stone-300">
-                                {label}
+                                <span>
+                                  {label}
+                                  {expiryTag}
+                                </span>
                               </span>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => onEditCell({ person, workspaceId: workspace.id })}
-                                aria-label={`Ubah akses ${person.name} di ${workspace.name}: ${label}`}
+                                aria-label={`Ubah akses ${person.name} di ${workspace.name}: ${label}${expiryNote ? `, ${expiryNote}` : ''}`}
                                 className="inline-flex min-h-[40px] items-center gap-1 whitespace-nowrap rounded-xl border border-stone-200 px-3 text-sm font-semibold text-stone-800 hover:bg-stone-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800"
                               >
-                                {label}
+                                <span className="text-left">
+                                  {label}
+                                  {expiryTag}
+                                </span>
                                 <ChevronDown
                                   className="h-3.5 w-3.5 text-stone-400"
                                   aria-hidden="true"

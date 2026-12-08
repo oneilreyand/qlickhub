@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
 import { WorkspaceSettingsPage } from '../WorkspaceSettingsPage';
 import workspaceReducer from '../../store/workspaceSlice';
@@ -12,7 +13,6 @@ import {
   WorkspaceItem,
   WorkspaceMemberItem,
 } from '../../lib/api/workspaceService';
-import { authService } from '../../lib/api/authService';
 
 vi.mock('../../lib/api/workspaceService', () => ({
   workspaceService: {
@@ -27,7 +27,18 @@ vi.mock('../../lib/api/workspaceService', () => ({
     updateMemberRole: vi.fn(),
     removeMember: vi.fn(),
     getQaAssuranceRollout: vi.fn(),
+    getMembershipActivities: vi.fn(),
     updateQaAssuranceRollout: vi.fn(),
+  },
+}));
+
+vi.mock('../../lib/api/personalCapacityService', () => ({
+  personalCapacityService: {
+    getMine: vi.fn(),
+    getForUser: vi.fn(),
+    updateForUser: vi.fn(),
+    addTimeOffForUser: vi.fn(),
+    removeTimeOffForUser: vi.fn(),
   },
 }));
 
@@ -134,7 +145,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore();
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=bahaya']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -169,7 +182,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore();
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=bahaya']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -199,7 +214,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore(mockArchivedWorkspace);
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=bahaya']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -228,7 +245,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore(mockArchivedWorkspace);
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=bahaya']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -262,66 +281,22 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     });
   });
 
-  it('opens remove member confirmation modal and removes member on confirm', async () => {
-    vi.mocked(workspaceService.removeMember).mockResolvedValue();
-
+  it('shows members read-only and sends Owner/Admin to Tim & Akses for changes', async () => {
     const store = createMockStore();
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=anggota']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
-    // Click remove member button
-    const removeBtns = await screen.findAllByRole('button', { name: /Hapus anggota/i });
-    fireEvent.click(removeBtns[0]);
-
-    // Modal dialog should open
-    const modal = screen.getByRole('dialog', { name: /Hapus Anggota dari Workspace\?/i });
-    expect(modal).toBeInTheDocument();
-    expect(within(modal).getAllByText(/bob@qlick\.test/i).length).toBeGreaterThan(0);
-
-    // Confirm removal
-    const confirmBtn = within(modal).getByRole('button', { name: 'Hapus Anggota' });
-    await act(async () => {
-      fireEvent.click(confirmBtn);
-    });
-
-    expect(workspaceService.removeMember).toHaveBeenCalledWith('ws-1', 'user-dev');
-    expect(
-      screen.queryByRole('dialog', { name: /Hapus Anggota dari Workspace\?/i }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('submits an administrative reset for the exact active Workspace', async () => {
-    vi.mocked(authService.adminResetMemberPassword).mockResolvedValue({
-      message: 'Member password reset successfully.',
-    });
-    const store = createMockStore();
-    render(
-      <Provider store={store}>
-        <WorkspaceSettingsPage />
-      </Provider>,
-    );
-
-    const resetButtons = await screen.findAllByRole('button', {
-      name: 'Atur ulang kata sandi anggota',
-    });
-    fireEvent.click(resetButtons[0]);
-
-    const modal = screen.getByRole('dialog', { name: 'Atur Ulang Kata Sandi Anggota' });
-    fireEvent.change(within(modal).getByPlaceholderText('Minimal 6 karakter'), {
-      target: { value: 'Replacement-password-123!' },
-    });
-    await act(async () => {
-      fireEvent.click(within(modal).getByRole('button', { name: 'Atur Ulang Kata Sandi' }));
-    });
-
-    expect(authService.adminResetMemberPassword).toHaveBeenCalledWith({
-      workspaceId: 'ws-1',
-      targetUserId: 'user-dev',
-      newPassword: 'Replacement-password-123!',
-    });
+    expect((await screen.findAllByText('Bob Developer')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Tim & Akses' })).toHaveAttribute('href', '/members');
+    expect(screen.queryByRole('button', { name: /Undang/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Atur ulang kata sandi anggota' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Kapasitas & cuti/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Hapus/ })).toBeNull();
   });
 
   it('loads the QA assurance rollout and records an Owner decision through the backend API', async () => {
@@ -334,7 +309,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore();
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=qa']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -365,7 +342,9 @@ describe('WorkspaceSettingsPage Confirmation Modals', () => {
     const store = createMockStore(developerWorkspace);
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings?tab=qa']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -415,7 +394,9 @@ describe('WorkspaceSettingsPage Loading and Initial Refresh Guard', () => {
 
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -463,7 +444,9 @@ describe('WorkspaceSettingsPage Loading and Initial Refresh Guard', () => {
 
     render(
       <Provider store={store}>
-        <WorkspaceSettingsPage />
+        <MemoryRouter initialEntries={['/workspaces/settings']}>
+          <WorkspaceSettingsPage />
+        </MemoryRouter>
       </Provider>,
     );
 
@@ -471,5 +454,101 @@ describe('WorkspaceSettingsPage Loading and Initial Refresh Guard', () => {
     expect(
       await screen.findByRole('heading', { name: /buat workspace pertama/i }),
     ).toBeInTheDocument();
+  });
+});
+
+const LocationProbe = () => {
+  const location = useLocation();
+  return <output data-testid="location">{location.search}</output>;
+};
+
+function renderSettings(store = createMockStore(), entry = '/workspaces/settings') {
+  return render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[entry]}>
+        <WorkspaceSettingsPage />
+        <LocationProbe />
+      </MemoryRouter>
+    </Provider>,
+  );
+}
+
+describe('WorkspaceSettingsPage tabs (MEMBER-ACCESS-HUB P6)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(workspaceService.getWorkspaces).mockResolvedValue([mockActiveWorkspace]);
+    vi.mocked(workspaceService.getMembers).mockResolvedValue(mockMembers);
+    vi.mocked(workspaceService.getQaAssuranceRollout).mockImplementation(
+      () => new Promise(() => {}),
+    );
+  });
+
+  it('shows all seven tabs to the Owner, opens Umum by default and keeps the active tab in the URL', async () => {
+    renderSettings();
+
+    const tablist = screen.getByRole('tablist', { name: 'Bagian pengaturan workspace' });
+    expect(
+      within(tablist)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual([
+      'Umum',
+      'Kalender & Kapasitas',
+      'Daftar anggota',
+      'Alur & Kebijakan',
+      'QA',
+      'Log Audit',
+      'Zona Bahaya',
+    ]);
+    expect(screen.getByRole('tabpanel', { name: 'Umum' })).toBeInTheDocument();
+    expect(screen.queryByText('Bob Developer')).not.toBeInTheDocument();
+
+    fireEvent.click(within(tablist).getByRole('tab', { name: 'Daftar anggota' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('?tab=anggota');
+    expect((await screen.findAllByText('Bob Developer')).length).toBeGreaterThan(0);
+
+    fireEvent.click(within(tablist).getByRole('tab', { name: 'Umum' }));
+    expect(screen.getByTestId('location')).toBeEmptyDOMElement();
+  });
+
+  it('hides Log Audit and Zona Bahaya from a Developer and falls back to Umum for them', () => {
+    const developerWorkspace: WorkspaceItem = { ...mockActiveWorkspace, role: 'dev' };
+    renderSettings(createMockStore(developerWorkspace), '/workspaces/settings?tab=bahaya');
+
+    const tablist = screen.getByRole('tablist', { name: 'Bagian pengaturan workspace' });
+    expect(within(tablist).queryByRole('tab', { name: 'Log Audit' })).not.toBeInTheDocument();
+    expect(within(tablist).queryByRole('tab', { name: 'Zona Bahaya' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: 'Umum' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Arsipkan Workspace' })).not.toBeInTheDocument();
+  });
+
+  it('renders the membership audit log with readable sentences', async () => {
+    vi.mocked(workspaceService.getMembershipActivities).mockResolvedValue([
+      {
+        id: 'act-1',
+        entityType: 'workspace_membership',
+        entityId: 'mem-2',
+        entityTitle: 'Bob Developer',
+        actorName: 'Alice Owner',
+        action: 'member_role_updated',
+        metadataJson: { previousRole: 'qa', newRole: 'dev' },
+        createdAt: '2026-11-18T03:00:00.000Z',
+      },
+      {
+        id: 'act-2',
+        entityType: 'workspace_membership',
+        entityId: 'mem-3',
+        entityTitle: 'cara@qlick.test',
+        actorName: 'Alice Owner',
+        action: 'member_removed',
+        metadataJson: { reason: 'invitation_canceled' },
+        createdAt: '2026-11-18T02:00:00.000Z',
+      },
+    ] as never);
+    renderSettings(createMockStore(), '/workspaces/settings?tab=audit');
+
+    expect(await screen.findByText(/mengubah peran menjadi Developer untuk/i)).toBeInTheDocument();
+    expect(screen.getByText(/membatalkan undangan/i)).toBeInTheDocument();
+    expect(workspaceService.getMembershipActivities).toHaveBeenCalledWith('ws-1');
   });
 });

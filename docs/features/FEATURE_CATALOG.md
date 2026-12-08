@@ -24,25 +24,27 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 
 ## 1. Planning, Delivery, dan Task Hub
 
-| Feature                                                                                       | Pembaca utama                         | Tujuan singkat                                              | Status                                                          |
-| --------------------------------------------------------------------------------------------- | ------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| [FEAT-PRD-MERMAID-STUDIO](FEAT-PRD-MERMAID-STUDIO/README.md)                                  | Owner/Admin/PO; member view-only      | Input Mermaid, preview, edit blok tersimpan                 | Rilis Production; G6 2026-11-11                                 |
-| [TASK-READ-ACCESS](TASK-READ-ACCESS/README.md)                                                | Owner/Admin/PO; Developer/QA dibatasi | Baca data task mengikuti akses task (AUTH-013)              | Phase 1 kandidat lokal                                          |
-| [WORK-FOUNDATION](WORK-FOUNDATION/README.md)                                                  | Owner/Admin, PO, Developer, QA        | Kalender kerja, effort Subtask, kapasitas orang, hambatan   | G0–G3 disetujui; P1–P3, P5 di main (#134); P4 kandidat lokal    |
-| [LEADER-PIPELINE-HUB](LEADER-PIPELINE-HUB/README.md)                                          | Owner/Admin                           | Pipeline SDLC, kesehatan, hambatan, beban tim               | G0–G3 disetujui; P1, P3, P4 di main; P2 lokal                   |
-| [MY-WORK-REPORT](MY-WORK-REPORT/README.md)                                                    | Semua role                            | Laporan Saya lintas Workspace                               | G0–G3 disetujui; P1–P4 di main; P5 diganti (Laporan dihapus)    |
-| [Subtask Schedule Within Feature](SUBTASK-SCHEDULE-WITHIN-FEATURE/README.md)                  | Owner/Admin, PO, Developer, QA        | Batas jadwal subtask di dalam Feature dan penanda legacy.   | G5 lokal Accepted — PR Tier 2/release pending; belum Production |
-| [Feature References & Media](FEATURE-REFERENCES-MEDIA/README.md)                              | Owner/Admin, PO, Developer, QA        | Tautan eksternal, galeri gambar, dan video embed di PRD.    | Draft — G0–G3 menunggu persetujuan Owner                        |
-| [Qlick Hub Product MCP](QLICKHUB-PRODUCT-MCP/README.md)                                       | Owner/Admin, PO                       | Grooming di agent lalu publish Feature secara eksplisit.    | Draft — belum diimplementasikan                                 |
-| [Requirement Context Ownership](REQUIREMENT_CONTEXT_OWNERSHIP.md)                             | PO, Developer, QA                     | Menjaga konteks Requirement dan ownership planning.         | Active                                                          |
-| [Requirement-Guided Subtask Planning](REQUIREMENT_GUIDED_SUBTASK_PLANNING.md)                 | PO, Developer                         | Membuat Subtask dari Requirement dan Acceptance Criteria.   | Active                                                          |
-| [Guarded Mistaken Requirement Deletion](GUARDED_MISTAKEN_REQUIREMENT_DELETION.md)             | PO, Owner/Admin                       | Mengamankan penghapusan Requirement yang salah dibuat.      | Active                                                          |
-| [My Tasks Created by Me](MY_TASKS_CREATED_BY_ME.md)                                           | PO, Developer, QA                     | Menampilkan pekerjaan yang dibuat pengguna.                 | Active                                                          |
-| [SDLC Quality and Release](SDLC_QUALITY_AND_RELEASE.md)                                       | PO, QA, Owner/Admin                   | Menghubungkan kualitas delivery dengan readiness rilis.     | Active — sebagian Production; sebagian development/test         |
-| [Subtask Schedule Persistence and Late State](SUBTASK_SCHEDULE_PERSISTENCE_AND_LATE_STATE.md) | PO, Developer, QA                     | Menyimpan jadwal Subtask dan status terlambat dari backend. | Active                                                          |
-| [Task Hub Date and Timeline Accuracy](TASK_HUB_DATE_TIMELINE_ACCURACY.md)                     | PO, Developer, QA                     | Menjaga akurasi tanggal dan timeline Task Hub.              | Active                                                          |
-| [Task and Subtask Schedule Date Pair](TASK_SCHEDULE_DATE_PAIR.md)                             | PO, Developer, QA                     | Menetapkan pasangan tanggal mulai dan tenggat.              | Active                                                          |
-| [Workload Conflict and Team Timeline](WORKLOAD_CONFLICT_AND_TEAM_TIMELINE.md)                 | Owner/Admin, PO, Developer            | Menampilkan konflik beban kerja dan timeline tim.           | Active                                                          |
+| Feature                                                                                       | Pembaca utama                         | Tujuan singkat                                                   | Status                                                          |
+| --------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| [FEAT-PRD-MERMAID-STUDIO](FEAT-PRD-MERMAID-STUDIO/README.md)                                  | Owner/Admin/PO; member view-only      | Input Mermaid, preview, edit blok tersimpan                      | Rilis Production; G6 2026-11-11                                 |
+| [TASK-READ-ACCESS](TASK-READ-ACCESS/README.md)                                                | Owner/Admin/PO; Developer/QA dibatasi | Baca data task mengikuti akses task (AUTH-013)                   | Phase 1 kandidat lokal                                          |
+| [WORK-FOUNDATION](WORK-FOUNDATION/README.md)                                                  | Owner/Admin, PO, Developer, QA        | Kalender kerja, effort Subtask, kapasitas orang, hambatan        | G0–G3 disetujui; P1–P5 di main (#134, #138)                     |
+| [LEADER-PIPELINE-HUB](LEADER-PIPELINE-HUB/README.md)                                          | Owner/Admin                           | Pipeline SDLC, kesehatan, hambatan, beban tim                    | G0–G3 disetujui; P1–P6 di main; P7 ditunda; P8–P12 menunggu G2  |
+| [BUG-SOURCES](BUG-SOURCES/README.md)                                                          | Developer, QA, Owner/Admin            | Asal bug, bug temuan Developer, triase QA, Bug Hub lintas sumber | G0/G1 disetujui; PRD menunggu G2                                |
+| [USER-TICKETS](USER-TICKETS/README.md)                                                        | Support, QA, Owner/Admin              | Tiket user, role support, jadikan bug / gabung, riwayat tiket    | G0/G1 disetujui; PRD menunggu G2                                |
+| [MY-WORK-REPORT](MY-WORK-REPORT/README.md)                                                    | Semua role                            | Laporan Saya lintas Workspace                                    | G0–G3 disetujui; P1–P4 di main; P5 diganti (Laporan dihapus)    |
+| [Subtask Schedule Within Feature](SUBTASK-SCHEDULE-WITHIN-FEATURE/README.md)                  | Owner/Admin, PO, Developer, QA        | Batas jadwal subtask di dalam Feature dan penanda legacy.        | G5 lokal Accepted — PR Tier 2/release pending; belum Production |
+| [Feature References & Media](FEATURE-REFERENCES-MEDIA/README.md)                              | Owner/Admin, PO, Developer, QA        | Tautan eksternal, galeri gambar, dan video embed di PRD.         | Draft — G0–G3 menunggu persetujuan Owner                        |
+| [Qlick Hub Product MCP](QLICKHUB-PRODUCT-MCP/README.md)                                       | Owner/Admin, PO                       | Grooming di agent lalu publish Feature secara eksplisit.         | Draft — belum diimplementasikan                                 |
+| [Requirement Context Ownership](REQUIREMENT_CONTEXT_OWNERSHIP.md)                             | PO, Developer, QA                     | Menjaga konteks Requirement dan ownership planning.              | Active                                                          |
+| [Requirement-Guided Subtask Planning](REQUIREMENT_GUIDED_SUBTASK_PLANNING.md)                 | PO, Developer                         | Membuat Subtask dari Requirement dan Acceptance Criteria.        | Active                                                          |
+| [Guarded Mistaken Requirement Deletion](GUARDED_MISTAKEN_REQUIREMENT_DELETION.md)             | PO, Owner/Admin                       | Mengamankan penghapusan Requirement yang salah dibuat.           | Active                                                          |
+| [My Tasks Created by Me](MY_TASKS_CREATED_BY_ME.md)                                           | PO, Developer, QA                     | Menampilkan pekerjaan yang dibuat pengguna.                      | Active                                                          |
+| [SDLC Quality and Release](SDLC_QUALITY_AND_RELEASE.md)                                       | PO, QA, Owner/Admin                   | Menghubungkan kualitas delivery dengan readiness rilis.          | Active — sebagian Production; sebagian development/test         |
+| [Subtask Schedule Persistence and Late State](SUBTASK_SCHEDULE_PERSISTENCE_AND_LATE_STATE.md) | PO, Developer, QA                     | Menyimpan jadwal Subtask dan status terlambat dari backend.      | Active                                                          |
+| [Task Hub Date and Timeline Accuracy](TASK_HUB_DATE_TIMELINE_ACCURACY.md)                     | PO, Developer, QA                     | Menjaga akurasi tanggal dan timeline Task Hub.                   | Active                                                          |
+| [Task and Subtask Schedule Date Pair](TASK_SCHEDULE_DATE_PAIR.md)                             | PO, Developer, QA                     | Menetapkan pasangan tanggal mulai dan tenggat.                   | Active                                                          |
+| [Workload Conflict and Team Timeline](WORKLOAD_CONFLICT_AND_TEAM_TIMELINE.md)                 | Owner/Admin, PO, Developer            | Menampilkan konflik beban kerja dan timeline tim.                | Active                                                          |
 
 ## 2. QA, Evidence, Bug, dan Release Readiness
 
@@ -65,12 +67,12 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 
 ## 3. Workspace, Membership, dan Collaboration
 
-| Feature                                                               | Pembaca utama   | Tujuan singkat                                         | Status                                |
-| --------------------------------------------------------------------- | --------------- | ------------------------------------------------------ | ------------------------------------- |
-| [MEMBER-ACCESS-HUB](MEMBER-ACCESS-HUB/README.md)                      | Owner/Admin     | Anggota & Akses lintas Workspace, akses berbatas waktu | G0–G3 disetujui; P1 di main; P2 lokal |
-| [Discussion Author-Only Mutation](DISCUSSION_AUTHOR_ONLY_MUTATION.md) | Semua role      | Membatasi perubahan Discussion pada penulisnya.        | Active                                |
-| [Multi-Workspace Member Access](MULTI_WORKSPACE_MEMBER_ACCESS_UX.md)  | Owner/Admin, PO | Akses anggota pada banyak Workspace.                   | Active                                |
-| [Workspace Permanent Deletion](WORKSPACE_PERMANENT_DELETION.md)       | Owner/Admin     | Penghapusan permanen Workspace dengan guard.           | Active                                |
+| Feature                                                               | Pembaca utama   | Tujuan singkat                                     | Status                         |
+| --------------------------------------------------------------------- | --------------- | -------------------------------------------------- | ------------------------------ |
+| [MEMBER-ACCESS-HUB](MEMBER-ACCESS-HUB/README.md)                      | Owner/Admin     | Tim & Akses lintas Workspace, akses berbatas waktu | G0–G3 disetujui; P1–P6 di main |
+| [Discussion Author-Only Mutation](DISCUSSION_AUTHOR_ONLY_MUTATION.md) | Semua role      | Membatasi perubahan Discussion pada penulisnya.    | Active                         |
+| [Multi-Workspace Member Access](MULTI_WORKSPACE_MEMBER_ACCESS_UX.md)  | Owner/Admin, PO | Akses anggota pada banyak Workspace.               | Active                         |
+| [Workspace Permanent Deletion](WORKSPACE_PERMANENT_DELETION.md)       | Owner/Admin     | Penghapusan permanen Workspace dengan guard.       | Active                         |
 
 ## 4. Security dan Reliability
 
@@ -100,6 +102,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [SIMPLE-UI-DELIVERY-FLOW](SIMPLE-UI-DELIVERY-FLOW/README.md) | Semua role             | UI sederhana, alur Plan → PRD → Task → Apply, Tugas Saya per peran, dan rilis Production terverifikasi. | Draft — G0/G1 menunggu persetujuan |
 | [DEADLINE-REMINDER-CRON](DEADLINE-REMINDER-CRON/README.md)   | Owner/Admin, Developer | Pengingat deadline harian dari Supabase Cron, bukan browser.                                            | Draft                              |
 | [E2E-SDLC-FLOW](E2E-SDLC-FLOW/README.md)                     | PO, Developer, QA      | Satu Feature berjalan dari ide sampai Keputusan Rilis lewat UI; gerbang uji per Requirement di API.     | Active                             |
+| [E2E-BROWSER-COVERAGE](E2E-BROWSER-COVERAGE/README.md)       | QA, Owner, PO          | Browser E2E untuk auth, Workspace, Task Hub, folder, Laporan Saya, Leader Hub, dan matriks gap UAT.     | Active — verifikasi berjalan       |
 
 ## Format Feature ke depan
 

@@ -314,6 +314,7 @@ test('one Feature runs from idea to Release Decision through the UI (E2E-SDLC-FL
     await expect(qa.page.getByRole('button', { name: `Setujui ${titles.be}` })).toHaveCount(0);
     await qa.page.getByRole('button', { name: 'Setujui semua & selesaikan eksekusi' }).click();
     await expect(qa.page.getByText('Eksekusi QA selesai. Catat Persetujuan QA.')).toBeVisible();
+    await expect(qa.page.getByText('Persetujuan QA siap dicatat')).toBeVisible({ timeout: 30_000 });
     const signOff = qa.page.getByRole('button', { name: 'Catat Persetujuan QA' });
     await expect(signOff).toBeEnabled({ timeout: 30_000 });
     await signOff.click();

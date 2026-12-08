@@ -132,10 +132,10 @@ export const SdlcPipelineTable: React.FC<SdlcPipelineTableProps> = ({ rows, onOp
         <table className="w-full min-w-[1040px] text-left text-sm">
           <thead className="text-xs font-medium text-stone-500 dark:text-stone-400">
             <tr>
-              <th scope="col" className="px-5 py-2 font-medium">
+              <th scope="col" className="w-44 px-5 py-2 font-medium sm:w-60">
                 Feature
               </th>
-              <th scope="col" className="px-3 py-2 font-medium">
+              <th scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
                 Kesehatan
               </th>
               {SDLC_PIPELINE_STAGES.map((stage) => (
@@ -147,7 +147,7 @@ export const SdlcPipelineTable: React.FC<SdlcPipelineTableProps> = ({ rows, onOp
                   {stage.label}
                 </th>
               ))}
-              <th scope="col" className="px-5 py-2 font-medium">
+              <th scope="col" className="min-w-[240px] px-5 py-2 font-medium">
                 Kenapa
               </th>
             </tr>
@@ -155,21 +155,25 @@ export const SdlcPipelineTable: React.FC<SdlcPipelineTableProps> = ({ rows, onOp
           <tbody className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
             {rows.map((row) => (
               <tr key={row.featureId}>
-                <th scope="row" className="px-5 py-3 font-normal">
+                <th scope="row" className="w-44 max-w-44 px-5 py-3 font-normal sm:w-60 sm:max-w-60">
                   {onOpenFeature ? (
                     <button
                       type="button"
                       onClick={() => onOpenFeature(row.featureId)}
-                      className="whitespace-nowrap text-left font-semibold text-stone-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-white"
+                      title={row.featureName}
+                      className="line-clamp-2 text-left font-semibold break-words text-stone-900 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 dark:text-white"
                     >
                       {row.featureName}
                     </button>
                   ) : (
-                    <span className="whitespace-nowrap font-semibold text-stone-900 dark:text-white">
+                    <span
+                      title={row.featureName}
+                      className="line-clamp-2 font-semibold break-words text-stone-900 dark:text-white"
+                    >
                       {row.featureName}
                     </span>
                   )}
-                  <span className="block text-xs text-stone-500 dark:text-stone-400">
+                  <span className="block truncate text-xs text-stone-500 dark:text-stone-400">
                     {row.workspaceName}
                   </span>
                 </th>
@@ -185,7 +189,9 @@ export const SdlcPipelineTable: React.FC<SdlcPipelineTableProps> = ({ rows, onOp
                     </div>
                   </td>
                 ))}
-                <td className="px-5 py-3 text-stone-700 dark:text-stone-300">{row.reason}</td>
+                <td className="min-w-[240px] px-5 py-3 text-stone-700 dark:text-stone-300">
+                  {row.reason}
+                </td>
               </tr>
             ))}
           </tbody>
