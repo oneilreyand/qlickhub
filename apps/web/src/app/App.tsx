@@ -42,9 +42,21 @@ const MyWorkReportPage = lazy(async () => ({
     await loadRouteModuleWithRecovery('my-report', () => import('../pages/MyWorkReportPage'))
   ).MyWorkReportPage,
 }));
+const MemberAccessPage = lazy(async () => ({
+  default: (await loadRouteModuleWithRecovery('members', () => import('../pages/MemberAccessPage')))
+    .MemberAccessPage,
+}));
 const LeaderHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('leader-hub', () => import('../pages/LeaderHubPage')))
     .LeaderHubPage,
+}));
+const LeaderFeatureDetailPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery(
+      'leader-feature-detail',
+      () => import('../pages/LeaderFeatureDetailPage'),
+    )
+  ).LeaderFeatureDetailPage,
 }));
 const UserFlowPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('user-flows', () => import('../pages/UserFlowPage')))
@@ -256,12 +268,36 @@ export const App: React.FC = () => {
             }
           />
           <Route
+            path="/members"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <MemberAccessPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/leader-hub"
             element={
               <ProtectedRoute>
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <LeaderHubPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leader-hub/features/:featureId"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <LeaderFeatureDetailPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

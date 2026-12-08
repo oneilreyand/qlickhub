@@ -1,24 +1,9 @@
 import React from 'react';
 import { Button } from '../../atoms/Button';
 import type { LeaderOpenBlocker } from './types';
-import { BLOCKER_CATEGORY_LABEL } from './labels';
+import { BLOCKER_CATEGORY_LABEL, blockerAgeChipClass, pingCooldownLabel } from './labels';
 
 const CHIP = 'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium';
-
-function ageChipClass(ageDays: number): string {
-  if (ageDays >= 4) return 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
-  if (ageDays >= 3) return 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300';
-  return 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300';
-}
-
-const timeFormatter = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-/** Returns the time label when the ping is still cooling down, otherwise null. */
-function pingCooldownLabel(nextPingAvailableAt: string | null | undefined, now: Date) {
-  if (!nextPingAvailableAt) return null;
-  const next = new Date(nextPingAvailableAt);
-  return next.getTime() > now.getTime() ? timeFormatter.format(next) : null;
-}
 
 export interface OpenBlockersPanelProps {
   blockers: LeaderOpenBlocker[];
@@ -85,7 +70,7 @@ export const OpenBlockersPanel: React.FC<OpenBlockersPanelProps> = ({
                   >
                     {BLOCKER_CATEGORY_LABEL[blocker.category]}
                   </span>
-                  <span className={`${CHIP} ${ageChipClass(blocker.ageDays)}`}>
+                  <span className={`${CHIP} ${blockerAgeChipClass(blocker.ageDays)}`}>
                     {blocker.ageDays} hari
                   </span>
                   <span

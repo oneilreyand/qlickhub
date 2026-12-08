@@ -35,6 +35,9 @@ export const bugService = {
     if (query.testResultId) params.testResultId = query.testResultId;
     if (query.assigneeId) params.assigneeId = query.assigneeId;
     if (query.status) params.status = query.status;
+    if (query.environment) params.environment = query.environment;
+    if (query.source) params.source = query.source;
+    if (query.severity) params.severity = query.severity;
     if (query.queue) params.queue = query.queue;
     const response = await apiClient<{ bugs: BugWithContext[] }>(
       `/workspaces/${workspaceId}/bugs`,

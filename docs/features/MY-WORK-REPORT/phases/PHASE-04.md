@@ -1,6 +1,6 @@
 # MY-WORK-REPORT — Tahap 4: Build Phase 04 — Relasi antar task + irisan + redaksi
 
-**Status:** Kandidat teruji
+**Status:** Di main (#143)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-4.1, AC-4.2, AC-4.3
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-011, AUTH-013, AUTH-016, DATA-002

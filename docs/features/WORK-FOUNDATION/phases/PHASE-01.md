@@ -1,6 +1,6 @@
 # WORK-FOUNDATION — Tahap 4: Build Phase 01 — Audit histori status
 
-**Status:** Kandidat teruji
+**Status:** Di main (#134)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014
@@ -43,3 +43,4 @@
 
 - PR: Tier 2 (ADR berubah status) — lanjut ke [testing.md](../testing.md).
 - Menjalankan audit ke database Production adalah stop condition: hanya read-only dan dengan izin Owner.
+- 2026-12-01: Owner mengizinkan audit read-only ke Production satu kali (K3). Owner menjalankan dengan kredensial sendiri; hasil JSON dianalisis dan dicatat di sini sebelum AC-1.1 dinilai E4.

@@ -1,15 +1,28 @@
 import { DataTypes, Model, Optional } from 'sequelize';
-import type { BugEnvironment, BugSeverity, BugStatus } from '@qlick/contracts';
+import type {
+  BugEnvironment,
+  BugSeverity,
+  BugSource,
+  BugStatus,
+  BugTriageOutcome,
+} from '@qlick/contracts';
 import { sequelize } from '../sequelize.js';
 
 export interface BugAttributes {
   id: string;
   workspaceId: string;
   featureTaskId: string;
-  requirementId: string;
+  requirementId: string | null;
   testResultId?: string | null;
   environment: BugEnvironment;
-  assigneeId: string;
+  assigneeId: string | null;
+  source: BugSource;
+  releaseId?: string | null;
+  triageOutcome?: BugTriageOutcome | null;
+  duplicateOfBugId?: string | null;
+  triageNote?: string | null;
+  triagedBy?: string | null;
+  triagedAt?: Date | null;
   title: string;
   severity: BugSeverity;
   status: BugStatus;
@@ -28,6 +41,13 @@ type BugCreationAttributes = Optional<
   | 'status'
   | 'testResultId'
   | 'environment'
+  | 'source'
+  | 'releaseId'
+  | 'triageOutcome'
+  | 'duplicateOfBugId'
+  | 'triageNote'
+  | 'triagedBy'
+  | 'triagedAt'
   | 'resolutionNotes'
   | 'resolvedAt'
   | 'verifiedAt'
@@ -39,10 +59,17 @@ export class BugModel extends Model<BugAttributes, BugCreationAttributes> implem
   declare id: string;
   declare workspaceId: string;
   declare featureTaskId: string;
-  declare requirementId: string;
+  declare requirementId: string | null;
   declare testResultId: string | null;
   declare environment: BugEnvironment;
-  declare assigneeId: string;
+  declare assigneeId: string | null;
+  declare source: BugSource;
+  declare releaseId: string | null;
+  declare triageOutcome: BugTriageOutcome | null;
+  declare duplicateOfBugId: string | null;
+  declare triageNote: string | null;
+  declare triagedBy: string | null;
+  declare triagedAt: Date | null;
   declare title: string;
   declare severity: BugSeverity;
   declare status: BugStatus;
@@ -60,7 +87,7 @@ BugModel.init(
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     workspaceId: { type: DataTypes.UUID, allowNull: false, field: 'workspace_id' },
     featureTaskId: { type: DataTypes.UUID, allowNull: false, field: 'feature_task_id' },
-    requirementId: { type: DataTypes.UUID, allowNull: false, field: 'requirement_id' },
+    requirementId: { type: DataTypes.UUID, allowNull: true, field: 'requirement_id' },
     testResultId: { type: DataTypes.UUID, allowNull: true, field: 'test_result_id' },
     environment: {
       type: DataTypes.STRING(32),
@@ -68,7 +95,14 @@ BugModel.init(
       defaultValue: 'staging',
       field: 'environment',
     },
-    assigneeId: { type: DataTypes.UUID, allowNull: false, field: 'assignee_id' },
+    assigneeId: { type: DataTypes.UUID, allowNull: true, field: 'assignee_id' },
+    source: { type: DataTypes.STRING(32), allowNull: false, defaultValue: 'qa_test' },
+    releaseId: { type: DataTypes.UUID, allowNull: true, field: 'release_id' },
+    triageOutcome: { type: DataTypes.STRING(32), allowNull: true, field: 'triage_outcome' },
+    duplicateOfBugId: { type: DataTypes.UUID, allowNull: true, field: 'duplicate_of_bug_id' },
+    triageNote: { type: DataTypes.TEXT, allowNull: true, field: 'triage_note' },
+    triagedBy: { type: DataTypes.UUID, allowNull: true, field: 'triaged_by' },
+    triagedAt: { type: DataTypes.DATE, allowNull: true, field: 'triaged_at' },
     title: { type: DataTypes.STRING(255), allowNull: false },
     severity: { type: DataTypes.STRING(32), allowNull: false },
     status: { type: DataTypes.STRING(32), allowNull: false, defaultValue: 'open' },

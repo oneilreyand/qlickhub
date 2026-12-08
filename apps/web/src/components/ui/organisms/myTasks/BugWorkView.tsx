@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import type {
   BugRetestHistory,
-  BugSeverity,
   BugStatus,
   BugWithContext,
   TestResultEvidenceLink,
@@ -13,6 +12,11 @@ import { Input } from '../../atoms/Input';
 import { Textarea } from '../../atoms/Textarea';
 import { EvidenceCard } from '../../molecules/EvidenceCard';
 import { EvidencePreviewModal } from '../EvidencePreviewModal';
+import {
+  BUG_ENVIRONMENT_LABELS,
+  BUG_SEVERITY_LABELS,
+  BUG_STATUS_LABELS,
+} from '../../../../lib/utils/bugLabels';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 
 const cardClass =
@@ -25,13 +29,6 @@ const FLOW: Array<{ label: string; statuses: BugStatus[] }> = [
   { label: 'Menunggu retest', statuses: ['resolved'] },
   { label: 'Terverifikasi', statuses: ['verified'] },
 ];
-
-const SEVERITY_LABELS: Record<BugSeverity, string> = {
-  critical: 'Kritis',
-  high: 'Tinggi',
-  medium: 'Sedang',
-  low: 'Rendah',
-};
 
 const RESULT_LABELS: Record<string, string> = {
   passed: 'Lulus',
@@ -126,10 +123,12 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
 
   const meta = [
     `Bagian dari ${bug.featureTask.title}`,
-    bug.requirement.code,
-    bug.environment === 'production' ? 'Production' : 'Staging',
-    bug.assignee.name,
-  ].join(' · ');
+    bug.requirement?.code,
+    BUG_ENVIRONMENT_LABELS[bug.environment],
+    bug.assignee?.name ?? 'Belum ditugaskan',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const origin = bug.originatingTestResult;
   const originCase = bug.originatingTestCase;
@@ -161,7 +160,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
   return (
     <TaskDetailPageFrame
       title={bug.title}
-      eyebrow={`PERBAIKAN BUG · ${SEVERITY_LABELS[bug.severity].toUpperCase()}`}
+      eyebrow={`PERBAIKAN BUG · ${BUG_SEVERITY_LABELS[bug.severity].toUpperCase()}`}
       meta={meta}
       onClose={onBack}
       backLabel="Tugas Saya"
@@ -451,18 +450,22 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-2 gap-y-3 text-sm">
             <dt className="text-stone-600 dark:text-stone-400">Status</dt>
             <dd className="font-semibold text-stone-900 dark:text-stone-100">
-              {bug.status === 'reopened' ? 'Dibuka kembali' : FLOW[currentIndex].label}
+              {bug.status === 'reopened'
+                ? 'Dibuka kembali'
+                : bug.status === 'needs_triage' || bug.status === 'rejected'
+                  ? BUG_STATUS_LABELS[bug.status]
+                  : FLOW[currentIndex].label}
             </dd>
             <dt className="text-stone-600 dark:text-stone-400">Assignee</dt>
-            <dd>{bug.assignee.name}</dd>
+            <dd>{bug.assignee?.name ?? 'Belum ditugaskan'}</dd>
             <dt className="text-stone-600 dark:text-stone-400">Tingkat</dt>
-            <dd>{SEVERITY_LABELS[bug.severity]}</dd>
+            <dd>{BUG_SEVERITY_LABELS[bug.severity]}</dd>
             <dt className="text-stone-600 dark:text-stone-400">Requirement</dt>
             <dd className="font-semibold text-[#3F6212] dark:text-[#B1E743]">
-              {bug.requirement.code}
+              {bug.requirement?.code ?? 'Belum dipilih'}
             </dd>
             <dt className="text-stone-600 dark:text-stone-400">Lingkungan</dt>
-            <dd>{bug.environment === 'production' ? 'Production' : 'Staging'}</dd>
+            <dd>{BUG_ENVIRONMENT_LABELS[bug.environment]}</dd>
             <dt className="text-stone-600 dark:text-stone-400">Dilaporkan</dt>
             <dd>
               {reporterName ? `${reporterName} · ` : ''}

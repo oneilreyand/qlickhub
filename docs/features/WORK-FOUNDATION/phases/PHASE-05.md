@@ -1,6 +1,6 @@
 # WORK-FOUNDATION — Tahap 4: Build Phase 05 — Hambatan (blocker)
 
-**Status:** Kandidat teruji
+**Status:** Di main (#134)
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-5.1, AC-5.2, AC-5.3, AC-5.4
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-013, FLOW-010, DATA-002
