@@ -7,14 +7,21 @@ import { leaderService } from '../../lib/api/leaderService';
 vi.mock('../../lib/api/leaderService', () => ({
   leaderService: {
     getWorkspaces: vi.fn(),
-    getTimeline: vi.fn(),
+    getWorkload: vi.fn(),
     getQuality: vi.fn(),
-    getDigest: vi.fn(),
+    getTeamReport: vi.fn(),
   },
 }));
 
 vi.mock('../../features/leader', () => ({
-  LeaderTimelineTab: (props: any) => (
+  LeaderSummaryTab: (props: any) => (
+    <div data-testid="mock-leader-summary">
+      Summary View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'} - Week:{' '}
+      {props.week}
+    </div>
+  ),
+  LeaderBlockersTab: () => <div data-testid="mock-leader-blockers" />,
+  LeaderWorkloadTab: (props: any) => (
     <div data-testid="mock-leader-timeline">
       Timeline View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>
@@ -24,9 +31,9 @@ vi.mock('../../features/leader', () => ({
       Quality View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>
   ),
-  LeaderDigestTab: (props: any) => (
-    <div data-testid="mock-leader-digest">
-      Digest View - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
+  LeaderTeamReportTab: (props: any) => (
+    <div data-testid="mock-leader-team-report">
+      Team Report - Workspaces: {props.workspaceIds ? props.workspaceIds.join(',') : 'all'}
     </div>
   ),
 }));
@@ -52,7 +59,7 @@ describe('LeaderHubPage Component', () => {
     });
   });
 
-  test('renders Executive Leader Hub dashboard when user has led workspaces', async () => {
+  test('renders the Leader Hub dashboard when user has led workspaces', async () => {
     vi.mocked(leaderService.getWorkspaces).mockResolvedValueOnce({
       workspaces: [
         {
@@ -83,29 +90,38 @@ describe('LeaderHubPage Component', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Executive Leader Hub')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1, name: 'Leader Hub' })).toBeInTheDocument();
     });
 
-    expect(screen.getByText('2 Workspace Dipimpin')).toBeInTheDocument();
-    expect(screen.getByText('Semua Workspace')).toBeInTheDocument();
-    expect(screen.getByText('Workspace Alpha')).toBeInTheDocument();
-    expect(screen.getByText('Workspace Beta')).toBeInTheDocument();
+    expect(screen.getByText(/2 workspace dipimpin/)).toBeInTheDocument();
+    const workspaceFilter = screen.getByRole('combobox', { name: 'Filter workspace' });
+    expect(
+      Array.from((workspaceFilter as HTMLSelectElement).options).map((option) => option.text),
+    ).toEqual(['Semua workspace', 'Workspace Alpha', 'Workspace Beta']);
+    // AC-2.2: the period filter belongs to Ikhtisar only.
+    expect(screen.getByRole('combobox', { name: 'Periode' })).toBeInTheDocument();
 
-    // Default tab is timeline
+    // Default tab is Ringkasan (LEADER-PIPELINE-HUB P2)
+    expect(screen.getByTestId('mock-leader-summary')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Beban kerja'));
     expect(screen.getByTestId('mock-leader-timeline')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Periode' })).toBeNull();
+
+    fireEvent.click(screen.getByText('Hambatan'));
+    expect(screen.getByTestId('mock-leader-blockers')).toBeInTheDocument();
 
     // Click on Quality tab
-    const qualityTabButton = screen.getByText(/Kualitas & Bug/i);
+    const qualityTabButton = screen.getByText(/Alur & Kualitas/i);
     fireEvent.click(qualityTabButton);
     expect(screen.getByTestId('mock-leader-quality')).toBeInTheDocument();
 
-    // Click on Digest tab
-    const digestTabButton = screen.getByText(/Laporan Eksekutif/i);
+    // Click on Laporan tim tab
+    const digestTabButton = screen.getByText('Laporan tim');
     fireEvent.click(digestTabButton);
-    expect(screen.getByTestId('mock-leader-digest')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-leader-team-report')).toBeInTheDocument();
   });
 
-  test('filters by workspace selection when clicked', async () => {
+  test('filters by workspace and week (AC-2.2)', async () => {
     vi.mocked(leaderService.getWorkspaces).mockResolvedValueOnce({
       workspaces: [
         {
@@ -126,22 +142,21 @@ describe('LeaderHubPage Component', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Workspace Alpha')).toBeInTheDocument();
+    const workspaceFilter = await screen.findByRole('combobox', { name: 'Filter workspace' });
+
+    fireEvent.change(workspaceFilter, {
+      target: { value: '11111111-1111-4111-a111-111111111111' },
     });
+    expect(screen.getByTestId('mock-leader-summary')).toHaveTextContent(
+      'Workspaces: 11111111-1111-4111-a111-111111111111 - Week: current',
+    );
 
-    // Select Workspace Alpha
-    const wsAlphaPill = screen.getByText('Workspace Alpha');
-    fireEvent.click(wsAlphaPill);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Periode' }), {
+      target: { value: 'previous' },
+    });
+    expect(screen.getByTestId('mock-leader-summary')).toHaveTextContent('Week: previous');
 
-    expect(
-      screen.getByText('Timeline View - Workspaces: 11111111-1111-4111-a111-111111111111'),
-    ).toBeInTheDocument();
-
-    // Click Semua Workspace to reset
-    const allWsButton = screen.getByText('Semua Workspace');
-    fireEvent.click(allWsButton);
-
-    expect(screen.getByText('Timeline View - Workspaces: all')).toBeInTheDocument();
+    fireEvent.change(workspaceFilter, { target: { value: 'all' } });
+    expect(screen.getByTestId('mock-leader-summary')).toHaveTextContent('Workspaces: all');
   });
 });

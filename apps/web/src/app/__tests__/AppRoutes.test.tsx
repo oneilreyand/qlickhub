@@ -10,7 +10,9 @@ describe('WH-0 Route Inventory & Protection Audit', () => {
     { path: '/my-tasks', protected: true, component: 'MyTasksPage' },
     { path: '/requirements', protected: true, component: 'MyTasksPage (legacy redirect alias)' },
     { path: '/tests', protected: true, component: 'WorkHubPage (legacy redirect alias)' },
-    { path: '/reports', protected: true, component: 'ReportPage' },
+    { path: '/reports', protected: true, component: 'redirect to /my-report (Laporan removed)' },
+    { path: '/my-report', protected: true, component: 'MyWorkReportPage' },
+    { path: '/members', protected: true, component: 'MemberAccessPage' },
     { path: '/user-flows', protected: true, component: 'UserFlowPage' },
     {
       path: '/components',
@@ -21,7 +23,7 @@ describe('WH-0 Route Inventory & Protection Audit', () => {
 
   test('verifies all production routes are protected and have valid targets', () => {
     const protectedRoutes = routesInventory.filter((r) => r.protected);
-    expect(protectedRoutes).toHaveLength(9);
+    expect(protectedRoutes).toHaveLength(11);
 
     for (const route of protectedRoutes) {
       expect(

@@ -1,4 +1,5 @@
 import { Op, WhereOptions } from 'sequelize';
+import { getLeaderTeamLoad } from './teamLoad.js';
 import type {
   LeaderTimelineQuery,
   LeaderTimelineResponse,
@@ -12,6 +13,7 @@ import type {
   LeaderTimelineTaskItem,
   LeaderDeveloperQualityItem,
 } from '@qlick/contracts';
+import { LEADER_TIMEFRAME_DAYS, LeaderQualityQuerySchema } from '@qlick/contracts';
 import {
   WorkspaceModel,
   WorkspaceMemberModel,
@@ -185,6 +187,13 @@ export class LeaderService {
     let totalConflicts = 0;
 
     const timelineMembers: LeaderTimelineMember[] = [];
+    const periodLoad = await getLeaderTeamLoad(targetWorkspaceIds, 'Asia/Jakarta', new Date(), {
+      from: startDateRange,
+      to: endDateRange,
+    });
+    const loadPercent = new Map(
+      periodLoad.members.map((member) => [member.userId, member.percent]),
+    );
 
     const selectedMembers = Array.from(uniqueMemberMap.entries()).filter(
       ([, info]) =>
@@ -272,10 +281,12 @@ export class LeaderService {
         };
       });
 
+      // LEADER-PIPELINE-HUB P2/P3 (ADR-044): "overloaded" = effort points above capacity in the
+      // period, or a schedule conflict; the old "≥3 active Subtasks" rule is gone.
       let capacityStatus: 'underutilized' | 'balanced' | 'overloaded' = 'balanced';
       if (taskItems.length === 0) {
         capacityStatus = 'underutilized';
-      } else if (taskItems.length >= 3 || memberConflicts > 0) {
+      } else if ((loadPercent.get(userId) ?? 0) > 100 || memberConflicts > 0) {
         capacityStatus = 'overloaded';
       }
 
@@ -313,8 +324,18 @@ export class LeaderService {
    */
   async getLeaderQualityMetrics(
     actorId: string,
-    query: LeaderQualityQuery,
+    rawQuery: LeaderQualityQuery,
   ): Promise<LeaderQualityMetricsResponse> {
+    // LEADER-PIPELINE-HUB P6: the timeframe now limits the bugs counted (reported in the window).
+    const query = LeaderQualityQuerySchema.parse(rawQuery);
+    const windowDays = LEADER_TIMEFRAME_DAYS[query.timeframe];
+    const to = new Date();
+    const from = windowDays === null ? null : new Date(to.getTime() - windowDays * 86_400_000);
+    const timeframe = {
+      key: query.timeframe,
+      from: from ? from.toISOString() : null,
+      to: to.toISOString(),
+    };
     const leaderMemberships = await WorkspaceMemberModel.findAll({
       where: {
         userId: actorId,
@@ -344,12 +365,14 @@ export class LeaderService {
           firstTimeRightRate: 100,
         },
         developerMetrics: [],
+        timeframe,
       };
     }
 
     const bugs = await BugModel.findAll({
       where: {
         workspaceId: { [Op.in]: targetWorkspaceIds },
+        ...(from ? { createdAt: { [Op.gte]: from } } : {}),
       },
       include: [{ model: UserModel, as: 'assignee', required: false }],
     });
@@ -397,6 +420,8 @@ export class LeaderService {
       }
 
       const assigneeId = bug.assigneeId;
+      // Findings still waiting for triage have no Developer yet (BUG-SOURCES).
+      if (!assigneeId) continue;
       const assigneeUser = (bug as any).assignee as UserModel | undefined;
       const name = assigneeUser?.name || 'Assigned Developer';
       const email = assigneeUser?.email || '';
@@ -458,6 +483,7 @@ export class LeaderService {
         firstTimeRightRate,
       },
       developerMetrics,
+      timeframe,
     };
   }
 
@@ -471,7 +497,10 @@ export class LeaderService {
     const [workspacesRes, timelineRes, qualityRes] = await Promise.all([
       this.getLeaderWorkspaces(actorId),
       this.getLeaderTimeline(actorId, { workspaceIds: query.workspaceIds }),
-      this.getLeaderQualityMetrics(actorId, { workspaceIds: query.workspaceIds }),
+      this.getLeaderQualityMetrics(actorId, {
+        workspaceIds: query.workspaceIds,
+        timeframe: query.type === 'monthly' ? 'month' : 'week',
+      }),
     ]);
 
     const type = query.type || 'weekly';

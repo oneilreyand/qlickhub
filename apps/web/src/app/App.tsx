@@ -37,13 +37,26 @@ const MyTasksPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('my-tasks', () => import('../pages/MyTasksPage')))
     .MyTasksPage,
 }));
-const ReportPage = lazy(async () => ({
-  default: (await loadRouteModuleWithRecovery('reports', () => import('../pages/ReportPage')))
-    .ReportPage,
+const MyWorkReportPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery('my-report', () => import('../pages/MyWorkReportPage'))
+  ).MyWorkReportPage,
+}));
+const MemberAccessPage = lazy(async () => ({
+  default: (await loadRouteModuleWithRecovery('members', () => import('../pages/MemberAccessPage')))
+    .MemberAccessPage,
 }));
 const LeaderHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('leader-hub', () => import('../pages/LeaderHubPage')))
     .LeaderHubPage,
+}));
+const LeaderFeatureDetailPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery(
+      'leader-feature-detail',
+      () => import('../pages/LeaderFeatureDetailPage'),
+    )
+  ).LeaderFeatureDetailPage,
 }));
 const UserFlowPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('user-flows', () => import('../pages/UserFlowPage')))
@@ -237,10 +250,30 @@ export const App: React.FC = () => {
           <Route
             path="/reports"
             element={
+              // The "Laporan" page (team timeline) was removed by the Owner on 2026-11-18;
+              // old links land on Laporan Saya.
+              <Navigate to="/my-report" replace />
+            }
+          />
+          <Route
+            path="/my-report"
+            element={
               <ProtectedRoute>
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
-                    <ReportPage />
+                    <MyWorkReportPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/members"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <MemberAccessPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>
@@ -253,6 +286,18 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <LeaderHubPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/leader-hub/features/:featureId"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <LeaderFeatureDetailPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

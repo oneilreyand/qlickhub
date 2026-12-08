@@ -15,18 +15,34 @@ const assignedInput: UpdateBugInput = {
 };
 
 describe('Bug policy', () => {
-  test('allows only Owner, Admin, and QA to open Bugs', () => {
+  test('allows Owner, Admin, and QA to open Bugs from any source', () => {
     for (const role of ['owner', 'admin', 'qa'] as const) {
-      assert.doesNotThrow(() => assertCanCreateBug(role));
+      for (const source of ['qa_test', 'production', 'user_ticket', 'dev_finding'] as const) {
+        assert.doesNotThrow(() => assertCanCreateBug(role, source));
+      }
     }
-    for (const role of ['po', 'dev'] as const) {
-      assert.throws(() => assertCanCreateBug(role), /FORBIDDEN/);
+    assert.throws(() => assertCanCreateBug('po', 'qa_test'), /FORBIDDEN/);
+    assert.throws(() => assertCanCreateBug('po', 'dev_finding'), /FORBIDDEN/);
+  });
+
+  test('lets a Developer log only their own findings (ADR-048)', () => {
+    assert.doesNotThrow(() => assertCanCreateBug('dev', 'dev_finding'));
+    for (const source of ['qa_test', 'production', 'user_ticket'] as const) {
+      assert.throws(() => assertCanCreateBug('dev', source), /dev_finding/);
     }
   });
 
-  test('keeps Developer read and mutation access limited to assigned Bugs', () => {
-    assert.doesNotThrow(() => assertCanReadBug('dev', 'dev-1', 'dev-1'));
-    assert.throws(() => assertCanReadBug('dev', 'dev-1', 'dev-2'), /assigned/);
+  test('keeps Developer read access to assigned Bugs and Bugs they logged', () => {
+    assert.doesNotThrow(() =>
+      assertCanReadBug('dev', 'dev-1', { assigneeId: 'dev-1', createdBy: 'qa-1' }),
+    );
+    assert.doesNotThrow(() =>
+      assertCanReadBug('dev', 'dev-1', { assigneeId: null, createdBy: 'dev-1' }),
+    );
+    assert.throws(
+      () => assertCanReadBug('dev', 'dev-1', { assigneeId: 'dev-2', createdBy: 'qa-1' }),
+      /assigned/,
+    );
     assert.doesNotThrow(() => assertCanUpdateBug('dev', 'dev-1', 'dev-1', assignedInput));
     assert.throws(
       () => assertCanUpdateBug('dev', 'dev-1', 'dev-1', { ...assignedInput, severity: 'critical' }),

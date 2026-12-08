@@ -148,7 +148,13 @@
         "TaskCreationPermissionModel",
         "UserFcmTokenModel",
         "UserModel",
+        "UserCapacityModel",
+        "UserTimeOffModel",
         "WorkspaceMemberModel",
+        "WorkspaceHolidayModel",
+        "TaskBlockerModel",
+        "TaskRelationModel",
+        "MemberRoleTemplateModel",
         "WorkspaceMemberSpecialtyModel",
         "WorkspaceMembershipActivityModel",
         "WorkspaceModel"

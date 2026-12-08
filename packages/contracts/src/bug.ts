@@ -17,11 +17,27 @@ const NonBlankTextSchema = z.string().trim().min(1);
 export const BugSeveritySchema = z.enum(['critical', 'high', 'medium', 'low']);
 export type BugSeverity = z.infer<typeof BugSeveritySchema>;
 
-export const BugStatusSchema = z.enum(['open', 'in_progress', 'resolved', 'verified', 'reopened']);
+export const BugStatusSchema = z.enum([
+  'needs_triage',
+  'open',
+  'in_progress',
+  'resolved',
+  'verified',
+  'reopened',
+  'rejected',
+]);
 export type BugStatus = z.infer<typeof BugStatusSchema>;
 
-export const BugEnvironmentSchema = z.enum(['staging', 'production']);
+export const BugEnvironmentSchema = z.enum(['development', 'staging', 'production']);
 export type BugEnvironment = z.infer<typeof BugEnvironmentSchema>;
+
+/** Where a Bug came from (BUG-SOURCES, ADR-048). */
+export const BugSourceSchema = z.enum(['dev_finding', 'qa_test', 'production', 'user_ticket']);
+export type BugSource = z.infer<typeof BugSourceSchema>;
+
+/** Why triage rejected a Bug; only set when `status = 'rejected'`. */
+export const BugTriageOutcomeSchema = z.enum(['duplicate', 'not_a_bug']);
+export type BugTriageOutcome = z.infer<typeof BugTriageOutcomeSchema>;
 
 export const BugResolutionEventSchema = z.object({
   id: z.string().uuid(),
@@ -132,13 +148,23 @@ export const BugSchema = z.object({
   id: z.string().uuid(),
   workspaceId: z.string().uuid(),
   featureTaskId: z.string().uuid(),
-  requirementId: z.string().uuid(),
+  /** Null only while `needs_triage`/`rejected`, or for `production`/`user_ticket` Bugs. */
+  requirementId: z.string().uuid().nullable(),
   testResultId: z.string().uuid().nullable().optional(),
   environment: BugEnvironmentSchema.default('staging'),
-  assigneeId: z.string().uuid(),
+  /** Null only while `needs_triage`/`rejected`. */
+  assigneeId: z.string().uuid().nullable(),
   title: NonBlankTextSchema.max(255),
   severity: BugSeveritySchema,
   status: BugStatusSchema,
+  source: BugSourceSchema.default('qa_test'),
+  /** Approved, not cancelled release decision on the same Feature (production Bugs only). */
+  releaseId: z.string().uuid().nullable().default(null),
+  triageOutcome: BugTriageOutcomeSchema.nullable().default(null),
+  duplicateOfBugId: z.string().uuid().nullable().default(null),
+  triageNote: z.string().nullable().default(null),
+  triagedBy: z.string().uuid().nullable().default(null),
+  triagedAt: z.string().datetime().nullable().default(null),
   reproductionDetails: NonBlankTextSchema.max(20000),
   resolutionNotes: z.string().nullable(),
   createdBy: z.string().uuid(),
@@ -154,16 +180,20 @@ export const BugWithContextSchema = BugSchema.extend({
     id: z.string().uuid(),
     title: NonBlankTextSchema.max(255),
   }),
-  requirement: z.object({
-    id: z.string().uuid(),
-    code: NonBlankTextSchema.max(100),
-    title: NonBlankTextSchema.max(255),
-  }),
-  assignee: z.object({
-    id: z.string().uuid(),
-    name: NonBlankTextSchema.max(255),
-    email: z.string().email(),
-  }),
+  requirement: z
+    .object({
+      id: z.string().uuid(),
+      code: NonBlankTextSchema.max(100),
+      title: NonBlankTextSchema.max(255),
+    })
+    .nullable(),
+  assignee: z
+    .object({
+      id: z.string().uuid(),
+      name: NonBlankTextSchema.max(255),
+      email: z.string().email(),
+    })
+    .nullable(),
   originatingTestResult: z
     .object({
       id: z.string().uuid(),
@@ -215,16 +245,23 @@ export const BugWithContextSchema = BugSchema.extend({
 });
 export type BugWithContext = z.infer<typeof BugWithContextSchema>;
 
+/**
+ * Owner/Admin/QA send `requirementId` and `assigneeId` (Requirement optional for `production`).
+ * A Developer may only send `source = 'dev_finding'`; the server stores it as `needs_triage`,
+ * Requirement and assignee may be left out, and `severity` is the reporter's estimate.
+ */
 export const CreateBugSchema = z.object({
   workspaceId: z.string().uuid(),
   featureTaskId: z.string().uuid(),
-  requirementId: z.string().uuid(),
+  requirementId: z.string().uuid().nullable().optional(),
   testResultId: z.string().uuid().nullable().optional(),
   environment: BugEnvironmentSchema.optional().default('staging'),
-  assigneeId: z.string().uuid(),
+  assigneeId: z.string().uuid().nullable().optional(),
   title: NonBlankTextSchema.max(255),
   severity: BugSeveritySchema.default('high'),
   reproductionDetails: NonBlankTextSchema.max(20000),
+  source: BugSourceSchema.optional(),
+  releaseId: z.string().uuid().nullable().optional(),
 });
 export type CreateBugInput = z.infer<typeof CreateBugSchema>;
 
@@ -252,6 +289,8 @@ export const ListBugsQuerySchema = z.object({
   assigneeId: z.string().uuid().optional(),
   status: BugStatusSchema.optional(),
   environment: BugEnvironmentSchema.optional(),
+  source: BugSourceSchema.optional(),
+  severity: BugSeveritySchema.optional(),
   queue: z.enum(['assigned_work', 'retest']).optional(),
 });
 export type ListBugsQuery = z.infer<typeof ListBugsQuerySchema>;

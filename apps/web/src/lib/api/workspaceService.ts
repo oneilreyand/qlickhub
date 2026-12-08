@@ -13,6 +13,13 @@ import {
   WorkspaceMember,
   QaAssuranceRolloutSettings,
   UpdateQaAssuranceRolloutSettingsInput,
+  WorkCalendar,
+  UpdateWorkCalendarInput,
+  WorkspaceHoliday,
+  CreateWorkspaceHolidayInput,
+  WorkspaceActivityItem,
+  MemberExpiryResult,
+  WorkspaceActivityListResponse,
 } from '@qlick/contracts';
 
 export type WorkspaceItem = Omit<WorkspaceWithRole, 'allowQaTaskCreation' | 'role'> & {
@@ -68,6 +75,27 @@ export const workspaceService = {
       body: JSON.stringify(input),
     });
     return res.data;
+  },
+
+  /** MEMBER-ACCESS-HUB P5: last day of access (Workspace time zone); null removes the limit. */
+  async updateMemberExpiry(
+    workspaceId: string,
+    memberUserId: string,
+    expiresOn: string | null,
+  ): Promise<MemberExpiryResult> {
+    const res = await apiClient<{ data: MemberExpiryResult }>(
+      `/workspaces/${workspaceId}/members/${memberUserId}/expiry`,
+      { method: 'PUT', body: JSON.stringify({ expiresOn }) },
+    );
+    return res.data;
+  },
+
+  /** MEMBER-ACCESS-HUB P6: membership audit log (newest first). */
+  async getMembershipActivities(workspaceId: string): Promise<WorkspaceActivityItem[]> {
+    const res = await apiClient<{ data: WorkspaceActivityListResponse }>(
+      `/workspaces/${workspaceId}/activities?entityType=workspace_membership&limit=50`,
+    );
+    return res.data.activities;
   },
 
   async getMembers(workspaceId: string): Promise<WorkspaceMemberItem[]> {
@@ -131,5 +159,38 @@ export const workspaceService = {
       },
     );
     return res.data;
+  },
+
+  async getWorkCalendar(workspaceId: string): Promise<WorkCalendar> {
+    const res = await apiClient<{ data: WorkCalendar }>(`/workspaces/${workspaceId}/calendar`);
+    return res.data;
+  },
+
+  async updateWorkCalendar(
+    workspaceId: string,
+    input: UpdateWorkCalendarInput,
+  ): Promise<WorkCalendar> {
+    const res = await apiClient<{ data: WorkCalendar }>(`/workspaces/${workspaceId}/calendar`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    });
+    return res.data;
+  },
+
+  async addWorkspaceHoliday(
+    workspaceId: string,
+    input: CreateWorkspaceHolidayInput,
+  ): Promise<WorkspaceHoliday> {
+    const res = await apiClient<{ data: WorkspaceHoliday }>(
+      `/workspaces/${workspaceId}/calendar/holidays`,
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+    return res.data;
+  },
+
+  async removeWorkspaceHoliday(workspaceId: string, holidayId: string): Promise<void> {
+    await apiClient(`/workspaces/${workspaceId}/calendar/holidays/${holidayId}`, {
+      method: 'DELETE',
+    });
   },
 };

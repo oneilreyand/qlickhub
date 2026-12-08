@@ -476,9 +476,15 @@ export const BugExperiencePanel: React.FC<BugExperiencePanelProps> = ({
                     </dt>
                     <dd
                       className="mt-0.5 truncate font-semibold text-stone-700 dark:text-stone-300"
-                      title={`${bug.requirement.code} · ${bug.requirement.title}`}
+                      title={
+                        bug.requirement
+                          ? `${bug.requirement.code} · ${bug.requirement.title}`
+                          : 'Belum dipilih'
+                      }
                     >
-                      {bug.requirement.code} · {bug.requirement.title}
+                      {bug.requirement
+                        ? `${bug.requirement.code} · ${bug.requirement.title}`
+                        : 'Belum dipilih'}
                     </dd>
                   </div>
                   <div className="min-w-0">
@@ -486,7 +492,7 @@ export const BugExperiencePanel: React.FC<BugExperiencePanelProps> = ({
                       Developer yang Ditugaskan
                     </dt>
                     <dd className="mt-0.5 truncate font-semibold text-stone-700 dark:text-stone-300">
-                      {bug.assignee.name}
+                      {bug.assignee?.name ?? 'Belum ditugaskan'}
                     </dd>
                   </div>
                   {bug.originatingTestResult ? (

@@ -338,7 +338,7 @@ Keputusan ini dijelaskan dalam
 
 ### Pekerjaan Terjadwal (Scheduler)
 
-- Pekerjaan terjadwal Production dijalankan oleh Supabase Cron (`pg_cron` + `pg_net`) di database Production yang memanggil route API `/v1/cron/*` (`AUTH-012`). Saat ini hanya ada satu job: pengingat deadline harian `POST /v1/cron/deadline-reminders`.
+- Pekerjaan terjadwal Production dijalankan oleh Supabase Cron (`pg_cron` + `pg_net`) di database Production yang memanggil route API `/v1/cron/*` (`AUTH-012`). Job yang ada: pengingat deadline harian `POST /v1/cron/deadline-reminders` dan pencatat akses berakhir `POST /v1/cron/membership-expiry` (per jam; hanya mencatat activity, tidak menentukan akses).
 - Route `/v1/cron/*` hanya menerima `Authorization: Bearer <CRON_SECRET>` dengan perbandingan waktu-konstan. Secret hanya ada di runtime backend dan Supabase Vault; tidak boleh masuk Git, variabel `VITE_*`, browser, atau log. Tanpa secret, route menjawab `503` dan tidak menjalankan apa pun.
 - Route ini dipasang sebelum pemeriksaan origin browser karena pemanggilnya bukan browser; semua route lain yang mengubah state tetap melewati pemeriksaan origin. Route tidak membawa identitas pengguna dan tidak menerima parameter scope.
 - Job wajib idempoten: pengiriman scheduler bisa ganda atau terlewat. Pengingat deadline memakai `idempotency_key` unik per task, penerima, dan tanggal. Keputusan dan aturan pengingat tercatat di [ADR-040](adr/ADR-040-SCHEDULED-JOBS-VIA-SUPABASE-CRON.md).
@@ -348,6 +348,23 @@ Keputusan ini dijelaskan dalam
 - Planner (Owner, Admin, PO) membaca semua task di Workspace. Developer dan QA membaca sebuah task beserta data yang melekat padanya hanya bila task itu ditugaskan kepada mereka, mereka pelapornya, atau mereka memegang Subtask di Feature yang sama (`AUTH-013`).
 - Aturan ini berlaku untuk detail task, daftar Subtask, eksekusi tes, tautan referensi, Product Brief, dokumen task, riwayat aktivitas, acceptance checks, lampiran, requirement task, delivery trace, catatan rilis, readiness beserta temuannya, handoff, dan ringkasan alur QA.
 - Membaca diskusi task juga mengikuti aturan ini (keputusan Owner 2026-11-16). Backend menegakkan aturan ini; halaman yang tersembunyi di UI bukan otorisasi (`AUTH-002`). Keputusan tercatat di [ADR-043](adr/ADR-043-TASK-SCOPED-READ-ACCESS.md).
+
+### Anggota & Akses Lintas Workspace
+
+- Ringkasan akses lintas Workspace (`GET /v1/me/member-access`) hanya memuat Workspace tempat aktor menjadi Owner atau Admin. Keanggotaan seseorang di Workspace lain tidak pernah ditampilkan; aktor yang tidak mengelola Workspace mana pun ditolak (`AUTH-014`).
+- Setiap perubahan akses tetap memakai endpoint dan aturan per Workspace yang sudah ada; tidak ada entitas Organization atau peran admin organisasi. Pengecualiannya kirim ulang dan batalkan undangan yang belum aktif (`POST /v1/me/member-access/:userId/resend-invite`, `POST /v1/me/member-access/:userId/cancel-invite`): keduanya hanya menyentuh Workspace aktif (tidak diarsipkan) yang dikelola aktor tempat orang itu menjadi anggota, menolak akun yang sudah aktif (409), dan menjawab 404 untuk orang di luar lingkup itu. Kirim ulang mengganti token sehingga tautan lama tidak berlaku; batalkan tercatat sebagai `member_removed` dengan alasan `invitation_canceled` dan mematikan tautan bila orang itu tidak lagi punya keanggotaan. Keputusan tercatat di [ADR-046](adr/ADR-046-MEMBER-ACCESS-HUB-AND-TIME-BOUND-MEMBERSHIP.md).
+- Template peran (`/v1/me/role-templates`) disimpan per orang di `member_role_templates` dan hanya terlihat oleh pemiliknya. Template tidak memberi akses apa pun; isinya hanya boleh Workspace aktif yang dikelola pemilik, dan entri untuk Workspace yang sudah diarsipkan atau tidak lagi dikelola ditandai tidak tersedia lalu dilewati saat dipakai.
+- Keanggotaan bisa diberi batas waktu (`workspace_members.expires_at`, `PUT /v1/workspaces/:workspaceId/members/:memberUserId/expiry`, Owner/Admin; Owner Workspace tidak bisa dibatasi, Admin tidak bisa membatasi Admin lain atau diri sendiri). Tanggal yang dipilih adalah hari terakhir akses menurut zona waktu Workspace. Begitu `expires_at` lewat, keanggotaan dianggap tidak ada di setiap query (default scope model dan query SQL mentah), sehingga setiap request ke Workspace itu ditolak seperti non-anggota (`AUTH-001`). Hub Anggota & Akses tetap menampilkannya sebagai "Akses berakhir" agar bisa diperpanjang; undang ulang memulihkannya. Job terjadwal hanya mencatat `membership_expired`.
+- Impor anggota dari CSV (`POST /v1/me/member-access/import`) memvalidasi setiap baris di server terhadap Workspace aktif yang dikelola aktor. Pratinjau tidak mengubah apa pun; commit memproses semua baris valid dalam satu transaksi dengan aturan yang sama seperti undangan biasa (tanpa peran Owner), lalu mengirim email undangan setelah transaksi selesai. Baris tidak valid dilaporkan dan dilewati (`AUTH-014`).
+
+### Relasi Task Lintas Workspace
+
+- Relasi antar task (`blocks`, `relates_to`, `duplicates`; `/v1/workspaces/:workspaceId/tasks/:taskId/relations`) hanya dibuat atau dihapus oleh Planner (Owner/Admin/PO) Workspace task sumber yang juga anggota aktif Workspace task tujuan; task tujuan yang tidak dikenal atau di luar keanggotaan sama-sama ditolak 403. Membaca relasi mengikuti akses baca task (`AUTH-013`); detail task di sisi lain hanya tampil bila pembaca boleh membaca task itu, selain itu hanya jenis relasi dan rentang tanggal (`AUTH-016`, `AUTH-011`). Keputusan tercatat di [ADR-047](adr/ADR-047-CROSS-WORKSPACE-TASK-RELATIONS.md).
+
+### Kapasitas Pribadi dan Cuti
+
+- Kapasitas pribadi dan cuti (`/v1/me/capacity`, `/v1/me/time-off`, `/v1/users/:userId/capacity`, `/v1/users/:userId/time-off`) hanya dapat dibaca dan diubah oleh orang itu sendiri, atau oleh Owner/Admin dari Workspace aktif tempat orang itu menjadi anggota aktif. Pihak lain ditolak 403, termasuk untuk id yang tidak ada, sehingga keberadaan akun tidak terungkap (`AUTH-015`).
+- Kapasitas efektif dihitung di backend (`FLOW-012`); keputusan tercatat di [ADR-044](adr/ADR-044-WORK-CALENDAR-EFFORT-AND-CAPACITY.md).
 
 ### Batas Privasi Kapasitas Lintas Workspace
 

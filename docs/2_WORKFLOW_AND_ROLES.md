@@ -53,12 +53,12 @@ sequenceDiagram
 
 ## 2. Matriks Tanggung Jawab & Batasan Peran (_Role Matrix_)
 
-| Peran                  | Tanggung Jawab Utama                                                  | Aksi yang Diizinkan                                                                                                                                                                                                                                                  | Batasan Mutlak (_Hard Boundaries_)                                                                                                                                                                                    |
-| :--------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Owner / Admin**      | Tata kelola Workspace, konfigurasi anggota, dan persetujuan delivery. | Mengundang anggota, mengatur spesialisasi dev, merencanakan delivery, menerbitkan keputusan rilis yang memenuhi separation of duties, dan menyetujui break-glass QA yang ter-audit.                                                                                  | Dilarang menjalankan QA secara normal, memotong evidence gate, menggunakan break-glass tanpa scope/alasan/kedaluwarsa, atau mengubah/menghapus Discussion akun lain.                                                  |
-| **Product Owner (PO)** | Pemilik cakupan fitur, prioritas Requirement, dan keputusan rilis.    | Membuat Folder, Feature Task, Requirement, Subtask, meminta revisi/mengarsipkan Test Case, menerbitkan _Release Decision_, dan berpartisipasi dalam Discussion.                                                                                                      | Dilarang menjalankan Test Run, mencatat Result/evidence, membuat Retest Attempt, mengubah status QA Subtask, atau mengubah/menghapus Discussion akun lain.                                                            |
-| **Developer (`dev`)**  | Eksekusi teknis subtask sesuai spesialisasi.                          | Mengubah status subtask miliknya (`todo → in_progress → in_review`), memperbaiki Bug, mengunggah bukti teknis, dan berpartisipasi dalam Discussion.                                                                                                                  | Dilarang merencanakan subtask baru, menutup Bug sendiri tanpa verifikasi QA, mengedit field planning, atau mengubah/menghapus pesan Discussion milik akun lain.                                                       |
-| **QA (`qa`)**          | Menjamin kualitas, verifikasi Requirement, dan mitigasi regresi.      | QA assignee membuat dan mengaktifkan Test Case dalam scope QA Subtask-nya, menjalankan scoped Test Run, menyegel Result/evidence, mencatat Bug, melakukan Retest Attempt, mereview subtask Development, mengajukan QA Sign-off, dan berpartisipasi dalam Discussion. | Dilarang mengaktifkan Test Case di luar scope QA Subtask-nya, mengambil keputusan rilis akhir PO, mengambil alih scope QA assignee lain tanpa reassignment/break-glass, atau mengubah/menghapus Discussion akun lain. |
+| Peran                  | Tanggung Jawab Utama                                                  | Aksi yang Diizinkan                                                                                                                                                                                                                                                                                            | Batasan Mutlak (_Hard Boundaries_)                                                                                                                                                                                    |
+| :--------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Owner / Admin**      | Tata kelola Workspace, konfigurasi anggota, dan persetujuan delivery. | Mengundang anggota, mengatur spesialisasi dev, merencanakan delivery, menerbitkan keputusan rilis yang memenuhi separation of duties, dan menyetujui break-glass QA yang ter-audit.                                                                                                                            | Dilarang menjalankan QA secara normal, memotong evidence gate, menggunakan break-glass tanpa scope/alasan/kedaluwarsa, atau mengubah/menghapus Discussion akun lain.                                                  |
+| **Product Owner (PO)** | Pemilik cakupan fitur, prioritas Requirement, dan keputusan rilis.    | Membuat Folder, Feature Task, Requirement, Subtask, meminta revisi/mengarsipkan Test Case, menerbitkan _Release Decision_, dan berpartisipasi dalam Discussion.                                                                                                                                                | Dilarang menjalankan Test Run, mencatat Result/evidence, membuat Retest Attempt, mengubah status QA Subtask, atau mengubah/menghapus Discussion akun lain.                                                            |
+| **Developer (`dev`)**  | Eksekusi teknis subtask sesuai spesialisasi.                          | Mengubah status subtask miliknya (`todo → in_progress → in_review`), memperbaiki Bug, mencatat temuan Bug (`dev_finding`, status `needs_triage`) pada Feature yang boleh dibacanya (ADR-048), mengunggah bukti teknis, dan berpartisipasi dalam Discussion.                                                    | Dilarang merencanakan subtask baru, menutup Bug sendiri tanpa verifikasi QA, mengedit field planning, atau mengubah/menghapus pesan Discussion milik akun lain.                                                       |
+| **QA (`qa`)**          | Menjamin kualitas, verifikasi Requirement, dan mitigasi regresi.      | QA assignee membuat dan mengaktifkan Test Case dalam scope QA Subtask-nya, menjalankan scoped Test Run, menyegel Result/evidence, mencatat Bug, menriase temuan `needs_triage` (ADR-048), melakukan Retest Attempt, mereview subtask Development, mengajukan QA Sign-off, dan berpartisipasi dalam Discussion. | Dilarang mengaktifkan Test Case di luar scope QA Subtask-nya, mengambil keputusan rilis akhir PO, mengambil alih scope QA assignee lain tanpa reassignment/break-glass, atau mengubah/menghapus Discussion akun lain. |
 
 ### Kepemilikan Konteks Perencanaan
 
@@ -244,6 +244,81 @@ berbeda dari invariant containment ini dan tetap tidak memblokir assignment.
 - Peringatan bersifat **murni advisory**: form dan API tidak pernah memblokir penugasan, tidak melakukan auto-reassign, dan tidak menurunkan prioritas.
 - Subtask dari Workspace lain disamarkan secara ketat (`AUTH-011`) kecuali jika aktor terbukti memiliki membership aktif di Workspace asal. Kebijakan ini diatur dalam [ADR-024](adr/ADR-024-WORKLOAD-CONFLICT-AND-CROSS-WORKSPACE-PRIVACY-BOUNDARY.md).
 
+### Kalender Kerja Workspace
+
+Setiap Workspace punya kalender kerja: zona waktu IANA (default `Asia/Jakarta`), hari kerja dalam nomor
+hari ISO (1 = Senin … 7 = Minggu; default Senin–Jumat), dan daftar hari libur bertanggal. Perhitungan
+"hari ini", keterlambatan, dan jumlah hari kerja yang tersedia untuk sebuah task memakai kalender
+Workspace task itu, dihitung di backend; hari libur dan hari di luar hari kerja tidak dihitung. Semua
+anggota dapat membaca kalender; hanya Owner/Admin yang dapat mengubahnya, dan Workspace yang
+diarsipkan bersifat hanya-baca. Dasar keputusan: ADR-044.
+
+### Effort Subtask
+
+Setiap Subtask dapat diberi effort ukuran kaos: XS = 1, S = 2, M = 3, L = 5, XL = 8 poin. Skala dan
+poinnya hanya didefinisikan di `packages/contracts` sehingga sama di semua Workspace dan dapat
+dijumlahkan lintas Workspace. Effort adalah field perencanaan: hanya Owner/Admin/PO yang dapat
+mengisi atau mengubahnya, dan perubahan tercatat di riwayat Subtask. Subtask baru yang dibuat dengan
+jadwal lengkap wajib memiliki effort; Subtask lama tanpa effort tetap sah, ditampilkan sebagai
+"beban belum diukur", dan tidak pernah diisi otomatis. Effort hanya berlaku untuk Subtask, bukan
+Feature. Dasar keputusan: ADR-044.
+
+### Kapasitas dan Cuti
+
+Setiap orang punya satu kapasitas per minggu dalam poin effort yang berlaku di semua Workspace.
+Nilai efektifnya: kapasitas yang diatur orang itu sendiri; bila belum diatur, default terkecil dari
+Workspace aktif (tidak diarsipkan) tempat ia menjadi anggota; bila tidak ada, 15 poin. Owner/Admin
+mengatur default Workspace (1–200 poin) di kalender kerja. Cuti disimpan hanya sebagai rentang
+tanggal tanpa alasan; rentang cuti milik orang yang sama tidak boleh bertumpuk. Hari cuti dan hari
+libur tidak dihitung sebagai hari kerja saat menghitung beban. Dasar keputusan: ADR-044.
+
+### Laporan Saya
+
+Setiap orang melihat kerjaannya sendiri lintas Workspace aktif yang tidak diarsipkan: Subtask yang
+ditugaskan kepadanya, ditambah Feature yang ia laporkan di Workspace tempat ia Owner/Admin/PO. Kerjaan
+yang dibatalkan tidak dihitung. Setiap kerjaan masuk tepat satu kategori, dihitung di backend dengan
+kalender Workspace kerjaan itu: Selesai tepat waktu (tanggal selesai ≤ tenggat), Selesai telat, Telat
+(belum selesai dan tenggat sudah lewat), Berisiko (belum telat dan: sisa ≤2 hari kerja dengan status
+To do, ≥70% hari kerja terpakai dengan status To do, atau ada hambatan terbuka), Sesuai jadwal, dan
+Tanpa jadwal (termasuk kerjaan selesai yang tanggal selesainya tidak tercatat). Beban harian = jumlah
+(poin effort ÷ hari kerja Subtask) untuk Subtask yang dijadwalkan pada hari itu, dibagi kapasitas
+harian (kapasitas mingguan ÷ hari kerja orang itu); hari libur Workspace dan hari cuti tidak dihitung;
+di atas 100% berarti melebihi kapasitas, beserta kerjaan penyebabnya. Subtask berjadwal tanpa effort
+ditampilkan sebagai "beban belum diukur", tidak dihitung nol. Kewajaran waktu dinilai per kerjaan: hari
+kerja yang direncanakan dibanding median hari kerja nyata Subtask dengan effort yang sama di Workspace
+yang sama (90 hari terakhir, minimal 5 Subtask selesai yang tercatat mulai dikerjakan); di bawah 0,7×
+Terlalu ketat, di atas 1,5× Longgar, selain itu Wajar, atau Data belum cukup. Median hanya angka
+gabungan dan tidak menyebut siapa yang mengerjakan. Laporan tidak pernah membandingkan orang.
+Dasar keputusan: ADR-044.
+
+### Hambatan pada Task
+
+Hambatan dicatat sebagai record terpisah pada task, bukan sebagai status: kategori (menunggu
+klarifikasi, dependency, review, lingkungan/infra, akses, pihak eksternal, lainnya), deskripsi, dan PIC
+yang harus bertindak. Siapa pun yang boleh membaca task (`AUTH-013`) dapat membaca dan membuka hambatan;
+PIC harus anggota aktif Workspace dan menerima notifikasi. Hambatan hanya dapat ditutup oleh
+pembukanya, PIC-nya, atau Owner/Admin/PO. Membuka dan menutup hambatan tercatat di riwayat task dan
+tidak pernah mengubah status task, gate QA, atau gate rilis. Dasar keputusan: ADR-045.
+
+### Kesehatan Feature untuk Leader
+
+Leader Hub menghitung tahap setiap Feature aktif dan kesehatannya di backend, untuk Workspace tempat
+aktor menjadi Owner atau Admin. Tahap: Plan, PRD, Task (status Feature Spec), Dev (masih ada Subtask
+Development yang belum dikirim review), Review, QA (semua Subtask Development selesai, belum ada QA
+sign-off yang disetujui), Rilis (sign-off disetujui, belum ada keputusan rilis disetujui), lalu
+Verifikasi Prod dan Monitoring yang belum dilacak dan tidak pernah dianggap selesai. Kesehatan:
+_Terhambat_ bila ada hambatan terbuka atau Feature melewati batas hari tahapnya; _Berisiko_ bila ada
+Subtask telat, belum dimulai dengan sisa ≤2 hari kerja, diminta perbaikan ≥2 kali, belum punya
+pelaksana/jadwal/effort, pelaksananya melebihi kapasitas minggu ini, atau ada bug critical/high
+terbuka sejak tahap QA; selain itu _Aman_. Setiap status membawa alasan yang menunjuk task, hambatan,
+atau bug. Semua aksi bersifat saran; tidak ada perubahan otomatis. Dasar keputusan: ADR-045.
+
+Beban tim di Leader Hub memakai aturan beban Laporan Saya (ADR-044) untuk minggu berjalan: per anggota
+= jumlah poin effort minggu ini dari semua Workspace aktifnya ÷ kapasitas minggu itu (hari cuti tidak
+dihitung), dan per spesialisasi = gabungan poin ÷ gabungan kapasitas anggotanya. Aturan lama "≥3
+Subtask aktif" tidak dipakai lagi untuk menilai beban. Leader hanya melihat persentase; judul kerjaan
+dari Workspace yang tidak ia pimpin tidak ditampilkan.
+
 ### Definisi Putaran Review dan Pengembalian
 
 - Satu putaran review dimiliki oleh satu Development Subtask, satu jenis review, dan satu baseline.
@@ -384,6 +459,16 @@ graph TD
     class AssignFix,DevResolve,IndependentRetest,ReopenBug action;
     class CloseBug done;
 ```
+
+**Asal Bug dan triase (ADR-048, `QA-011`).** Setiap Bug menyimpan `source`: `qa_test` (alur QA di
+atas), `production`, `user_ticket`, atau `dev_finding`. Developer yang boleh membaca Feature (`AUTH-013`)
+hanya boleh mencatat `dev_finding`; server menyimpannya berstatus `needs_triage` tanpa wajib Requirement
+atau assignee. QA, Owner, atau Admin menriase: terima menjadi `open` (severity final, assignee
+Developer, Requirement wajib untuk `dev_finding`/`qa_test`) atau tolak menjadi `rejected` (`duplicate`
+dengan bug asal di Feature yang sama, atau `not_a_bug` dengan alasan). Bug `needs_triage` tidak masuk
+antrean perbaikan atau retest, tetapi tetap menahan gate `unverified_bugs`; bug `rejected` tidak
+dihitung. Bug `production` boleh merujuk keputusan rilis approved yang tidak dibatalkan pada Feature
+yang sama (`release_id`).
 
 Hasil retest kontekstual dan Retest Attempt-nya (Bug `verified` atau `reopened`) disimpan dalam satu
 transaksi (ADR-041), sehingga retest tidak dapat tertinggal setengah jadi. Hanya QA yang ditugaskan
