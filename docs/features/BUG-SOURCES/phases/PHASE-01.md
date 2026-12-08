@@ -1,42 +1,47 @@
-# BUG-SOURCES — Tahap 4: Build Phase 01 — <nama phase>
+# BUG-SOURCES — Tahap 4: Build Phase 01 — Asal bug + Developer mencatat
 
-**Status:** Menunggu persetujuan | Berjalan | Kandidat teruji | Blocked
+**Status:** Kandidat teruji
 **Breakdown:** [../breakdown.md](../breakdown.md)
-**AC phase ini:** AC-…
-**Applicable Policy IDs:** AI-009, AI-013, AI-014, TBD
+**AC phase ini:** AC-1.1, AC-1.2, AC-1.3, AC-2.1, AC-2.2, AC-2.3, AC-4.2 (regresi AC-3.4)
+**Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-013, QA-011, RELEASE-001, DATA-005
 
 ## 1. Approval Window
 
-| Item                             | Isi                                                           |
-| -------------------------------- | ------------------------------------------------------------- |
-| Task ID                          |                                                               |
-| Branch / baseline commit         | `feat/...` @ `<sha>`                                          |
-| File/path yang diizinkan         |                                                               |
-| Urutan aksi yang diizinkan       | edit → test → commit → push branch → PR → auto-merge (tier …) |
-| Pemeriksaan yang akan dijalankan |                                                               |
-| Risiko & recovery                |                                                               |
-| Masa berlaku                     | sampai <tanggal/jam> atau sampai PR dibuat                    |
-| Disetujui                        | <siapa, kapan, referensi pesan>                               |
+| Item                             | Isi                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Task ID                          | P1-BE-1, P1-BE-2, P1-FE-1, P1-QA-1                                                                                                                                                                                                                                                                                                         |
+| Branch / baseline commit         | `feat/bug-sources-p1` @ `29a6bc77` (`main`, setelah PR #162)                                                                                                                                                                                                                                                                               |
+| File/path yang diizinkan         | `apps/api/src/db/migrations/`, `db/models/bug.ts`, `modules/bugs/`, `policies/bugPolicy.ts`, modul yang membaca `bugs` (tipe nullable), `packages/contracts/src/bug.ts`, `apps/web` (Bug views, form Catat bug, halaman Subtask, E2E), dokumen BUG-SOURCES/USER-TICKETS, ADR 048/049, SSoT Workflow §2/§6, `POLICY_REGISTRY.md`, `TODO.md` |
+| Urutan aksi yang diizinkan       | edit → test → commit → push branch → PR → auto-merge (Tier 2: migrasi + `docs/adr/**`, menunggu label `owner-approved`)                                                                                                                                                                                                                    |
+| Pemeriksaan yang akan dijalankan | migrasi up/down/up + backfill, integration API PostgreSQL, suite API penuh, suite web penuh, contracts, typecheck, lint, `docs:check`, `docs:completeness`, E2E browser desktop + ponsel                                                                                                                                                   |
+| Risiko & recovery                | CHECK bersyarat menolak bug lama → backfill `source` sebelum NOT NULL; down migration menolak bila ada data triase (tidak menghapus data). Migrasi Production dijalankan Owner sebelum merge (gate ADR-039).                                                                                                                               |
+| Masa berlaku                     | sampai PR BI-P1 dibuat                                                                                                                                                                                                                                                                                                                     |
+| Disetujui                        | Owner (reyand), 2026-12-08 — "ok jalankan" atas usulan: catat G2 dengan tiga rekomendasi, ADR 048/049 Accepted, lalu mulai BI-P1                                                                                                                                                                                                           |
 
 ## 2. Log perubahan
 
-| Task    | File berubah | Ringkasan | Commit |
-| ------- | ------------ | --------- | ------ |
-| P1-BE-1 |              |           |        |
+| Task    | File berubah                                                                                                                                                                                                     | Ringkasan                                                                                                                                                                                                                                                                                                     |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1-BE-1 | `migrations/20261208000105-add-bug-sources-and-triage.cjs`, `db/models/bug.ts`                                                                                                                                   | `source` (backfill `production`/`qa_test` dari `environment`), `release_id` (FK komposit ke `release_decisions`), kolom triase; `needs_triage`/`rejected`; CHECK Requirement/assignee bersyarat, hasil triase, duplikat, `release_id` hanya production; aksi `bug_triaged` disiapkan; indeks Bug Hub.         |
+| P1-BE-2 | `contracts/src/bug.ts`, `modules/bugs/bugService.ts`, `bugRoutes.ts`, `policies/bugPolicy.ts`, `modules/leader/leaderService.ts`                                                                                 | Developer boleh `POST …/bugs` hanya `dev_finding` pada Feature yang boleh dibacanya (`AUTH-013`); status dipaksa `needs_triage`, QA diberi notifikasi. Validasi `releaseId`. Developer membaca bug yang ditugaskan atau yang ia catat. Filter `source`/`severity`. Metrik leader melewati bug tanpa assignee. |
+| P1-FE-1 | `organisms/ReportBugPanel.tsx`, `features/bugs/ReportBugSection.tsx`, `pages/SubtaskWorkPage.tsx`, `molecules/BugStatusBadge.tsx`, `myTasks/BugWorkView.tsx`, `BugExperiencePanel.tsx`, `lib/utils/bugLabels.ts` | Panel "Temuan bug saya" + form Catat bug di halaman Subtask (Developer); label status/environment/severity bersama; tampilan bug aman untuk Requirement/assignee kosong.                                                                                                                                      |
+| P1-QA-1 | `bugs/__tests__/bugSourcesApiIntegration.test.ts`, `organisms/__tests__/ReportBugPanel.test.tsx`, `e2e/specs/bug-sources.spec.ts`                                                                                | Integration PostgreSQL per AC, test komponen, E2E desktop + ponsel.                                                                                                                                                                                                                                           |
 
 ## 3. Pemeriksaan yang dijalankan
 
-| Perintah           | Environment | Exit code | Pass / fail / skip | AC  |
-| ------------------ | ----------- | --------- | ------------------ | --- |
-| `npm run validate` | local       |           |                    | —   |
+Dicatat di [testing.md](../testing.md) §2.
 
 ## 4. Deviasi dari rencana
 
-| Deviasi   | Alasan | Masih dalam scope? | Persetujuan baru? |
-| --------- | ------ | ------------------ | ----------------- |
-| Tidak ada |        |                    |                   |
+| Deviasi                                                                                                                                                                                                                                     | Alasan                                                                                                                      | Masih dalam scope?     | Persetujuan baru? |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------- |
+| AC-2.2 "status selain `needs_triage` → 403": `status` bukan field input `CreateBug`; server memaksa `needs_triage` (sesuai [contracts.md](../contracts.md)). Test membuktikan `status: open` dari Developer tetap tersimpan `needs_triage`. | Kontrak create tidak pernah menerima status; menolak field yang tidak dikenal akan mengubah perilaku semua klien.           | Ya                     | Tidak             |
+| Developer membaca bug yang ia catat sendiri (selain yang ditugaskan).                                                                                                                                                                       | Tanpa ini Developer tidak bisa membaca balik temuannya (AC-2.1). Aturan baca berbasis Feature untuk Bug Hub tetap di BI-P3. | Ya                     | Tidak             |
+| Kolom dan CHECK triase (`triage_outcome`, `duplicate_of_bug_id`, …) serta aksi `bug_triaged` dibuat di BI-P1; endpoint triase di BI-P2.                                                                                                     | Aturan breakdown: migrasi hanya di BI-P1.                                                                                   | Ya                     | Tidak             |
+| Pengecualian bug `rejected` dari gate `unverified_bugs` dan ringkasan `RELEASE-001` tetap di BI-P2.                                                                                                                                         | Status `rejected` hanya bisa dibuat oleh triase BI-P2; mengubah gate sekarang tidak bisa dibuktikan lewat alur nyata.       | Ya (dijadwalkan BI-P2) | Tidak             |
 
 ## 5. Hasil
 
-- PR: <link> — Tier <1 | 2> — file Tier 2 yang cocok: <...>
+- PR: Tier 2 — file yang cocok: `apps/api/src/db/migrations/**`, `apps/api/src/policies/**`, `docs/adr/**`, `docs/2_WORKFLOW_AND_ROLES.md`, `docs/POLICY_REGISTRY.md`.
+- Migrasi Production `20261208000105` harus dijalankan sebelum merge (gate ADR-039).
 - Lanjut ke [testing.md](../testing.md) untuk tahap 5.

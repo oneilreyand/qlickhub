@@ -1,6 +1,6 @@
 # ADR-048 — Bug sources, developer-reported bugs and triage
 
-- **Status:** Proposed — menunggu G2 BUG-SOURCES
+- **Status:** Accepted — G2 BUG-SOURCES disetujui Owner 2026-12-08 ("ok jalankan" atas rekomendasi G2); SSoT: `2_WORKFLOW_AND_ROLES.md` §2 dan §6, `QA-011`; ringkasan `RELEASE-001` diperbarui di BI-P2 bersama penegakan pengecualian `rejected` (status itu baru bisa dibuat oleh triase BI-P2)
 - **Date:** 2026-12-07
 - **Decision owner:** Owner; arah disetujui di G0/G1 program BUG-INTAKE-SLA 2026-12-01 (opsi 4.4, D1, D4)
 - **Feature:** [BUG-SOURCES](../features/BUG-SOURCES/README.md)

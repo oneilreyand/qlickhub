@@ -1,6 +1,6 @@
 # USER-TICKETS — Tahap 2: PRD (Product Requirements)
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui — G2 Owner (reyand), 2026-12-08
 **Gerbang:** G2 — disetujui oleh PO
 **Solusi terpilih:** [solution.md](solution.md)
 **Applicable Policy IDs:** DOC-005, UI-001, UI-002, SDLC-001, AUTH-013, DATA-005
@@ -104,7 +104,7 @@ Detail: uraian · pelapor (nama, kanal, ID pelanggan) · riwayat · [Jadikan bug
 
 ## 7. Unknown yang tersisa
 
-| Pertanyaan                                                                                                                                               | Memengaruhi AC | Status                                      |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------- |
-| Menyimpan kontak pelapor (email/telepon) menurut kebijakan privasi perusahaan (U3). Rekomendasi: TK-P1 tanpa kolom kontak; ditambah setelah dikonfirmasi | AC-2.1         | Open                                        |
-| Nama kanal yang dipakai (WhatsApp, email, telepon, aplikasi, lainnya)                                                                                    | AC-2.1         | Open — rekomendasi daftar tetap + "Lainnya" |
+| Pertanyaan                                                                                                                                            | Memengaruhi AC | Status                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------ |
+| Menyimpan kontak pelapor (email/telepon) menurut kebijakan privasi perusahaan (U3): TK-P1 tanpa kolom kontak; ditambah setelah kebijakan dikonfirmasi | AC-2.1         | Diputuskan G2 2026-12-08 |
+| Nama kanal: daftar tetap WhatsApp, Email, Telepon, Aplikasi, ditambah "Lainnya"                                                                       | AC-2.1         | Diputuskan G2 2026-12-08 |

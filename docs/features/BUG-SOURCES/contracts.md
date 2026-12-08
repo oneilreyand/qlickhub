@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, AUTH-013, DATA-005
 
-Status: Draft untuk G2. Nama final ditetapkan di phase.
+Status: Disetujui G2 2026-12-08. Nama kolom final BI-P1 di bawah.
 
 ## Data and relations
 
@@ -14,7 +14,9 @@ Migrasi aditif pada `bugs` (BI-P1):
 - `status` menambah `needs_triage` dan `rejected`; `triage_outcome` enum `duplicate | not_a_bug` (wajib
   bila `rejected`), `duplicate_of_bug_id` (FK `bugs`, Feature sama, wajib bila `duplicate`),
   `triage_note`, `triaged_by`, `triaged_at`.
-- `release_id` nullable, FK ke `release_decisions(id)` (lihat PRD §7).
+- `release_id` nullable, FK komposit `(workspace_id, release_id)` ke `release_decisions`, hanya untuk
+  `source = 'production'` (CHECK `ck_bugs_release_production`); service menolak keputusan rilis yang
+  `rejected`, dibatalkan, atau milik Feature lain (PRD §7).
 - `requirement_id` dan `assignee_id` menjadi nullable dengan CHECK: boleh NULL hanya bila
   `status IN ('needs_triage','rejected')`, atau (`requirement_id` saja) bila `source IN ('production','user_ticket')`.
 - `ck_bugs_lifecycle_timestamps` diperluas untuk dua status baru (tanpa `resolved_at`/`verified_at`).

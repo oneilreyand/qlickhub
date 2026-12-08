@@ -2,23 +2,23 @@
 
 **Status:** Draft
 **Owner:** Owner Qlick Hub
-**Last reviewed:** 2026-12-07
+**Last reviewed:** 2026-12-08
 **Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-013, DATA-005, DOC-002
 
 Bagian dari program [BUG-INTAKE-SLA](../../plans/BUG_INTAKE_SLA_PROGRAM_PLAN.md) (TK-P1–TK-P3).
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal   | Catatan                                                       |
-| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | -------------------------- | ------------------------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner (reyand), 2026-12-01 | G0 program BUG-INTAKE-SLA                                     |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner (reyand), 2026-12-01 | D2, D3, D5–D7; ADR: [ADR 049](../../adr/README.md) (Proposed) |
-| 2 PRD             | [product.md](product.md)                                                               | Menunggu persetujuan | G2              | —                          | Unknown: kolom kontak pelapor (U3), daftar kanal              |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft                | G3              | —                          | Jalur: Penuh (role baru, data pribadi)                        |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft                | bagian G2       | —                          |                                                               |
-| 4 Build           | [phases/](phases/)                                                                     | Belum mulai          | dalam window G3 | —                          |                                                               |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai          | G5              | —                          | Verifier: —                                                   |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai          | G6              | —                          |                                                               |
+| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal   | Catatan                                                        |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | -------------------------- | -------------------------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner (reyand), 2026-12-01 | G0 program BUG-INTAKE-SLA                                      |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner (reyand), 2026-12-01 | D2, D3, D5–D7; ADR: [ADR 049](../../adr/README.md) (Accepted)  |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner (reyand), 2026-12-08 | U3: tanpa kolom kontak di TK-P1; kanal: daftar tetap + Lainnya |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft       | G3              | —                          | Jalur: Penuh (role baru, data pribadi)                         |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner (reyand), 2026-12-08 |                                                                |
+| 4 Build           | [phases/](phases/)                                                                     | Belum mulai | dalam window G3 | —                          |                                                                |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                          | Verifier: —                                                    |
+| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                          |                                                                |
 
 Status tahap: `Belum mulai`, `Draft`, `Menunggu persetujuan`, `Disetujui`, `Blocked`, `Selesai`.
 (Ini terpisah dari **Status** kartu di atas, yang tetap `Draft` / `Active` / `Superseded` / `Archived`.)
