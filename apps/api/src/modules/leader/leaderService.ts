@@ -420,6 +420,8 @@ export class LeaderService {
       }
 
       const assigneeId = bug.assigneeId;
+      // Findings still waiting for triage have no Developer yet (BUG-SOURCES).
+      if (!assigneeId) continue;
       const assigneeUser = (bug as any).assignee as UserModel | undefined;
       const name = assigneeUser?.name || 'Assigned Developer';
       const email = assigneeUser?.email || '';

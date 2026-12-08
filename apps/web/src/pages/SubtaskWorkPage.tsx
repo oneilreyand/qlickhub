@@ -22,6 +22,7 @@ import { enqueueSnackbar } from '../store/uiSlice';
 import { updateTask } from '../store/taskSlice';
 import { TaskBlockersSection } from '../features/tasks/TaskBlockersSection';
 import { TaskRelationsSection } from '../features/tasks/TaskRelationsSection';
+import { ReportBugSection } from '../features/bugs/ReportBugSection';
 
 /**
  * Halaman kerja subtask (ADR-035): menggantikan drawer subtask lewat tautan langsung.
@@ -288,6 +289,15 @@ export const SubtaskWorkPage: React.FC = () => {
       <div className="mt-4">
         <TaskRelationsSection workspaceId={activeWorkspaceId} taskId={task.id} />
       </div>
+      {userRole === 'dev' && parentTask && (
+        <div className="mt-4">
+          <ReportBugSection
+            workspaceId={activeWorkspaceId}
+            featureTaskId={parentTask.id}
+            featureTitle={parentTask.title}
+          />
+        </div>
+      )}
     </div>
   ) : null;
 

@@ -1486,7 +1486,7 @@ describe('Contracts Validation Suite', () => {
         },
       });
 
-      assert.strictEqual(contextualBug.requirement.code, 'REQ-CHECKOUT');
+      assert.strictEqual(contextualBug.requirement?.code, 'REQ-CHECKOUT');
       assert.strictEqual(contextualBug.originatingTestResult?.testRun.environment, 'staging');
     });
 
