@@ -131,6 +131,15 @@ export const AddWorkspaceMemberSchema = z
     specialties: z.array(DeveloperSpecialtySchema).max(4).default([]),
     workspaceIds: z.array(z.string().uuid()).optional(),
     assignments: z.array(WorkspaceMemberAssignmentSchema).min(1).max(50).optional(),
+    /**
+     * MEMBER-ACCESS-HUB P7 (ADR-046): optional last day of access (YYYY-MM-DD, Workspace time zone)
+     * for every Workspace this invitation adds. Existing memberships keep their own limit.
+     */
+    expiresOn: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Format tanggal YYYY-MM-DD')
+      .nullable()
+      .optional(),
   })
   .superRefine((data, ctx) => {
     if (data.assignments) {

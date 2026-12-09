@@ -6,6 +6,9 @@ import type {
   CreateBugInput,
   ListBugsQuery,
   UpdateBugInput,
+  TriageBugInput,
+  ListMyBugsQuery,
+  MyBugsResponse,
   CreateBugResolutionEventInput,
   CreateBugRetestAttemptInput,
   BugResolutionEvent,
@@ -85,6 +88,26 @@ export const bugService = {
       { method: 'POST', body: JSON.stringify(input) },
     );
     return r.retestAttempt;
+  },
+  /** Bug Hub across the caller's Workspaces (`GET /v1/me/bugs`). */
+  async listMyBugs(query: Partial<ListMyBugsQuery> = {}): Promise<MyBugsResponse> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value !== undefined && value !== null && value !== '') params.set(key, String(value));
+    }
+    const search = params.toString();
+    return apiClient<MyBugsResponse>(`/me/bugs${search ? `?${search}` : ''}`);
+  },
+  async triageBug(
+    workspaceId: string,
+    bugId: string,
+    input: TriageBugInput,
+  ): Promise<BugWithContext> {
+    const response = await apiClient<{ bug: BugWithContext }>(
+      `/workspaces/${workspaceId}/bugs/${bugId}/triage`,
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+    return response.bug;
   },
   async reopenBug(workspaceId: string, bugId: string, reason: string): Promise<BugWithContext> {
     const response = await apiClient<{ bug: BugWithContext }>(

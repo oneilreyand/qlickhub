@@ -164,6 +164,7 @@ export async function getLeaderTeamReport(
               t.id AS feature_id, t.title, w.name AS workspace_name, d.decided_at AS released_at,
               (SELECT COUNT(*) FROM bugs b
                 WHERE b.feature_task_id = t.id AND b.environment = 'production'
+                  AND b.status <> 'rejected'
                   AND b.created_at >= d.decided_at AND b.created_at <= :end) AS production_bugs
          FROM release_decisions d
          JOIN tasks t ON t.id = d.feature_task_id AND t.deleted_at IS NULL

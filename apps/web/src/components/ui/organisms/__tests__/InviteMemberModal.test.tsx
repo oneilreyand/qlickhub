@@ -1,127 +1,94 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { WorkspaceItem } from '../../../../lib/api/workspaceService';
 import { InviteMemberModal } from '../InviteMemberModal';
-import { WorkspaceItem, WorkspaceMemberItem } from '../../../../lib/api/workspaceService';
+import { parseEmails } from '../memberAccessLabels';
 
-const workspaces: WorkspaceItem[] = [
-  {
-    id: '123e4567-e89b-12d3-a456-426614174000',
-    name: 'Mobile App',
-    slug: 'mobile-app',
-    description: null,
-    ownerId: '523e4567-e89b-12d3-a456-426614174000',
-    role: 'owner',
-    archivedAt: null,
-    createdAt: '2026-09-11T00:00:00.000Z',
-    updatedAt: '2026-09-11T00:00:00.000Z',
-  },
-  {
-    id: '223e4567-e89b-12d3-a456-426614174000',
-    name: 'Core API',
-    slug: 'core-api',
-    description: null,
-    ownerId: '523e4567-e89b-12d3-a456-426614174000',
-    role: 'admin',
-    archivedAt: null,
-    createdAt: '2026-09-11T00:00:00.000Z',
-    updatedAt: '2026-09-11T00:00:00.000Z',
-  },
-];
+const PAY = '40000000-0000-4000-8000-000000000000';
+const MOB = '50000000-0000-4000-8000-000000000000';
+const workspaces = [
+  { id: PAY, name: 'Payment' },
+  { id: MOB, name: 'Mobile App' },
+] as unknown as WorkspaceItem[];
 
-const baseProps = {
-  isOpen: true,
-  onClose: vi.fn(),
-  mode: 'invite' as const,
-  currentWorkspaceId: workspaces[0].id,
-  workspaces,
-  isSubmitting: false,
-  onSubmit: vi.fn(),
+const renderModal = (props: Partial<React.ComponentProps<typeof InviteMemberModal>> = {}) => {
+  const onSubmit = vi.fn().mockResolvedValue({ failedEmails: [] });
+  render(
+    <InviteMemberModal
+      isOpen
+      onClose={vi.fn()}
+      workspaces={workspaces}
+      isSubmitting={false}
+      onSubmit={onSubmit}
+      today="2026-12-07"
+      {...props}
+    />,
+  );
+  return { onSubmit };
 };
 
-describe('InviteMemberModal access wizard', () => {
-  it('guides a new invitation through identity, access, and review steps', () => {
-    render(<InviteMemberModal {...baseProps} />);
-
-    fireEvent.change(screen.getByLabelText('Alamat email'), {
-      target: { value: 'teammate@company.com' },
+describe('InviteMemberModal (MEMBER-ACCESS-HUB P7, desain 04)', () => {
+  it('parses several emails, de-duplicates and flags invalid ones', () => {
+    expect(parseEmails('a@x.id, B@x.id;a@x.id\nsalah')).toEqual({
+      valid: ['a@x.id', 'b@x.id'],
+      invalid: ['salah'],
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-
-    expect(screen.getByRole('heading', { name: 'Pilih Workspace dan peran' })).toBeInTheDocument();
-    expect(screen.getByText('Workspace tujuan')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Peran Workspace'), { target: { value: 'qa' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-
-    expect(
-      screen.getByRole('heading', { name: 'Periksa akses sebelum disimpan' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('teammate@company.com')).toBeInTheDocument();
-    expect(screen.getByText('Quality Assurance')).toBeInTheDocument();
   });
 
-  it('submits Workspace-specific roles when the shared-role shortcut is disabled', () => {
-    const onSubmit = vi.fn();
-    render(<InviteMemberModal {...baseProps} onSubmit={onSubmit} />);
-
-    fireEvent.change(screen.getByLabelText('Alamat email'), {
-      target: { value: 'different.roles@company.com' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-    fireEvent.click(screen.getByRole('switch'));
-    fireEvent.click(screen.getByLabelText(workspaces[1].name));
-
-    fireEvent.change(screen.getByLabelText(`Peran di ${workspaces[0].name}`), {
-      target: { value: 'po' },
-    });
-    fireEvent.change(screen.getByLabelText(`Peran di ${workspaces[1].name}`), {
-      target: { value: 'qa' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-    fireEvent.click(screen.getByRole('button', { name: /Kirim undangan ke 2 Workspace/ }));
-
-    expect(onSubmit).toHaveBeenCalledWith('different.roles@company.com', [
-      { workspaceId: workspaces[0].id, role: 'po', specialties: [] },
-      { workspaceId: workspaces[1].id, role: 'qa', specialties: [] },
-    ]);
+  it('shows one card per Workspace with role and Developer specialties', () => {
+    renderModal();
+    expect(screen.getAllByText('Tidak dipilih')).toHaveLength(2);
+    fireEvent.click(screen.getByLabelText('Payment'));
+    fireEvent.change(screen.getByLabelText('Peran di Payment'), { target: { value: 'dev' } });
+    const backend = screen.getByRole('button', { name: 'Backend' });
+    expect(backend).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(backend);
+    expect(backend).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByText('Tidak dipilih')).toHaveLength(1);
   });
 
-  it('starts manage mode at access and excludes existing memberships from the new assignment payload', () => {
-    const onSubmit = vi.fn();
-    const existingMembership: WorkspaceMemberItem = {
-      id: '623e4567-e89b-12d3-a456-426614174000',
-      workspaceId: workspaces[0].id,
-      userId: '723e4567-e89b-12d3-a456-426614174000',
-      role: 'qa',
-      specialties: [],
-      joinedAt: '2026-09-11T00:00:00.000Z',
-      user: {
-        id: '723e4567-e89b-12d3-a456-426614174000',
-        email: 'existing@company.com',
-        name: 'Existing User',
-      },
-    };
+  it('submits every valid email with the assignments and the temporary end date', () => {
+    const { onSubmit } = renderModal();
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'nadia@contoh.id, yoga@contoh.id' },
+    });
+    fireEvent.click(screen.getByLabelText('Payment'));
+    fireEvent.change(screen.getByLabelText('Peran di Payment'), { target: { value: 'qa' } });
+    fireEvent.click(screen.getByLabelText('Mobile App'));
+    fireEvent.change(screen.getByLabelText('Peran di Mobile App'), { target: { value: 'po' } });
+    expect(screen.getByLabelText('Berakhir')).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Akses sementara'));
+    fireEvent.change(screen.getByLabelText('Berakhir'), { target: { value: '2026-12-31' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim undangan (2 orang · 2 workspace)' }));
+    expect(onSubmit).toHaveBeenCalledWith({
+      emails: ['nadia@contoh.id', 'yoga@contoh.id'],
+      assignments: [
+        { workspaceId: PAY, role: 'qa', specialties: [] },
+        { workspaceId: MOB, role: 'po', specialties: [] },
+      ],
+      expiresOn: '2026-12-31',
+    });
+  });
 
-    render(
-      <InviteMemberModal
-        {...baseProps}
-        mode="manage"
-        initialEmail="existing@company.com"
-        existingMemberships={[existingMembership]}
-        onSubmit={onSubmit}
-      />,
-    );
+  it('blocks sending until the form is complete and rejects a past end date', () => {
+    renderModal();
+    const send = () => screen.getByRole('button', { name: /^Kirim undangan/ });
+    expect(send()).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@x.id, salah' } });
+    expect(screen.getByText(/Email tidak valid: salah/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@x.id' } });
+    fireEvent.click(screen.getByLabelText('Payment'));
+    expect(screen.getByText(/Pilih peran di setiap workspace/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Peran di Payment'), { target: { value: 'admin' } });
+    expect(send()).toBeEnabled();
+    fireEvent.click(screen.getByLabelText('Akses sementara'));
+    fireEvent.change(screen.getByLabelText('Berakhir'), { target: { value: '2026-12-01' } });
+    expect(screen.getByText(/tidak boleh sebelum hari ini/)).toBeInTheDocument();
+    expect(send()).toBeDisabled();
+  });
 
-    expect(screen.getByRole('heading', { name: 'Pilih Workspace dan peran' })).toBeInTheDocument();
-    expect(screen.getByText('Sudah menjadi Quality Assurance')).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText(workspaces[1].name));
-    fireEvent.change(screen.getByLabelText('Peran Workspace'), { target: { value: 'po' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-    fireEvent.click(screen.getByRole('button', { name: /Tambahkan ke 1 Workspace/ }));
-
-    expect(onSubmit).toHaveBeenCalledWith('existing@company.com', [
-      { workspaceId: workspaces[1].id, role: 'po', specialties: [] },
-    ]);
+  it('preselects the only Workspace', () => {
+    renderModal({ workspaces: [workspaces[0]!] });
+    expect(screen.getByLabelText('Payment')).toBeChecked();
   });
 });

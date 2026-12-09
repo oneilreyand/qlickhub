@@ -1,10 +1,14 @@
-import { Op, type Transaction, type WhereOptions } from 'sequelize';
+import { Op, QueryTypes, type Transaction, type WhereOptions } from 'sequelize';
 import type {
   Bug,
   BugActivity,
   BugActivityAction,
   BugEvidenceLink,
   BugSource,
+  TriageBugInput,
+  WorkspaceRole,
+  ListMyBugsQuery,
+  MyBugsResponse,
   BugStatus,
   BugWithContext,
   CreateBugEvidenceLinkInput,
@@ -54,6 +58,7 @@ import {
 import {
   assertBugStatusTransition,
   assertCanReopenVerifiedBug,
+  assertCanTriageBug,
   assertCanAddBugEvidence,
   assertCanCreateBug,
   assertCanReadBug,
@@ -63,7 +68,10 @@ import { normalizeEvidenceUrl } from '../testManagement/evidenceNormalizer.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { iso } from '../../utils/dateUtils.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
-import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
+import {
+  assertTaskAccessForActor,
+  readableFeatureIdsForActor,
+} from '../tasks/internal/taskAccess.js';
 
 function formatBug(bug: BugModel): Bug {
   return {
@@ -387,6 +395,20 @@ function activityForTransition(nextStatus: BugStatus): BugActivityAction {
   return 'bug_updated';
 }
 
+/**
+ * AUTH-013 for Bugs: a Developer outside the assignee/reporter pair may still read a Bug on a
+ * Feature they may read (BUG-SOURCES BI-P3).
+ */
+async function assertBugReadable(
+  role: WorkspaceRole,
+  actorId: string,
+  bug: { workspaceId: string; featureTaskId: string; assigneeId: string | null; createdBy: string },
+): Promise<void> {
+  if (role !== 'dev' || bug.assigneeId === actorId || bug.createdBy === actorId) return;
+  const readable = await readableFeatureIdsForActor(bug.workspaceId, actorId);
+  assertCanReadBug(role, actorId, bug, readable.includes(bug.featureTaskId));
+}
+
 export class BugService {
   async getRetestHistory(
     workspaceId: string,
@@ -396,7 +418,7 @@ export class BugService {
     const member = await requireActiveMember(workspaceId, actorId);
     const bug = await BugModel.findOne({ where: { id: bugId, workspaceId } });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
-    assertCanReadBug(member.role, actorId, bug);
+    await assertBugReadable(member.role, actorId, bug);
     const [events, attempts, resolutionEvidence] = await Promise.all([
       BugResolutionEventModel.findAll({
         where: { workspaceId, bugId },
@@ -1186,7 +1208,15 @@ export class BugService {
       if (query.assigneeId) {
         where.assigneeId = actorId;
       } else {
-        Object.assign(where, { [Op.or]: [{ assigneeId: actorId }, { createdBy: actorId }] });
+        // Assigned, logged by them, or on a Feature they may read (AUTH-013, BI-P3).
+        const readableFeatureIds = await readableFeatureIdsForActor(workspaceId, actorId);
+        Object.assign(where, {
+          [Op.or]: [
+            { assigneeId: actorId },
+            { createdBy: actorId },
+            ...(readableFeatureIds.length ? [{ featureTaskId: readableFeatureIds }] : []),
+          ],
+        });
       }
     }
 
@@ -1258,6 +1288,78 @@ export class BugService {
     );
   }
 
+  /**
+   * Bug Hub (BUG-SOURCES BI-P3, AC-4.1): Bugs from every Workspace where the caller is an active
+   * member, filtered by the same read rule as a single Bug (AUTH-013 for Developers).
+   */
+  async listMyBugs(actorId: string, query: ListMyBugsQuery): Promise<MyBugsResponse> {
+    const memberships = await sequelize.query<{ id: string; name: string; role: WorkspaceRole }>(
+      `SELECT w.id, w.name, m.role
+         FROM workspace_members m
+         JOIN workspaces w ON w.id = m.workspace_id AND w.archived_at IS NULL
+        WHERE m.user_id = :actorId AND m.deleted_at IS NULL
+          AND (m.expires_at IS NULL OR m.expires_at > now())`,
+      { type: QueryTypes.SELECT, replacements: { actorId } },
+    );
+    if (query.workspaceId && !memberships.some((ws) => ws.id === query.workspaceId)) {
+      throw new Error('FORBIDDEN: You are not an active member of this workspace.');
+    }
+    const scoped = query.workspaceId
+      ? memberships.filter((ws) => ws.id === query.workspaceId)
+      : memberships;
+    const triageWorkspaceIds = scoped
+      .filter((ws) => ['owner', 'admin', 'qa'].includes(ws.role))
+      .map((ws) => ws.id);
+    if (scoped.length === 0)
+      return { bugs: [], counts: { needsTriage: 0, all: 0 }, triageWorkspaceIds };
+
+    const scopes: WhereOptions[] = [];
+    for (const ws of scoped) {
+      if (ws.role !== 'dev') {
+        scopes.push({ workspaceId: ws.id });
+        continue;
+      }
+      const readableFeatureIds = await readableFeatureIdsForActor(ws.id, actorId);
+      scopes.push({
+        workspaceId: ws.id,
+        [Op.or]: [
+          { assigneeId: actorId },
+          { createdBy: actorId },
+          ...(readableFeatureIds.length ? [{ featureTaskId: readableFeatureIds }] : []),
+        ],
+      });
+    }
+    const filters: WhereOptions = {
+      ...(query.featureTaskId ? { featureTaskId: query.featureTaskId } : {}),
+      ...(query.source ? { source: query.source } : {}),
+      ...(query.severity ? { severity: query.severity } : {}),
+      ...(query.environment ? { environment: query.environment } : {}),
+    };
+    const base: WhereOptions = { [Op.and]: [{ [Op.or]: scopes }, filters] };
+
+    const [bugs, needsTriage, all] = await Promise.all([
+      BugModel.findAll({
+        where: { [Op.and]: [base, query.status ? { status: query.status } : {}] },
+        include: bugContextIncludes,
+        // The triage queue is worked oldest first; other views show the newest first.
+        order: [['createdAt', query.status === 'needs_triage' ? 'ASC' : 'DESC']],
+        limit: query.limit,
+      }),
+      BugModel.count({ where: { [Op.and]: [base, { status: 'needs_triage' }] } }),
+      BugModel.count({ where: base }),
+    ]);
+    const names = new Map(scoped.map((ws) => [ws.id, ws.name]));
+    const formatted = await formatBugsWithContext(bugs as ContextualBugModel[]);
+    return {
+      bugs: formatted.map((bug) => ({
+        ...bug,
+        workspace: { id: bug.workspaceId, name: names.get(bug.workspaceId) || '' },
+      })),
+      counts: { needsTriage, all },
+      triageWorkspaceIds,
+    };
+  }
+
   async getBug(workspaceId: string, bugId: string, actorId: string): Promise<BugWithContext> {
     const membership = await requireActiveMember(workspaceId, actorId);
     const bug = await BugModel.findOne({
@@ -1266,7 +1368,7 @@ export class BugService {
     });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
 
-    assertCanReadBug(membership.role, actorId, bug);
+    await assertBugReadable(membership.role, actorId, bug);
     const [formatted] = await formatBugsWithContext([bug as ContextualBugModel]);
     return formatted;
   }
@@ -1438,6 +1540,150 @@ export class BugService {
    * QA/Owner/Admin membuka kembali Bug yang sudah Terverifikasi karena temuan muncul lagi.
    * Alasan wajib dan dicatat di aktivitas supaya Developer yang ditugaskan melihatnya.
    */
+  /**
+   * BUG-SOURCES BI-P2 (ADR-048, QA-011): QA/Owner/Admin accept a `needs_triage` Bug into the fix
+   * flow (`open`, final severity, Developer, Requirement) or reject it as a duplicate or not a
+   * bug. Every outcome is audited as `bug_triaged`.
+   */
+  async triageBug(
+    actorId: string,
+    workspaceId: string,
+    bugId: string,
+    input: TriageBugInput,
+  ): Promise<BugWithContext> {
+    await sequelize.transaction(async (transaction) => {
+      const membership = await requireActiveMember(workspaceId, actorId, transaction);
+      assertCanTriageBug(membership.role);
+      const bug = await BugModel.findOne({
+        where: { id: bugId, workspaceId },
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+      if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
+      if (bug.status !== 'needs_triage') {
+        throw new Error('CONFLICT: Only a Bug waiting for triage can be triaged.');
+      }
+
+      const now = new Date();
+      const triage = { triagedBy: actorId, triagedAt: now };
+      let toStatus: BugStatus;
+      let metadata: Record<string, unknown>;
+      let recipients: string[];
+      let title: string;
+      let message: string;
+
+      if (input.outcome === 'accept') {
+        const requirementId = input.requirementId || null;
+        if (!requirementId && bug.source !== 'production' && bug.source !== 'user_ticket') {
+          throw new Error('BAD_REQUEST: A Requirement is required to accept this Bug.');
+        }
+        if (requirementId) {
+          await this.assertRequirementOnFeature(
+            workspaceId,
+            bug.featureTaskId,
+            requirementId,
+            transaction,
+          );
+        }
+        await this.assertDeveloperAssignee(workspaceId, input.assigneeId, transaction);
+        toStatus = 'open';
+        metadata = {
+          outcome: 'accept',
+          severity: input.severity,
+          previousSeverity: bug.severity,
+          assigneeId: input.assigneeId,
+          requirementId,
+        };
+        await bug.update(
+          {
+            status: 'open',
+            severity: input.severity,
+            assigneeId: input.assigneeId,
+            requirementId,
+            ...triage,
+          },
+          { transaction },
+        );
+        recipients = [input.assigneeId, bug.createdBy];
+        title = 'Bug diterima triase';
+        message = `Bug "${bug.title}" diterima QA dan siap diperbaiki.`;
+      } else if (input.outcome === 'duplicate') {
+        if (input.duplicateOfBugId === bug.id) {
+          throw new Error('BAD_REQUEST: A Bug cannot duplicate itself.');
+        }
+        const original = await BugModel.findOne({
+          where: { id: input.duplicateOfBugId, workspaceId },
+          attributes: ['id', 'featureTaskId', 'status'],
+          transaction,
+        });
+        if (!original || original.featureTaskId !== bug.featureTaskId) {
+          throw new Error('BAD_REQUEST: The original Bug must be on the same Feature.');
+        }
+        if (original.status === 'rejected' || original.status === 'needs_triage') {
+          throw new Error('BAD_REQUEST: The original Bug must already be accepted.');
+        }
+        toStatus = 'rejected';
+        const note = input.note?.trim() || null;
+        metadata = { outcome: 'duplicate', duplicateOfBugId: original.id, note };
+        await bug.update(
+          {
+            status: 'rejected',
+            triageOutcome: 'duplicate',
+            duplicateOfBugId: original.id,
+            triageNote: note,
+            ...triage,
+          },
+          { transaction },
+        );
+        recipients = [bug.createdBy];
+        title = 'Bug ditandai duplikat';
+        message = `Bug "${bug.title}" ditandai duplikat oleh QA.`;
+      } else {
+        toStatus = 'rejected';
+        const note = input.note.trim();
+        metadata = { outcome: 'not_a_bug', note };
+        await bug.update(
+          { status: 'rejected', triageOutcome: 'not_a_bug', triageNote: note, ...triage },
+          { transaction },
+        );
+        recipients = [bug.createdBy];
+        title = 'Bug ditolak triase';
+        message = `Bug "${bug.title}" dinilai bukan bug: ${note}`;
+      }
+
+      const activity = await BugActivityModel.create(
+        {
+          workspaceId,
+          bugId: bug.id,
+          actorId,
+          action: 'bug_triaged',
+          fromStatus: 'needs_triage',
+          toStatus,
+          metadata,
+        },
+        { transaction },
+      );
+      await reliableNotificationOutboxService.enqueue(
+        `bug-triage:${activity.id}`,
+        [...new Set(recipients)]
+          .filter((userId) => userId !== actorId)
+          .map((userId) => ({
+            userId,
+            workspaceId,
+            taskId: bug.featureTaskId,
+            actorId,
+            type: 'bug_status_change' as const,
+            title,
+            message,
+            payload: { bugId: bug.id, status: toStatus, activityId: activity.id },
+          })),
+        transaction,
+      );
+    });
+    void reliableNotificationOutboxService.dispatchDue(50);
+    return this.getBug(workspaceId, bugId, actorId);
+  }
+
   async reopenBug(actorId: string, input: ReopenBugInput): Promise<BugWithContext> {
     await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -1766,7 +2012,7 @@ export class BugService {
     const bug = await BugModel.findOne({ where: { id: bugId, workspaceId } });
     if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
 
-    assertCanReadBug(membership.role, actorId, bug);
+    await assertBugReadable(membership.role, actorId, bug);
 
     const activity = await BugActivityModel.findAll({
       where: { workspaceId, bugId },
@@ -1799,29 +2045,12 @@ export class BugService {
       return featureTask;
     }
 
-    const requirement = await RequirementModel.findOne({
-      where: { id: input.requirementId, workspaceId: input.workspaceId },
+    await this.assertRequirementOnFeature(
+      input.workspaceId,
+      featureTask.id,
+      input.requirementId,
       transaction,
-    });
-    if (!requirement) throw new Error('BAD_REQUEST: Requirement not found in this workspace.');
-
-    const subtasks = await TaskModel.findAll({
-      where: { workspaceId: input.workspaceId, parentTaskId: featureTask.id },
-      attributes: ['id'],
-      transaction,
-    });
-    const scopedTaskIds = [featureTask.id, ...subtasks.map((s) => s.id)];
-    const taskReqLink = await TaskRequirementModel.findOne({
-      where: {
-        workspaceId: input.workspaceId,
-        taskId: scopedTaskIds,
-        requirementId: input.requirementId,
-      },
-      transaction,
-    });
-    if (!taskReqLink) {
-      throw new Error('BAD_REQUEST: The specified Requirement is not scoped to this Feature.');
-    }
+    );
 
     if (input.testResultId) {
       const testResult = await TestResultModel.findOne({
@@ -1892,6 +2121,36 @@ export class BugService {
       throw new Error(
         'BAD_REQUEST: The release must be an approved, not cancelled release decision on the same Feature.',
       );
+    }
+  }
+
+  /** The Requirement exists in the Workspace and is linked to the Feature or one of its Subtasks. */
+  private async assertRequirementOnFeature(
+    workspaceId: string,
+    featureTaskId: string,
+    requirementId: string,
+    transaction: Transaction,
+  ) {
+    const requirement = await RequirementModel.findOne({
+      where: { id: requirementId, workspaceId },
+      transaction,
+    });
+    if (!requirement) throw new Error('BAD_REQUEST: Requirement not found in this workspace.');
+    const subtasks = await TaskModel.findAll({
+      where: { workspaceId, parentTaskId: featureTaskId },
+      attributes: ['id'],
+      transaction,
+    });
+    const taskReqLink = await TaskRequirementModel.findOne({
+      where: {
+        workspaceId,
+        taskId: [featureTaskId, ...subtasks.map((subtask) => subtask.id)],
+        requirementId,
+      },
+      transaction,
+    });
+    if (!taskReqLink) {
+      throw new Error('BAD_REQUEST: The specified Requirement is not scoped to this Feature.');
     }
   }
 

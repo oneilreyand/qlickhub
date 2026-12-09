@@ -69,3 +69,59 @@ test('Developer logs a finding from the Subtask page and it waits for triage (BU
   await expect(page).toHaveURL(new RegExp(`/work/bugs/${saved!.id}`));
   await expect(page.getByText('Perlu Triase').first()).toBeVisible();
 });
+
+test('QA triages the finding from the Bug Hub and it becomes fix work (BUG-SOURCES AC-3.1, AC-4.1)', async ({
+  page,
+}, testInfo) => {
+  const title = `Struk refund salah ${testInfo.project.name}`;
+  // Persisted through the API as the Developer, like the first test does through the UI.
+  await login(page, fixture.dev.email);
+  const created = await page.request.post(`${api()}/workspaces/${fixture.workspace.id}/bugs`, {
+    data: {
+      featureTaskId: fixture.feature.id,
+      source: 'dev_finding',
+      title,
+      reproductionDetails: 'Buka struk refund.',
+      environment: 'staging',
+      severity: 'low',
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.context().clearCookies();
+
+  await login(page, fixture.qa.email);
+  await page.goto('/bugs');
+  await expect(page.getByRole('heading', { name: 'Bug & Tiket' })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /Perlu triase/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await testInfo.attach('bug-hub-triage', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+  await page.getByRole('button', { name: `${title} — triase` }).click();
+
+  const panel = page.locator('[aria-labelledby="bug-triage-title"]');
+  await expect(panel.getByText(/Temuan Developer/)).toBeVisible();
+  await panel.getByLabel('Severity akhir').selectOption('high');
+  await panel.getByLabel('Developer').selectOption({ label: fixture.dev.name });
+  await panel.getByLabel('Requirement').selectOption({
+    label: `${fixture.requirement.code} · ${fixture.requirement.title}`,
+  });
+  await testInfo.attach('bug-triage-panel', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+  await panel.getByRole('button', { name: 'Terima & tugaskan' }).click();
+  await expect(page.getByText('Bug diterima dan ditugaskan')).toBeVisible();
+  await expect(panel).toHaveCount(0);
+
+  const response = await page.request.get(`${api()}/me/bugs?source=dev_finding`);
+  expect(response.status()).toBe(200);
+  const saved = (await response.json()).bugs.find((bug: { title: string }) => bug.title === title);
+  expect(saved.status).toBe('open');
+  expect(saved.severity).toBe('high');
+  expect(saved.assigneeId).toBe(fixture.dev.id);
+  expect(saved.requirementId).toBe(fixture.requirement.id);
+});

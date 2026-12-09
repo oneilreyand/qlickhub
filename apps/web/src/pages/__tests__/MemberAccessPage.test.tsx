@@ -177,6 +177,18 @@ describe('MemberAccessPage (MEMBER-ACCESS-HUB P2)', () => {
     expect(screen.queryByText('Rina Wijaya')).toBeNull();
   });
 
+  it('lists temporary access in its own tab with the end date in the status (P7)', async () => {
+    renderPage();
+    await screen.findByText('Rina Wijaya');
+    const rinaRow = screen.getByText('Rina Wijaya').closest('tr')!;
+    expect(within(rinaRow).getByText('Akses sementara')).toBeInTheDocument();
+    expect(within(rinaRow).getByText(/Berakhir 1 Des 2026/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Akses sementara (1)' }));
+    expect(screen.getByText('Rina Wijaya')).toBeInTheDocument();
+    expect(screen.queryByText('Nadia Anggraini')).toBeNull();
+    expect(screen.queryByText('Saya Owner')).toBeNull();
+  });
+
   it('changes a role through the per-workspace endpoint and reloads', async () => {
     ws.updateMemberRole.mockResolvedValue({});
     renderPage();
@@ -292,7 +304,7 @@ describe('MemberAccessPage (MEMBER-ACCESS-HUB P2)', () => {
     ],
   };
 
-  it('prefills the invite from a role template and saves a new one (P4)', async () => {
+  it('prefills the invite from a role template and saves a new one (P4, P7 form)', async () => {
     access.listTemplates.mockResolvedValue([template]);
     access.createTemplate.mockResolvedValue({
       ...template,
@@ -305,16 +317,17 @@ describe('MemberAccessPage (MEMBER-ACCESS-HUB P2)', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Undang anggota' }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText(/Alamat email/), {
+    fireEvent.change(within(dialog).getByLabelText('Email'), {
       target: { value: 'baru@contoh.id' },
     });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Lanjutkan' }));
-    const picker = await within(dialog).findByLabelText('Pakai template peran');
+    const picker = await within(dialog).findByLabelText('Mulai dari template (opsional)');
     fireEvent.change(picker, { target: { value: template.id } });
-    expect(within(dialog).getByText(/1 Workspace dari template dilewati/)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Lanjutkan' }));
+    expect(within(dialog).getByText(/1 workspace di template dilewati/)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Payment')).toBeChecked();
+    expect(within(dialog).getByLabelText('Peran di Payment')).toHaveValue('dev');
 
-    fireEvent.change(within(dialog).getByLabelText(/Simpan akses ini sebagai template/), {
+    fireEvent.click(within(dialog).getByText(/Simpan pilihan workspace dan peran/));
+    fireEvent.change(within(dialog).getByLabelText('Nama template'), {
       target: { value: 'Tim Baru' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Simpan template' }));
@@ -326,13 +339,62 @@ describe('MemberAccessPage (MEMBER-ACCESS-HUB P2)', () => {
       expect(access.createTemplate).toHaveBeenCalledWith({ name: 'Tim Baru', entries: expected }),
     );
 
-    fireEvent.click(within(dialog).getByRole('button', { name: /Kirim undangan ke 2 Workspace/ }));
+    fireEvent.click(
+      within(dialog).getByRole('button', { name: 'Kirim undangan (1 orang · 2 workspace)' }),
+    );
     await waitFor(() =>
       expect(ws.addMember).toHaveBeenCalledWith(PAY, {
         email: 'baru@contoh.id',
         assignments: expected,
       }),
     );
+  });
+
+  it('invites several people with temporary access and keeps failed emails (P7)', async () => {
+    access.listTemplates.mockResolvedValue([]);
+    ws.addMember
+      .mockResolvedValueOnce({ assignmentResults: [{ status: 'added' }] })
+      .mockRejectedValueOnce(new Error('Pengguna sudah menjadi anggota.'));
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undang anggota' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Email'), {
+      target: { value: 'nadia@contoh.id, YOGA@contoh.id; nadia@contoh.id' },
+    });
+    expect(within(dialog).getByText(/2 email valid/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByLabelText('Mobile App'));
+    fireEvent.change(within(dialog).getByLabelText('Peran di Mobile App'), {
+      target: { value: 'dev' },
+    });
+    const send = () =>
+      within(dialog).getByRole('button', { name: 'Kirim undangan (2 orang · 1 workspace)' });
+    expect(send()).toBeDisabled();
+    expect(within(dialog).getByText(/Developer perlu minimal satu spesialisasi/)).toBeVisible();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mobile' }));
+    fireEvent.click(within(dialog).getByLabelText('Akses sementara'));
+    expect(send()).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText('Berakhir'), {
+      target: { value: '2099-12-31' },
+    });
+    fireEvent.click(send());
+
+    const assignments = [{ workspaceId: MOB, role: 'dev', specialties: ['mobile'] }];
+    await waitFor(() => expect(ws.addMember).toHaveBeenCalledTimes(2));
+    expect(ws.addMember).toHaveBeenNthCalledWith(1, MOB, {
+      email: 'nadia@contoh.id',
+      assignments,
+      expiresOn: '2099-12-31',
+    });
+    expect(ws.addMember).toHaveBeenNthCalledWith(2, MOB, {
+      email: 'yoga@contoh.id',
+      assignments,
+      expiresOn: '2099-12-31',
+    });
+    // The failed address stays in the form; the dialog stays open.
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText('Email')).toHaveValue('yoga@contoh.id'),
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('lists and deletes role templates (P4)', async () => {
