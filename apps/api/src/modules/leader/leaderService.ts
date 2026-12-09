@@ -372,6 +372,8 @@ export class LeaderService {
     const bugs = await BugModel.findAll({
       where: {
         workspaceId: { [Op.in]: targetWorkspaceIds },
+        // Rejected findings (ADR-048) are not team bugs.
+        status: { [Op.ne]: 'rejected' },
         ...(from ? { createdAt: { [Op.gte]: from } } : {}),
       },
       include: [{ model: UserModel, as: 'assignee', required: false }],

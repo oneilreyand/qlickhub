@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import {
+  RequirementModel,
   TaskModel,
+  TaskRequirementModel,
   UserModel,
   WorkspaceMemberModel,
   WorkspaceMemberSpecialtyModel,
@@ -61,5 +63,17 @@ export async function seedBugSources() {
     deliveryArea: 'backend',
     status: 'in_progress',
   } as never);
-  return { workspace, po, qa, dev, feature, subtask, password };
+  const requirement = await RequirementModel.create({
+    workspaceId: workspace.id,
+    code: `REQ-REFUND-${stamp}`,
+    title: 'Nominal refund tidak dibulatkan',
+    createdBy: po.id,
+  } as never);
+  await TaskRequirementModel.create({
+    workspaceId: workspace.id,
+    taskId: feature.id,
+    requirementId: requirement.id,
+    linkedBy: po.id,
+  } as never);
+  return { workspace, po, qa, dev, feature, subtask, requirement, password };
 }

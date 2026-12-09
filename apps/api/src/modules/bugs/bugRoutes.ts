@@ -13,12 +13,16 @@ import {
   createBugRetestRun,
   getBugRetestHistory,
   reopenBug,
+  triageBug,
+  listMyBugs,
 } from './bugController.js';
 
 export const bugRoutes = Router({ mergeParams: true });
 
 bugRoutes.use(authenticate);
 
+// Bug Hub across the caller's Workspaces (BUG-SOURCES BI-P3); reads follow AUTH-013.
+bugRoutes.get('/me/bugs', listMyBugs);
 bugRoutes.get('/workspaces/:workspaceId/bugs', requireWorkspaceMember(), listBugs);
 // A Developer may only log a `dev_finding`; bugService enforces source, status and AUTH-013.
 bugRoutes.post(
@@ -41,6 +45,12 @@ bugRoutes.post(
   '/workspaces/:workspaceId/bugs/:bugId/retest-attempts',
   requireWorkspaceMember(['qa']),
   createBugRetestAttempt,
+);
+// BUG-SOURCES BI-P2: QA/Owner/Admin accept or reject a `needs_triage` Bug (ADR-048, QA-011).
+bugRoutes.post(
+  '/workspaces/:workspaceId/bugs/:bugId/triage',
+  requireWorkspaceMember(['owner', 'admin', 'qa']),
+  triageBug,
 );
 bugRoutes.post(
   '/workspaces/:workspaceId/bugs/:bugId/reopen',

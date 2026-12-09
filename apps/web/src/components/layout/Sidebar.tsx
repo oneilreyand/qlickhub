@@ -12,6 +12,7 @@ import {
   CheckSquare,
   BookOpen,
   Crown,
+  Bug,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import { useAppDispatch } from '../../store/hooks';
@@ -59,6 +60,11 @@ const navItems: NavItem[] = [
     name: 'Laporan Saya',
     path: '/my-report',
     icon: UserRoundCheck,
+  },
+  {
+    name: 'Bug & Tiket',
+    path: '/bugs',
+    icon: Bug,
   },
   {
     name: 'Leader Hub',

@@ -3,16 +3,20 @@ import type { BugSource, BugStatus, UpdateBugInput, WorkspaceRole } from '@qlick
 const bugManagers: readonly WorkspaceRole[] = ['owner', 'admin', 'qa'];
 
 /**
- * A Developer reads a Bug assigned to them or one they logged themselves (BUG-SOURCES BI-P1).
- * The wider Feature-based read rule (AUTH-013) for the cross-source Bug Hub arrives in BI-P3.
+ * A Developer reads a Bug assigned to them, one they logged, or any Bug on a Feature they may
+ * read (AUTH-013, BUG-SOURCES BI-P3). Other roles read every Bug in their Workspace.
  */
 export function assertCanReadBug(
   role: WorkspaceRole,
   actorId: string,
   bug: { assigneeId: string | null; createdBy: string },
+  canReadFeature = false,
 ): void {
-  if (role !== 'dev' || bug.assigneeId === actorId || bug.createdBy === actorId) return;
-  throw new Error('FORBIDDEN: Developers can only access Bugs assigned to them or logged by them.');
+  if (role !== 'dev' || bug.assigneeId === actorId || bug.createdBy === actorId || canReadFeature)
+    return;
+  throw new Error(
+    'FORBIDDEN: Developers can only access Bugs assigned to them, logged by them, or on Features they work on.',
+  );
 }
 
 /**
@@ -120,4 +124,10 @@ export function assertCanAddBugEvidence(
     );
   }
   throw new Error('FORBIDDEN: You do not have permission to attach evidence to this Bug.');
+}
+
+/** Only QA, Owner, or Admin triage a `needs_triage` Bug (ADR-048, QA-011). */
+export function assertCanTriageBug(role: WorkspaceRole): void {
+  if (bugManagers.includes(role)) return;
+  throw new Error('FORBIDDEN: Only Owner, Admin, or QA can triage Bugs.');
 }

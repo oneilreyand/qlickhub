@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, AUTH-013
 
-Status: Disetujui G2 2026-12-08. Baca Developer di BI-P1: bug yang ditugaskan kepadanya atau yang ia catat sendiri; aturan baca berbasis Feature (`AUTH-013`) untuk Bug Hub masuk BI-P3.
+Status: Disetujui G2 2026-12-08. Baca Developer (BI-P3): bug yang ditugaskan kepadanya, yang ia catat sendiri, atau di Feature yang boleh dibacanya (`AUTH-013`). Baca QA: masih semua bug Workspace — penyempitan ke `AUTH-013` menunggu keputusan Owner ([PHASE-03](phases/PHASE-03.md) §4).
 
 | Action                                   | Owner / Admin | PO            | Developer                                 | QA                           | Backend enforcement and evidence            |
 | ---------------------------------------- | ------------- | ------------- | ----------------------------------------- | ---------------------------- | ------------------------------------------- |

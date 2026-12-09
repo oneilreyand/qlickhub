@@ -30,3 +30,12 @@ export const BUG_STATUS_LABELS: Record<BugStatus, string> = {
   reopened: 'Dibuka Kembali',
   rejected: 'Ditolak',
 };
+
+/** Short age label for a Bug list ("5 m", "3 j", "2 h"). */
+export function formatBugAge(createdAt: string, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(createdAt).getTime()) / 60000));
+  if (minutes < 60) return `${minutes} m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} j`;
+  return `${Math.floor(hours / 24)} h`;
+}

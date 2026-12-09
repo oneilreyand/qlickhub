@@ -76,6 +76,30 @@ export const CreateBugRetestAttemptSchema = z.object({
   testResultId: z.string().uuid(),
 });
 export type CreateBugRetestAttemptInput = z.infer<typeof CreateBugRetestAttemptSchema>;
+/**
+ * QA/Owner/Admin triage of a `needs_triage` Bug (BUG-SOURCES BI-P2, ADR-048).
+ * `accept` opens the Bug for a Developer; `duplicate` and `not_a_bug` reject it.
+ */
+export const TriageBugSchema = z.discriminatedUnion('outcome', [
+  z.object({
+    outcome: z.literal('accept'),
+    severity: BugSeveritySchema,
+    assigneeId: z.string().uuid(),
+    /** Required for `dev_finding` and `qa_test` Bugs; optional for `production`/`user_ticket`. */
+    requirementId: z.string().uuid().nullable().optional(),
+  }),
+  z.object({
+    outcome: z.literal('duplicate'),
+    duplicateOfBugId: z.string().uuid(),
+    note: NonBlankTextSchema.max(2000).optional(),
+  }),
+  z.object({
+    outcome: z.literal('not_a_bug'),
+    note: NonBlankTextSchema.max(2000),
+  }),
+]);
+export type TriageBugInput = z.infer<typeof TriageBugSchema>;
+
 export const ReopenBugSchema = z.object({
   workspaceId: z.string().uuid(),
   bugId: z.string().uuid(),
@@ -295,6 +319,32 @@ export const ListBugsQuerySchema = z.object({
 });
 export type ListBugsQuery = z.infer<typeof ListBugsQuerySchema>;
 
+/** Bug Hub (`GET /v1/me/bugs`, BUG-SOURCES BI-P3): Bugs across the caller's Workspaces. */
+export const ListMyBugsQuerySchema = z.object({
+  workspaceId: z.string().uuid().optional(),
+  featureTaskId: z.string().uuid().optional(),
+  status: BugStatusSchema.optional(),
+  source: BugSourceSchema.optional(),
+  severity: BugSeveritySchema.optional(),
+  environment: BugEnvironmentSchema.optional(),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+export type ListMyBugsQuery = z.infer<typeof ListMyBugsQuerySchema>;
+
+export const BugHubItemSchema = BugWithContextSchema.extend({
+  workspace: z.object({ id: z.string().uuid(), name: z.string() }),
+});
+export type BugHubItem = z.infer<typeof BugHubItemSchema>;
+
+export const MyBugsResponseSchema = z.object({
+  bugs: z.array(BugHubItemSchema),
+  /** Counts over the caller's readable Bugs and the non-status filters, for the tabs. */
+  counts: z.object({ needsTriage: z.number().int().min(0), all: z.number().int().min(0) }),
+  /** Workspaces where the caller may triage (QA/Owner/Admin). */
+  triageWorkspaceIds: z.array(z.string().uuid()),
+});
+export type MyBugsResponse = z.infer<typeof MyBugsResponseSchema>;
+
 export const BugActivityActionSchema = z.enum([
   'bug_created',
   'bug_assigned',
@@ -303,6 +353,7 @@ export const BugActivityActionSchema = z.enum([
   'bug_resolved',
   'bug_reopened',
   'bug_verified',
+  'bug_triaged',
 ]);
 export type BugActivityAction = z.infer<typeof BugActivityActionSchema>;
 

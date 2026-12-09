@@ -1,10 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import type { BugActivity, BugRetestHistory, BugWithContext } from '@qlick/contracts';
+import type {
+  BugActivity,
+  BugRetestHistory,
+  BugWithContext,
+  TriageBugInput,
+} from '@qlick/contracts';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
 import { BugWorkView, type BugResolveValues } from '../components/ui/organisms/myTasks/BugWorkView';
+import { BugTriagePanel, type BugTriageOption } from '../components/ui/organisms/BugTriagePanel';
+import { requirementService } from '../lib/api/requirementService';
 import { bugService } from '../lib/api/bugService';
 import { testManagementService } from '../lib/api/testManagementService';
 import { getTestCaseRunPath } from '../lib/utils/taskRoutes';
@@ -75,6 +82,48 @@ export const BugWorkPage: React.FC = () => {
   }, [isReady, activeWorkspaceId, bugId, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  // BUG-SOURCES BI-P2: QA/Owner/Admin triage findings that wait in `needs_triage`.
+  const canTriage = ['qa', 'owner', 'admin'].includes(userRole) && bug?.status === 'needs_triage';
+  const [triageRequirements, setTriageRequirements] = useState<BugTriageOption[]>([]);
+  const [duplicateCandidates, setDuplicateCandidates] = useState<BugTriageOption[]>([]);
+  useEffect(() => {
+    let isCurrent = true;
+    if (!canTriage || !activeWorkspaceId || !bug) return undefined;
+    Promise.all([
+      requirementService.listTaskRequirementLinks(activeWorkspaceId, bug.featureTaskId),
+      bugService.listBugs(activeWorkspaceId, { featureTaskId: bug.featureTaskId }),
+    ])
+      .then(([links, featureBugs]) => {
+        if (!isCurrent) return;
+        setTriageRequirements(
+          links
+            .filter((link) => link.requirement)
+            .map((link) => ({
+              id: link.requirementId,
+              label: `${link.requirement!.code} · ${link.requirement!.title}`,
+            })),
+        );
+        setDuplicateCandidates(
+          featureBugs
+            .filter(
+              (candidate) =>
+                candidate.id !== bug.id &&
+                candidate.status !== 'needs_triage' &&
+                candidate.status !== 'rejected',
+            )
+            .map((candidate) => ({ id: candidate.id, label: candidate.title })),
+        );
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setTriageRequirements([]);
+        setDuplicateCandidates([]);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [canTriage, activeWorkspaceId, bug]);
 
   const returnTo = useMemo(() => {
     const candidate = (location.state as { returnTo?: unknown } | null)?.returnTo;
@@ -179,6 +228,17 @@ export const BugWorkPage: React.FC = () => {
     }
   };
 
+  const handleTriage = async (input: TriageBugInput) => {
+    if (!activeWorkspaceId || !bug) return;
+    await run(
+      async () => {
+        await bugService.triageBug(activeWorkspaceId, bug.id, input);
+        reload();
+      },
+      input.outcome === 'accept' ? 'Bug diterima dan ditugaskan' : 'Bug ditolak di triase',
+    ).catch(() => undefined);
+  };
+
   const handleReopen = async (reason: string) => {
     if (!activeWorkspaceId || !bug) return;
     await run(async () => {
@@ -254,27 +314,50 @@ export const BugWorkPage: React.FC = () => {
       ? lastReopen.metadata.reason
       : null;
 
+  const developers: BugTriageOption[] = members
+    .filter((member) => member.role === 'dev')
+    .map((member) => ({
+      id: member.userId,
+      label: member.user?.name || member.user?.email || member.userId,
+    }));
+
   return (
-    <BugWorkView
-      bug={bug}
-      history={history}
-      reporterName={bug.createdBy ? memberName(bug.createdBy) : undefined}
-      canFix={canFix}
-      canRetest={canRetest}
-      canReopen={canReopen}
-      reopenReason={reopenReason}
-      isBusy={isBusy}
-      error={actionError}
-      onBack={() => navigate(returnTo, { state: returnState })}
-      onOpenFeature={() =>
-        navigate(`/work/features/${bug.featureTaskId}`, {
-          state: { returnTo: `${location.pathname}${location.search}` },
-        })
-      }
-      onStart={handleStart}
-      onResolve={handleResolve}
-      onStartRetest={handleStartRetest}
-      onReopen={handleReopen}
-    />
+    <div className="space-y-4">
+      {canTriage && (
+        <div className="mx-auto max-w-4xl">
+          <BugTriagePanel
+            source={bug.source}
+            estimatedSeverity={bug.severity}
+            developers={developers}
+            requirements={triageRequirements}
+            duplicateCandidates={duplicateCandidates}
+            isBusy={isBusy}
+            error={actionError}
+            onSubmit={handleTriage}
+          />
+        </div>
+      )}
+      <BugWorkView
+        bug={bug}
+        history={history}
+        reporterName={bug.createdBy ? memberName(bug.createdBy) : undefined}
+        canFix={canFix}
+        canRetest={canRetest}
+        canReopen={canReopen}
+        reopenReason={reopenReason}
+        isBusy={isBusy}
+        error={actionError}
+        onBack={() => navigate(returnTo, { state: returnState })}
+        onOpenFeature={() =>
+          navigate(`/work/features/${bug.featureTaskId}`, {
+            state: { returnTo: `${location.pathname}${location.search}` },
+          })
+        }
+        onStart={handleStart}
+        onResolve={handleResolve}
+        onStartRetest={handleStartRetest}
+        onReopen={handleReopen}
+      />
+    </div>
   );
 };
