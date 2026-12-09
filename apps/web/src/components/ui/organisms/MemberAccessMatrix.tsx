@@ -7,6 +7,8 @@ import {
   MEMBER_ROLE_LABEL,
   cellLabel,
   expiryLastDay,
+  earliestExpiry,
+  hasTemporaryAccess,
   filterPeople,
   initials,
   type MemberAccessFilter,
@@ -54,9 +56,11 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
 }) => {
   const people = useMemo(() => filterPeople(overview, filter), [overview, filter]);
   const pendingCount = overview.people.filter((p) => p.activation === 'pending').length;
+  const temporaryCount = overview.people.filter(hasTemporaryAccess).length;
   const tabs: { key: MemberAccessTab; label: string }[] = [
     { key: 'all', label: `Semua (${overview.people.length})` },
     { key: 'pending', label: `Menunggu aktivasi (${pendingCount})` },
+    { key: 'temporary', label: `Akses sementara (${temporaryCount})` },
   ];
 
   return (
@@ -197,13 +201,28 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                     <td className="px-3 py-3">
                       <span
                         className={`inline-flex rounded-md px-2 py-0.5 text-xs font-semibold ${
-                          person.activation === 'active'
-                            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                          person.activation === 'pending'
+                            ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                            : hasTemporaryAccess(person)
+                              ? 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
+                              : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                         }`}
                       >
-                        {person.activation === 'active' ? 'Aktif' : 'Menunggu aktivasi'}
+                        {person.activation === 'pending'
+                          ? 'Menunggu aktivasi'
+                          : hasTemporaryAccess(person)
+                            ? 'Akses sementara'
+                            : 'Aktif'}
                       </span>
+                      {(() => {
+                        const end = earliestExpiry(person);
+                        return end ? (
+                          <span className="mt-1 block text-xs text-stone-500 dark:text-stone-400">
+                            {end.expired ? 'Sudah berakhir' : 'Berakhir'}{' '}
+                            {expiryLastDay(end.expiresAt)}
+                          </span>
+                        ) : null;
+                      })()}
                       {person.activation === 'pending' && (
                         <div className="mt-1 space-y-1">
                           {invitedLabel(person) && (

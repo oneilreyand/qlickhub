@@ -17,6 +17,8 @@ Contract baru `packages/contracts/src/memberAccess.ts`. Endpoint: `GET /v1/me/me
 `GET /v1/me/role-templates`, `POST /v1/me/role-templates`, `DELETE /v1/me/role-templates/:templateId` (P4; milik aktor, privat), `POST /v1/me/member-access/import` (P4; `mode: preview|commit`, maks. 200 baris; baris mentah dari CSV yang di-parse di browser, validasi di server; commit memproses semua baris valid dalam satu transaksi dan mencatat `member_added`/`member_restored` dengan metadata `source: csv_import`).
 Perubahan role/spesialisasi memakai endpoint keanggotaan per Workspace yang ada. Batas waktu (P5): `PUT /v1/workspaces/:workspaceId/members/:memberUserId/expiry` dengan `{ expiresOn: 'YYYY-MM-DD' | null }` (hari terakhir akses menurut zona waktu Workspace); ringkasan akses menambah `expiresAt` dan `expired` per keanggotaan; job `POST /v1/cron/membership-expiry` (ADR-040). Aksi activity baru: `member_expiry_updated`, `membership_expired`.
 
+Undangan dengan akses sementara (P7): `POST /v1/workspaces/:workspaceId/members` menerima `expiresOn` opsional (`YYYY-MM-DD`, hari terakhir akses). Batas dipasang dalam transaksi yang sama dengan keanggotaan, hanya pada keanggotaan yang ditambah atau dipulihkan oleh undangan itu (`already_member` tidak diubah), dengan aturan P5: tanggal sebelum hari ini (zona waktu Workspace) → 400 dan tidak ada yang dibuat; Admin tidak bisa membatasi Admin lain → 403. Setiap batas mencatat `member_expiry_updated` (`expiresOn` di metadata). Form undang mengirim satu permintaan per email; endpoint tetap satu orang per permintaan.
+
 ## Boundary notes
 
 Terdampak: modul `workspaces`, middleware keanggotaan, cron, halaman baru `/members`, sidebar,

@@ -182,4 +182,59 @@ describe('Time-bound membership HTTP / PostgreSQL Integration', () => {
     const removed = await call('lead', 'DELETE', `/workspaces/${ws.id}/members/${users.qa.id}`);
     assert.strictEqual(removed.status, 200, await removed.clone().text());
   });
+
+  test('P7: an invitation can carry temporary access, set with the membership in one step', async () => {
+    const last = jakartaDay(14);
+    const email = `vendor-expiry-${stamp}@example.com`;
+    const invited = await call('admin', 'POST', `/workspaces/${ws.id}/members`, {
+      email,
+      assignments: [{ workspaceId: ws.id, role: 'dev', specialties: ['frontend'] }],
+      expiresOn: last,
+    });
+    assert.strictEqual(invited.status, 201, await invited.clone().text());
+    const { data } = (await invited.json()) as { data: { userId: string } };
+    const row = await WorkspaceMemberModel.findOne({
+      where: { workspaceId: ws.id, userId: data.userId },
+    });
+    assert.strictEqual(row?.expiresAt?.toISOString(), `${last}T17:00:00.000Z`);
+    const log = await WorkspaceMembershipActivityModel.findOne({
+      where: { workspaceId: ws.id, targetUserId: data.userId, action: 'member_expiry_updated' },
+    });
+    assert.strictEqual((log?.metadata as { expiresOn?: string }).expiresOn, last);
+
+    // Past date: nothing is created (same transaction).
+    const pastEmail = `past-expiry-${stamp}@example.com`;
+    const past = await call('lead', 'POST', `/workspaces/${ws.id}/members`, {
+      email: pastEmail,
+      assignments: [{ workspaceId: ws.id, role: 'qa', specialties: [] }],
+      expiresOn: jakartaDay(-1),
+    });
+    assert.strictEqual(past.status, 400);
+    assert.strictEqual(await UserModel.count({ where: { email: pastEmail } }), 0);
+
+    // An Admin cannot invite another Admin with a limit; the Owner can.
+    const adminLimited = {
+      email: `new-admin-invite-${stamp}@example.com`,
+      assignments: [{ workspaceId: ws.id, role: 'admin', specialties: [] }],
+      expiresOn: last,
+    };
+    assert.strictEqual(
+      (await call('admin', 'POST', `/workspaces/${ws.id}/members`, adminLimited)).status,
+      403,
+    );
+    assert.strictEqual(
+      (await call('lead', 'POST', `/workspaces/${ws.id}/members`, adminLimited)).status,
+      201,
+    );
+    assert.strictEqual(
+      (
+        await call('lead', 'POST', `/workspaces/${ws.id}/members`, {
+          ...adminLimited,
+          email: `bad-date-${stamp}@example.com`,
+          expiresOn: '30/12/2026',
+        })
+      ).status,
+      400,
+    );
+  });
 });

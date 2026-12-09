@@ -1,187 +1,162 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Mail, ShieldCheck, UserRoundPlus, UsersRound } from 'lucide-react';
-import {
+import React, { useEffect, useId, useMemo, useState } from 'react';
+import type {
   AssignableWorkspaceRole,
   DeveloperSpecialty,
   RoleTemplate,
   WorkspaceMemberAssignment,
 } from '@qlick/contracts';
 import { Modal } from '../molecules/Modal';
-import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
-import { Checkbox, ToggleSwitch } from '../atoms/Checkbox';
-import { Badge } from '../atoms/Badge';
+import { Checkbox } from '../atoms/Checkbox';
 import { Alert } from '../atoms/Alert';
-import { Skeleton } from '../atoms/Skeleton';
 import { Button } from '../atoms/Button';
-import { WorkspaceItem, WorkspaceMemberItem } from '../../../lib/api/workspaceService';
+import { Input } from '../atoms/Input';
+import type { WorkspaceItem } from '../../../lib/api/workspaceService';
+import { parseEmails } from './memberAccessLabels';
 
-type WizardMode = 'invite' | 'manage';
-type DraftRole = AssignableWorkspaceRole | '';
-type AssignmentDraft = { role: DraftRole; specialties: DeveloperSpecialty[] };
+/**
+ * MEMBER-ACCESS-HUB P7 (AC-2.2, AC-4.1, AC-5.3, desain 04): one form to invite one or more people
+ * to several Workspaces, optionally from a role template and with temporary access. Each email is
+ * sent as its own invitation by the page; nothing here changes data by itself.
+ */
+export interface InviteSubmission {
+  emails: string[];
+  assignments: WorkspaceMemberAssignment[];
+  /** Last day of access (YYYY-MM-DD) for temporary access; null = no limit. */
+  expiresOn: string | null;
+}
 
 export interface InviteMemberModalProps {
   isOpen: boolean;
   onClose: () => void;
-  mode: WizardMode;
-  initialEmail?: string;
-  currentWorkspaceId: string;
   workspaces: WorkspaceItem[];
-  existingMemberships?: WorkspaceMemberItem[];
-  isExistingMembershipsLoading?: boolean;
   isSubmitting: boolean;
-  onSubmit: (email: string, assignments: WorkspaceMemberAssignment[]) => void;
-  /** Invite mode only: keep the current Workspace selected (Pengaturan Workspace). */
-  lockCurrentWorkspace?: boolean;
-  /** MEMBER-ACCESS-HUB P4: saved Workspace + role sets that can prefill step 2. */
+  /** Resolves with the emails that failed so they stay in the form for another try. */
+  onSubmit: (submission: InviteSubmission) => Promise<{ failedEmails: string[] }>;
   templates?: RoleTemplate[];
-  /** MEMBER-ACCESS-HUB P4: save the reviewed assignments as a template; resolves true on success. */
+  /** MEMBER-ACCESS-HUB P4: save the chosen Workspaces and roles as a template. */
   onSaveTemplate?: (name: string, assignments: WorkspaceMemberAssignment[]) => Promise<boolean>;
+  /** Today as YYYY-MM-DD (tests); defaults to the browser's date. */
+  today?: string;
 }
 
-const roleLabels: Record<AssignableWorkspaceRole, string> = {
-  admin: 'Admin',
-  po: 'Product Owner',
-  dev: 'Developer',
-  qa: 'Quality Assurance',
+type DraftRole = AssignableWorkspaceRole | '';
+interface Draft {
+  selected: boolean;
+  role: DraftRole;
+  specialties: DeveloperSpecialty[];
+}
+
+const MAX_EMAILS = 20;
+
+const ROLE_OPTIONS: { value: AssignableWorkspaceRole; label: string }[] = [
+  { value: 'admin', label: 'Admin' },
+  { value: 'po', label: 'Product Owner' },
+  { value: 'dev', label: 'Developer' },
+  { value: 'qa', label: 'QA' },
+];
+const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((o) => [o.value, o.label])) as Record<
+  AssignableWorkspaceRole,
+  string
+>;
+const SPECIALTIES: { value: DeveloperSpecialty; label: string }[] = [
+  { value: 'frontend', label: 'Frontend' },
+  { value: 'backend', label: 'Backend' },
+  { value: 'mobile', label: 'Mobile' },
+  { value: 'fullstack', label: 'Fullstack' },
+];
+
+const localToday = () => {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
-const specialties: DeveloperSpecialty[] = ['frontend', 'backend', 'mobile', 'fullstack'];
-const specialtyLabels: Record<DeveloperSpecialty, string> = {
-  frontend: 'Frontend',
-  backend: 'Backend',
-  mobile: 'Mobile',
-  fullstack: 'Fullstack',
-};
-
-const emptyDraft = (): AssignmentDraft => ({ role: '', specialties: [] });
+function templateSummary(template: RoleTemplate): string {
+  const roles = [...new Set(template.entries.map((entry) => ROLE_LABEL[entry.role]))];
+  return `${roles.join(', ')} di ${template.entries.length} workspace`;
+}
 
 export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
   isOpen,
   onClose,
-  mode,
-  initialEmail = '',
-  currentWorkspaceId,
   workspaces,
-  existingMemberships = [],
-  isExistingMembershipsLoading = false,
   isSubmitting,
   onSubmit,
-  lockCurrentWorkspace = true,
   templates = [],
   onSaveTemplate,
+  today,
 }) => {
-  const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [email, setEmail] = useState('');
-  const [selectedWorkspaceIds, setSelectedWorkspaceIds] = useState<string[]>([]);
-  const [useSameRole, setUseSameRole] = useState(true);
-  const [sharedDraft, setSharedDraft] = useState<AssignmentDraft>(emptyDraft);
-  const [workspaceDrafts, setWorkspaceDrafts] = useState<Record<string, AssignmentDraft>>({});
+  const formId = useId();
+  const [emailText, setEmailText] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [templateId, setTemplateId] = useState('');
   const [skippedTemplateEntries, setSkippedTemplateEntries] = useState(0);
+  const [temporary, setTemporary] = useState(false);
+  const [expiresOn, setExpiresOn] = useState('');
   const [templateName, setTemplateName] = useState('');
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+  const minDate = today ?? localToday();
 
   useEffect(() => {
     if (!isOpen) return;
-    setStep(mode === 'manage' ? 2 : 1);
-    setEmail(initialEmail);
-    setSelectedWorkspaceIds(mode === 'invite' ? [currentWorkspaceId] : []);
-    setUseSameRole(true);
-    setSharedDraft(emptyDraft());
-    setWorkspaceDrafts({});
+    setEmailText('');
+    // One Workspace: preselect it; several: let the inviter choose.
+    setDrafts(
+      Object.fromEntries(
+        workspaces.map((workspace) => [
+          workspace.id,
+          { selected: workspaces.length === 1, role: '', specialties: [] } satisfies Draft,
+        ]),
+      ),
+    );
     setTemplateId('');
     setSkippedTemplateEntries(0);
+    setTemporary(false);
+    setExpiresOn('');
     setTemplateName('');
-  }, [currentWorkspaceId, initialEmail, isOpen, mode]);
+    // Reset only when the dialog opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-  const existingByWorkspace = useMemo(
-    () => new Map(existingMemberships.map((membership) => [membership.workspaceId, membership])),
-    [existingMemberships],
-  );
-
-  const getDraft = (workspaceId: string): AssignmentDraft =>
-    useSameRole ? sharedDraft : workspaceDrafts[workspaceId] || emptyDraft();
-
-  const assignments = useMemo<WorkspaceMemberAssignment[]>(
-    () =>
-      selectedWorkspaceIds.map((workspaceId) => {
-        const draft = useSameRole ? sharedDraft : workspaceDrafts[workspaceId] || emptyDraft();
-        return {
-          workspaceId,
-          role: draft.role as AssignableWorkspaceRole,
-          specialties: draft.role === 'dev' ? draft.specialties : [],
-        };
-      }),
-    [selectedWorkspaceIds, sharedDraft, useSameRole, workspaceDrafts],
-  );
-
-  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const assignmentsAreValid =
-    assignments.length > 0 &&
-    assignments.every(
-      (assignment) =>
-        Boolean(assignment.role) &&
-        (assignment.role !== 'dev' || assignment.specialties.length > 0),
-    );
-
-  const setRoleForWorkspace = (workspaceId: string, role: DraftRole) => {
-    setWorkspaceDrafts((current) => ({
-      ...current,
-      [workspaceId]: {
-        ...(current[workspaceId] || emptyDraft()),
-        role,
-        specialties: role === 'dev' ? current[workspaceId]?.specialties || [] : [],
-      },
-    }));
-  };
-
-  const toggleSpecialty = (workspaceId: string | null, specialty: DeveloperSpecialty) => {
-    if (workspaceId === null) {
-      setSharedDraft((current) => ({
-        ...current,
-        specialties: current.specialties.includes(specialty)
-          ? current.specialties.filter((item) => item !== specialty)
-          : [...current.specialties, specialty],
-      }));
-      return;
-    }
-    setWorkspaceDrafts((current) => {
-      const draft = current[workspaceId] || emptyDraft();
+  const emails = useMemo(() => parseEmails(emailText), [emailText]);
+  const draftOf = (workspaceId: string): Draft =>
+    drafts[workspaceId] ?? { selected: false, role: '', specialties: [] };
+  const assignments: WorkspaceMemberAssignment[] = workspaces
+    .filter((workspace) => draftOf(workspace.id).selected)
+    .map((workspace) => {
+      const draft = draftOf(workspace.id);
       return {
-        ...current,
-        [workspaceId]: {
-          ...draft,
-          specialties: draft.specialties.includes(specialty)
-            ? draft.specialties.filter((item) => item !== specialty)
-            : [...draft.specialties, specialty],
-        },
+        workspaceId: workspace.id,
+        role: draft.role as AssignableWorkspaceRole,
+        specialties: draft.role === 'dev' ? draft.specialties : [],
       };
     });
-  };
 
-  const toggleWorkspace = (workspaceId: string) => {
-    setSelectedWorkspaceIds((current) =>
-      current.includes(workspaceId)
-        ? current.filter((id) => id !== workspaceId)
-        : [...current, workspaceId],
-    );
-    if (!useSameRole && !workspaceDrafts[workspaceId]) {
-      setWorkspaceDrafts((current) => ({ ...current, [workspaceId]: { ...sharedDraft } }));
-    }
-  };
+  const problems: string[] = [];
+  if (emails.valid.length === 0) problems.push('Isi minimal satu email.');
+  if (emails.invalid.length > 0) problems.push(`Email tidak valid: ${emails.invalid.join(', ')}.`);
+  if (emails.valid.length > MAX_EMAILS) problems.push(`Maksimal ${MAX_EMAILS} email sekali kirim.`);
+  if (assignments.length === 0) problems.push('Pilih minimal satu workspace.');
+  if (assignments.some((assignment) => !assignment.role)) {
+    problems.push('Pilih peran di setiap workspace yang dipilih.');
+  }
+  if (assignments.some((a) => a.role === 'dev' && a.specialties.length === 0)) {
+    problems.push('Developer perlu minimal satu spesialisasi.');
+  }
+  if (temporary && !expiresOn) problems.push('Isi tanggal berakhir untuk akses sementara.');
+  if (temporary && expiresOn && expiresOn < minDate) {
+    problems.push('Tanggal berakhir tidak boleh sebelum hari ini.');
+  }
+  const assignmentsReady =
+    assignments.length > 0 &&
+    assignments.every((a) => a.role && (a.role !== 'dev' || a.specialties.length > 0));
 
-  const handleSameRoleChange = (checked: boolean) => {
-    if (!checked) {
-      setWorkspaceDrafts((current) => {
-        const next = { ...current };
-        selectedWorkspaceIds.forEach((workspaceId) => {
-          next[workspaceId] = { ...sharedDraft, specialties: [...sharedDraft.specialties] };
-        });
-        return next;
-      });
-    }
-    setUseSameRole(checked);
+  const update = (workspaceId: string, change: Partial<Draft>) => {
+    setDrafts((current) => ({
+      ...current,
+      [workspaceId]: { ...draftOf(workspaceId), ...change },
+    }));
   };
 
   const applyTemplate = (id: string) => {
@@ -190,29 +165,37 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
     if (!template) return;
     const visible = new Set(workspaces.map((workspace) => workspace.id));
     const usable = template.entries.filter(
-      (entry) =>
-        entry.available &&
-        visible.has(entry.workspaceId) &&
-        !existingByWorkspace.has(entry.workspaceId),
+      (entry) => entry.available && visible.has(entry.workspaceId),
     );
     setSkippedTemplateEntries(template.entries.length - usable.length);
-    const keepCurrent = mode === 'invite' && lockCurrentWorkspace;
-    const ids = usable.map((entry) => entry.workspaceId);
-    if (keepCurrent && !ids.includes(currentWorkspaceId)) ids.unshift(currentWorkspaceId);
-    setSelectedWorkspaceIds(ids);
-    setUseSameRole(false);
-    setWorkspaceDrafts(
+    const byWorkspace = new Map(usable.map((entry) => [entry.workspaceId, entry]));
+    setDrafts(
       Object.fromEntries(
-        usable.map((entry) => [
-          entry.workspaceId,
-          { role: entry.role, specialties: [...entry.specialties] } satisfies AssignmentDraft,
-        ]),
+        workspaces.map((workspace) => {
+          const entry = byWorkspace.get(workspace.id);
+          return [
+            workspace.id,
+            entry
+              ? { selected: true, role: entry.role, specialties: [...entry.specialties] }
+              : { selected: false, role: '', specialties: [] },
+          ];
+        }),
       ),
     );
   };
 
+  const submit = async () => {
+    if (problems.length > 0) return;
+    const { failedEmails } = await onSubmit({
+      emails: emails.valid,
+      assignments,
+      expiresOn: temporary ? expiresOn : null,
+    });
+    if (failedEmails.length > 0) setEmailText(failedEmails.join(', '));
+  };
+
   const saveTemplate = async () => {
-    if (!onSaveTemplate || !templateName.trim()) return;
+    if (!onSaveTemplate || !templateName.trim() || !assignmentsReady) return;
     setIsSavingTemplate(true);
     try {
       if (await onSaveTemplate(templateName.trim(), assignments)) setTemplateName('');
@@ -221,385 +204,250 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
     }
   };
 
-  const handlePrimaryAction = () => {
-    if (step === 1) {
-      if (isEmailValid) setStep(2);
-      return;
-    }
-    if (step === 2) {
-      if (assignmentsAreValid) setStep(3);
-      return;
-    }
-    onSubmit(email.trim().toLowerCase(), assignments);
-  };
-
+  const peopleCount = emails.valid.length;
   const primaryLabel =
-    step < 3
-      ? 'Lanjutkan'
-      : mode === 'invite'
-        ? `Kirim undangan ke ${assignments.length} Workspace`
-        : `Tambahkan ke ${assignments.length} Workspace`;
-
-  const primaryDisabled =
-    isSubmitting ||
-    isExistingMembershipsLoading ||
-    (step === 1 ? !isEmailValid : !assignmentsAreValid);
+    peopleCount > 0 && assignments.length > 0
+      ? `Kirim undangan (${peopleCount} orang · ${assignments.length} workspace)`
+      : 'Kirim undangan';
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={mode === 'invite' ? 'Undang anggota' : 'Kelola akses Workspace'}
-      description={
-        mode === 'invite'
-          ? 'Gunakan satu akun untuk memberikan akses ke satu atau beberapa Workspace.'
-          : `Tambahkan ${initialEmail} ke Workspace lain yang Anda kelola.`
-      }
-      size="2xl"
+      title="Undang anggota"
+      description="Satu undangan, langsung masuk ke workspace yang kamu pilih."
+      size="lg"
       primaryActionLabel={primaryLabel}
-      secondaryActionLabel="Batal"
-      additionalActionLabel={step > 1 ? 'Kembali' : undefined}
-      onAdditionalAction={() => setStep((current) => (current === 3 ? 2 : 1))}
-      onPrimaryAction={handlePrimaryAction}
+      onPrimaryAction={() => void submit()}
       isPrimaryLoading={isSubmitting}
-      isPrimaryDisabled={primaryDisabled}
+      isPrimaryDisabled={problems.length > 0 || isSubmitting}
+      secondaryActionLabel="Batal"
     >
       <div className="space-y-5">
-        <ol className="grid grid-cols-3 gap-2" aria-label="Tahapan pengaturan akses">
-          {[
-            { number: 1, label: 'Pengguna' },
-            { number: 2, label: 'Akses' },
-            { number: 3, label: 'Periksa' },
-          ].map((item) => {
-            const active = step === item.number;
-            const completed = step > item.number || (mode === 'manage' && item.number === 1);
+        <div className="space-y-1.5">
+          <label
+            htmlFor={`${formId}-emails`}
+            className="block text-sm font-semibold text-stone-900 dark:text-white"
+          >
+            Email
+          </label>
+          <textarea
+            id={`${formId}-emails`}
+            rows={2}
+            value={emailText}
+            onChange={(event) => setEmailText(event.target.value)}
+            placeholder="nadia@contoh.id, yoga@contoh.id"
+            aria-describedby={`${formId}-emails-hint`}
+            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-500 focus:outline-hidden focus:ring-2 focus:ring-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:ring-stone-700"
+          />
+          <p
+            id={`${formId}-emails-hint`}
+            className={`text-xs ${emails.invalid.length ? 'text-rose-700 dark:text-rose-400' : 'text-stone-500 dark:text-stone-400'}`}
+          >
+            Bisa lebih dari satu, pisahkan dengan koma. {emails.valid.length} email valid
+            {emails.invalid.length ? ` · tidak valid: ${emails.invalid.join(', ')}` : ''}.
+          </p>
+        </div>
+
+        {templates.length > 0 && (
+          <div className="space-y-1.5">
+            <Select
+              id={`${formId}-template`}
+              label="Mulai dari template (opsional)"
+              value={templateId}
+              onChange={(event) => applyTemplate(event.target.value)}
+            >
+              <option value="">Tanpa template</option>
+              {templates.map((template) => (
+                <option key={template.id} value={template.id}>
+                  {template.name} — {templateSummary(template)}
+                </option>
+              ))}
+            </Select>
+            {skippedTemplateEntries > 0 && (
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                {skippedTemplateEntries} workspace di template dilewati karena tidak lagi kamu
+                kelola atau sudah diarsipkan.
+              </p>
+            )}
+          </div>
+        )}
+
+        <fieldset className="space-y-2">
+          <legend className="mb-1.5 text-sm font-semibold text-stone-900 dark:text-white">
+            Workspace dan peran
+          </legend>
+          {workspaces.length === 0 && (
+            <Alert title="Tidak ada workspace yang bisa kamu kelola">
+              Kamu perlu menjadi Owner atau Admin sebuah workspace untuk mengundang anggota.
+            </Alert>
+          )}
+          {workspaces.map((workspace) => {
+            const draft = draftOf(workspace.id);
+            const roleId = `${formId}-role-${workspace.id}`;
             return (
-              <li
-                key={item.number}
-                aria-current={active ? 'step' : undefined}
-                className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-2 text-xs font-semibold ${
-                  active
-                    ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743]'
-                    : completed
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300'
-                      : 'border-stone-200 text-stone-400 dark:border-stone-800 dark:text-stone-500'
+              <div
+                key={workspace.id}
+                className={`rounded-xl border px-4 py-1.5 transition-colors ${
+                  draft.selected
+                    ? 'border-[#B1E743] bg-[#B1E743]/10 dark:border-[#B1E743]/60 dark:bg-[#B1E743]/5'
+                    : 'border-stone-200 dark:border-stone-800'
                 }`}
               >
-                {completed ? <Check className="h-4 w-4" /> : <span>{item.number}</span>}
-                <span>{item.label}</span>
-              </li>
+                <div className="flex flex-wrap items-center justify-between gap-x-3">
+                  <Checkbox
+                    id={`${formId}-ws-${workspace.id}`}
+                    label={workspace.name}
+                    checked={draft.selected}
+                    onChange={(event) => update(workspace.id, { selected: event.target.checked })}
+                  />
+                  {draft.selected ? (
+                    <div className="flex items-center gap-2">
+                      <label
+                        htmlFor={roleId}
+                        className="text-sm text-stone-500 dark:text-stone-400"
+                      >
+                        Peran
+                      </label>
+                      <select
+                        id={roleId}
+                        aria-label={`Peran di ${workspace.name}`}
+                        value={draft.role}
+                        onChange={(event) =>
+                          update(workspace.id, {
+                            role: event.target.value as DraftRole,
+                            specialties: event.target.value === 'dev' ? draft.specialties : [],
+                          })
+                        }
+                        className="min-h-[40px] rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
+                      >
+                        <option value="">Pilih peran</option>
+                        {ROLE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <span className="text-sm text-stone-500 dark:text-stone-400">
+                      Tidak dipilih
+                    </span>
+                  )}
+                </div>
+                {draft.selected && draft.role === 'dev' && (
+                  <div
+                    role="group"
+                    aria-label={`Spesialisasi di ${workspace.name}`}
+                    className="flex flex-wrap items-center gap-1.5 pb-2.5"
+                  >
+                    <span className="mr-1 text-xs text-stone-500 dark:text-stone-400">
+                      Spesialisasi
+                    </span>
+                    {SPECIALTIES.map((specialty) => {
+                      const on = draft.specialties.includes(specialty.value);
+                      return (
+                        <button
+                          key={specialty.value}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            update(workspace.id, {
+                              specialties: on
+                                ? draft.specialties.filter((s) => s !== specialty.value)
+                                : [...draft.specialties, specialty.value],
+                            })
+                          }
+                          className={`min-h-[36px] rounded-full border px-3 text-xs font-semibold transition-colors ${
+                            on
+                              ? 'border-stone-900 bg-stone-900 text-white dark:border-white dark:bg-white dark:text-stone-900'
+                              : 'border-stone-300 text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+                          }`}
+                        >
+                          {specialty.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
-        </ol>
+        </fieldset>
 
-        {step === 1 && (
-          <section aria-labelledby="invite-user-heading" className="space-y-4">
-            <div>
-              <h4
-                id="invite-user-heading"
-                className="font-semibold text-stone-900 dark:text-stone-100"
-              >
-                Siapa yang akan diberi akses?
-              </h4>
-              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                Jika akun sudah tersedia, Qlick Hub akan menggunakannya. Jika belum, pengguna akan
-                menerima tautan aktivasi sekali pakai.
-              </p>
-            </div>
-            <Input
-              label="Alamat email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="rekan@perusahaan.com"
-              leftIcon={<Mail className="h-4 w-4 text-stone-400" />}
-              required
-              autoComplete="email"
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-3 dark:border-stone-800">
+          <Checkbox
+            id={`${formId}-temporary`}
+            label="Akses sementara"
+            checked={temporary}
+            onChange={(event) => setTemporary(event.target.checked)}
+          />
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={`${formId}-expires`}
+              className="text-sm text-stone-500 dark:text-stone-400"
+            >
+              Berakhir
+            </label>
+            <input
+              id={`${formId}-expires`}
+              type="date"
+              min={minDate}
+              value={expiresOn}
+              disabled={!temporary}
+              onChange={(event) => setExpiresOn(event.target.value)}
+              className="min-h-[40px] rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
             />
-          </section>
+          </div>
+        </div>
+        {temporary && (
+          <p className="-mt-3 text-xs text-stone-500 dark:text-stone-400">
+            Akses berakhir di akhir hari itu (zona waktu workspace) di setiap workspace yang
+            dipilih. Bisa diperpanjang atau dihapus dari sel matriks.
+          </p>
         )}
 
-        {step === 2 && (
-          <section aria-labelledby="workspace-access-heading" className="space-y-4">
-            <div>
-              <h4
-                id="workspace-access-heading"
-                className="font-semibold text-stone-900 dark:text-stone-100"
-              >
-                Pilih Workspace dan peran
-              </h4>
-              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                Hanya Workspace aktif tempat Anda menjadi Owner atau Admin yang ditampilkan.
-              </p>
-            </div>
+        <p className="rounded-xl bg-stone-100 px-3.5 py-2.5 text-xs text-stone-600 dark:bg-stone-800/60 dark:text-stone-300">
+          Email undangan berisi tautan untuk menyetel password. Status tampil sebagai{' '}
+          <strong>Menunggu aktivasi</strong> sampai user masuk pertama kali. Orang yang sudah punya
+          akun langsung mendapat akses.
+        </p>
 
-            {templates.length > 0 && (
-              <div className="space-y-1.5">
-                <Select
-                  label="Pakai template peran"
-                  value={templateId}
-                  onChange={(event) => applyTemplate(event.target.value)}
-                >
-                  <option value="">Tanpa template</option>
-                  {templates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.name} ({template.entries.length} Workspace)
-                    </option>
-                  ))}
-                </Select>
-                {templateId && skippedTemplateEntries > 0 && (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">
-                    {skippedTemplateEntries} Workspace dari template dilewati karena sudah
-                    diarsipkan, tidak lagi Anda kelola, atau orang ini sudah menjadi anggota.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {workspaces.length > 1 && (
-              <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 dark:border-stone-800 dark:bg-stone-900/60">
-                <ToggleSwitch
-                  checked={useSameRole}
-                  onChange={handleSameRoleChange}
-                  label="Gunakan role dan spesialisasi yang sama untuk semua Workspace baru"
+        {onSaveTemplate && assignmentsReady && (
+          <details className="rounded-xl border border-stone-200 px-4 py-2 dark:border-stone-800">
+            <summary className="cursor-pointer py-1 text-sm font-semibold text-stone-800 dark:text-stone-200">
+              Simpan pilihan workspace dan peran sebagai template
+            </summary>
+            <div className="flex flex-col gap-2 py-2 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Input
+                  id={`${formId}-template-name`}
+                  label="Nama template"
+                  value={templateName}
+                  maxLength={60}
+                  onChange={(event) => setTemplateName(event.target.value)}
                 />
               </div>
-            )}
-
-            {useSameRole && (
-              <fieldset className="space-y-3 rounded-2xl border border-stone-200 p-4 dark:border-stone-800">
-                <legend className="px-1 text-xs font-bold text-stone-700 dark:text-stone-300">
-                  Akses bersama
-                </legend>
-                <Select
-                  label="Peran Workspace"
-                  value={sharedDraft.role}
-                  onChange={(event) =>
-                    setSharedDraft((current) => ({
-                      ...current,
-                      role: event.target.value as DraftRole,
-                      specialties: event.target.value === 'dev' ? current.specialties : [],
-                    }))
-                  }
-                >
-                  <option value="">Pilih peran</option>
-                  <option value="admin">Admin</option>
-                  <option value="po">Product Owner</option>
-                  <option value="dev">Developer</option>
-                  <option value="qa">Quality Assurance</option>
-                </Select>
-                {sharedDraft.role === 'dev' && (
-                  <SpecialtyPicker
-                    selected={sharedDraft.specialties}
-                    onToggle={(specialty) => toggleSpecialty(null, specialty)}
-                  />
-                )}
-              </fieldset>
-            )}
-
-            {isExistingMembershipsLoading ? (
-              <div className="space-y-2" aria-label="Memuat akses Workspace pengguna">
-                {[1, 2, 3].map((item) => (
-                  <Skeleton key={item} variant="rectangular" className="h-20 rounded-2xl" />
-                ))}
-              </div>
-            ) : workspaces.length === 0 ? (
-              <Alert title="Tidak ada Workspace yang dapat dikelola">
-                Anda tidak memiliki Workspace aktif dengan akses Owner atau Admin.
-              </Alert>
-            ) : (
-              <fieldset className="space-y-2">
-                <legend className="mb-2 text-xs font-bold text-stone-700 dark:text-stone-300">
-                  Workspace tujuan
-                </legend>
-                {workspaces.map((workspace) => {
-                  const existing = existingByWorkspace.get(workspace.id);
-                  const selected = selectedWorkspaceIds.includes(workspace.id);
-                  const lockedCurrentWorkspace =
-                    mode === 'invite' &&
-                    lockCurrentWorkspace &&
-                    workspace.id === currentWorkspaceId;
-                  const draft = getDraft(workspace.id);
-                  return (
-                    <div
-                      key={workspace.id}
-                      className={`rounded-2xl border p-3 transition-colors ${
-                        selected
-                          ? 'border-[#B1E743] bg-[#B1E743]/10'
-                          : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900/40'
-                      }`}
-                    >
-                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <Checkbox
-                          id={`workspace-${workspace.id}`}
-                          checked={Boolean(existing) || selected}
-                          disabled={Boolean(existing) || lockedCurrentWorkspace}
-                          onChange={() => toggleWorkspace(workspace.id)}
-                          label={workspace.name}
-                        />
-                        {existing ? (
-                          <Badge variant="passed" size="sm">
-                            Sudah menjadi{' '}
-                            {existing.role === 'po'
-                              ? 'PO'
-                              : roleLabels[existing.role as AssignableWorkspaceRole] || 'anggota'}
-                          </Badge>
-                        ) : lockedCurrentWorkspace ? (
-                          <Badge variant="brand" size="sm">
-                            Workspace saat ini
-                          </Badge>
-                        ) : null}
-                      </div>
-
-                      {selected && !useSameRole && (
-                        <div className="mt-3 grid gap-3 border-t border-stone-200 pt-3 dark:border-stone-800 sm:grid-cols-2">
-                          <Select
-                            label={`Peran di ${workspace.name}`}
-                            value={draft.role}
-                            onChange={(event) =>
-                              setRoleForWorkspace(workspace.id, event.target.value as DraftRole)
-                            }
-                          >
-                            <option value="">Pilih peran</option>
-                            <option value="admin">Admin</option>
-                            <option value="po">Product Owner</option>
-                            <option value="dev">Developer</option>
-                            <option value="qa">Quality Assurance</option>
-                          </Select>
-                          {draft.role === 'dev' && (
-                            <SpecialtyPicker
-                              selected={draft.specialties}
-                              onToggle={(specialty) => toggleSpecialty(workspace.id, specialty)}
-                              compact
-                            />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </fieldset>
-            )}
-
-            {!assignmentsAreValid && selectedWorkspaceIds.length > 0 && (
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                Pilih role untuk setiap Workspace. Developer juga memerlukan minimal satu
-                spesialisasi.
-              </p>
-            )}
-          </section>
+              <Button
+                variant="outline"
+                onClick={() => void saveTemplate()}
+                isLoading={isSavingTemplate}
+                disabled={!templateName.trim()}
+              >
+                Simpan template
+              </Button>
+            </div>
+          </details>
         )}
 
-        {step === 3 && (
-          <section aria-labelledby="review-access-heading" className="space-y-4">
-            <div>
-              <h4
-                id="review-access-heading"
-                className="font-semibold text-stone-900 dark:text-stone-100"
-              >
-                Periksa akses sebelum disimpan
-              </h4>
-              <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                Perubahan akan diterapkan bersama-sama. Jika satu Workspace gagal, tidak ada
-                membership baru yang disimpan.
-              </p>
-            </div>
-            <Alert
-              icon={
-                mode === 'invite' ? (
-                  <UserRoundPlus className="h-4 w-4" />
-                ) : (
-                  <UsersRound className="h-4 w-4" />
-                )
-              }
-            >
-              <span className="font-semibold">{email}</span> akan mendapatkan akses ke{' '}
-              {assignments.length} Workspace baru.
-            </Alert>
-            <div className="space-y-2">
-              {assignments.map((assignment) => {
-                const workspace = workspaces.find((item) => item.id === assignment.workspaceId);
-                return (
-                  <div
-                    key={assignment.workspaceId}
-                    className="flex flex-col gap-2 rounded-2xl border border-stone-200 p-3 dark:border-stone-800 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                      <span className="font-semibold text-stone-900 dark:text-stone-100">
-                        {workspace?.name || 'Workspace'}
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Badge variant="info" size="sm">
-                        {roleLabels[assignment.role]}
-                      </Badge>
-                      {assignment.specialties.map((specialty) => (
-                        <Badge key={specialty} variant="neutral" size="sm">
-                          {specialtyLabels[specialty]}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {onSaveTemplate && (
-              <div className="flex flex-col gap-2 rounded-2xl border border-dashed border-stone-300 p-3 sm:flex-row sm:items-end dark:border-stone-700">
-                <div className="flex-1">
-                  <Input
-                    label="Simpan akses ini sebagai template (opsional)"
-                    value={templateName}
-                    maxLength={60}
-                    onChange={(event) => setTemplateName(event.target.value)}
-                    placeholder="mis. QA Mobile"
-                  />
-                </div>
-                <Button
-                  variant="outline"
-                  onClick={() => void saveTemplate()}
-                  isLoading={isSavingTemplate}
-                  disabled={!templateName.trim() || isSavingTemplate}
-                >
-                  Simpan template
-                </Button>
-              </div>
-            )}
-          </section>
+        {problems.length > 0 && (emailText.trim() || assignments.length > 0) && (
+          <ul className="space-y-0.5 text-xs text-stone-500 dark:text-stone-400" aria-live="polite">
+            {problems.map((problem) => (
+              <li key={problem}>• {problem}</li>
+            ))}
+          </ul>
         )}
       </div>
     </Modal>
   );
 };
-
-const SpecialtyPicker: React.FC<{
-  selected: DeveloperSpecialty[];
-  onToggle: (specialty: DeveloperSpecialty) => void;
-  compact?: boolean;
-}> = ({ selected, onToggle, compact = false }) => (
-  <fieldset className="space-y-2">
-    <legend className="text-xs font-semibold text-stone-700 dark:text-stone-300">
-      Spesialisasi Developer <span className="text-rose-500">*</span>
-    </legend>
-    <div className={`grid gap-2 ${compact ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
-      {specialties.map((specialty) => {
-        const active = selected.includes(specialty);
-        return (
-          <button
-            key={specialty}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onToggle(specialty)}
-            className={`min-h-11 rounded-xl border px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B1E743] ${
-              active
-                ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743]'
-                : 'border-stone-200 bg-white text-stone-600 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'
-            }`}
-          >
-            {specialtyLabels[specialty]}
-          </button>
-        );
-      })}
-    </div>
-  </fieldset>
-);

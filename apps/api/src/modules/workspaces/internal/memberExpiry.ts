@@ -1,4 +1,4 @@
-import { Op, QueryTypes } from 'sequelize';
+import { Op, QueryTypes, type Transaction } from 'sequelize';
 import {
   UpdateMemberExpirySchema,
   type MemberExpiryResult,
@@ -8,6 +8,30 @@ import { sequelize } from '../../../db/sequelize.js';
 import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { WorkspaceMembershipActivityModel } from '../../../db/models/workspaceMembershipActivity.js';
+
+/**
+ * ADR-046: access ends at the start of the day after `expiresOn` in the Workspace time zone,
+ * computed by PostgreSQL. Dates before today (there) are rejected.
+ */
+export async function accessEndFor(
+  expiresOn: string,
+  timezone: string | null | undefined,
+  transaction: Transaction,
+): Promise<Date> {
+  const [row] = await sequelize.query<{ ends: Date; today: string }>(
+    `SELECT ((:day::date + 1)::timestamp AT TIME ZONE :tz) AS ends,
+            (now() AT TIME ZONE :tz)::date::text AS today`,
+    {
+      type: QueryTypes.SELECT,
+      replacements: { day: expiresOn, tz: timezone || 'Asia/Jakarta' },
+      transaction,
+    },
+  );
+  if (expiresOn < row.today) {
+    throw new Error('BAD_REQUEST: Tanggal berakhir tidak boleh sebelum hari ini.');
+  }
+  return new Date(row.ends);
+}
 
 /**
  * MEMBER-ACCESS-HUB P5 (ADR-046): set, extend or remove the end of someone's access to one
@@ -50,23 +74,9 @@ export async function updateMemberExpiry(
       throw new Error('FORBIDDEN: Admin tidak bisa memberi batas waktu pada Admin lain.');
     }
 
-    let expiresAt: Date | null = null;
-    if (expiresOn) {
-      // Start of the next day in the Workspace time zone, computed by PostgreSQL.
-      const [row] = await sequelize.query<{ ends: Date; today: string }>(
-        `SELECT ((:day::date + 1)::timestamp AT TIME ZONE :tz) AS ends,
-                (now() AT TIME ZONE :tz)::date::text AS today`,
-        {
-          type: QueryTypes.SELECT,
-          replacements: { day: expiresOn, tz: workspace.timezone || 'Asia/Jakarta' },
-          transaction,
-        },
-      );
-      if (expiresOn < row.today) {
-        throw new Error('BAD_REQUEST: Tanggal berakhir tidak boleh sebelum hari ini.');
-      }
-      expiresAt = new Date(row.ends);
-    }
+    const expiresAt = expiresOn
+      ? await accessEndFor(expiresOn, workspace.timezone, transaction)
+      : null;
 
     const previous = target.expiresAt ? new Date(target.expiresAt).toISOString() : null;
     target.expiresAt = expiresAt;
