@@ -34,6 +34,12 @@ Contract `packages/contracts/src/bug.ts`:
 - `POST /v1/workspaces/:workspaceId/bugs/:bugId/triage` (baru): `{ outcome: 'accept', severity,
 assigneeId, requirementId? } | { outcome: 'duplicate', duplicateOfBugId, note? } | { outcome:
 'not_a_bug', note }`. QA/Owner/Admin.
+- `GET /v1/workspaces/:workspaceId/bugs/:bugId/triage-options` (baru, 2026-12-11): `{ requirements:
+[{ id, code, title }] }` — Requirement yang tertaut ke Feature bug atau Subtask-nya (himpunan yang
+  sama dengan yang diterima `POST …/triage`), hanya untuk bug `needs_triage` (409 bila bukan). QA/Owner/
+  Admin; Developer/PO 403. Panel triase memakai ini, bukan `GET …/tasks/:taskId/requirements`, sehingga
+  QA yang tidak memegang Subtask di Feature tetap bisa menerima bug tanpa mendapat akses baca Task
+  (`AUTH-013`).
 - `GET /v1/workspaces/:workspaceId/bugs` (ada): query tambah `source`, `status=needs_triage`, `severity`;
   `GET /v1/me/bugs` (baru, BI-P3) untuk daftar lintas Workspace yang dibaca pemanggil (`AUTH-013`).
 - Gate readiness `unverified_bugs`: bug `rejected` tidak dihitung; `needs_triage` tetap dihitung.

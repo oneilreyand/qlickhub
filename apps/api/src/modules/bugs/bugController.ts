@@ -98,6 +98,18 @@ export async function reopenBug(req: AuthenticatedRequest, res: Response) {
     return sendProblemDetails(res, error);
   }
 }
+export async function getBugTriageOptions(req: AuthenticatedRequest, res: Response) {
+  try {
+    const options = await bugService.getTriageOptions(
+      req.user!.userId,
+      req.params.workspaceId,
+      req.params.bugId,
+    );
+    return res.status(200).json(options);
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
 export async function triageBug(req: AuthenticatedRequest, res: Response) {
   try {
     const input = TriageBugSchema.parse(req.body);

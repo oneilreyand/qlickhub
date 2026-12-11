@@ -100,6 +100,22 @@ export const TriageBugSchema = z.discriminatedUnion('outcome', [
 ]);
 export type TriageBugInput = z.infer<typeof TriageBugSchema>;
 
+/**
+ * BUG-SOURCES (QA-011): the Requirements a triager may pick when accepting a `needs_triage` Bug —
+ * those linked to the Bug's Feature or its Subtasks, the same set `POST …/triage` accepts. Only the
+ * code and title are exposed, so a triager outside the Feature does not gain task read access.
+ */
+export const BugTriageRequirementOptionSchema = z.object({
+  id: z.string().uuid(),
+  code: z.string(),
+  title: z.string(),
+});
+export type BugTriageRequirementOption = z.infer<typeof BugTriageRequirementOptionSchema>;
+export const BugTriageOptionsSchema = z.object({
+  requirements: z.array(BugTriageRequirementOptionSchema),
+});
+export type BugTriageOptions = z.infer<typeof BugTriageOptionsSchema>;
+
 export const ReopenBugSchema = z.object({
   workspaceId: z.string().uuid(),
   bugId: z.string().uuid(),
