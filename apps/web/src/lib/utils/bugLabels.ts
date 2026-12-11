@@ -1,4 +1,11 @@
-import type { BugEnvironment, BugSeverity, BugSource, BugStatus } from '@qlick/contracts';
+import type {
+  BugEnvironment,
+  BugSeverity,
+  BugSource,
+  BugStatus,
+  TicketChannel,
+  TicketStatus,
+} from '@qlick/contracts';
 
 /** Display labels for Bug fields shared by Bug views (BUG-SOURCES). */
 export const BUG_ENVIRONMENT_LABELS: Record<BugEnvironment, string> = {
@@ -39,3 +46,20 @@ export function formatBugAge(createdAt: string, now: Date = new Date()): string 
   if (hours < 24) return `${hours} j`;
   return `${Math.floor(hours / 24)} h`;
 }
+
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  new: 'Baru',
+  in_review: 'Ditinjau',
+  waiting_on_user: 'Menunggu user',
+  in_progress: 'Dikerjakan',
+  resolved: 'Selesai',
+  closed: 'Ditutup',
+};
+
+export const TICKET_CHANNEL_LABELS: Record<TicketChannel, string> = {
+  whatsapp: 'WhatsApp',
+  email: 'Email',
+  phone: 'Telepon',
+  in_app: 'Aplikasi',
+  other: 'Lainnya',
+};

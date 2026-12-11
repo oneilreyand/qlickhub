@@ -13,6 +13,7 @@ export const MEMBER_ROLE_LABEL: Record<WorkspaceRole, string> = {
   po: 'Product Owner',
   dev: 'Developer',
   qa: 'QA',
+  support: 'Support (CS)',
 };
 
 export const SPECIALTY_LABEL: Record<DeveloperSpecialty, string> = {

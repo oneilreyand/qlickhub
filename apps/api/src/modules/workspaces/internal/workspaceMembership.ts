@@ -136,7 +136,8 @@ export async function applyMemberAssignments(
       {
         email: normalizedEmail,
         name: normalizedEmail.split('@')[0],
-        role: assignments[0].role,
+        // Account-level role has no `support` value; Support access lives only in memberships (ADR-049).
+        role: assignments[0].role === 'support' ? 'viewer' : assignments[0].role,
         passwordHash: null,
         passwordResetToken: reset.tokenHash,
         passwordResetExpiresAt: reset.expiresAt,

@@ -1298,7 +1298,7 @@ export class BugService {
       `SELECT w.id, w.name, m.role
          FROM workspace_members m
          JOIN workspaces w ON w.id = m.workspace_id AND w.archived_at IS NULL
-        WHERE m.user_id = :actorId AND m.deleted_at IS NULL
+        WHERE m.user_id = :actorId AND m.deleted_at IS NULL AND m.role <> 'support'
           AND (m.expires_at IS NULL OR m.expires_at > now())`,
       { type: QueryTypes.SELECT, replacements: { actorId } },
     );

@@ -14,7 +14,7 @@ import {
 
 /** MEMBER-ACCESS-HUB P2: edit (or add) one person's access in one Workspace. */
 
-const ROLES: AssignableWorkspaceRole[] = ['admin', 'po', 'dev', 'qa'];
+const ROLES: AssignableWorkspaceRole[] = ['admin', 'po', 'dev', 'qa', 'support'];
 const SPECIALTIES: DeveloperSpecialty[] = ['frontend', 'backend', 'mobile', 'fullstack'];
 
 export interface MemberAccessCellModalProps {

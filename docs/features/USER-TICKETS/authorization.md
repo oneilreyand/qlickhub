@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, AUTH-013
 
-Status: Draft untuk G2. Kolom Support = role baru `support`.
+Status: Disetujui G2 2026-12-08; ditegakkan di TK-P1 (`AUTH-017`). Kolom Support = role baru `support`.
 
 | Action                                      | Owner / Admin | PO                    | Developer             | QA            | Support | Backend enforcement and evidence              |
 | ------------------------------------------- | ------------- | --------------------- | --------------------- | ------------- | ------- | --------------------------------------------- |

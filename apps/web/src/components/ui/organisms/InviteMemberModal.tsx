@@ -54,6 +54,7 @@ const ROLE_OPTIONS: { value: AssignableWorkspaceRole; label: string }[] = [
   { value: 'po', label: 'Product Owner' },
   { value: 'dev', label: 'Developer' },
   { value: 'qa', label: 'QA' },
+  { value: 'support', label: 'Support (CS)' },
 ];
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((o) => [o.value, o.label])) as Record<
   AssignableWorkspaceRole,

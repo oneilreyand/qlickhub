@@ -27,7 +27,8 @@ realtimeRoutes.get(
         where: { workspaceId, userId },
       });
 
-      if (!membership) {
+      // ADR-049: Support members get no Task/Feature event stream.
+      if (!membership || membership.role === 'support') {
         res.status(403).json({
           error: {
             code: 'FORBIDDEN',
@@ -41,7 +42,7 @@ realtimeRoutes.get(
       res.writeHead(200, {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
-        'Connection': 'keep-alive',
+        Connection: 'keep-alive',
         'X-Accel-Buffering': 'no',
       });
 
@@ -71,5 +72,5 @@ realtimeRoutes.get(
         });
       }
     }
-  }
+  },
 );

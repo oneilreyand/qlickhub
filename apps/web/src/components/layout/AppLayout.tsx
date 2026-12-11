@@ -31,6 +31,20 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const showOnboardingModal = useAppSelector(selectShowOnboardingModal);
 
   const userEmail = currentUser?.email || '';
+  const activeRole = useAppSelector((state) => {
+    const { workspaces, activeWorkspaceId } = state.workspace;
+    const active =
+      workspaces.find((workspace) => workspace.id === activeWorkspaceId) || workspaces[0];
+    return (active?.role || active?.myRole || '').toLowerCase();
+  });
+
+  // USER-TICKETS (ADR-049): a Support member only works with user tickets; every other page
+  // would be refused by the API, so send them to the ticket list.
+  useEffect(() => {
+    if (activeRole === 'support' && !location.pathname.startsWith('/tickets')) {
+      navigate('/tickets', { replace: true });
+    }
+  }, [activeRole, location.pathname, navigate]);
 
   // Trigger onboarding on first-time login if not yet completed and not dismissed in current browser session
   useEffect(() => {

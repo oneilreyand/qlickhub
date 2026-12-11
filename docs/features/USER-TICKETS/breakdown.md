@@ -1,6 +1,6 @@
 # USER-TICKETS — Tahap 3: Breakdown (Phase → Task BE · FE · QA)
 
-**Status:** Draft
+**Status:** Disetujui — G3 Owner (reyand), 2026-12-09 ("ok kerjakan semua sekaligus"; Approval Window TK-P1)
 **Gerbang:** G3 — disetujui oleh Owner; persetujuan ini sekaligus Approval Window untuk phase pertama
 **PRD:** [product.md](product.md)
 **Applicable Policy IDs:** AI-002, AI-009, AI-014, SDLC-001, AUTH-013
@@ -19,11 +19,11 @@ flowchart LR
   T1 --> T2["TK-P2 Jadikan bug / gabung"] --> T3["TK-P3 Riwayat + catatan"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                                                     | AC                                     | WRA  | Bergantung pada            | Status      |
-| ----- | ----------------------------------------------------------------------------------------- | -------------------------------------- | ---- | -------------------------- | ----------- |
-| TK-P1 | Support mencatat dan melihat tiket; role `support`                                        | AC-1.1, AC-2.1, AC-2.2, AC-3.1, AC-4.1 | 8/16 | BUG-SOURCES BI-P1, ADR 049 | Belum mulai |
-| TK-P2 | QA menjadikan tiket bug atau menggabungkannya; tiket selesai saat perbaikan terverifikasi | AC-3.2, AC-4.2, AC-5.1–AC-5.3          | 8/16 | TK-P1, BUG-SOURCES BI-P2   | Belum mulai |
-| TK-P3 | Riwayat append-only dan catatan balasan                                                   | AC-6.1                                 | 5/16 | TK-P1                      | Belum mulai |
+| Phase | Tujuan (hasil yang bisa dilihat user)                                                     | AC                                     | WRA  | Bergantung pada            | Status          |
+| ----- | ----------------------------------------------------------------------------------------- | -------------------------------------- | ---- | -------------------------- | --------------- |
+| TK-P1 | Support mencatat dan melihat tiket; role `support`                                        | AC-1.1, AC-2.1, AC-2.2, AC-3.1, AC-4.1 | 8/16 | BUG-SOURCES BI-P1, ADR 049 | Kandidat teruji |
+| TK-P2 | QA menjadikan tiket bug atau menggabungkannya; tiket selesai saat perbaikan terverifikasi | AC-3.2, AC-4.2, AC-5.1–AC-5.3          | 8/16 | TK-P1, BUG-SOURCES BI-P2   | Belum mulai     |
+| TK-P3 | Riwayat append-only dan catatan balasan                                                   | AC-6.1                                 | 5/16 | TK-P1                      | Belum mulai     |
 
 ## 2. Task per phase
 

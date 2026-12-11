@@ -12,6 +12,7 @@ import {
   CheckSquare,
   BookOpen,
   Crown,
+  MessageSquareWarning,
   Bug,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
@@ -65,6 +66,11 @@ const navItems: NavItem[] = [
     name: 'Bug & Tiket',
     path: '/bugs',
     icon: Bug,
+  },
+  {
+    name: 'Tiket User',
+    path: '/tickets',
+    icon: MessageSquareWarning,
   },
   {
     name: 'Leader Hub',
@@ -146,6 +152,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
   const isExpanded = true;
 
   const visibleNavItems = navItems.filter((item) => {
+    // USER-TICKETS (ADR-049): Support sees only tickets; tickets are for Support, QA, Owner, Admin.
+    if (userRole === 'support') return item.path === '/tickets';
+    if (item.path === '/tickets') return ['owner', 'admin', 'qa'].includes(userRole);
     if (item.path === '/leader-hub') {
       return canAccessLeaderHub;
     }
@@ -164,8 +173,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
     return true;
   });
 
-  const primaryNavItems = visibleNavItems.filter((item) => PRIMARY_NAV_PATHS.has(item.path));
-  const secondaryNavItems = visibleNavItems.filter((item) => !PRIMARY_NAV_PATHS.has(item.path));
+  const isPrimary = (item: NavItem) => userRole === 'support' || PRIMARY_NAV_PATHS.has(item.path);
+  const primaryNavItems = visibleNavItems.filter(isPrimary);
+  const secondaryNavItems = visibleNavItems.filter((item) => !isPrimary(item));
 
   const renderNavItem = (item: NavItem) => {
     const Icon = item.icon;

@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, AUTH-013, DATA-005
 
-Status: Draft untuk G2. Nama final ditetapkan di phase.
+Status: Disetujui G2 2026-12-08. TK-P1 membuat semua tabel (termasuk `ticket_bug_links` dan `tasks.system_kind` untuk TK-P2) dalam satu migrasi `20261209000106`. Endpoint TK-P1: daftar, buat, detail, status; `notes`, `to-bug`, `link-bug` di TK-P2/P3.
 
 ## Data and relations
 
@@ -24,7 +24,7 @@ linked_bug | unlinked_bug`), `payload_json`, `created_at`.
 Contract baru `packages/contracts/src/ticket.ts`.
 
 - `GET/POST /v1/workspaces/:workspaceId/tickets`, `GET /v1/workspaces/:workspaceId/tickets/:number`.
-- `POST …/tickets/:number/status` `{ status, closeReason? }` — transisi divalidasi server (AC-4.1, AC-4.2).
+- `POST /v1/workspaces/:workspaceId/tickets/:number/status` `{ status, closeReason? }` — transisi divalidasi server (AC-4.1, AC-4.2).
 - `POST …/tickets/:number/notes` `{ kind: 'note' | 'reply', body }`.
 - `POST …/tickets/:number/to-bug` `{ featureTaskId | useProductionFixes: true, requirementId?, severity, assigneeId, title?, reproductionDetails? }`.
 - `POST …/tickets/:number/link-bug` `{ bugId }`.

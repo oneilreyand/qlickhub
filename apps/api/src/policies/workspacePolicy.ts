@@ -88,7 +88,12 @@ export const requireWorkspaceMember = (allowedRoles?: WorkspaceRole[]) => {
         });
       }
 
-      if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(membership.role)) {
+      // ADR-049: `support` is denied everywhere unless a route lists it explicitly.
+      const supportDenied = membership.role === 'support' && !allowedRoles?.includes('support');
+      if (
+        supportDenied ||
+        (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(membership.role))
+      ) {
         return res.status(403).json({
           type: 'https://api.qa-hub.com/errors/forbidden',
           title: 'Forbidden',
