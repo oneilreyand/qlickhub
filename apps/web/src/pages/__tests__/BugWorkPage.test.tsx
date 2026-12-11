@@ -18,6 +18,8 @@ const bugMocks = vi.hoisted(() => ({
   createRetestRun: vi.fn(),
   listBugActivity: vi.fn(),
   reopenBug: vi.fn(),
+  getTriageOptions: vi.fn(),
+  listBugs: vi.fn(),
 }));
 const tmMocks = vi.hoisted(() => ({
   listQaTestCycles: vi.fn(),
@@ -165,6 +167,25 @@ describe('BugWorkPage', () => {
       }),
     );
     await waitFor(() => expect(bugMocks.createRetestRun).toHaveBeenCalled());
+  });
+
+  it('loads triage Requirements from the Bug, not the Feature (AUTH-013)', async () => {
+    bugMocks.getBug.mockResolvedValue({
+      ...bug,
+      status: 'needs_triage',
+      source: 'dev_finding',
+      requirementId: null,
+      requirement: null,
+      assigneeId: null,
+      assignee: null,
+    });
+    bugMocks.getTriageOptions.mockResolvedValue({
+      requirements: [{ id: 'r2', code: 'REQ-2', title: 'Pembulatan' }],
+    });
+    bugMocks.listBugs.mockResolvedValue([]);
+    renderPage('qa', 'qa-1');
+    expect(await screen.findByRole('option', { name: 'REQ-2 · Pembulatan' })).toBeInTheDocument();
+    expect(bugMocks.getTriageOptions).toHaveBeenCalledWith('w1', 'b1');
   });
 
   it('lets QA reopen a verified bug with a reason', async () => {

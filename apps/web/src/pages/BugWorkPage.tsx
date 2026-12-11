@@ -11,7 +11,6 @@ import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
 import { BugWorkView, type BugResolveValues } from '../components/ui/organisms/myTasks/BugWorkView';
 import { BugTriagePanel, type BugTriageOption } from '../components/ui/organisms/BugTriagePanel';
-import { requirementService } from '../lib/api/requirementService';
 import { bugService } from '../lib/api/bugService';
 import { testManagementService } from '../lib/api/testManagementService';
 import { getTestCaseRunPath } from '../lib/utils/taskRoutes';
@@ -91,18 +90,18 @@ export const BugWorkPage: React.FC = () => {
     let isCurrent = true;
     if (!canTriage || !activeWorkspaceId || !bug) return undefined;
     Promise.all([
-      requirementService.listTaskRequirementLinks(activeWorkspaceId, bug.featureTaskId),
+      // Triage options come from the Bug, not the Feature, so a QA outside the Feature (AUTH-013)
+      // still sees the Requirements it may pick.
+      bugService.getTriageOptions(activeWorkspaceId, bug.id),
       bugService.listBugs(activeWorkspaceId, { featureTaskId: bug.featureTaskId }),
     ])
-      .then(([links, featureBugs]) => {
+      .then(([options, featureBugs]) => {
         if (!isCurrent) return;
         setTriageRequirements(
-          links
-            .filter((link) => link.requirement)
-            .map((link) => ({
-              id: link.requirementId,
-              label: `${link.requirement!.code} · ${link.requirement!.title}`,
-            })),
+          options.requirements.map((requirement) => ({
+            id: requirement.id,
+            label: `${requirement.code} · ${requirement.title}`,
+          })),
         );
         setDuplicateCandidates(
           featureBugs

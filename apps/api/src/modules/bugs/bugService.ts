@@ -5,6 +5,7 @@ import type {
   BugActivityAction,
   BugEvidenceLink,
   BugSource,
+  BugTriageOptions,
   TriageBugInput,
   WorkspaceRole,
   ListMyBugsQuery,
@@ -1540,6 +1541,56 @@ export class BugService {
    * QA/Owner/Admin membuka kembali Bug yang sudah Terverifikasi karena temuan muncul lagi.
    * Alasan wajib dan dicatat di aktivitas supaya Developer yang ditugaskan melihatnya.
    */
+  /**
+   * BUG-SOURCES (QA-011): Requirement choices for triaging a `needs_triage` Bug. Uses the same
+   * Feature + Subtask scope as {@link assertRequirementOnFeature}, and returns code and title only,
+   * so a QA outside the Feature can triage without task read access (AUTH-013).
+   */
+  async getTriageOptions(
+    actorId: string,
+    workspaceId: string,
+    bugId: string,
+  ): Promise<BugTriageOptions> {
+    const membership = await requireActiveMember(workspaceId, actorId);
+    assertCanTriageBug(membership.role);
+    const bug = await BugModel.findOne({
+      where: { id: bugId, workspaceId },
+      attributes: ['id', 'status', 'featureTaskId'],
+    });
+    if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
+    if (bug.status !== 'needs_triage') {
+      throw new Error('CONFLICT: Only a Bug waiting for triage can be triaged.');
+    }
+    const subtasks = await TaskModel.findAll({
+      where: { workspaceId, parentTaskId: bug.featureTaskId },
+      attributes: ['id'],
+    });
+    const links = await TaskRequirementModel.findAll({
+      where: {
+        workspaceId,
+        taskId: [bug.featureTaskId, ...subtasks.map((subtask) => subtask.id)],
+      },
+      attributes: ['requirementId'],
+    });
+    const requirementIds = [...new Set(links.map((link) => link.requirementId))];
+    if (requirementIds.length === 0) return { requirements: [] };
+    const requirements = await RequirementModel.findAll({
+      where: { workspaceId, id: requirementIds },
+      attributes: ['id', 'code', 'title'],
+      order: [
+        ['code', 'ASC'],
+        ['id', 'ASC'],
+      ],
+    });
+    return {
+      requirements: requirements.map((requirement) => ({
+        id: requirement.id,
+        code: requirement.code,
+        title: requirement.title,
+      })),
+    };
+  }
+
   /**
    * BUG-SOURCES BI-P2 (ADR-048, QA-011): QA/Owner/Admin accept a `needs_triage` Bug into the fix
    * flow (`open`, final severity, Developer, Requirement) or reject it as a duplicate or not a

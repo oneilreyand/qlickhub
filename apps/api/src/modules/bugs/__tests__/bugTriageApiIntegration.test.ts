@@ -310,6 +310,74 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     assert.deepStrictEqual(await readinessGateStatus(), ['passed']);
   });
 
+  test('AC-3.1: a QA outside the Feature gets its Requirement choices from the Bug', async () => {
+    const bugId = await finding('Voucher total rounding');
+    const subtask = await TaskModel.findOne({ where: { parentTaskId: feature.id } });
+    const subtaskRequirement = await RequirementModel.create({
+      workspaceId: workspace.id,
+      code: `REQ-CHK-SUB-${Date.now()}`,
+      title: 'Checkout API rounding',
+      createdBy: users.po.id,
+    } as never);
+    await TaskRequirementModel.create({
+      workspaceId: workspace.id,
+      taskId: subtask!.id,
+      requirementId: subtaskRequirement.id,
+      linkedBy: users.po.id,
+    } as never);
+    const optionsPath = `${bugsPath()}/${bugId}/triage-options`;
+
+    // The QA works on no Subtask of this Feature, so the Feature route stays closed (AUTH-013) …
+    const featureRoute = await api(
+      'GET',
+      `/workspaces/${workspace.id}/tasks/${feature.id}/requirements`,
+      cookies.qa,
+    );
+    assert.strictEqual(featureRoute.status, 403, JSON.stringify(featureRoute.json));
+    // … but triage options list the Feature and Subtask Requirements, code and title only.
+    for (const key of ['qa', 'owner'] as const) {
+      const options = await api('GET', optionsPath, cookies[key]);
+      assert.strictEqual(options.status, 200, `${key} ${JSON.stringify(options.json)}`);
+      assert.deepStrictEqual(
+        options.json,
+        {
+          requirements: [
+            { id: requirement.id, code: requirement.code, title: requirement.title },
+            {
+              id: subtaskRequirement.id,
+              code: subtaskRequirement.code,
+              title: subtaskRequirement.title,
+            },
+          ].sort((a, b) => a.code.localeCompare(b.code)),
+        },
+        key,
+      );
+    }
+    for (const key of ['dev', 'po'] as const) {
+      assert.strictEqual((await api('GET', optionsPath, cookies[key])).status, 403, key);
+    }
+    assert.strictEqual(
+      (
+        await api(
+          'GET',
+          `${bugsPath()}/00000000-0000-4000-8000-000000000000/triage-options`,
+          cookies.qa,
+        )
+      ).status,
+      404,
+    );
+
+    // A choice from the options is accepted; afterwards the Bug no longer offers triage.
+    const accepted = await api('POST', triagePath(bugId), cookies.qa, {
+      outcome: 'accept',
+      severity: 'medium',
+      assigneeId: users.dev.id,
+      requirementId: subtaskRequirement.id,
+    });
+    assert.strictEqual(accepted.status, 200, JSON.stringify(accepted.json));
+    assert.strictEqual((await api('GET', optionsPath, cookies.qa)).status, 409);
+  });
+
   test('AC-3.3: Developer and PO cannot triage', async () => {
     const bugId = await finding('Developer cannot self-triage');
     for (const key of ['dev', 'po'] as const) {

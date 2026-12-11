@@ -6,6 +6,7 @@ import type {
   CreateBugInput,
   ListBugsQuery,
   UpdateBugInput,
+  BugTriageOptions,
   TriageBugInput,
   ListMyBugsQuery,
   MyBugsResponse,
@@ -97,6 +98,9 @@ export const bugService = {
     }
     const search = params.toString();
     return apiClient<MyBugsResponse>(`/me/bugs${search ? `?${search}` : ''}`);
+  },
+  async getTriageOptions(workspaceId: string, bugId: string): Promise<BugTriageOptions> {
+    return apiClient<BugTriageOptions>(`/workspaces/${workspaceId}/bugs/${bugId}/triage-options`);
   },
   async triageBug(
     workspaceId: string,

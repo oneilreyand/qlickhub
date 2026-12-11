@@ -14,6 +14,7 @@ import {
   getBugRetestHistory,
   reopenBug,
   triageBug,
+  getBugTriageOptions,
   listMyBugs,
 } from './bugController.js';
 
@@ -45,6 +46,12 @@ bugRoutes.post(
   '/workspaces/:workspaceId/bugs/:bugId/retest-attempts',
   requireWorkspaceMember(['qa']),
   createBugRetestAttempt,
+);
+// BUG-SOURCES (QA-011): Requirement choices for triage, without Feature read access (AUTH-013).
+bugRoutes.get(
+  '/workspaces/:workspaceId/bugs/:bugId/triage-options',
+  requireWorkspaceMember(['owner', 'admin', 'qa']),
+  getBugTriageOptions,
 );
 // BUG-SOURCES BI-P2: QA/Owner/Admin accept or reject a `needs_triage` Bug (ADR-048, QA-011).
 bugRoutes.post(
