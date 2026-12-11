@@ -74,7 +74,7 @@ export const LeaderQualityTab: React.FC<LeaderQualityTabProps> = ({ workspaceIds
         <div
           role="group"
           aria-label="Periode"
-          className="inline-flex w-full items-center gap-1 rounded-2xl border border-stone-200/80 bg-white/80 p-1.5 shadow-xs sm:w-auto sm:rounded-full dark:border-stone-800 dark:bg-stone-900/80"
+          className="inline-flex w-full items-center gap-0.5 rounded-2xl border border-stone-200/80 bg-white/80 p-1.5 shadow-xs sm:w-auto sm:rounded-full dark:border-stone-800 dark:bg-stone-900/80"
         >
           {PERIODS.map((period) => {
             const active = period.value === timeframe;
@@ -84,7 +84,7 @@ export const LeaderQualityTab: React.FC<LeaderQualityTabProps> = ({ workspaceIds
                 type="button"
                 aria-pressed={active}
                 onClick={() => setTimeframe(period.value)}
-                className={`min-h-[40px] flex-1 rounded-full px-4 text-xs font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 sm:flex-none ${
+                className={`min-h-[40px] flex-1 rounded-full px-2 text-xs sm:px-4 font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 sm:flex-none ${
                   active
                     ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-900'
                     : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100'

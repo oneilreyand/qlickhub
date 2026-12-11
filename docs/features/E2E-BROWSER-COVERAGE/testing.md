@@ -47,3 +47,12 @@ Spec auth serta Reports menyimpan screenshot pada lebar 390, 768, 1440 dalam dir
 ## 5. Hasil verifier
 
 Codex telah memeriksa log dan trace primer. Verifier independen terpisah belum memberi Accepted/Accepted with gaps/Rejected/Blocked. G5 tetap Berjalan dan TODO tetap In progress.
+
+## Run ulang 2026-12-07 (triase T1)
+
+| Perintah                                                                                                                                                                              | Environment                                            | Exit code | Hasil                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------- | ----------------------------------------------- |
+| `npm --prefix apps/web run test:e2e` (`main` @ `e4dbaa4`)                                                                                                                             | PostgreSQL 16 disposable, Chromium desktop + iPhone 13 | 0         | 65 lulus, 0 gagal, 1 skip disengaja; 12,8 menit |
+| `npm --prefix apps/web run test:e2e -- qa-page-work.spec.ts qa-role-isolation.spec.ts subtask-feature-schedule.spec.ts leader-hub.spec.ts --project=desktop-chromium --repeat-each=3` | sama                                                   | 0         | 54/54 lulus; 6,0 menit                          |
+
+Kesepuluh instans yang gagal pada run Agy 2026-11-19 lulus di kedua run. Tidak ada ekspektasi yang diubah.
