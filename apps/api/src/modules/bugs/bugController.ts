@@ -103,7 +103,7 @@ export async function getBugTriageOptions(req: AuthenticatedRequest, res: Respon
     const options = await bugService.getTriageOptions(
       req.user!.userId,
       req.params.workspaceId,
-      req.params.bugId,
+      z.string().uuid().parse(req.params.bugId),
     );
     return res.status(200).json(options);
   } catch (error) {
@@ -116,7 +116,7 @@ export async function triageBug(req: AuthenticatedRequest, res: Response) {
     const bug = await bugService.triageBug(
       req.user!.userId,
       req.params.workspaceId,
-      req.params.bugId,
+      z.string().uuid().parse(req.params.bugId),
       input,
     );
     return res.status(200).json({ bug });

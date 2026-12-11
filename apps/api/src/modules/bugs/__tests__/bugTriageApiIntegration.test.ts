@@ -366,6 +366,16 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
       ).status,
       404,
     );
+    // A malformed id is a bad request, not a server error (verifier G5 #4).
+    assert.strictEqual(
+      (await api('GET', `${bugsPath()}/not-a-uuid/triage-options`, cookies.qa)).status,
+      400,
+    );
+    assert.strictEqual(
+      (await api('POST', triagePath('not-a-uuid'), cookies.qa, { outcome: 'not_a_bug', note: 'x' }))
+        .status,
+      400,
+    );
 
     // A choice from the options is accepted; afterwards the Bug no longer offers triage.
     const accepted = await api('POST', triagePath(bugId), cookies.qa, {

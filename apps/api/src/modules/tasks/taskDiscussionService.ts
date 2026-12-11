@@ -224,6 +224,11 @@ export class TaskDiscussionService {
             'BAD_REQUEST: All mentioned users must be active members of this workspace.',
           );
         }
+        // USER-TICKETS (ADR-049, AUTH-017): a Support member never sees Task content, so cannot
+        // be mentioned in a Task discussion.
+        if (memberships.some((membership) => membership.role === 'support')) {
+          throw new Error('BAD_REQUEST: Support members cannot be mentioned in Task discussions.');
+        }
       }
 
       const comment = await TaskCommentModel.create(
@@ -310,7 +315,8 @@ export class TaskDiscussionService {
         // 4. Fallback: all workspace members if no specific participants
         if (channelRecipientIds.filter((id) => id !== actorId).length === 0) {
           const allMembers = await WorkspaceMemberModel.findAll({
-            where: { workspaceId },
+            // Support members are not Task participants (ADR-049).
+            where: { workspaceId, role: { [Op.ne]: 'support' } },
             attributes: ['userId'],
             transaction,
           });
@@ -343,9 +349,22 @@ export class TaskDiscussionService {
           ...commentResult.mentionedUserIds,
         ];
 
-    const recipientIds = Array.from(
+    const candidateIds = Array.from(
       new Set(baseRecipients.filter((id): id is string => Boolean(id && id !== actorId))),
     );
+    // A member moved to Support may still be the assignee or reporter of older Tasks; Support never
+    // receives Task content (ADR-049, AUTH-017).
+    const supportIds = new Set(
+      candidateIds.length === 0
+        ? []
+        : (
+            await WorkspaceMemberModel.findAll({
+              where: { workspaceId, userId: { [Op.in]: candidateIds }, role: 'support' },
+              attributes: ['userId'],
+            })
+          ).map((membership) => membership.userId),
+    );
+    const recipientIds = candidateIds.filter((id) => !supportIds.has(id));
 
     if (recipientIds.length > 0) {
       try {

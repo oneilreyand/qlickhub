@@ -107,6 +107,23 @@ describe('TaskCommentBox Molecule Component', () => {
     expect(memberChip).toHaveClass('bg-[#B1E743]');
   });
 
+  it('does not offer Support members as mentions (ADR-049)', () => {
+    render(
+      <TaskCommentBox
+        comments={[]}
+        currentUserId="user-1"
+        members={[
+          ...mockMembers,
+          { userId: 'support-1', role: 'support', user: { name: 'Sari Support' } },
+        ]}
+        showMentionChips={true}
+        onPostComment={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /@Bob Developer/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sari Support/i })).not.toBeInTheDocument();
+  });
+
   it('adds image and video links to a root comment through application modals', () => {
     const promptSpy = vi.spyOn(window, 'prompt');
     render(
@@ -525,7 +542,9 @@ describe('TaskCommentBox Molecule Component', () => {
     // Trigger onError (broken image) -> img unmounts and default icon takes over
     fireEvent.error(img);
     expect(screen.queryByAltText('Belum ada pesan diskusi')).not.toBeInTheDocument();
-    expect(screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!')).toBeInTheDocument();
+    expect(
+      screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!'),
+    ).toBeInTheDocument();
   });
 
   it('renders empty discussion illustration and falls back to default icon in thread variant', () => {
@@ -562,6 +581,8 @@ describe('TaskCommentBox Molecule Component', () => {
 
     // No image tag should be rendered
     expect(screen.queryByAltText('Belum ada pesan diskusi')).not.toBeInTheDocument();
-    expect(screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!')).toBeInTheDocument();
+    expect(
+      screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!'),
+    ).toBeInTheDocument();
   });
 });
