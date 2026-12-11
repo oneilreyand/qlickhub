@@ -87,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 h-20 w-full border-b border-border bg-canvas px-4 backdrop-blur-md transition-colors sm:px-8">
       <div className="mx-auto flex h-full w-full max-w-[1440px] items-center justify-between">
         {/* Left section: mobile menu, small-screen logo, and current section */}
-        <div className="flex items-center gap-3 lg:gap-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-4">
           <IconButton
             onClick={onToggleMobileSidebar}
             label="Buka atau tutup menu seluler"
@@ -98,19 +98,19 @@ export const Header: React.FC<HeaderProps> = ({
           </IconButton>
 
           {/* Brand logo on small screens; the Sidebar shows it on desktop (ADR-035). */}
-          <div className="flex items-center gap-3 lg:hidden">
+          <div className="flex shrink-0 items-center gap-3 lg:hidden">
             <div className="grid h-10 w-10 place-items-center rounded-2xl bg-[#B1E743] text-[#141413] shadow-sm font-black text-lg">
               Q
             </div>
           </div>
 
-          <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+          <span className="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">
             {sectionLabel}
           </span>
         </div>
 
         {/* Right section: Notifications & User profile */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {featureVisibility.userFlowGuide && (
             <IconButton
               onClick={() => navigate('/user-flows')}

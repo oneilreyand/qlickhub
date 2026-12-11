@@ -7,16 +7,16 @@
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal | Catatan                                        |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------ | ---------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner, 2026-11-19        | Persetujuan paket `E2E-BROWSER-COVERAGE`       |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner, 2026-11-19        | Playwright yang sudah ada                      |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner, 2026-11-19        | AC1–AC4 dalam plan                             |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner, 2026-11-19        | Approval Window sampai 2026-12-03 23:59 WIB    |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft       | bagian G2       | —                        | Test-only; kontrak aplikasi tidak berubah      |
-| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | —                        | Delapan test baru dan sinkronisasi spec lama   |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft       | G5              | —                        | Agy: 51 lulus, 10 gagal, 1 skip; triase lanjut |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                        | Tidak ada PR/deploy dalam window               |
+| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner, 2026-11-19        | Persetujuan paket `E2E-BROWSER-COVERAGE`                                                                           |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner, 2026-11-19        | Playwright yang sudah ada                                                                                          |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner, 2026-11-19        | AC1–AC4 dalam plan                                                                                                 |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui            | G3              | Owner, 2026-11-19        | Approval Window sampai 2026-12-03 23:59 WIB                                                                        |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft                | bagian G2       | —                        | Test-only; kontrak aplikasi tidak berubah                                                                          |
+| 4 Build           | [phases/](phases/)                                                                     | Draft                | dalam window G3 | —                        | Delapan test baru dan sinkronisasi spec lama                                                                       |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Menunggu persetujuan | G5              | —                        | 2026-12-07: suite penuh 65/0/1 di `main`, 10 kegagalan lama lulus dan 3× ulang 54/54; 64 gap katalog tetap terbuka |
+| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai          | G6              | —                        | Tidak ada PR/deploy dalam window                                                                                   |
 
 ## 1. Tujuan dan Pengguna
 
