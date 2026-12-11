@@ -13,6 +13,7 @@ import { qaDocumentRoutes } from './modules/qaDocuments/qaDocumentRoutes.js';
 import { traceabilityRoutes } from './modules/traceability/traceabilityRoutes.js';
 import { testManagementRoutes } from './modules/testManagement/testManagementRoutes.js';
 import { bugRoutes } from './modules/bugs/bugRoutes.js';
+import { ticketRoutes } from './modules/tickets/ticketRoutes.js';
 import { releaseDecisionRoutes } from './modules/releaseDecisions/releaseDecisionRoutes.js';
 import { notificationRoutes } from './modules/notifications/notificationRoutes.js';
 import { cronRoutes } from './modules/cron/cronRoutes.js';
@@ -89,6 +90,9 @@ export const createApp = () => {
   app.use('/v1', memberAccessRoutes);
   app.use('/v1', myWorkRoutes);
   app.use('/v1', leaderPipelineRoutes);
+  // USER-TICKETS: mounted before routers that guard every /workspaces/:workspaceId path, because
+  // those deny `support` by default (ADR-049).
+  app.use('/v1', ticketRoutes);
   app.use('/v1/workspaces', workspaceRoutes);
   app.use('/v1/workspaces/:workspaceId/folders', folderRoutes);
   app.use('/v1/projects/:projectId/folders', folderRoutes);

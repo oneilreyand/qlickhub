@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { TicketDetailSchema } from '@qlick/contracts';
+import { seedTickets } from '../support/ticketsSeed';
+
+let fixture: Awaited<ReturnType<typeof seedTickets>>;
+test.beforeAll(async () => {
+  fixture = await seedTickets();
+});
+
+test('Support records a ticket and moves it to review; other pages send Support back (USER-TICKETS AC-1.1, AC-2.1, AC-3.1, AC-4.1)', async ({
+  page,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const title = `Saldo tidak muncul ${testInfo.project.name}`;
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Alamat Email').fill(fixture.support.email);
+  await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
+  await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
+
+  // Support never stays on Task pages (the first dev-server load can be slow).
+  await expect(page).toHaveURL(/\/tickets/, { timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Tiket user' })).toBeVisible();
+  await page.goto('/work?tab=tasks');
+  await expect(page).toHaveURL(/\/tickets/);
+
+  await page.getByRole('button', { name: 'Catat tiket' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Judul').fill(title);
+  await dialog.getByLabel('Uraian keluhan').fill('Setelah top up, saldo tetap 0.');
+  await dialog.getByLabel('Kanal').selectOption('whatsapp');
+  await dialog.getByLabel('Perkiraan severity').selectOption('high');
+  await dialog.getByLabel('Nama pelapor').fill('Budi Santoso');
+  await dialog.getByLabel('ID pelanggan (opsional)').fill('CUST-0091');
+  await testInfo.attach('ticket-form', { body: await page.screenshot(), contentType: 'image/png' });
+  await dialog.getByRole('button', { name: 'Simpan tiket' }).click();
+
+  await expect(page).toHaveURL(/\/tickets\/\d+$/);
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText('Budi Santoso')).toBeVisible();
+  await page.getByRole('button', { name: 'Mulai tinjau' }).click();
+  await expect(page.getByText(/mengubah status ke Ditinjau/)).toBeVisible();
+  await testInfo.attach('ticket-detail', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+
+  const number = Number(page.url().split('/').pop());
+  const response = await page.request.get(
+    `${process.env.VITE_API_URL}/workspaces/${fixture.workspace.id}/tickets/${number}`,
+  );
+  expect(response.status()).toBe(200);
+  const saved = TicketDetailSchema.parse((await response.json()).ticket);
+  expect(saved.status).toBe('in_review');
+  expect(saved.reporterName).toBe('Budi Santoso');
+  expect(saved.createdBy.id).toBe(fixture.support.id);
+
+  const tasks = await page.request.get(
+    `${process.env.VITE_API_URL}/workspaces/${fixture.workspace.id}/tasks`,
+  );
+  expect(tasks.status()).toBe(403);
+});

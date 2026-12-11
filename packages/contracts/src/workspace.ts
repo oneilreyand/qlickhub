@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const WorkspaceRoleSchema = z.enum(['owner', 'admin', 'po', 'dev', 'qa']);
+export const WorkspaceRoleSchema = z.enum(['owner', 'admin', 'po', 'dev', 'qa', 'support']);
 export type WorkspaceRole = z.infer<typeof WorkspaceRoleSchema>;
 
 export const QaAssuranceRolloutModeSchema = z.enum(['observe', 'warn', 'enforce']);
@@ -23,7 +23,7 @@ export type UpdateQaAssuranceRolloutSettingsInput = z.infer<
   typeof UpdateQaAssuranceRolloutSettingsSchema
 >;
 
-export const AssignableWorkspaceRoleSchema = z.enum(['admin', 'po', 'dev', 'qa']);
+export const AssignableWorkspaceRoleSchema = z.enum(['admin', 'po', 'dev', 'qa', 'support']);
 export type AssignableWorkspaceRole = z.infer<typeof AssignableWorkspaceRoleSchema>;
 
 export const DeveloperSpecialtySchema = z.enum(['frontend', 'backend', 'mobile', 'fullstack']);

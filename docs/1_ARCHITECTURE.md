@@ -72,19 +72,19 @@ graph TB
 
 ## 3. Glosarium Domain & Terminologi Resmi
 
-| Istilah Resmi                   | Definisi                                                                                                                              | Istilah yang Harus Dihindari        |
-| :------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------- |
-| **Workspace**                   | Ruang kerja proyek terisolasi yang diakses pengguna yang terautentikasi, menaungi seluruh folder, task, requirement, dan anggota tim. | _tenant, board, project container_  |
-| **Project Member**              | Pengguna yang terdaftar dalam satu Workspace dengan peran tertentu (`owner`, `admin`, `po`, `dev`, `qa`).                             | _collaborator, participant, guest_  |
-| **Folder & Subfolder**          | Struktur pengelompokan hierarkis di dalam Workspace (maksimal kedalaman 2 level).                                                     | _category, group, directory_        |
-| **Feature / Story (Root Task)** | Task tingkat atas di dalam folder yang menjadi kontainer utama pengiriman fitur.                                                      | _epic table, feature record_        |
-| **Subtask**                     | Unit eksekusi turunan langsung dari Root Task untuk delivery spesifik (Frontend, Backend, Mobile, Fullstack, atau QA).                | _child task, nested task_           |
-| **Product Brief**               | Dokumen primer berversi pada Feature yang memiliki konteks, referensi eksternal, In Scope, dan Out of Scope.                          | _requirement list, test checklist_  |
-| **Requirement**                 | Definisi spesifikasi kebutuhan berskala Workspace yang dapat dihubungkan ke banyak task (_many-to-many_).                             | _spec item, task requirement_       |
-| **Acceptance Criteria**         | Kriteria penerimaan yang terdefinisi di bawah Requirement dengan identitas UUID stabil.                                               | _checklist item, acceptance bullet_ |
-| **Temuan Requirement**          | Catatan kekurangan Requirement dalam konteks satu Feature sebelum atau selama delivery; bukan Test Result atau Bug.                   | _QA failure, employee mistake_      |
-| **Posisi Triage**               | Pandangan append-only Product, Development, atau QA tentang klasifikasi penyebab proses suatu temuan.                                 | _individual score, blame label_     |
-| **Evidence**                    | Bukti pengujian terotentikasi dan persisten (tangkapan layar, rekaman video, log) yang diunggah ke storage atau ditautkan via HTTPS.  | _proof, attachment link_            |
+| Istilah Resmi                   | Definisi                                                                                                                                                        | Istilah yang Harus Dihindari        |
+| :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------- |
+| **Workspace**                   | Ruang kerja proyek terisolasi yang diakses pengguna yang terautentikasi, menaungi seluruh folder, task, requirement, dan anggota tim.                           | _tenant, board, project container_  |
+| **Project Member**              | Pengguna yang terdaftar dalam satu Workspace dengan peran tertentu (`owner`, `admin`, `po`, `dev`, `qa`, `support`; `support` hanya untuk tiket user, ADR-049). | _collaborator, participant, guest_  |
+| **Folder & Subfolder**          | Struktur pengelompokan hierarkis di dalam Workspace (maksimal kedalaman 2 level).                                                                               | _category, group, directory_        |
+| **Feature / Story (Root Task)** | Task tingkat atas di dalam folder yang menjadi kontainer utama pengiriman fitur.                                                                                | _epic table, feature record_        |
+| **Subtask**                     | Unit eksekusi turunan langsung dari Root Task untuk delivery spesifik (Frontend, Backend, Mobile, Fullstack, atau QA).                                          | _child task, nested task_           |
+| **Product Brief**               | Dokumen primer berversi pada Feature yang memiliki konteks, referensi eksternal, In Scope, dan Out of Scope.                                                    | _requirement list, test checklist_  |
+| **Requirement**                 | Definisi spesifikasi kebutuhan berskala Workspace yang dapat dihubungkan ke banyak task (_many-to-many_).                                                       | _spec item, task requirement_       |
+| **Acceptance Criteria**         | Kriteria penerimaan yang terdefinisi di bawah Requirement dengan identitas UUID stabil.                                                                         | _checklist item, acceptance bullet_ |
+| **Temuan Requirement**          | Catatan kekurangan Requirement dalam konteks satu Feature sebelum atau selama delivery; bukan Test Result atau Bug.                                             | _QA failure, employee mistake_      |
+| **Posisi Triage**               | Pandangan append-only Product, Development, atau QA tentang klasifikasi penyebab proses suatu temuan.                                                           | _individual score, blame label_     |
+| **Evidence**                    | Bukti pengujian terotentikasi dan persisten (tangkapan layar, rekaman video, log) yang diunggah ke storage atau ditautkan via HTTPS.                            | _proof, attachment link_            |
 
 ---
 
@@ -355,6 +355,10 @@ Keputusan ini dijelaskan dalam
 - Setiap perubahan akses tetap memakai endpoint dan aturan per Workspace yang sudah ada; tidak ada entitas Organization atau peran admin organisasi. Pengecualiannya kirim ulang dan batalkan undangan yang belum aktif (`POST /v1/me/member-access/:userId/resend-invite`, `POST /v1/me/member-access/:userId/cancel-invite`): keduanya hanya menyentuh Workspace aktif (tidak diarsipkan) yang dikelola aktor tempat orang itu menjadi anggota, menolak akun yang sudah aktif (409), dan menjawab 404 untuk orang di luar lingkup itu. Kirim ulang mengganti token sehingga tautan lama tidak berlaku; batalkan tercatat sebagai `member_removed` dengan alasan `invitation_canceled` dan mematikan tautan bila orang itu tidak lagi punya keanggotaan. Keputusan tercatat di [ADR-046](adr/ADR-046-MEMBER-ACCESS-HUB-AND-TIME-BOUND-MEMBERSHIP.md).
 - Template peran (`/v1/me/role-templates`) disimpan per orang di `member_role_templates` dan hanya terlihat oleh pemiliknya. Template tidak memberi akses apa pun; isinya hanya boleh Workspace aktif yang dikelola pemilik, dan entri untuk Workspace yang sudah diarsipkan atau tidak lagi dikelola ditandai tidak tersedia lalu dilewati saat dipakai.
 - Keanggotaan bisa diberi batas waktu (`workspace_members.expires_at`, `PUT /v1/workspaces/:workspaceId/members/:memberUserId/expiry`, Owner/Admin; Owner Workspace tidak bisa dibatasi, Admin tidak bisa membatasi Admin lain atau diri sendiri). Tanggal yang dipilih adalah hari terakhir akses menurut zona waktu Workspace. Begitu `expires_at` lewat, keanggotaan dianggap tidak ada di setiap query (default scope model dan query SQL mentah), sehingga setiap request ke Workspace itu ditolak seperti non-anggota (`AUTH-001`). Hub Anggota & Akses tetap menampilkannya sebagai "Akses berakhir" agar bisa diperpanjang; undang ulang memulihkannya. Job terjadwal hanya mencatat `membership_expired`.
+- Role `support` (ADR-049, `AUTH-017`) hanya membuka modul tiket user. `requireWorkspaceMember` dan
+  `requireActiveMember` menolaknya kecuali route/service mengizinkan `support` secara eksplisit; ia tidak
+  bisa menjadi assignee Task, tidak menerima stream realtime Task, dan tidak ikut di Bug Hub lintas
+  Workspace. Data pelapor tiket (nama, ID pelanggan) hanya dibaca Support, QA, Owner, dan Admin.
 - Impor anggota dari CSV (`POST /v1/me/member-access/import`) memvalidasi setiap baris di server terhadap Workspace aktif yang dikelola aktor. Pratinjau tidak mengubah apa pun; commit memproses semua baris valid dalam satu transaksi dengan aturan yang sama seperti undangan biasa (tanpa peran Owner), lalu mengirim email undangan setelah transaksi selesai. Baris tidak valid dilaporkan dan dilewati (`AUTH-014`).
 
 ### Relasi Task Lintas Workspace

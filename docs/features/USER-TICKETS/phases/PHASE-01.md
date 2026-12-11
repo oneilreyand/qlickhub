@@ -1,42 +1,44 @@
-# USER-TICKETS — Tahap 4: Build Phase 01 — <nama phase>
+# USER-TICKETS — Tahap 4: Build Phase 01 — Tiket + role support
 
-**Status:** Menunggu persetujuan | Berjalan | Kandidat teruji | Blocked
+**Status:** Kandidat teruji
 **Breakdown:** [../breakdown.md](../breakdown.md)
-**AC phase ini:** AC-…
-**Applicable Policy IDs:** AI-009, AI-013, AI-014, TBD
+**AC phase ini:** AC-1.1, AC-2.1, AC-2.2, AC-3.1, AC-4.1
+**Applicable Policy IDs:** AI-009, AI-013, AI-014, AUTH-013, AUTH-017, DATA-005
 
 ## 1. Approval Window
 
-| Item                             | Isi                                                           |
-| -------------------------------- | ------------------------------------------------------------- |
-| Task ID                          |                                                               |
-| Branch / baseline commit         | `feat/...` @ `<sha>`                                          |
-| File/path yang diizinkan         |                                                               |
-| Urutan aksi yang diizinkan       | edit → test → commit → push branch → PR → auto-merge (tier …) |
-| Pemeriksaan yang akan dijalankan |                                                               |
-| Risiko & recovery                |                                                               |
-| Masa berlaku                     | sampai <tanggal/jam> atau sampai PR dibuat                    |
-| Disetujui                        | <siapa, kapan, referensi pesan>                               |
+| Item                       | Isi                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task ID                    | P1-BE-1, P1-BE-2, P1-BE-3, P1-FE-1                                                                                                                                                                                                                                                                                                                                                                                          |
+| Branch / baseline commit   | `feat/user-tickets-p1` @ `cc437503` (`main` setelah #144)                                                                                                                                                                                                                                                                                                                                                                   |
+| File/path yang diizinkan   | migrasi baru, `db/models/supportTicket.ts`, `db/models/workspaceMember.ts`, `modules/tickets/`, `db/repositories/workspaceMemberRepository.ts`, `policies/workspacePolicy.ts`, penolakan `support` di modul lain, `packages/contracts/src/{ticket,workspace}.ts`, `apps/web` (halaman tiket, navigasi, Tim & Akses), SSoT Architecture §5 + Workflow §2, `POLICY_REGISTRY.md` (`AUTH-017`), dokumen USER-TICKETS, `TODO.md` |
+| Urutan aksi yang diizinkan | edit → test → commit → PR (Owner push) → migrasi Production oleh Owner → merge (Tier 2)                                                                                                                                                                                                                                                                                                                                     |
+| Pemeriksaan                | migrasi up/down/up, integration API PostgreSQL + matriks 403 `support`, suite API/web penuh, typecheck, lint, `docs:check`, E2E desktop + ponsel                                                                                                                                                                                                                                                                            |
+| Risiko & recovery          | Role baru lolos ke modul lain → tolak secara default di dua titik pusat + matriks test. `ALTER TYPE … ADD VALUE` tidak bisa dibatalkan; down menolak bila ada data `support`/tiket                                                                                                                                                                                                                                          |
+| Masa berlaku               | sampai PR TK-P1 dibuat                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Disetujui                  | Owner (reyand), 2026-12-09 — "ok kerjakan semua sekaligus" atas usulan TK-P1 setelah G3                                                                                                                                                                                                                                                                                                                                     |
 
 ## 2. Log perubahan
 
-| Task    | File berubah | Ringkasan | Commit |
-| ------- | ------------ | --------- | ------ |
-| P1-BE-1 |              |           |        |
+| Task    | File berubah                                                                                                                                                                                                                           | Ringkasan                                                                                                                                                                                                                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1-BE-1 | `migrations/20261209000106-create-support-tickets.cjs`                                                                                                                                                                                 | Nilai enum `support`; `support_tickets` (nomor unik per Workspace, data pelapor, alasan tutup wajib); `ticket_events` append-only (trigger); `ticket_bug_links` dan `tasks.system_kind` untuk TK-P2; CHECK event keamanan menerima role `support`.                                               |
+| P1-BE-2 | `modules/tickets/*`, `db/models/supportTicket.ts`, `contracts/src/ticket.ts`                                                                                                                                                           | `GET/POST /v1/workspaces/:workspaceId/tickets`, `GET …/tickets/:number`, `POST …/tickets/:number/status`. Nomor urut dikunci per Workspace. Transisi status sesuai AC-4.1; `resolved` ditolak sampai TK-P2 (butuh bug terverifikasi + rilis).                                                    |
+| P1-BE-3 | `workspacePolicy.ts`, `workspaceMemberRepository.ts`, `realtimeRoutes.ts`, `taskLifecycle.ts`, `bugService.ts` (Bug Hub), `workspaceMembership.ts`                                                                                     | `support` ditolak secara default di middleware dan `requireActiveMember`; tidak bisa jadi assignee Task, tidak menerima realtime, tidak ikut Bug Hub. Akun baru undangan `support` memakai role akun `viewer`.                                                                                   |
+| P1-FE-1 | `pages/TicketsPage.tsx`, `pages/TicketDetailPage.tsx`, `organisms/TicketList.tsx`, `organisms/CreateTicketModal.tsx`, `lib/api/ticketService.ts`, `Sidebar.tsx`, `AppLayout.tsx`, `InviteMemberModal.tsx`, `MemberAccessCellModal.tsx` | `/tickets` (tab Terbuka/Semua, filter status/severity/kanal, cari) dan `/tickets/:number` (data pelapor, aksi status, riwayat). Menu "Tiket User" untuk Owner/Admin/QA/Support; Support hanya melihat menu itu dan diarahkan ke `/tickets`. Peran "Support (CS)" di form undang dan Tim & Akses. |
 
-## 3. Pemeriksaan yang dijalankan
+## 3. Pemeriksaan
 
-| Perintah           | Environment | Exit code | Pass / fail / skip | AC  |
-| ------------------ | ----------- | --------- | ------------------ | --- |
-| `npm run validate` | local       |           |                    | —   |
+Dicatat di [testing.md](../testing.md).
 
-## 4. Deviasi dari rencana
+## 4. Deviasi
 
-| Deviasi   | Alasan | Masih dalam scope? | Persetujuan baru? |
-| --------- | ------ | ------------------ | ----------------- |
-| Tidak ada |        |                    |                   |
+| Deviasi                                                                                                     | Alasan                                                                   | Dalam scope? | Persetujuan baru?                     |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------ | ------------------------------------- |
+| Tabel TK-P2 (`ticket_bug_links`, `tasks.system_kind`) ikut migrasi TK-P1.                                   | Satu migrasi Production untuk Feature ini.                               | Ya           | Tidak                                 |
+| Admin belum bisa mereset password anggota `support` (aturan reset Admin tetap `po`/`dev`/`qa`); Owner bisa. | Aturan reset kredensial di Architecture §5 tidak diubah tanpa keputusan. | Ya           | Ya — bila Admin perlu mereset Support |
+| Tidak ada kolom kontak pelapor.                                                                             | Keputusan G2 U3.                                                         | Ya           | Tidak                                 |
 
 ## 5. Hasil
 
-- PR: <link> — Tier <1 | 2> — file Tier 2 yang cocok: <...>
-- Lanjut ke [testing.md](../testing.md) untuk tahap 5.
+- PR Tier 2 (migrasi, policies, SSoT). Migrasi Production `20261209000106` dijalankan sebelum merge.

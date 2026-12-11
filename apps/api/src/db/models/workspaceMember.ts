@@ -53,7 +53,7 @@ WorkspaceMemberModel.init(
       field: 'user_id',
     },
     role: {
-      type: DataTypes.ENUM('owner', 'admin', 'po', 'dev', 'qa'),
+      type: DataTypes.ENUM('owner', 'admin', 'po', 'dev', 'qa', 'support'),
       allowNull: false,
       defaultValue: 'dev',
     },

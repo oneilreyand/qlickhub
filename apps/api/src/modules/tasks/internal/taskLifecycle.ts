@@ -117,6 +117,9 @@ export async function assertAssigneeBelongsToWorkspace(
   if (!membership) {
     throw new Error('BAD_REQUEST: Assignee must be a member of this workspace.');
   }
+  if (membership.role === 'support') {
+    throw new Error('BAD_REQUEST: Support members cannot be assigned to Tasks (ADR-049).');
+  }
 }
 
 export async function assertRoleMatchesDeliveryArea(

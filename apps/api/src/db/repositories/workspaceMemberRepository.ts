@@ -18,6 +18,7 @@ export async function requireActiveMember(
   workspaceId: string,
   actorId: string,
   transaction?: Transaction,
+  options: { allowSupport?: boolean } = {},
 ): Promise<WorkspaceMemberModel> {
   const membership = await WorkspaceMemberModel.findOne({
     where: { workspaceId, userId: actorId },
@@ -26,7 +27,18 @@ export async function requireActiveMember(
   if (!membership) {
     throw new Error('FORBIDDEN: You are not a member of this workspace.');
   }
+  assertSupportAllowed(membership.role, options.allowSupport);
   return membership;
+}
+
+/**
+ * ADR-049: a `support` member may only use the ticket module. Every other membership check
+ * refuses the role unless the caller opts in explicitly.
+ */
+export function assertSupportAllowed(role: string, allowSupport = false): void {
+  if (role === 'support' && !allowSupport) {
+    throw new Error('FORBIDDEN: Support members can only open user tickets in this workspace.');
+  }
 }
 
 /**

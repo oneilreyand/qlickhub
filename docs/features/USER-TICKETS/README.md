@@ -1,9 +1,9 @@
 # USER-TICKETS — Feature Overview
 
-**Status:** Draft
+**Status:** Active
 **Owner:** Owner Qlick Hub
 **Last reviewed:** 2026-12-08
-**Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-013, DATA-005, DOC-002
+**Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-013, AUTH-017, DATA-005, DOC-002
 
 Bagian dari program [BUG-INTAKE-SLA](../../plans/BUG_INTAKE_SLA_PROGRAM_PLAN.md) (TK-P1–TK-P3).
 
@@ -14,9 +14,9 @@ Bagian dari program [BUG-INTAKE-SLA](../../plans/BUG_INTAKE_SLA_PROGRAM_PLAN.md)
 | 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner (reyand), 2026-12-01 | G0 program BUG-INTAKE-SLA                                      |
 | 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner (reyand), 2026-12-01 | D2, D3, D5–D7; ADR: [ADR 049](../../adr/README.md) (Accepted)  |
 | 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner (reyand), 2026-12-08 | U3: tanpa kolom kontak di TK-P1; kanal: daftar tetap + Lainnya |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft       | G3              | —                          | Jalur: Penuh (role baru, data pribadi)                         |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner (reyand), 2026-12-09 | Jalur: Penuh; Approval Window TK-P1                            |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner (reyand), 2026-12-08 |                                                                |
-| 4 Build           | [phases/](phases/)                                                                     | Belum mulai | dalam window G3 | —                          |                                                                |
+| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | —                          | TK-P1 kandidat teruji ([PHASE-01](phases/PHASE-01.md))         |
 | 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                          | Verifier: —                                                    |
 | 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                          |                                                                |
 

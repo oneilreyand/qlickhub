@@ -46,6 +46,15 @@ const MemberAccessPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('members', () => import('../pages/MemberAccessPage')))
     .MemberAccessPage,
 }));
+const TicketsPage = lazy(async () => ({
+  default: (await loadRouteModuleWithRecovery('tickets', () => import('../pages/TicketsPage')))
+    .TicketsPage,
+}));
+const TicketDetailPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery('ticket-detail', () => import('../pages/TicketDetailPage'))
+  ).TicketDetailPage,
+}));
 const BugHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('bug-hub', () => import('../pages/BugHubPage')))
     .BugHubPage,
@@ -266,6 +275,30 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <MyWorkReportPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tickets"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <TicketsPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tickets/:number"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <TicketDetailPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>
