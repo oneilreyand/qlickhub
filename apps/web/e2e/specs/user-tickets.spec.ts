@@ -1,14 +1,26 @@
-import { expect, test } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import { TicketDetailSchema } from '@qlick/contracts';
+import { sequelize } from '../../../api/src/db/sequelize';
 import { seedTickets } from '../support/ticketsSeed';
 
-let fixture: Awaited<ReturnType<typeof seedTickets>>;
-test.beforeAll(async () => {
-  fixture = await seedTickets();
+// Worker-scoped like subtask-assignee-sync: another spec closes the shared Sequelize pool in its
+// afterAll, so this file needs its own worker (and closes the pool when done).
+const test = base.extend<{}, { fixture: Awaited<ReturnType<typeof seedTickets>> }>({
+  fixture: [
+    async ({ browser: _browser }, use) => {
+      try {
+        await use(await seedTickets());
+      } finally {
+        await sequelize.close();
+      }
+    },
+    { scope: 'worker' },
+  ],
 });
 
 test('Support records a ticket and moves it to review; other pages send Support back (USER-TICKETS AC-1.1, AC-2.1, AC-3.1, AC-4.1)', async ({
   page,
+  fixture,
 }, testInfo) => {
   test.setTimeout(90_000);
   const title = `Saldo tidak muncul ${testInfo.project.name}`;
