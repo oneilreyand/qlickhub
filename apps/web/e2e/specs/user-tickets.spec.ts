@@ -34,9 +34,16 @@ test('Support records a ticket and moves it to review; other pages send Support 
   await expect(page.getByRole('heading', { name: 'Tiket user' })).toBeVisible();
   await page.goto('/work?tab=tasks');
   await expect(page).toHaveURL(/\/tickets/);
+  // An unknown page offers the way back to tickets, not the Work Hub Support cannot open.
+  await page.goto('/halaman-tidak-ada');
+  await page.getByRole('button', { name: 'Kembali ke halaman utama' }).click();
+  await expect(page).toHaveURL(/\/tickets/, { timeout: 30_000 });
 
   await page.getByRole('button', { name: 'Catat tiket' }).first().click();
   const dialog = page.getByRole('dialog');
+  // Saving an empty form names the missing fields.
+  await dialog.getByRole('button', { name: 'Simpan tiket' }).click();
+  await expect(dialog.getByText('Wajib diisi', { exact: true })).toHaveCount(3);
   await dialog.getByLabel('Judul').fill(title);
   await dialog.getByLabel('Uraian keluhan').fill('Setelah top up, saldo tetap 0.');
   await dialog.getByLabel('Kanal').selectOption('whatsapp');
@@ -57,6 +64,12 @@ test('Support records a ticket and moves it to review; other pages send Support 
   });
 
   const number = Number(page.url().split('/').pop());
+  // Closing asks for a reason before the button works.
+  await page.getByRole('button', { name: 'Tutup tiket' }).click();
+  await expect(page.getByText('Isi alasan untuk menutup tiket.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tutup dengan alasan' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Batal' }).click();
+
   const response = await page.request.get(
     `${process.env.VITE_API_URL}/workspaces/${fixture.workspace.id}/tickets/${number}`,
   );

@@ -13,6 +13,9 @@ export interface ErrorBoundaryFallbackProps {
   title?: string;
   description?: string;
   showHomeButton?: boolean;
+  /** Where the home button goes; a Support member's home is the ticket list (ADR-049). */
+  homeHref?: string;
+  homeLabel?: string;
   reloadPage?: () => void;
 }
 
@@ -22,6 +25,8 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
   title = 'Terjadi Kesalahan',
   description = 'Terjadi kendala saat menampilkan bagian ini. Coba muat ulang atau kembali ke Work Hub.',
   showHomeButton = true,
+  homeHref = '/work',
+  homeLabel = 'Kembali ke Work Hub',
   reloadPage = () => window.location.reload(),
 }) => {
   const handleReload = () => {
@@ -37,7 +42,7 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
   };
 
   const handleGoHome = () => {
-    window.location.href = '/work';
+    window.location.href = homeHref;
   };
 
   return (
@@ -95,7 +100,7 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
               variant="outline"
               leftIcon={<Home className="h-4 w-4" />}
             >
-              Kembali ke Work Hub
+              {homeLabel}
             </Button>
           )}
         </div>

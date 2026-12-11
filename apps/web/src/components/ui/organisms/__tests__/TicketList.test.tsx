@@ -106,7 +106,12 @@ describe('CreateTicketModal (AC-2.1)', () => {
     );
     expect(screen.queryByLabelText(/Email|Telepon pelapor/)).not.toBeInTheDocument();
     const save = screen.getByRole('button', { name: 'Simpan tiket' });
-    expect(save).toBeDisabled();
+    // An incomplete form says which fields are missing instead of disabling the button silently.
+    expect(save).toBeEnabled();
+    expect(screen.queryByText('Wajib diisi')).not.toBeInTheDocument();
+    fireEvent.click(save);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Wajib diisi')).toHaveLength(3);
     fireEvent.change(screen.getByLabelText('Judul'), { target: { value: ' Refund belum masuk ' } });
     fireEvent.change(screen.getByLabelText('Uraian keluhan'), {
       target: { value: 'Sudah 3 hari' },
@@ -127,5 +132,6 @@ describe('CreateTicketModal (AC-2.1)', () => {
         customerRef: null,
       }),
     );
+    expect(screen.queryByText('Wajib diisi')).not.toBeInTheDocument();
   });
 });
