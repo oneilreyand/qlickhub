@@ -65,6 +65,7 @@ export * from './workspaceHoliday.js';
 export * from './taskBlocker.js';
 export * from './supportTicket.js';
 export * from './ticketEvent.js';
+export * from './ticketBugLink.js';
 export * from './userCapacity.js';
 export * from './userTimeOff.js';
 export * from './taskRelation.js';

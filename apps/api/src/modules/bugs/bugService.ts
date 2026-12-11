@@ -30,6 +30,8 @@ import type {
 import { sequelize } from '../../db/sequelize.js';
 import {
   BugActivityModel,
+  SupportTicketModel,
+  TicketBugLinkModel,
   BugEvidenceLinkModel,
   BugModel,
   BugResolutionEventModel,
@@ -400,6 +402,29 @@ function activityForTransition(nextStatus: BugStatus): BugActivityAction {
  * AUTH-013 for Bugs: a Developer outside the assignee/reporter pair may still read a Bug on a
  * Feature they may read (BUG-SOURCES BI-P3).
  */
+/**
+ * USER-TICKETS TK-P2 (AC-3.2): the tickets linked to a Bug, without reporter data (name, contact,
+ * customer ID), so any reader of the Bug may see why users complained.
+ */
+async function ticketSummaryForBug(bugId: string): Promise<NonNullable<BugWithContext['tickets']>> {
+  const links = await TicketBugLinkModel.findAll({ where: { bugId }, attributes: ['ticketId'] });
+  if (links.length === 0) return { count: 0, items: [] };
+  const tickets = await SupportTicketModel.findAll({
+    where: { id: links.map((link) => link.ticketId) },
+    attributes: ['number', 'title', 'description', 'channel'],
+    order: [['number', 'ASC']],
+  });
+  return {
+    count: tickets.length,
+    items: tickets.map((ticket) => ({
+      number: ticket.number,
+      title: ticket.title,
+      description: ticket.description,
+      channel: ticket.channel,
+    })),
+  };
+}
+
 async function assertBugReadable(
   role: WorkspaceRole,
   actorId: string,
@@ -1371,170 +1396,182 @@ export class BugService {
 
     await assertBugReadable(membership.role, actorId, bug);
     const [formatted] = await formatBugsWithContext([bug as ContextualBugModel]);
-    return formatted;
+    return { ...formatted, tickets: await ticketSummaryForBug(bug.id) };
   }
 
   async createBug(actorId: string, input: CreateBugInput): Promise<BugWithContext> {
-    const bug = await sequelize.transaction(async (transaction) => {
-      const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
-      // ADR-048: every Bug records its source. Legacy callers that omit it keep the old meaning.
-      const source: BugSource =
-        input.source || (input.environment === 'production' ? 'production' : 'qa_test');
-      assertCanCreateBug(membership.role, source);
-      const needsTriage = source === 'dev_finding';
-      const status: BugStatus = needsTriage ? 'needs_triage' : 'open';
-      const requirementId = input.requirementId || null;
-      const assigneeId = input.assigneeId || null;
-
-      if (!needsTriage) {
-        if (!assigneeId) {
-          throw new Error('BAD_REQUEST: An assignee Developer is required for this Bug.');
-        }
-        if (!requirementId && source !== 'production' && source !== 'user_ticket') {
-          throw new Error('BAD_REQUEST: A Requirement is required for this Bug.');
-        }
-      }
-
-      const featureTask = await this.assertValidTrace(
-        { ...input, requirementId, source },
-        transaction,
-      );
-      if (membership.role === 'dev') {
-        // AUTH-013: a Developer may only log a finding on a Feature they may read.
-        await assertTaskAccessForActor(input.workspaceId, featureTask, actorId, membership.role);
-      }
-      if (assigneeId) {
-        await this.assertDeveloperAssignee(input.workspaceId, assigneeId, transaction);
-      }
-
-      const created = await BugModel.create(
-        {
-          workspaceId: input.workspaceId,
-          featureTaskId: input.featureTaskId,
-          requirementId,
-          testResultId: input.testResultId || null,
-          environment: input.environment || 'staging',
-          assigneeId,
-          title: input.title,
-          severity: input.severity,
-          status,
-          source,
-          releaseId: input.releaseId || null,
-          reproductionDetails: input.reproductionDetails,
-          createdBy: actorId,
-        },
-        { transaction },
-      );
-
-      await BugActivityModel.bulkCreate(
-        [
-          {
-            workspaceId: input.workspaceId,
-            bugId: created.id,
-            actorId,
-            action: 'bug_created',
-            toStatus: status,
-            metadata: {
-              featureTaskId: input.featureTaskId,
-              requirementId,
-              testResultId: input.testResultId,
-              severity: input.severity,
-              source,
-              environment: input.environment || 'staging',
-              ...(input.releaseId ? { releaseId: input.releaseId } : {}),
-            },
-          },
-          ...(assigneeId
-            ? [
-                {
-                  workspaceId: input.workspaceId,
-                  bugId: created.id,
-                  actorId,
-                  action: 'bug_assigned' as const,
-                  metadata: { assigneeId },
-                },
-              ]
-            : []),
-        ],
-        { transaction },
-      );
-
-      if (needsTriage) {
-        // Nothing is assigned yet: tell the Workspace's QA that a finding waits for triage.
-        const qaMembers = await WorkspaceMemberModel.findAll({
-          where: { workspaceId: input.workspaceId, role: 'qa' },
-          attributes: ['userId'],
-          transaction,
-        });
-        await reliableNotificationOutboxService.enqueue(
-          `bug-created:${created.id}`,
-          [...new Set(qaMembers.map((member) => member.userId))]
-            .filter((userId) => userId !== actorId)
-            .map((userId) => ({
-              userId,
-              workspaceId: input.workspaceId,
-              taskId: input.featureTaskId,
-              actorId,
-              type: 'bug_created' as const,
-              title: 'Temuan Developer perlu triase',
-              message: `Bug "${input.title}" dicatat Developer dan menunggu triase QA.`,
-              payload: { bugId: created.id, featureTaskId: input.featureTaskId },
-            })),
-          transaction,
-        );
-        return created;
-      }
-
-      const stakeholderMembers = await WorkspaceMemberModel.findAll({
-        where: {
-          workspaceId: input.workspaceId,
-          role: {
-            [Op.in]:
-              input.severity === 'critical' || input.severity === 'high'
-                ? ['po', 'owner', 'admin']
-                : ['dev', 'qa'],
-          },
-        },
-        attributes: ['userId', 'role'],
-        transaction,
-      });
-      const recipients = [
-        assigneeId,
-        ...(input.severity === 'critical' || input.severity === 'high'
-          ? stakeholderMembers
-              .filter((member) => ['po', 'owner', 'admin'].includes(member.role))
-              .map((member) => member.userId)
-          : []),
-      ].filter(
-        (recipientId): recipientId is string => Boolean(recipientId) && recipientId !== actorId,
-      );
-      const notificationType = input.severity === 'critical' ? 'bug_critical' : 'bug_created';
-      await reliableNotificationOutboxService.enqueue(
-        `bug-created:${created.id}`,
-        [...new Set(recipients)].map((userId) => ({
-          userId,
-          workspaceId: input.workspaceId,
-          taskId: input.featureTaskId,
-          actorId,
-          type: notificationType,
-          title:
-            notificationType === 'bug_critical' ? '🚨 Bug Kritis Terdeteksi' : 'Laporan Bug Baru',
-          message:
-            notificationType === 'bug_critical'
-              ? `Bug "${input.title}" ditandai sebagai SEVERITY CRITICAL.`
-              : `Bug baru "${input.title}" perlu ditangani.`,
-          payload: { bugId: created.id, featureTaskId: input.featureTaskId || '' },
-        })),
-        transaction,
-      );
-
-      return created;
-    });
+    const bug = await sequelize.transaction((transaction) =>
+      this.createBugRecord(actorId, input, transaction),
+    );
 
     const result = await this.getBug(input.workspaceId, bug.id, actorId);
     void reliableNotificationOutboxService.dispatchDue(50);
 
     return result;
+  }
+
+  /**
+   * Creates the Bug inside the caller's transaction (USER-TICKETS TK-P2 links it to a ticket in the
+   * same transaction). Callers dispatch the notification outbox after commit.
+   */
+  async createBugRecord(
+    actorId: string,
+    input: CreateBugInput,
+    transaction: Transaction,
+  ): Promise<BugModel> {
+    const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
+    // ADR-048: every Bug records its source. Legacy callers that omit it keep the old meaning.
+    const source: BugSource =
+      input.source || (input.environment === 'production' ? 'production' : 'qa_test');
+    assertCanCreateBug(membership.role, source);
+    const needsTriage = source === 'dev_finding';
+    const status: BugStatus = needsTriage ? 'needs_triage' : 'open';
+    const requirementId = input.requirementId || null;
+    const assigneeId = input.assigneeId || null;
+
+    if (!needsTriage) {
+      if (!assigneeId) {
+        throw new Error('BAD_REQUEST: An assignee Developer is required for this Bug.');
+      }
+      if (!requirementId && source !== 'production' && source !== 'user_ticket') {
+        throw new Error('BAD_REQUEST: A Requirement is required for this Bug.');
+      }
+    }
+
+    const featureTask = await this.assertValidTrace(
+      { ...input, requirementId, source },
+      transaction,
+    );
+    if (membership.role === 'dev') {
+      // AUTH-013: a Developer may only log a finding on a Feature they may read.
+      await assertTaskAccessForActor(input.workspaceId, featureTask, actorId, membership.role);
+    }
+    if (assigneeId) {
+      await this.assertDeveloperAssignee(input.workspaceId, assigneeId, transaction);
+    }
+
+    const created = await BugModel.create(
+      {
+        workspaceId: input.workspaceId,
+        featureTaskId: input.featureTaskId,
+        requirementId,
+        testResultId: input.testResultId || null,
+        environment: input.environment || 'staging',
+        assigneeId,
+        title: input.title,
+        severity: input.severity,
+        status,
+        source,
+        releaseId: input.releaseId || null,
+        reproductionDetails: input.reproductionDetails,
+        createdBy: actorId,
+      },
+      { transaction },
+    );
+
+    await BugActivityModel.bulkCreate(
+      [
+        {
+          workspaceId: input.workspaceId,
+          bugId: created.id,
+          actorId,
+          action: 'bug_created',
+          toStatus: status,
+          metadata: {
+            featureTaskId: input.featureTaskId,
+            requirementId,
+            testResultId: input.testResultId,
+            severity: input.severity,
+            source,
+            environment: input.environment || 'staging',
+            ...(input.releaseId ? { releaseId: input.releaseId } : {}),
+          },
+        },
+        ...(assigneeId
+          ? [
+              {
+                workspaceId: input.workspaceId,
+                bugId: created.id,
+                actorId,
+                action: 'bug_assigned' as const,
+                metadata: { assigneeId },
+              },
+            ]
+          : []),
+      ],
+      { transaction },
+    );
+
+    if (needsTriage) {
+      // Nothing is assigned yet: tell the Workspace's QA that a finding waits for triage.
+      const qaMembers = await WorkspaceMemberModel.findAll({
+        where: { workspaceId: input.workspaceId, role: 'qa' },
+        attributes: ['userId'],
+        transaction,
+      });
+      await reliableNotificationOutboxService.enqueue(
+        `bug-created:${created.id}`,
+        [...new Set(qaMembers.map((member) => member.userId))]
+          .filter((userId) => userId !== actorId)
+          .map((userId) => ({
+            userId,
+            workspaceId: input.workspaceId,
+            taskId: input.featureTaskId,
+            actorId,
+            type: 'bug_created' as const,
+            title: 'Temuan Developer perlu triase',
+            message: `Bug "${input.title}" dicatat Developer dan menunggu triase QA.`,
+            payload: { bugId: created.id, featureTaskId: input.featureTaskId },
+          })),
+        transaction,
+      );
+      return created;
+    }
+
+    const stakeholderMembers = await WorkspaceMemberModel.findAll({
+      where: {
+        workspaceId: input.workspaceId,
+        role: {
+          [Op.in]:
+            input.severity === 'critical' || input.severity === 'high'
+              ? ['po', 'owner', 'admin']
+              : ['dev', 'qa'],
+        },
+      },
+      attributes: ['userId', 'role'],
+      transaction,
+    });
+    const recipients = [
+      assigneeId,
+      ...(input.severity === 'critical' || input.severity === 'high'
+        ? stakeholderMembers
+            .filter((member) => ['po', 'owner', 'admin'].includes(member.role))
+            .map((member) => member.userId)
+        : []),
+    ].filter(
+      (recipientId): recipientId is string => Boolean(recipientId) && recipientId !== actorId,
+    );
+    const notificationType = input.severity === 'critical' ? 'bug_critical' : 'bug_created';
+    await reliableNotificationOutboxService.enqueue(
+      `bug-created:${created.id}`,
+      [...new Set(recipients)].map((userId) => ({
+        userId,
+        workspaceId: input.workspaceId,
+        taskId: input.featureTaskId,
+        actorId,
+        type: notificationType,
+        title:
+          notificationType === 'bug_critical' ? '🚨 Bug Kritis Terdeteksi' : 'Laporan Bug Baru',
+        message:
+          notificationType === 'bug_critical'
+            ? `Bug "${input.title}" ditandai sebagai SEVERITY CRITICAL.`
+            : `Bug baru "${input.title}" perlu ditangani.`,
+        payload: { bugId: created.id, featureTaskId: input.featureTaskId || '' },
+      })),
+      transaction,
+    );
+
+    return created;
   }
 
   /**

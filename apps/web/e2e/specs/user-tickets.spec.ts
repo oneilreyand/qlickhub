@@ -84,3 +84,65 @@ test('Support records a ticket and moves it to review; other pages send Support 
   );
   expect(tasks.status()).toBe(403);
 });
+
+test('Owner turns a ticket into a Bug, adds a reply, and the Bug shows the complaint (USER-TICKETS AC-3.2, AC-5.1, AC-6.1)', async ({
+  page,
+  fixture,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const title = `Refund belum masuk ${testInfo.project.name}`;
+  await page.goto('/login', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('Alamat Email').fill(fixture.owner.email);
+  await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
+  await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 30_000 });
+
+  const created = await page.request.post(
+    `${process.env.VITE_API_URL}/workspaces/${fixture.workspace.id}/tickets`,
+    {
+      data: {
+        title,
+        description: 'Refund 3 hari lalu belum masuk rekening.',
+        severity: 'high',
+        channel: 'email',
+        receivedAt: new Date().toISOString(),
+        reporterName: 'Rahasia Pelapor',
+      },
+    },
+  );
+  expect(created.status()).toBe(201);
+  const { number } = TicketDetailSchema.parse((await created.json()).ticket);
+
+  await page.goto(`/tickets/${number}`);
+  await expect(page.getByRole('heading', { name: title })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Jadikan bug' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Feature')).toHaveValue('production_fixes');
+  await dialog.getByLabel('Developer').selectOption({ label: 'Dewi Developer' });
+  await dialog.getByRole('button', { name: 'Buat bug' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Bug tertaut (1)' })).toBeVisible();
+  await expect(page.getByText('Dikerjakan').first()).toBeVisible();
+  await expect(page.getByText(/Menunggu bug terverifikasi/)).toBeVisible();
+
+  await page.getByLabel('Jenis').selectOption('reply');
+  await page.getByLabel('Isi').fill('Sudah kami teruskan ke tim teknis.');
+  await page.getByRole('button', { name: 'Simpan catatan' }).click();
+  await expect(page.getByText(/menulis balasan ke user: Sudah kami teruskan/)).toBeVisible();
+  await testInfo.attach('ticket-with-bug', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+
+  await page.getByRole('link', { name: title }).click();
+  await expect(page).toHaveURL(/\/work\/bugs\//);
+  await expect(page.getByRole('heading', { name: 'Keluhan user (1 tiket)' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText('Refund 3 hari lalu belum masuk rekening.').first()).toBeVisible();
+  await expect(page.getByText('Rahasia Pelapor')).toHaveCount(0);
+  await testInfo.attach('bug-with-ticket', {
+    body: await page.screenshot({ fullPage: true }),
+    contentType: 'image/png',
+  });
+});

@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { BugSeveritySchema } from './bug.js';
+import { BugSeveritySchema, BugStatusSchema } from './bug.js';
+import { TicketChannelSchema } from './ticketChannel.js';
+
+export { TicketChannelSchema, type TicketChannel } from './ticketChannel.js';
 
 /** USER-TICKETS (ADR-049): end-user complaints recorded by Support, QA, Owner, or Admin. */
-
-export const TicketChannelSchema = z.enum(['whatsapp', 'email', 'phone', 'in_app', 'other']);
-export type TicketChannel = z.infer<typeof TicketChannelSchema>;
 
 export const TicketStatusSchema = z.enum([
   'new',
@@ -66,10 +66,27 @@ export const TicketEventSchema = z.object({
 });
 export type TicketEvent = z.infer<typeof TicketEventSchema>;
 
+/** TK-P2: a Bug that fixes the ticket. */
+export const TicketLinkedBugSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string(),
+  status: BugStatusSchema,
+  severity: BugSeveritySchema,
+  releaseId: z.string().uuid().nullable(),
+  linkedAt: z.string().datetime(),
+});
+export type TicketLinkedBug = z.infer<typeof TicketLinkedBugSchema>;
+
 export const TicketDetailSchema = TicketSchema.extend({
   events: z.array(TicketEventSchema),
-  /** Next statuses the server accepts from the current one (AC-4.1). */
+  /** Next statuses the server accepts from the current one (AC-4.1, AC-4.2). */
   allowedNextStatuses: z.array(TicketStatusSchema),
+  linkedBugs: z.array(TicketLinkedBugSchema),
+  /**
+   * AC-4.2: why "Selesai" is not available yet (no linked Bug, or a linked Bug not verified and
+   * released); null when it is available or does not apply.
+   */
+  resolveBlockedReason: z.string().nullable(),
 });
 export type TicketDetail = z.infer<typeof TicketDetailSchema>;
 
@@ -109,3 +126,36 @@ export const ChangeTicketStatusSchema = z
     path: ['closeReason'],
   });
 export type ChangeTicketStatusInput = z.infer<typeof ChangeTicketStatusSchema>;
+
+/**
+ * TK-P2 (AC-5.1): QA/Owner/Admin turn a ticket into a `user_ticket` Bug, on a chosen Feature or on
+ * the Workspace's "Perbaikan production" Feature (created on first use).
+ */
+export const TicketToBugSchema = z
+  .object({
+    featureTaskId: z.string().uuid().optional(),
+    useProductionFixes: z.boolean().optional(),
+    requirementId: z.string().uuid().nullable().optional(),
+    severity: BugSeveritySchema,
+    assigneeId: z.string().uuid(),
+    title: NonBlank(255).optional(),
+    reproductionDetails: NonBlank(20000).optional(),
+  })
+  .refine((input) => Boolean(input.featureTaskId) !== Boolean(input.useProductionFixes), {
+    message: 'Choose a Feature or the production fixes Feature, not both.',
+    path: ['featureTaskId'],
+  });
+export type TicketToBugInput = z.infer<typeof TicketToBugSchema>;
+
+/** TK-P2 (AC-5.2): link a ticket to an existing Bug of the same Workspace. */
+export const LinkTicketBugSchema = z.object({ bugId: z.string().uuid() });
+export type LinkTicketBugInput = z.infer<typeof LinkTicketBugSchema>;
+
+/** TK-P3 (AC-6.1): an internal note or a reply copied to the user by hand; append-only. */
+export const TicketNoteKindSchema = z.enum(['note', 'reply']);
+export type TicketNoteKind = z.infer<typeof TicketNoteKindSchema>;
+export const AddTicketNoteSchema = z.object({
+  kind: TicketNoteKindSchema,
+  body: NonBlank(5000),
+});
+export type AddTicketNoteInput = z.infer<typeof AddTicketNoteSchema>;

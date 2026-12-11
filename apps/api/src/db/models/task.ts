@@ -27,6 +27,8 @@ export interface TaskAttributes {
   startDate?: string | null;
   dueDate?: string | null;
   completedAt?: Date | null;
+  /** USER-TICKETS TK-P2: marks the per-Workspace "Perbaikan production" Feature. */
+  systemKind?: 'production_fixes' | null;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
@@ -48,6 +50,7 @@ export interface TaskCreationAttributes extends Optional<
   | 'startDate'
   | 'dueDate'
   | 'completedAt'
+  | 'systemKind'
   | 'createdAt'
   | 'updatedAt'
   | 'deletedAt'
@@ -75,6 +78,7 @@ export class TaskModel
   declare startDate: string | null;
   declare dueDate: string | null;
   declare completedAt: Date | null;
+  declare systemKind: 'production_fixes' | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
   declare deletedAt: Date | null;
@@ -183,6 +187,11 @@ TaskModel.init(
       type: DataTypes.DATE,
       allowNull: true,
       field: 'completed_at',
+    },
+    systemKind: {
+      type: DataTypes.STRING(32),
+      allowNull: true,
+      field: 'system_kind',
     },
     createdAt: {
       type: DataTypes.DATE,

@@ -5,7 +5,7 @@ import {
   WorkspaceModel,
 } from '../../../api/src/db/models/index.js';
 
-/** Disposable PostgreSQL factory for USER-TICKETS TK-P1: an Owner and a Support member. */
+/** Disposable PostgreSQL factory for USER-TICKETS: an Owner, a Support member and a Developer. */
 export async function seedTickets() {
   const stamp = `${Date.now()}-${process.pid}`;
   const password = 'TicketsE2e123!';
@@ -24,6 +24,13 @@ export async function seedTickets() {
     passwordHash,
     onboardingCompletedAt: new Date(),
   });
+  const developer = await UserModel.create({
+    email: `tickets-dev-${stamp}@example.test`,
+    name: 'Dewi Developer',
+    role: 'dev',
+    passwordHash,
+    onboardingCompletedAt: new Date(),
+  });
   const workspace = await WorkspaceModel.create({
     name: `Tiket fixture ${stamp}`,
     slug: `tickets-${stamp}`,
@@ -32,6 +39,7 @@ export async function seedTickets() {
   await WorkspaceMemberModel.bulkCreate([
     { workspaceId: workspace.id, userId: owner.id, role: 'owner' },
     { workspaceId: workspace.id, userId: support.id, role: 'support' },
+    { workspaceId: workspace.id, userId: developer.id, role: 'dev', specialties: ['backend'] },
   ]);
-  return { workspace, owner, support, password };
+  return { workspace, owner, support, developer, password };
 }

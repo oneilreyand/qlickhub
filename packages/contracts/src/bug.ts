@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TicketChannelSchema } from './ticketChannel.js';
 import {
   EvidenceMediaKindSchema,
   EvidencePreviewStatusSchema,
@@ -282,6 +283,23 @@ export const BugWithContextSchema = BugSchema.extend({
     .nullable()
     .optional(),
   bugEvidenceLinks: z.array(BugEvidenceLinkSchema).default([]),
+  /**
+   * USER-TICKETS TK-P2 (AC-3.2): user tickets linked to this Bug, without reporter data (name,
+   * contact, customer ID), so Developers and PO may read it.
+   */
+  tickets: z
+    .object({
+      count: z.number().int().min(0),
+      items: z.array(
+        z.object({
+          number: z.number().int().positive(),
+          title: z.string(),
+          description: z.string(),
+          channel: TicketChannelSchema,
+        }),
+      ),
+    })
+    .optional(),
 });
 export type BugWithContext = z.infer<typeof BugWithContextSchema>;
 

@@ -50,6 +50,34 @@ function setup(status: BugStatus, overrides: Partial<BugWorkViewProps> = {}) {
 }
 
 describe('BugWorkView', () => {
+  it('shows the linked user tickets without reporter data (USER-TICKETS AC-3.2)', () => {
+    setup('open', {
+      bug: {
+        ...makeBug('open'),
+        tickets: {
+          count: 2,
+          items: [
+            {
+              number: 4,
+              title: 'Saldo tidak muncul',
+              description: 'Setelah top up',
+              channel: 'whatsapp',
+            },
+            { number: 7, title: 'Saldo hilang', description: 'Sejak update', channel: 'email' },
+          ],
+        },
+      } as BugWithContext,
+    });
+    expect(screen.getByRole('heading', { name: 'Keluhan user (2 tiket)' })).toBeInTheDocument();
+    expect(screen.getByText(/Tiket #4 · Saldo tidak muncul/)).toBeInTheDocument();
+    expect(screen.getByText('Sejak update')).toBeInTheDocument();
+  });
+
+  it('hides the ticket section when no ticket is linked', () => {
+    setup('open');
+    expect(screen.queryByText(/Keluhan user/)).not.toBeInTheDocument();
+  });
+
   it('lets the assigned developer start an open bug', () => {
     const props = setup('open', { canFix: true });
     fireEvent.click(screen.getByRole('button', { name: 'Mulai dikerjakan' }));

@@ -1,6 +1,6 @@
 # BUG-SOURCES — Tahap 5: Test & Review
 
-**Status:** Berjalan — BI-P1 rilis; BI-P2/BI-P3 kandidat teruji, menunggu verifier G5
+**Status:** Berjalan — BI-P1–P3 dan fix triase #167 di Production; verifier G5: Accepted with gaps
 **Gerbang:** G5 — verifier independen atau CI yang mencakup seluruh AC
 **Applicable Policy IDs:** AI-003, AI-004, AI-008, AI-010, TEST-001, DOC-005, QA-011, AUTH-013
 

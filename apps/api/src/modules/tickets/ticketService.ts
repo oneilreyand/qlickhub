@@ -1,7 +1,11 @@
 import { Op, type Transaction, type WhereOptions } from 'sequelize';
 import {
   OPEN_TICKET_STATUSES,
+  type AddTicketNoteInput,
   type ChangeTicketStatusInput,
+  type LinkTicketBugInput,
+  type TicketLinkedBug,
+  type TicketToBugInput,
   type CreateTicketInput,
   type ListTicketsQuery,
   type Ticket,
@@ -12,12 +16,17 @@ import {
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
 import {
+  BugModel,
   SupportTicketModel,
+  TaskModel,
+  TicketBugLinkModel,
   TicketEventModel,
   UserModel,
   WorkspaceModel,
 } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
+import { bugService } from '../bugs/bugService.js';
 
 /**
  * USER-TICKETS TK-P1 (ADR-049): Support, QA, Owner, and Admin record and track end-user tickets.
@@ -25,6 +34,11 @@ import { requireActiveMember } from '../../db/repositories/workspaceMemberReposi
  */
 
 const TICKET_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'qa', 'support'];
+/** TK-P2 (AC-5.3): only QA, Owner, and Admin turn tickets into Bugs or link them. */
+const BUG_LINK_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'qa'];
+const PRODUCTION_FIXES_TITLE = 'Perbaikan production';
+/** Statuses that move to `in_progress` once a Bug carries the fix. */
+const BEFORE_WORK: readonly TicketStatus[] = ['new', 'in_review', 'waiting_on_user'];
 
 /** AC-4.1: forward path plus closing (with a reason) from any status except `resolved`. */
 const NEXT: Record<TicketStatus, TicketStatus[]> = {
@@ -99,6 +113,44 @@ function format(row: TicketRow, names: Map<string, string>, links: Map<string, n
   };
 }
 
+type LinkedBugRow = Pick<BugModel, 'id' | 'title' | 'status' | 'severity' | 'releaseId'>;
+
+async function linkedBugsFor(
+  workspaceId: string,
+  ticketId: string,
+  transaction?: Transaction,
+): Promise<Array<{ bug: LinkedBugRow; linkedAt: Date }>> {
+  const links = await TicketBugLinkModel.findAll({
+    where: { ticketId },
+    order: [['linkedAt', 'ASC']],
+    transaction,
+  });
+  if (links.length === 0) return [];
+  const bugs = await BugModel.findAll({
+    where: { workspaceId, id: links.map((link) => link.bugId) },
+    attributes: ['id', 'title', 'status', 'severity', 'releaseId'],
+    transaction,
+  });
+  const byId = new Map(bugs.map((bug) => [bug.id, bug]));
+  return links
+    .filter((link) => byId.has(link.bugId))
+    .map((link) => ({ bug: byId.get(link.bugId)!, linkedAt: link.linkedAt }));
+}
+
+/**
+ * AC-4.2 (D6, deviation recorded in PHASE-02): a ticket is done once every linked Bug is verified
+ * by QA. `bugs.release_id` names the release a production Bug was found in (BUG-SOURCES AC-1.2) and
+ * is only allowed on `production` Bugs, so it cannot mark a shipped fix. Returns why "Selesai" is
+ * not available, or null when it is.
+ */
+function resolveBlockedReason(linked: Array<{ bug: LinkedBugRow }>): string | null {
+  if (linked.length === 0)
+    return 'Tautkan tiket ke bug dulu; tiket selesai saat perbaikannya terverifikasi.';
+  const pending = linked.filter(({ bug }) => bug.status !== 'verified');
+  if (pending.length === 0) return null;
+  return `Menunggu bug terverifikasi: ${pending.map(({ bug }) => bug.title).join(', ')}.`;
+}
+
 /** Treat `%` and `_` in a search as plain text (PostgreSQL LIKE escapes with `\\`). */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
@@ -149,10 +201,10 @@ export class TicketService {
     await requireTicketMember(workspaceId, actorId);
     const row = await SupportTicketModel.findOne({ where: { workspaceId, number } });
     if (!row) throw new Error('NOT_FOUND: Ticket not found in this workspace.');
-    const events = await TicketEventModel.findAll({
-      where: { ticketId: row.id },
-      order: [['createdAt', 'ASC']],
-    });
+    const [events, linked] = await Promise.all([
+      TicketEventModel.findAll({ where: { ticketId: row.id }, order: [['createdAt', 'ASC']] }),
+      linkedBugsFor(workspaceId, row.id),
+    ]);
     const [names, links] = await Promise.all([
       namesById([row.createdBy, ...events.map((event) => event.actorId)]),
       linkCounts([row.id]),
@@ -166,8 +218,20 @@ export class TicketService {
         payload: event.payloadJson || {},
         createdAt: iso(event.createdAt),
       })),
-      // `resolved` needs a verified Bug with a release (AC-4.2, TK-P2); not reachable yet.
-      allowedNextStatuses: NEXT[row.status].filter((status) => status !== 'resolved'),
+      allowedNextStatuses: NEXT[row.status].filter(
+        (status) => status !== 'resolved' || resolveBlockedReason(linked) === null,
+      ),
+      linkedBugs: linked.map(({ bug, linkedAt }): TicketLinkedBug => ({
+        id: bug.id,
+        title: bug.title,
+        status: bug.status,
+        severity: bug.severity,
+        releaseId: bug.releaseId,
+        linkedAt: iso(linkedAt),
+      })),
+      resolveBlockedReason: NEXT[row.status].includes('resolved')
+        ? resolveBlockedReason(linked)
+        : null,
     };
   }
 
@@ -237,9 +301,12 @@ export class TicketService {
         throw new Error(`CONFLICT: A ticket cannot move from ${ticket.status} to ${input.status}.`);
       }
       if (input.status === 'resolved') {
-        throw new Error(
-          'CONFLICT: A ticket is resolved only when its linked Bug is verified and released (TK-P2).',
+        const blocked = resolveBlockedReason(
+          await linkedBugsFor(workspaceId, ticket.id, transaction),
         );
+        if (blocked) {
+          throw new Error('CONFLICT: A ticket is resolved only when every linked Bug is verified.');
+        }
       }
       const closeReason = input.status === 'closed' ? input.closeReason!.trim() : null;
       const from = ticket.status;
@@ -256,6 +323,187 @@ export class TicketService {
       );
     });
     return this.getTicket(actorId, workspaceId, number);
+  }
+
+  /** TK-P2 (AC-5.1): create a `user_ticket` Bug from the ticket and link both ways. */
+  async toBug(
+    actorId: string,
+    workspaceId: string,
+    number: number,
+    input: TicketToBugInput,
+  ): Promise<TicketDetail> {
+    await sequelize.transaction(async (transaction) => {
+      const ticket = await this.lockTicketForBugWork(actorId, workspaceId, number, transaction);
+      const featureTaskId = input.useProductionFixes
+        ? await this.productionFixesFeatureId(workspaceId, actorId, transaction)
+        : input.featureTaskId!;
+      const bug = await bugService.createBugRecord(
+        actorId,
+        {
+          workspaceId,
+          featureTaskId,
+          requirementId: input.requirementId ?? null,
+          assigneeId: input.assigneeId,
+          title: input.title ?? ticket.title,
+          severity: input.severity,
+          environment: 'production',
+          source: 'user_ticket',
+          reproductionDetails: input.reproductionDetails ?? ticket.description,
+        },
+        transaction,
+      );
+      await this.attachBug(ticket, bug, actorId, transaction, true);
+    });
+    void reliableNotificationOutboxService.dispatchDue(50);
+    return this.getTicket(actorId, workspaceId, number);
+  }
+
+  /** TK-P2 (AC-5.2): link the ticket to an existing Bug, without creating a new one. */
+  async linkBug(
+    actorId: string,
+    workspaceId: string,
+    number: number,
+    input: LinkTicketBugInput,
+  ): Promise<TicketDetail> {
+    await sequelize.transaction(async (transaction) => {
+      const ticket = await this.lockTicketForBugWork(actorId, workspaceId, number, transaction);
+      const bug = await BugModel.findOne({
+        where: { id: input.bugId, workspaceId },
+        attributes: ['id', 'title', 'status'],
+        transaction,
+      });
+      if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
+      if (bug.status === 'rejected') {
+        throw new Error('CONFLICT: A rejected Bug cannot carry a ticket.');
+      }
+      const existing = await TicketBugLinkModel.findOne({
+        where: { ticketId: ticket.id, bugId: bug.id },
+        transaction,
+      });
+      if (existing) throw new Error('CONFLICT: This ticket is already linked to that Bug.');
+      await this.attachBug(ticket, bug, actorId, transaction, false);
+    });
+    return this.getTicket(actorId, workspaceId, number);
+  }
+
+  /** TK-P3 (AC-6.1): append an internal note or a reply copied to the user. */
+  async addNote(
+    actorId: string,
+    workspaceId: string,
+    number: number,
+    input: AddTicketNoteInput,
+  ): Promise<TicketDetail> {
+    await requireTicketMember(workspaceId, actorId);
+    const ticket = await SupportTicketModel.findOne({
+      where: { workspaceId, number },
+      attributes: ['id'],
+    });
+    if (!ticket) throw new Error('NOT_FOUND: Ticket not found in this workspace.');
+    await TicketEventModel.create({
+      workspaceId,
+      ticketId: ticket.id,
+      actorId,
+      type: input.kind,
+      payloadJson: { body: input.body.trim() },
+    });
+    return this.getTicket(actorId, workspaceId, number);
+  }
+
+  private async lockTicketForBugWork(
+    actorId: string,
+    workspaceId: string,
+    number: number,
+    transaction: Transaction,
+  ): Promise<SupportTicketModel> {
+    const membership = await requireTicketMember(workspaceId, actorId, transaction);
+    if (!BUG_LINK_ROLES.includes(membership.role)) {
+      throw new Error('FORBIDDEN: Only QA, Owner, or Admin can turn tickets into Bugs.');
+    }
+    const ticket = await SupportTicketModel.findOne({
+      where: { workspaceId, number },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!ticket) throw new Error('NOT_FOUND: Ticket not found in this workspace.');
+    if (ticket.status === 'resolved' || ticket.status === 'closed') {
+      throw new Error('CONFLICT: A resolved or closed ticket cannot take a Bug.');
+    }
+    return ticket;
+  }
+
+  /** Link + history, and the ticket moves to `in_progress` once a Bug carries the fix. */
+  private async attachBug(
+    ticket: SupportTicketModel,
+    bug: Pick<BugModel, 'id' | 'title'>,
+    actorId: string,
+    transaction: Transaction,
+    created: boolean,
+  ): Promise<void> {
+    await TicketBugLinkModel.create(
+      { workspaceId: ticket.workspaceId, ticketId: ticket.id, bugId: bug.id, linkedBy: actorId },
+      { transaction },
+    );
+    await TicketEventModel.create(
+      {
+        workspaceId: ticket.workspaceId,
+        ticketId: ticket.id,
+        actorId,
+        type: 'linked_bug',
+        payloadJson: { bugId: bug.id, title: bug.title, created },
+      },
+      { transaction },
+    );
+    if (BEFORE_WORK.includes(ticket.status)) {
+      const from = ticket.status;
+      await ticket.update({ status: 'in_progress' }, { transaction });
+      await TicketEventModel.create(
+        {
+          workspaceId: ticket.workspaceId,
+          ticketId: ticket.id,
+          actorId,
+          type: 'status_changed',
+          payloadJson: { from, to: 'in_progress' },
+        },
+        { transaction },
+      );
+    }
+  }
+
+  /**
+   * The Workspace's "Perbaikan production" Feature, created on first use. The Workspace row lock
+   * keeps two first uses from creating it twice (the unique index is the last guard).
+   */
+  private async productionFixesFeatureId(
+    workspaceId: string,
+    actorId: string,
+    transaction: Transaction,
+  ): Promise<string> {
+    await WorkspaceModel.findByPk(workspaceId, {
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+      attributes: ['id'],
+    });
+    const existing = await TaskModel.findOne({
+      where: { workspaceId, systemKind: 'production_fixes' },
+      paranoid: false,
+      transaction,
+    });
+    if (existing) {
+      if (existing.deletedAt) await existing.restore({ transaction });
+      return existing.id;
+    }
+    const feature = await TaskModel.create(
+      {
+        workspaceId,
+        title: PRODUCTION_FIXES_TITLE,
+        description: 'Dibuat otomatis untuk bug dari tiket user (USER-TICKETS).',
+        status: 'in_progress',
+        reporterId: actorId,
+        systemKind: 'production_fixes',
+      },
+      { transaction },
+    );
+    return feature.id;
   }
 }
 
