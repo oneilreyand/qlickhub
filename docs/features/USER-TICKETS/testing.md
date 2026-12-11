@@ -37,13 +37,13 @@ Kegagalan tidak dihapus dari tabel. Tindak lanjut: perbaiki & ulang, Bug, re-pla
 
 ## 4. Quality review (AI-010)
 
-| Dimensi                     | Metode & scope | Temuan | Status                            |
-| --------------------------- | -------------- | ------ | --------------------------------- |
-| Reuse / DRY                 |                |        | resolved / follow-up / none found |
-| Duplikasi / tumpang tindih  |                |        |                                   |
-| Kode usang / tidak terpakai |                |        |                                   |
-| Boundary & best practice    |                |        |                                   |
-| Bukti regresi               |                |        |                                   |
+| Dimensi                     | Metode & scope                                                                                                                       | Temuan                                                                                                                          | Status                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Reuse / DRY                 | label severity/kanal/status di `apps/web`                                                                                            | Label tiket memakai `lib/utils/bugLabels.ts` yang sama dengan bug; role `support` lewat `requireWorkspaceMember` yang sudah ada | none found                                    |
+| Duplikasi / tumpang tindih  | pola `Select`/`Input` + id dari label                                                                                                | Id `kanal` bentrok antara filter halaman dan modal (ditemukan E2E)                                                              | resolved — id eksplisit di modal dan filter   |
+| Kode usang / tidak terpakai | diff TK-P1 + P1-FE-2                                                                                                                 | `ticket_bug_links`, `tasks.system_kind` dibuat tapi baru dipakai TK-P2                                                          | follow-up — TK-P2                             |
+| Boundary & best practice    | deny-by-default `support` (`workspacePolicy`, `requireActiveMember`), trigger append-only `ticket_events`, CHECK status/close_reason | Support ditolak di semua route non-tiket; transisi dipaksa server                                                               | none found                                    |
+| Bukti regresi               | suite API, web, contracts penuh; E2E CI                                                                                              | Seed E2E tiket gagal di CI karena spec lain menutup pool Sequelize                                                              | resolved — fixture worker-scoped (`384db3f3`) |
 
 ## 5. Hasil verifier
 
