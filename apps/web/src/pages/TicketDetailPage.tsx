@@ -196,10 +196,16 @@ export const TicketDetailPage: React.FC = () => {
               <Textarea
                 label="Alasan menutup"
                 rows={2}
+                placeholder="Mis. keluhan dobel, sudah dijawab, atau bukan masalah aplikasi"
                 value={closeReason}
                 maxLength={2000}
                 onChange={(event) => setCloseReason(event.target.value)}
               />
+              {closeReason.trim() === '' && (
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  Isi alasan untuk menutup tiket. Alasan tercatat di riwayat.
+                </p>
+              )}
               <div className="flex gap-2">
                 <Button
                   size="sm"
