@@ -24,7 +24,7 @@ linked_bug | unlinked_bug`), `payload_json`, `created_at`.
 Contract baru `packages/contracts/src/ticket.ts`.
 
 - `GET/POST /v1/workspaces/:workspaceId/tickets`, `GET /v1/workspaces/:workspaceId/tickets/:number`.
-- `POST …/tickets/:number/status` `{ status, closeReason? }` — transisi divalidasi server (AC-4.1, AC-4.2).
+- `POST /v1/workspaces/:workspaceId/tickets/:number/status` `{ status, closeReason? }` — transisi divalidasi server (AC-4.1, AC-4.2).
 - `POST …/tickets/:number/notes` `{ kind: 'note' | 'reply', body }`.
 - `POST …/tickets/:number/to-bug` `{ featureTaskId | useProductionFixes: true, requirementId?, severity, assigneeId, title?, reproductionDetails? }`.
 - `POST …/tickets/:number/link-bug` `{ bugId }`.

@@ -191,6 +191,8 @@
         "BugActivityModel",
         "BugEvidenceLinkModel",
         "BugModel",
+        "SupportTicketModel",
+        "TicketEventModel",
         "BugResolutionEventModel",
         "BugRetestAttemptModel"
       ],
