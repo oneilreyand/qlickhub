@@ -5,6 +5,7 @@ import { createApp } from '../../../app.js';
 import { sequelize } from '../../../db/sequelize.js';
 import {
   BugModel,
+  NotificationModel,
   RequirementModel,
   SupportTicketModel,
   TaskModel,
@@ -242,6 +243,11 @@ describe('USER-TICKETS TK-P1 HTTP API Integration Tests', () => {
       (byNumber.json.tickets as Array<{ number: number }>).some((ticket) => ticket.number === 2),
       'search by ticket number',
     );
+    // `%` and `_` are plain text, not wildcards (verifier G5 #8).
+    const wildcard = await api('GET', `${ticketsPath()}?q=%25&view=all`, cookies.qa);
+    assert.deepStrictEqual(wildcard.json.tickets, []);
+    const underscore = await api('GET', `${ticketsPath()}?q=_&view=all`, cookies.qa);
+    assert.deepStrictEqual(underscore.json.tickets, []);
   });
 
   test('AC-4.1: status moves only along the allowed path; closing needs a reason; history is append-only', async () => {
@@ -348,5 +354,50 @@ describe('USER-TICKETS TK-P1 HTTP API Integration Tests', () => {
     });
     assert.strictEqual(assign.status, 400, JSON.stringify(assign.json));
     assert.match(JSON.stringify(assign.json), /Support members cannot be assigned/);
+  });
+
+  test('AC-1.1: Task discussions never notify or mention a support member (verifier G5 #1)', async () => {
+    const commentsPath = (taskId: string) => `/workspaces/${workspace.id}/tasks/${taskId}/comments`;
+    const supportNotifications = () =>
+      NotificationModel.count({ where: { userId: users.support.id, workspaceId: workspace.id } });
+    const before = await supportNotifications();
+
+    // A mention of a support member is refused.
+    const quiet = await TaskModel.create({
+      workspaceId: workspace.id,
+      title: 'Diskusi tertutup',
+      reporterId: users.po.id,
+      status: 'in_progress',
+    });
+    const mention = await api('POST', commentsPath(quiet.id), cookies.po, {
+      body: 'Tolong cek',
+      mentionedUserIds: [users.support.id],
+    });
+    assert.strictEqual(mention.status, 400, JSON.stringify(mention.json));
+
+    // @channel with no participants falls back to the members, without support.
+    const channel = await api('POST', commentsPath(quiet.id), cookies.po, {
+      body: '@channel rilis besok',
+    });
+    assert.strictEqual(channel.status, 201, JSON.stringify(channel.json));
+    assert.ok(
+      (await NotificationModel.count({
+        where: { userId: users.owner.id, workspaceId: workspace.id, taskId: quiet.id },
+      })) >= 1,
+      '@channel fallback reached the other members',
+    );
+
+    // A member moved to support who still assigns an older Task gets nothing from it.
+    const older = await TaskModel.create({
+      workspaceId: workspace.id,
+      title: 'Task lama',
+      reporterId: users.po.id,
+      assigneeId: users.support.id,
+      status: 'in_progress',
+    });
+    const update = await api('POST', commentsPath(older.id), cookies.po, { body: 'Update' });
+    assert.strictEqual(update.status, 201, JSON.stringify(update.json));
+
+    assert.strictEqual(await supportNotifications(), before);
   });
 });

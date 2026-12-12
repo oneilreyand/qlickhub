@@ -58,33 +58,8 @@
     },
     {
       "rule": "DS-R01",
-      "key": "endpoint:GET /v1/leader/digest",
-      "file": "apps/api/src/modules/leader/leaderRoutes.ts:17"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:GET /v1/leader/quality",
-      "file": "apps/api/src/modules/leader/leaderRoutes.ts:16"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:GET /v1/leader/timeline",
-      "file": "apps/api/src/modules/leader/leaderRoutes.ts:15"
-    },
-    {
-      "rule": "DS-R01",
       "key": "endpoint:GET /v1/leader/workspaces",
       "file": "apps/api/src/modules/leader/leaderRoutes.ts:14"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:GET /v1/workspaces",
-      "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:32"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:GET /v1/workspaces/:workspaceId/activities",
-      "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:43"
     },
     {
       "rule": "DS-R01",
@@ -100,11 +75,6 @@
       "rule": "DS-R01",
       "key": "endpoint:GET /v1/workspaces/:workspaceId/features/:featureTaskId/release-records",
       "file": "apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts:23"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:GET /v1/workspaces/:workspaceId/folders",
-      "file": "apps/api/src/modules/folders/folderRoutes.ts:18"
     },
     {
       "rule": "DS-R01",
@@ -253,11 +223,6 @@
     },
     {
       "rule": "DS-R01",
-      "key": "endpoint:POST /v1/workspaces",
-      "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:33"
-    },
-    {
-      "rule": "DS-R01",
       "key": "endpoint:POST /v1/workspaces/:workspaceId/ai/chat-refinement",
       "file": "apps/api/src/modules/ai/aiTaskGeneratorRoutes.ts:18"
     },
@@ -295,11 +260,6 @@
       "rule": "DS-R01",
       "key": "endpoint:POST /v1/workspaces/:workspaceId/features/:featureTaskId/release-decisions/:releaseDecisionId/cancellation",
       "file": "apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts:43"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:POST /v1/workspaces/:workspaceId/folders",
-      "file": "apps/api/src/modules/folders/folderRoutes.ts:24"
     },
     {
       "rule": "DS-R01",

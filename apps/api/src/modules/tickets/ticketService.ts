@@ -99,6 +99,9 @@ function format(row: TicketRow, names: Map<string, string>, links: Map<string, n
   };
 }
 
+/** Treat `%` and `_` in a search as plain text (PostgreSQL LIKE escapes with `\\`). */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
+
 export class TicketService {
   async listTickets(
     actorId: string,
@@ -113,8 +116,8 @@ export class TicketService {
       ...(query.q
         ? {
             [Op.or]: [
-              { title: { [Op.iLike]: `%${query.q}%` } },
-              { reporterName: { [Op.iLike]: `%${query.q}%` } },
+              { title: { [Op.iLike]: `%${escapeLike(query.q)}%` } },
+              { reporterName: { [Op.iLike]: `%${escapeLike(query.q)}%` } },
               ...(/^\d+$/.test(query.q) ? [{ number: Number(query.q) }] : []),
             ],
           }

@@ -88,6 +88,8 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
 
   const [commentText, setCommentText] = useState('');
   const [mentionedUserIds, setMentionedUserIds] = useState<string[]>([]);
+  // USER-TICKETS (ADR-049): Support members never see Task content, so they are not mentionable.
+  const mentionableMembers = members.filter((member) => member.role !== 'support');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mediaLinkDialog, setMediaLinkDialog] = useState<{
     kind: 'image' | 'video';
@@ -1497,7 +1499,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
       {/* Main Comment Input Area */}
       <div className="space-y-3">
         {/* Mention Members Toolbar (Optional for Task Level) */}
-        {showMentionChips && members.length > 0 && (
+        {showMentionChips && mentionableMembers.length > 0 && (
           <div className="space-y-1.5">
             <label className="block text-[11px] font-bold text-stone-500 uppercase tracking-wider dark:text-stone-400">
               Mention Members / Broadcast (Optional)
@@ -1525,7 +1527,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
                 </span>
               </button>
 
-              {members.map((member) => {
+              {mentionableMembers.map((member) => {
                 const isSelected = mentionedUserIds.includes(member.userId);
                 const name =
                   member.user?.name || member.user?.email || member.userId.substring(0, 6);
