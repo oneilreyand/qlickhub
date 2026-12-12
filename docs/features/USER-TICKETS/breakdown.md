@@ -19,11 +19,11 @@ flowchart LR
   T1 --> T2["TK-P2 Jadikan bug / gabung"] --> T3["TK-P3 Riwayat + catatan"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                                                     | AC                                     | WRA  | Bergantung pada            | Status          |
-| ----- | ----------------------------------------------------------------------------------------- | -------------------------------------- | ---- | -------------------------- | --------------- |
-| TK-P1 | Support mencatat dan melihat tiket; role `support`                                        | AC-1.1, AC-2.1, AC-2.2, AC-3.1, AC-4.1 | 8/16 | BUG-SOURCES BI-P1, ADR 049 | Kandidat teruji |
-| TK-P2 | QA menjadikan tiket bug atau menggabungkannya; tiket selesai saat perbaikan terverifikasi | AC-3.2, AC-4.2, AC-5.1–AC-5.3          | 8/16 | TK-P1, BUG-SOURCES BI-P2   | Belum mulai     |
-| TK-P3 | Riwayat append-only dan catatan balasan                                                   | AC-6.1                                 | 5/16 | TK-P1                      | Belum mulai     |
+| Phase | Tujuan (hasil yang bisa dilihat user)                                                     | AC                                     | WRA  | Bergantung pada            | Status                                           |
+| ----- | ----------------------------------------------------------------------------------------- | -------------------------------------- | ---- | -------------------------- | ------------------------------------------------ |
+| TK-P1 | Support mencatat dan melihat tiket; role `support`                                        | AC-1.1, AC-2.1, AC-2.2, AC-3.1, AC-4.1 | 8/16 | BUG-SOURCES BI-P1, ADR 049 | Rilis (#165)                                     |
+| TK-P2 | QA menjadikan tiket bug atau menggabungkannya; tiket selesai saat perbaikan terverifikasi | AC-3.2, AC-4.2, AC-5.1–AC-5.3          | 8/16 | TK-P1, BUG-SOURCES BI-P2   | Kandidat teruji ([PHASE-02](phases/PHASE-02.md)) |
+| TK-P3 | Riwayat append-only dan catatan balasan                                                   | AC-6.1                                 | 5/16 | TK-P1                      | Kandidat teruji ([PHASE-03](phases/PHASE-03.md)) |
 
 ## 2. Task per phase
 

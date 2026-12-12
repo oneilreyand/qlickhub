@@ -1,7 +1,10 @@
 import type { Response } from 'express';
 import { z } from 'zod';
 import {
+  AddTicketNoteSchema,
   ChangeTicketStatusSchema,
+  LinkTicketBugSchema,
+  TicketToBugSchema,
   CreateTicketSchema,
   ListTicketsQuerySchema,
 } from '@qlick/contracts';
@@ -59,6 +62,51 @@ export async function changeTicketStatus(req: AuthenticatedRequest, res: Respons
       input,
     );
     return res.status(200).json({ ticket });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
+
+export async function ticketToBug(req: AuthenticatedRequest, res: Response) {
+  try {
+    const input = TicketToBugSchema.parse(req.body);
+    const ticket = await ticketService.toBug(
+      req.user!.userId,
+      req.params.workspaceId,
+      NumberParam.parse(req.params.number),
+      input,
+    );
+    return res.status(201).json({ ticket });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
+
+export async function linkTicketBug(req: AuthenticatedRequest, res: Response) {
+  try {
+    const input = LinkTicketBugSchema.parse(req.body);
+    const ticket = await ticketService.linkBug(
+      req.user!.userId,
+      req.params.workspaceId,
+      NumberParam.parse(req.params.number),
+      input,
+    );
+    return res.status(200).json({ ticket });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
+
+export async function addTicketNote(req: AuthenticatedRequest, res: Response) {
+  try {
+    const input = AddTicketNoteSchema.parse(req.body);
+    const ticket = await ticketService.addNote(
+      req.user!.userId,
+      req.params.workspaceId,
+      NumberParam.parse(req.params.number),
+      input,
+    );
+    return res.status(201).json({ ticket });
   } catch (error) {
     return sendProblemDetails(res, error);
   }

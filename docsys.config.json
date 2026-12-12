@@ -193,6 +193,7 @@
         "BugModel",
         "SupportTicketModel",
         "TicketEventModel",
+        "TicketBugLinkModel",
         "BugResolutionEventModel",
         "BugRetestAttemptModel"
       ],

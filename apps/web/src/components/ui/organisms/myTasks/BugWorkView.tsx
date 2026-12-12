@@ -16,6 +16,7 @@ import {
   BUG_ENVIRONMENT_LABELS,
   BUG_SEVERITY_LABELS,
   BUG_STATUS_LABELS,
+  TICKET_CHANNEL_LABELS,
 } from '../../../../lib/utils/bugLabels';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 
@@ -347,6 +348,31 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
               className="text-sm text-stone-700 dark:text-stone-300"
             />
           </section>
+
+          {bug.tickets && bug.tickets.count > 0 && (
+            // USER-TICKETS TK-P2 (AC-3.2): why users complained, without reporter data.
+            <section aria-labelledby="bug-tickets" className={`${cardClass} space-y-3 p-5`}>
+              <h2 id="bug-tickets" className={cardTitleClass}>
+                Keluhan user ({bug.tickets.count} tiket)
+              </h2>
+              <ul className="space-y-3">
+                {bug.tickets.items.map((ticket) => (
+                  <li key={ticket.number} className="space-y-1">
+                    <p className="text-xs font-semibold text-stone-900 dark:text-stone-100">
+                      Tiket #{ticket.number} · {ticket.title}
+                      <span className="font-normal text-stone-500 dark:text-stone-400">
+                        {' '}
+                        · {TICKET_CHANNEL_LABELS[ticket.channel]}
+                      </span>
+                    </p>
+                    <p className="whitespace-pre-wrap text-xs text-stone-700 dark:text-stone-300">
+                      {ticket.description}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {(origin || triageLinks.length > 0) && (
             <section aria-labelledby="bug-origin" className={`${cardClass} space-y-3 p-5`}>

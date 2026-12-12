@@ -1,16 +1,28 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import type { TicketDetail, TicketStatus } from '@qlick/contracts';
+import type {
+  TicketDetail,
+  TicketNoteKind,
+  TicketStatus,
+  TicketToBugInput,
+} from '@qlick/contracts';
 import { Alert } from '../components/ui/atoms/Alert';
 import { Badge } from '../components/ui/atoms/Badge';
 import { Button } from '../components/ui/atoms/Button';
 import { Card } from '../components/ui/atoms/Card';
+import { Select } from '../components/ui/atoms/Select';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { Textarea } from '../components/ui/atoms/Textarea';
+import { LinkTicketBugModal } from '../components/ui/organisms/LinkTicketBugModal';
+import { TicketToBugModal, type PickerOption } from '../components/ui/organisms/TicketToBugModal';
+import { bugService } from '../lib/api/bugService';
+import { taskService } from '../lib/api/taskService';
 import { ticketService } from '../lib/api/ticketService';
+import { workspaceService } from '../lib/api/workspaceService';
 import {
   BUG_SEVERITY_LABELS,
+  BUG_STATUS_LABELS,
   TICKET_CHANNEL_LABELS,
   TICKET_STATUS_LABELS,
 } from '../lib/utils/bugLabels';
@@ -18,14 +30,24 @@ import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
 
 /**
- * USER-TICKETS TK-P1 (AC-4.1): ticket detail with reporter data, the status actions the API
- * allows from the current status, and the append-only history.
+ * USER-TICKETS TK-P1–P3: ticket detail with reporter data, the status actions the API allows
+ * from the current status (AC-4.1, AC-4.2), linked Bugs with "Jadikan bug" / "Gabung ke bug" for
+ * QA, Owner, and Admin (AC-5.1, AC-5.2), and the append-only history with notes (AC-6.1).
  */
 const ACTION_LABELS: Partial<Record<TicketStatus, string>> = {
   in_review: 'Mulai tinjau',
   waiting_on_user: 'Tunggu jawaban user',
   in_progress: 'Tandai dikerjakan',
+  resolved: 'Tandai selesai',
 };
+
+const NOTE_KIND_LABELS: Record<TicketNoteKind, string> = {
+  note: 'Catatan internal',
+  reply: 'Balasan ke user',
+};
+
+/** TK-P2 (AC-5.3): Support records and follows tickets; QA, Owner, and Admin work them into Bugs. */
+const BUG_LINK_ROLES = ['owner', 'admin', 'qa'];
 
 const formatDateTime = (value: string) =>
   new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -37,11 +59,23 @@ export const TicketDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const activeWorkspaceId = useAppSelector((state) => state.workspace.activeWorkspaceId);
+  const canLinkBugs = useAppSelector((state) => {
+    const { workspaces } = state.workspace;
+    const active = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
+    return BUG_LINK_ROLES.includes((active?.role || active?.myRole || '').toLowerCase());
+  });
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [closing, setClosing] = useState(false);
   const [closeReason, setCloseReason] = useState('');
+  const [bugModal, setBugModal] = useState<'to-bug' | 'link' | null>(null);
+  const [bugModalError, setBugModalError] = useState<string | null>(null);
+  const [features, setFeatures] = useState<PickerOption[]>([]);
+  const [developers, setDevelopers] = useState<PickerOption[]>([]);
+  const [openBugs, setOpenBugs] = useState<PickerOption[]>([]);
+  const [noteKind, setNoteKind] = useState<TicketNoteKind>('note');
+  const [noteBody, setNoteBody] = useState('');
 
   const load = useCallback(async () => {
     if (!activeWorkspaceId || !number) return;
@@ -73,6 +107,81 @@ export const TicketDetailPage: React.FC = () => {
     } catch (err) {
       dispatch(
         enqueueSnackbar(err instanceof Error ? err.message : 'Status gagal diubah.', 'error'),
+      );
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const openBugModal = async (kind: 'to-bug' | 'link') => {
+    if (!activeWorkspaceId) return;
+    setBugModalError(null);
+    setBugModal(kind);
+    try {
+      if (kind === 'to-bug') {
+        const [tasks, members] = await Promise.all([
+          taskService.listTasks(activeWorkspaceId, { rootOnly: true, limit: 100 }),
+          workspaceService.getMembers(activeWorkspaceId),
+        ]);
+        setFeatures(
+          tasks.tasks
+            .filter((task) => task.status !== 'done' && task.status !== 'canceled')
+            .map((task) => ({ id: task.id, label: task.title })),
+        );
+        setDevelopers(
+          members
+            .filter((member) => member.role === 'dev')
+            .map((member) => ({
+              id: member.userId,
+              label: member.user?.name || member.user?.email || member.userId,
+            })),
+        );
+      } else {
+        const linked = new Set(ticket?.linkedBugs.map((bug) => bug.id));
+        const bugs = await bugService.listBugs(activeWorkspaceId);
+        setOpenBugs(
+          bugs
+            .filter((bug) => bug.status !== 'rejected' && !linked.has(bug.id))
+            .map((bug) => ({
+              id: bug.id,
+              label: `${bug.title} · ${BUG_STATUS_LABELS[bug.status]}`,
+            })),
+        );
+      }
+    } catch (err) {
+      setBugModalError(err instanceof Error ? err.message : 'Data pilihan gagal dimuat.');
+    }
+  };
+
+  const runBugAction = async (action: () => Promise<TicketDetail>, done: string) => {
+    setIsBusy(true);
+    setBugModalError(null);
+    try {
+      setTicket(await action());
+      setBugModal(null);
+      dispatch(enqueueSnackbar(done, 'success'));
+    } catch (err) {
+      setBugModalError(err instanceof Error ? err.message : 'Aksi gagal.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const submitNote = async () => {
+    if (!activeWorkspaceId || !ticket || noteBody.trim() === '') return;
+    setIsBusy(true);
+    try {
+      setTicket(
+        await ticketService.addNote(activeWorkspaceId, ticket.number, {
+          kind: noteKind,
+          body: noteBody.trim(),
+        }),
+      );
+      setNoteBody('');
+      dispatch(enqueueSnackbar(`${NOTE_KIND_LABELS[noteKind]} tersimpan`, 'success'));
+    } catch (err) {
+      dispatch(
+        enqueueSnackbar(err instanceof Error ? err.message : 'Catatan gagal disimpan.', 'error'),
       );
     } finally {
       setIsBusy(false);
@@ -111,6 +220,7 @@ export const TicketDetailPage: React.FC = () => {
 
   const forwardActions = ticket.allowedNextStatuses.filter((status) => status !== 'closed');
   const canClose = ticket.allowedNextStatuses.includes('closed');
+  const isFinal = ticket.status === 'resolved' || ticket.status === 'closed';
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
@@ -167,7 +277,57 @@ export const TicketDetailPage: React.FC = () => {
         </dl>
       </Card>
 
-      {(forwardActions.length > 0 || canClose) && (
+      <Card className="space-y-3 p-4" aria-label="Bug tertaut">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">
+            Bug tertaut ({ticket.linkedBugs.length})
+          </h2>
+          {canLinkBugs && !isFinal && (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" disabled={isBusy} onClick={() => void openBugModal('to-bug')}>
+                Jadikan bug
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isBusy}
+                onClick={() => void openBugModal('link')}
+              >
+                Gabung ke bug
+              </Button>
+            </div>
+          )}
+        </div>
+        {ticket.linkedBugs.length === 0 ? (
+          <p className="text-xs text-stone-500 dark:text-stone-400">
+            {canLinkBugs
+              ? 'Belum ada bug. Jadikan bug bila keluhan ini perlu diperbaiki.'
+              : 'Belum ada bug. QA akan menindaklanjuti tiket ini.'}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {ticket.linkedBugs.map((bug) => (
+              <li
+                key={bug.id}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-800 dark:text-stone-200"
+              >
+                {canLinkBugs ? (
+                  <Link className="font-semibold underline" to={`/work/bugs/${bug.id}`}>
+                    {bug.title}
+                  </Link>
+                ) : (
+                  <span className="font-semibold">{bug.title}</span>
+                )}
+                <Badge variant={bug.status === 'verified' ? 'passed' : 'neutral'}>
+                  {BUG_STATUS_LABELS[bug.status]}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {(forwardActions.length > 0 || canClose || ticket.resolveBlockedReason) && (
         <Card className="space-y-3 p-4" aria-label="Aksi tiket">
           <div className="flex flex-wrap gap-2">
             {forwardActions.map((status) => (
@@ -175,6 +335,11 @@ export const TicketDetailPage: React.FC = () => {
                 {ACTION_LABELS[status] ?? TICKET_STATUS_LABELS[status]}
               </Button>
             ))}
+            {ticket.resolveBlockedReason && (
+              <Button size="sm" disabled>
+                {ACTION_LABELS.resolved}
+              </Button>
+            )}
             {canClose && !closing && (
               <Button
                 size="sm"
@@ -186,9 +351,9 @@ export const TicketDetailPage: React.FC = () => {
               </Button>
             )}
           </div>
-          {ticket.status === 'in_progress' && (
+          {ticket.resolveBlockedReason && (
             <p className="text-[11px] text-stone-500 dark:text-stone-400">
-              Tiket ditandai Selesai setelah bug tertautnya terverifikasi dan dirilis.
+              {ticket.resolveBlockedReason}
             </p>
           )}
           {closing && (
@@ -224,6 +389,46 @@ export const TicketDetailPage: React.FC = () => {
         </Card>
       )}
 
+      <Card className="space-y-2 p-4" aria-label="Tambah catatan">
+        <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">Catatan</h2>
+        <div className="grid gap-2 sm:grid-cols-[12rem_1fr]">
+          <Select
+            id="ticket-note-kind"
+            label="Jenis"
+            value={noteKind}
+            onChange={(event) => setNoteKind(event.target.value as TicketNoteKind)}
+          >
+            <option value="note">{NOTE_KIND_LABELS.note}</option>
+            <option value="reply">{NOTE_KIND_LABELS.reply}</option>
+          </Select>
+          <Textarea
+            id="ticket-note-body"
+            label="Isi"
+            rows={2}
+            maxLength={5000}
+            placeholder={
+              noteKind === 'reply'
+                ? 'Tulis balasan yang kamu kirim ke user lewat kanal aslinya'
+                : 'Catatan untuk tim, tidak dikirim ke user'
+            }
+            value={noteBody}
+            onChange={(event) => setNoteBody(event.target.value)}
+          />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            Catatan tidak bisa diubah atau dihapus setelah disimpan.
+          </p>
+          <Button
+            size="sm"
+            disabled={isBusy || noteBody.trim() === ''}
+            onClick={() => void submitNote()}
+          >
+            Simpan catatan
+          </Button>
+        </div>
+      </Card>
+
       <Card className="space-y-2 p-4">
         <h2 className="text-sm font-bold text-stone-900 dark:text-stone-100">Riwayat</h2>
         <ol className="space-y-2">
@@ -232,13 +437,20 @@ export const TicketDetailPage: React.FC = () => {
               from?: TicketStatus;
               to?: TicketStatus;
               reason?: string;
+              body?: string;
+              title?: string;
+              created?: boolean;
             };
             const text =
               event.type === 'created'
                 ? 'mencatat tiket'
                 : event.type === 'status_changed' && payload.to
                   ? `mengubah status ke ${TICKET_STATUS_LABELS[payload.to]}${payload.reason ? ` — ${payload.reason}` : ''}`
-                  : event.type;
+                  : event.type === 'linked_bug'
+                    ? `${payload.created ? 'membuat bug' : 'menggabungkan ke bug'} "${payload.title ?? ''}"`
+                    : event.type === 'note' || event.type === 'reply'
+                      ? `menulis ${NOTE_KIND_LABELS[event.type].toLowerCase()}: ${payload.body ?? ''}`
+                      : event.type;
             return (
               <li key={event.id} className="text-xs text-stone-700 dark:text-stone-300">
                 <span className="font-semibold">{event.actor.name}</span> {text}
@@ -251,6 +463,39 @@ export const TicketDetailPage: React.FC = () => {
           })}
         </ol>
       </Card>
+
+      {canLinkBugs && (
+        <>
+          <TicketToBugModal
+            isOpen={bugModal === 'to-bug'}
+            ticket={ticket}
+            features={features}
+            developers={developers}
+            isSaving={isBusy}
+            error={bugModalError}
+            onClose={() => setBugModal(null)}
+            onSubmit={(input: TicketToBugInput) =>
+              void runBugAction(
+                () => ticketService.toBug(activeWorkspaceId!, ticket.number, input),
+                'Bug dibuat dan ditautkan',
+              )
+            }
+          />
+          <LinkTicketBugModal
+            isOpen={bugModal === 'link'}
+            bugs={openBugs}
+            isSaving={isBusy}
+            error={bugModalError}
+            onClose={() => setBugModal(null)}
+            onSubmit={(bugId) =>
+              void runBugAction(
+                () => ticketService.linkBug(activeWorkspaceId!, ticket.number, { bugId }),
+                'Tiket digabung ke bug',
+              )
+            }
+          />
+        </>
+      )}
     </div>
   );
 };
