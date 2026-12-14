@@ -19,8 +19,7 @@ import { sessionManager } from '../../auth/sessionManager.js';
 /**
  * USER-TICKETS TK-P2 (AC-3.2, AC-4.2, AC-5.1–AC-5.3) and TK-P3 (AC-6.1) against PostgreSQL:
  * QA/Owner/Admin turn tickets into `user_ticket` Bugs or link them; Bug readers see the ticket
- * summary without reporter data; a ticket is resolved only once every linked Bug is verified and
- * released; notes are append-only.
+ * summary without reporter data; a ticket is resolved only once every linked Bug is verified; notes are append-only.
  */
 describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
   let server: Server;
