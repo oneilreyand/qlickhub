@@ -27,6 +27,7 @@ import { MyCapacitySettings } from '../../features/capacity/MyCapacitySettings';
 import { ActiveSessionsModal } from '../auth/ActiveSessionsModal';
 import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 import { getSectionLabel } from '../../lib/utils/sectionLabel';
+import { normalizeRole } from '../../lib/utils/navAccess';
 import { featureVisibility } from '../../config/featureVisibility';
 
 interface HeaderProps {
@@ -45,9 +46,15 @@ export const Header: React.FC<HeaderProps> = ({
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const currentTab = searchParams.get('tab') || 'overview';
-  const sectionLabel = getSectionLabel(location.pathname, currentTab, location.state);
-
   const { workspaces, activeWorkspaceId } = useAppSelector((state) => state.workspace);
+  const activeRole = normalizeRole(
+    workspaces.find((workspace) => workspace.id === activeWorkspaceId) || workspaces[0],
+  );
+  // Support only has the "Tiket User" menu (ADR-049), so the header names that menu.
+  const sectionLabel =
+    activeRole === 'support'
+      ? 'Tiket User'
+      : getSectionLabel(location.pathname, currentTab, location.state);
   const currentUser = useAppSelector(selectCurrentUser);
   const currentUserRole = useAppSelector(selectCurrentUserRole);
 

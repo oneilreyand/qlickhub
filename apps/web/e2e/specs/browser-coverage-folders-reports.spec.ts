@@ -29,7 +29,7 @@ async function login(page: Page, email: string) {
   await page.getByLabel('Alamat Email').fill(email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-  await expect(page).toHaveURL(/\/work/);
+  await expect(page).toHaveURL(/\/(work|leader-hub)/);
   if ((page.viewportSize()?.width ?? 1440) < 1024) {
     await page.getByRole('button', { name: 'Buka atau tutup menu seluler' }).click();
   }

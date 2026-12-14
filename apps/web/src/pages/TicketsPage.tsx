@@ -23,12 +23,13 @@ import {
 } from '../lib/utils/bugLabels';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { BugTicketNavTabs } from '../components/ui/molecules/BugTicketNavTabs';
+import { canReadUserTickets, normalizeRole } from '../lib/utils/navAccess';
 
 /**
  * USER-TICKETS TK-P1 (AC-2.1, AC-3.1): user tickets of the active Workspace for Support, QA,
  * Owner, and Admin. Access, counts, and status rules come from the API.
  */
-const TICKET_ROLES = ['owner', 'admin', 'qa', 'support'];
 
 export const TicketsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -36,8 +37,8 @@ export const TicketsPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const { workspaces, activeWorkspaceId } = useAppSelector((state) => state.workspace);
   const activeWorkspace = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
-  const role = (activeWorkspace?.role || activeWorkspace?.myRole || '').toLowerCase();
-  const canRead = TICKET_ROLES.includes(role);
+  const role = normalizeRole(activeWorkspace);
+  const canRead = canReadUserTickets(role);
 
   const [data, setData] = useState<TicketListResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -126,6 +127,9 @@ export const TicketsPage: React.FC = () => {
           Catat tiket
         </Button>
       </header>
+
+      {/* Support works only with tickets, so it has no Bug tab (ADR-049). */}
+      <BugTicketNavTabs active="tickets" showTickets={role !== 'support'} />
 
       <Tabs
         tabs={[

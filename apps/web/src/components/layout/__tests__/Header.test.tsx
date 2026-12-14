@@ -48,7 +48,10 @@ function renderHeader(onToggleMobileSidebar: () => void) {
   );
 }
 
-function renderHeaderForRole(role: 'owner' | 'admin' | 'po' | 'dev' | 'qa') {
+function renderHeaderForRole(
+  role: 'owner' | 'admin' | 'po' | 'dev' | 'qa' | 'support',
+  path = '/work',
+) {
   const store = configureStore({
     reducer: {
       auth: authReducer,
@@ -97,7 +100,7 @@ function renderHeaderForRole(role: 'owner' | 'admin' | 'po' | 'dev' | 'qa') {
   return render(
     <Provider store={store}>
       <ThemeProvider>
-        <MemoryRouter initialEntries={['/work']}>
+        <MemoryRouter initialEntries={[path]}>
           <Header onToggleMobileSidebar={vi.fn()} />
         </MemoryRouter>
       </ThemeProvider>
@@ -106,6 +109,15 @@ function renderHeaderForRole(role: 'owner' | 'admin' | 'po' | 'dev' | 'qa') {
 }
 
 describe('Header', () => {
+  it('names the Bug & Tiket menu on tickets, and Tiket User for Support (UX-OWNER-NAV AC-6)', () => {
+    const { unmount } = renderHeaderForRole('qa', '/tickets');
+    expect(screen.getAllByText('Bug & Tiket').length).toBeGreaterThan(0);
+    unmount();
+
+    renderHeaderForRole('support', '/tickets');
+    expect(screen.getAllByText('Tiket User').length).toBeGreaterThan(0);
+  });
+
   it('opens responsive navigation from the mobile menu control', async () => {
     const user = userEvent.setup();
     const onToggleMobileSidebar = vi.fn();
@@ -203,6 +215,9 @@ describe('getSectionLabel', () => {
       'Tugas Saya',
     );
     expect(getSectionLabel('/my-report', 'overview')).toBe('Laporan Saya');
+    expect(getSectionLabel('/bugs', 'overview')).toBe('Bug & Tiket');
+    expect(getSectionLabel('/tickets', 'overview')).toBe('Bug & Tiket');
+    expect(getSectionLabel('/tickets/12', 'overview')).toBe('Bug & Tiket');
     expect(getSectionLabel('/unknown', 'overview')).toBe('Qlick Hub');
   });
 });

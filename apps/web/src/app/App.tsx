@@ -224,18 +224,8 @@ export const App: React.FC = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/requirements"
-            element={
-              <ProtectedRoute>
-                <Suspense fallback={protectedPageFallback}>
-                  <AppLayout>
-                    <MyTasksPage />
-                  </AppLayout>
-                </Suspense>
-              </ProtectedRoute>
-            }
-          />
+          {/* Legacy links (UX-OWNER-NAV): old bookmarks land on the page that replaced them. */}
+          <Route path="/requirements" element={<Navigate to="/my-tasks" replace />} />
           <Route
             path="/my-tasks"
             element={
@@ -248,18 +238,7 @@ export const App: React.FC = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/tests"
-            element={
-              <ProtectedRoute>
-                <Suspense fallback={protectedPageFallback}>
-                  <AppLayout>
-                    <WorkHubPage />
-                  </AppLayout>
-                </Suspense>
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/tests" element={<Navigate to="/work?tab=tasks" replace />} />
           <Route
             path="/reports"
             element={

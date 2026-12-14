@@ -19,7 +19,7 @@ async function login(page: Page, email: string) {
   await page.getByLabel('Alamat Email').fill(email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(pagePassword);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-  await expect(page).toHaveURL(/\/work/);
+  await expect(page).toHaveURL(/\/(work|leader-hub)/);
   await page.goto('/my-tasks');
   await expect(page.getByRole('heading', { name: 'Tugas Saya' })).toBeVisible({ timeout: 30_000 });
 }

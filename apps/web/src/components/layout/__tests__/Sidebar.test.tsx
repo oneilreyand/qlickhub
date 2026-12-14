@@ -11,9 +11,12 @@ import uiReducer from '../../../store/uiSlice';
 import workspaceReducer from '../../../store/workspaceSlice';
 import { Sidebar } from '../Sidebar';
 
+type Role = 'owner' | 'admin' | 'po' | 'dev' | 'qa' | 'support';
+
 function renderSidebar(
-  role: 'owner' | 'admin' | 'po' | 'dev' | 'qa',
+  role: Role,
   initialPath: string | { pathname: string; state?: unknown } = '/work',
+  otherWorkspaceRoles: Role[] = [],
 ) {
   const store = configureStore({
     reducer: {
@@ -49,6 +52,16 @@ function renderSidebar(
             updatedAt: '2026-08-01',
             role,
           },
+          ...otherWorkspaceRoles.map((otherRole, index) => ({
+            id: `ws-other-${index}`,
+            name: `Other Workspace ${index}`,
+            slug: `other-${index}`,
+            ownerId: 'user-owner',
+            allowQaTaskCreation: true,
+            createdAt: '2026-08-01',
+            updatedAt: '2026-08-01',
+            role: otherRole,
+          })),
         ],
         activeWorkspaceId: 'ws-1',
         members: [],
@@ -71,20 +84,71 @@ function renderSidebar(
 }
 
 describe('Sidebar Role-based Visibility', () => {
-  it('keeps three primary destinations and groups the rest under Lainnya (ADR-035; Laporan removed 2026-11-18)', () => {
+  it('groups Owner menus by scope and starts from Leader Hub instead of Beranda (UX-OWNER-NAV AC-1)', () => {
     renderSidebar('owner');
 
-    const links = screen.getAllByRole('link').map((link) => link.textContent?.trim());
-    expect(links.slice(0, 3)).toEqual(['Beranda', 'Task Hub', 'Tugas Saya']);
-    expect(links).not.toContain('Laporan');
-    expect(screen.getByText('Lainnya')).toBeInTheDocument();
+    const groups = screen.getAllByRole('group');
+    const groupMenus = groups.map((group) => ({
+      label: group.getAttribute('aria-labelledby'),
+      links: Array.from(group.querySelectorAll('a')).map((link) => link.textContent?.trim()),
+    }));
+    expect(groupMenus).toEqual([
+      { label: 'nav-group-workspace', links: ['Task Hub', 'Tugas Saya'] },
+      { label: 'nav-group-global', links: ['Leader Hub', 'Bug & Tiket', 'Laporan Saya'] },
+      {
+        label: 'nav-group-manage',
+        links: ['Tim & Akses', 'Pengaturan Workspace', 'Galeri KomponenDev'],
+      },
+    ]);
+    expect(screen.getByText('Workspace ini')).toBeInTheDocument();
+    expect(screen.getByText('Semua workspace')).toBeInTheDocument();
+    expect(screen.getByText('Kelola')).toBeInTheDocument();
+    expect(screen.queryByText('Lainnya')).toBeNull();
+    expect(screen.queryByText('Tiket User')).toBeNull();
     expect(screen.getByRole('button', { name: /ganti workspace/i })).toBeInTheDocument();
   });
 
-  it('gives every role Laporan Saya under Lainnya (MY-WORK-REPORT P1)', () => {
+  it('keeps Leader Hub when the active workspace role is Dev but another is managed (AC-2)', () => {
+    const { unmount } = renderSidebar('dev', '/work', ['admin']);
+    expect(screen.getByRole('link', { name: 'Leader Hub' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tim & Akses' })).toBeInTheDocument();
+    unmount();
+
+    renderSidebar('dev', '/work', ['qa']);
+    expect(screen.queryByRole('link', { name: 'Leader Hub' })).toBeNull();
+  });
+
+  it('keeps Bug & Tiket active on both the bug list and user tickets (AC-4)', () => {
+    const { unmount } = renderSidebar('qa', '/bugs');
+    expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toHaveClass('bg-[#B1E743]');
+    unmount();
+
+    renderSidebar('qa', '/tickets');
+    expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toHaveClass('bg-[#B1E743]');
+  });
+
+  it('gives Support only the user tickets menu without group labels', () => {
+    renderSidebar('support', '/tickets');
+    expect(screen.getAllByRole('link').map((link) => link.textContent?.trim())).toEqual([
+      'Tiket User',
+    ]);
+    expect(screen.queryByText('Workspace ini')).toBeNull();
+  });
+
+  it('hides Galeri Komponen outside development builds (AC-5)', () => {
+    vi.stubEnv('DEV', false);
+    try {
+      renderSidebar('owner');
+      expect(screen.queryByText('Galeri Komponen')).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('gives every role Laporan Saya under Semua workspace (MY-WORK-REPORT P1)', () => {
     renderSidebar('dev');
 
-    expect(screen.getByText('Lainnya')).toBeInTheDocument();
+    expect(screen.getByText('Semua workspace')).toBeInTheDocument();
     expect(screen.getByText('Laporan Saya')).toBeInTheDocument();
   });
 
@@ -143,9 +207,10 @@ describe('Sidebar Role-based Visibility', () => {
     unmountQa();
   });
 
-  it('shows Overview, Task Hub, Tugas Saya and Laporan Saya for all roles', () => {
+  it('shows Beranda, Task Hub, Tugas Saya and Laporan Saya for non-manager roles', () => {
     const { unmount } = renderSidebar('dev');
     expect(screen.getByText('Beranda')).toBeInTheDocument();
+    expect(screen.queryByText('Lainnya')).toBeNull();
     expect(screen.getByText('Task Hub')).toBeInTheDocument();
     expect(screen.getByText('Tugas Saya')).toBeInTheDocument();
     expect(screen.getByText('Laporan Saya')).toBeInTheDocument();

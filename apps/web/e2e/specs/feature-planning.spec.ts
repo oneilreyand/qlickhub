@@ -11,7 +11,7 @@ async function login(page: Page) {
   await page.getByLabel('Alamat Email').fill(fixture.po.email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-  await expect(page).toHaveURL(/\/work/);
+  await expect(page).toHaveURL(/\/(work|leader-hub)/);
 }
 
 test('PO reviews Plan → PRD → Tasks and explicitly applies a persisted version', async ({

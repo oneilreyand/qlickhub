@@ -19,6 +19,7 @@ import { useAppSelector } from '../../store/hooks';
 import { useAppDispatch } from '../../store/hooks';
 import { selectCurrentUserRole } from '../../store/authSlice';
 import { featureVisibility } from '../../config/featureVisibility';
+import { isManagerRole, managesAnyWorkspace, normalizeRole } from '../../lib/utils/navAccess';
 import { patchTaskHubQueryState } from '../../lib/utils/taskHubQueryState';
 import { FolderTree } from '../ui/organisms/FolderTree';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -31,81 +32,64 @@ import {
 
 interface SidebarProps {
   onCloseMobile?: () => void;
-  onHoverChange?: (hovered: boolean) => void;
 }
+
+/**
+ * Every menu says where its data comes from (UX-OWNER-NAV): the Workspace switcher above only
+ * changes the "Workspace ini" group; "Semua workspace" pages read every Workspace the person may
+ * see; "Kelola" holds people and settings.
+ */
+type NavGroup = 'workspace' | 'global' | 'manage';
 
 interface NavItem {
   name: string;
   path: string;
   icon: React.ComponentType<{ className?: string }>;
+  group: NavGroup;
   badge?: string;
 }
 
+const NAV_GROUP_LABELS: Record<NavGroup, string> = {
+  workspace: 'Workspace ini',
+  global: 'Semua workspace',
+  manage: 'Kelola',
+};
+
+const NAV_GROUP_ORDER: NavGroup[] = ['workspace', 'global', 'manage'];
+
 const navItems: NavItem[] = [
-  {
-    name: 'Beranda',
-    path: '/work?tab=overview',
-    icon: LayoutDashboard,
-  },
-  {
-    name: 'Task Hub',
-    path: '/work?tab=tasks',
-    icon: Layers,
-  },
-  {
-    name: 'Tugas Saya',
-    path: '/my-tasks',
-    icon: CheckSquare,
-  },
-  {
-    name: 'Laporan Saya',
-    path: '/my-report',
-    icon: UserRoundCheck,
-  },
-  {
-    name: 'Bug & Tiket',
-    path: '/bugs',
-    icon: Bug,
-  },
-  {
-    name: 'Tiket User',
-    path: '/tickets',
-    icon: MessageSquareWarning,
-  },
-  {
-    name: 'Leader Hub',
-    path: '/leader-hub',
-    icon: Crown,
-    badge: 'Leader',
-  },
+  { name: 'Beranda', path: '/work?tab=overview', icon: LayoutDashboard, group: 'workspace' },
+  { name: 'Task Hub', path: '/work?tab=tasks', icon: Layers, group: 'workspace' },
+  { name: 'Tugas Saya', path: '/my-tasks', icon: CheckSquare, group: 'workspace' },
+  { name: 'Leader Hub', path: '/leader-hub', icon: Crown, group: 'global' },
+  { name: 'Bug & Tiket', path: '/bugs', icon: Bug, group: 'global' },
+  { name: 'Laporan Saya', path: '/my-report', icon: UserRoundCheck, group: 'global' },
   {
     name: 'Panduan Alur Kerja',
     path: '/user-flows',
     icon: BookOpen,
+    group: 'global',
     badge: 'Panduan',
   },
-  {
-    name: 'Tim & Akses',
-    path: '/members',
-    icon: UsersRound,
-  },
+  { name: 'Tim & Akses', path: '/members', icon: UsersRound, group: 'manage' },
   {
     name: 'Pengaturan Workspace',
     path: '/workspaces/settings',
     icon: Building2,
+    group: 'manage',
   },
-  {
-    name: 'Galeri Komponen',
-    path: '/components',
-    icon: Component,
-    badge: 'Dev',
-  },
+  { name: 'Galeri Komponen', path: '/components', icon: Component, group: 'manage', badge: 'Dev' },
 ];
 
-/** The four primary destinations stay on top; everything else is grouped under "Lainnya". */
-const PRIMARY_NAV_PATHS = new Set(['/work?tab=overview', '/work?tab=tasks', '/my-tasks']);
+/** USER-TICKETS (ADR-049): Support works only with user tickets of the active Workspace. */
+const supportNavItem: NavItem = {
+  name: 'Tiket User',
+  path: '/tickets',
+  icon: MessageSquareWarning,
+  group: 'workspace',
+};
 
-export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -125,19 +109,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
   const currentUserRole = useAppSelector(selectCurrentUserRole);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
-  const userRole = (
-    activeWorkspace?.role ||
-    activeWorkspace?.myRole ||
-    currentUserRole ||
-    ''
-  ).toLowerCase();
+  const userRole = normalizeRole(activeWorkspace) || (currentUserRole || '').toLowerCase();
   const canAccessSettings = ['owner', 'admin', 'po'].includes(userRole);
-  const canAccessUISystem = userRole === 'owner';
-  const canAccessLeaderHub = ['owner', 'admin'].includes(userRole);
-  // MEMBER-ACCESS-HUB P2: visible to anyone who is Owner/Admin in at least one Workspace.
-  const canAccessMembers =
-    canAccessLeaderHub ||
-    workspaces.some((workspace) => ['owner', 'admin'].includes(workspace.role));
+  // Leader Hub and Tim & Akses read every Workspace, so managing one Workspace is enough.
+  const managesAny = isManagerRole(userRole) || managesAnyWorkspace(workspaces);
+  // Owner/Admin start from Leader Hub; Beranda would repeat its overview (UX-OWNER-NAV).
+  const showBeranda = !isManagerRole(userRole);
   const isTaskHub =
     location.pathname === '/work' && new URLSearchParams(location.search).get('tab') === 'tasks';
   // Halaman Feature dan tautan langsung Task adalah bagian dari Task Hub: Sidebar tetap
@@ -148,67 +125,65 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
   const showFolders = isTaskHub || isFeaturePage;
   const isUnfiledSelected = new URLSearchParams(location.search).get('unfiledOnly') === 'true';
 
-  // The workspace shell keeps labels visible on desktop; the mobile drawer reuses the same shape.
-  const isExpanded = true;
+  const visibleNavItems =
+    userRole === 'support'
+      ? [supportNavItem]
+      : navItems.filter((item) => {
+          switch (item.path) {
+            case '/work?tab=overview':
+              return showBeranda;
+            case '/leader-hub':
+            case '/members':
+              return managesAny;
+            case '/user-flows':
+              return featureVisibility.userFlowGuide;
+            case '/workspaces/settings':
+              return canAccessSettings;
+            case '/components':
+              // Developer showcase: only in development builds, never in Production.
+              return userRole === 'owner' && import.meta.env.DEV;
+            default:
+              return true;
+          }
+        });
 
-  const visibleNavItems = navItems.filter((item) => {
-    // USER-TICKETS (ADR-049): Support sees only tickets; tickets are for Support, QA, Owner, Admin.
-    if (userRole === 'support') return item.path === '/tickets';
-    if (item.path === '/tickets') return ['owner', 'admin', 'qa'].includes(userRole);
-    if (item.path === '/leader-hub') {
-      return canAccessLeaderHub;
-    }
-    if (item.path === '/user-flows') {
-      return featureVisibility.userFlowGuide;
-    }
-    if (item.path === '/workspaces/settings') {
-      return canAccessSettings;
-    }
-    if (item.path === '/members') {
-      return canAccessMembers;
-    }
-    if (item.path === '/components') {
-      return canAccessUISystem;
-    }
-    return true;
-  });
-
-  const isPrimary = (item: NavItem) => userRole === 'support' || PRIMARY_NAV_PATHS.has(item.path);
-  const primaryNavItems = visibleNavItems.filter(isPrimary);
-  const secondaryNavItems = visibleNavItems.filter((item) => !isPrimary(item));
-
-  const renderNavItem = (item: NavItem) => {
-    const Icon = item.icon;
+  const isItemActive = (item: NavItem) => {
     const searchParams = new URLSearchParams(location.search);
     const currentTab = searchParams.get('tab') || (location.pathname === '/work' ? 'overview' : '');
     const workPageOrigin = getWorkPageOrigin(location.pathname, location.state);
     const isTaskDeepLink = isFeaturePage || workPageOrigin === 'task-hub';
+    const isUnder = (path: string) =>
+      location.pathname === path || location.pathname.startsWith(`${path}/`);
 
-    const isActive =
-      item.path === '/work?tab=overview'
-        ? location.pathname === '/work' && currentTab === 'overview'
-        : item.path === '/work?tab=tasks'
-          ? (location.pathname === '/work' && currentTab === 'tasks') || isTaskDeepLink
-          : item.path === '/my-tasks'
-            ? location.pathname === '/my-tasks' ||
-              location.pathname.startsWith('/my-tasks/') ||
-              workPageOrigin === 'my-tasks' ||
-              location.pathname === '/requirements'
-            : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+    switch (item.path) {
+      case '/work?tab=overview':
+        return location.pathname === '/work' && currentTab === 'overview';
+      case '/work?tab=tasks':
+        return (location.pathname === '/work' && currentTab === 'tasks') || isTaskDeepLink;
+      case '/my-tasks':
+        return isUnder('/my-tasks') || workPageOrigin === 'my-tasks';
+      case '/bugs':
+        return isUnder('/bugs') || isUnder('/tickets');
+      default:
+        return isUnder(item.path);
+    }
+  };
+
+  const renderNavItem = (item: NavItem) => {
+    const Icon = item.icon;
+    const isActive = isItemActive(item);
 
     return (
       <NavLink
         key={item.path}
         to={item.path}
         onClick={onCloseMobile}
-        title={!isExpanded ? item.name : undefined}
-        className={`group relative flex min-h-[40px] items-center rounded-xl text-xs font-medium transition-colors ${
+        className={`group relative flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 text-xs font-medium transition-colors ${
           isActive
             ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
             : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/80 dark:hover:text-white'
-        } ${isExpanded ? 'px-3 gap-2.5 justify-start' : 'justify-center px-0'}`}
+        }`}
       >
-        {/* Menu Icon */}
         <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
           <Icon
             className={`h-4 w-4 shrink-0 transition-transform group-hover:scale-105 ${
@@ -219,34 +194,28 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
           />
         </div>
 
-        {/* Text Label & Badge: ONLY visible when expanded (isExpanded) */}
-        {isExpanded && (
-          <div className="flex flex-1 items-center justify-between truncate whitespace-nowrap min-w-0">
-            <span className="truncate">{item.name}</span>
-            {item.badge && (
-              <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ml-2 shrink-0 ${
-                  isActive
-                    ? 'bg-[#141413]/20 text-[#141413]'
-                    : 'bg-stone-100 text-stone-500 group-hover:bg-stone-200 group-hover:text-stone-800 dark:bg-stone-800 dark:text-stone-400 dark:group-hover:bg-stone-700 dark:group-hover:text-stone-200'
-                }`}
-              >
-                {item.badge}
-              </span>
-            )}
-          </div>
-        )}
+        <div className="flex min-w-0 flex-1 items-center justify-between truncate whitespace-nowrap">
+          <span className="truncate">{item.name}</span>
+          {item.badge && (
+            <span
+              className={`ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                isActive
+                  ? 'bg-[#141413]/20 text-[#141413]'
+                  : 'bg-stone-100 text-stone-500 group-hover:bg-stone-200 group-hover:text-stone-800 dark:bg-stone-800 dark:text-stone-400 dark:group-hover:bg-stone-700 dark:group-hover:text-stone-200'
+              }`}
+            >
+              {item.badge}
+            </span>
+          )}
+        </div>
       </NavLink>
     );
   };
 
-  const handleMouseEnter = () => {
-    if (onHoverChange) onHoverChange(true);
-  };
-
-  const handleMouseLeave = () => {
-    if (onHoverChange) onHoverChange(false);
-  };
+  const navGroups = NAV_GROUP_ORDER.map((group) => ({
+    group,
+    items: visibleNavItems.filter((item) => item.group === group),
+  })).filter(({ items }) => items.length > 0);
 
   const handleSelectFolder = (folderId: string | null) => {
     const next = patchTaskHubQueryState(new URLSearchParams(location.search), {
@@ -288,24 +257,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
   };
 
   return (
-    <aside
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      className="relative flex h-full w-full flex-col overflow-hidden border-r border-stone-200/80 bg-white/95 backdrop-blur-md text-stone-700 shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 ease-in-out dark:border-stone-800/80 dark:bg-[#141413] dark:text-stone-300"
-    >
+    <aside className="relative flex h-full w-full flex-col overflow-hidden border-r border-stone-200/80 bg-white/95 backdrop-blur-md text-stone-700 shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 ease-in-out dark:border-stone-800/80 dark:bg-[#141413] dark:text-stone-300">
       {/* Top Header: Matches the h-20 (80px) application header divider. */}
       <div className="shrink-0">
-        <div
-          className={`flex h-20 items-center border-b border-stone-100 dark:border-stone-800/80 ${isExpanded ? 'px-4 gap-2.5' : 'justify-center px-0'}`}
-        >
+        <div className="flex h-20 items-center gap-2.5 border-b border-stone-100 px-4 dark:border-stone-800/80">
           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#B1E743] text-[#141413] shadow-xs font-bold">
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <div
-            className={`flex flex-col truncate transition-all duration-200 whitespace-nowrap ${
-              isExpanded ? 'opacity-100 max-w-full' : 'opacity-0 max-w-0 pointer-events-none'
-            }`}
-          >
+          <div className="flex flex-col truncate whitespace-nowrap">
             <span className="text-sm font-bold tracking-tight text-stone-900 dark:text-white">
               Qlick Hub
             </span>
@@ -320,16 +279,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile, onHoverChange }
 
       {/* Navigation and folder tree share one scroll area so short screens keep every item reachable. */}
       <div className="flex-1 overflow-y-auto overscroll-contain py-4">
-        <nav className="space-y-1.5 px-3">
-          {primaryNavItems.map(renderNavItem)}
-          {secondaryNavItems.length > 0 && (
-            <>
-              <div className="px-3 pb-1 pt-4 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
-                Lainnya
-              </div>
-              {secondaryNavItems.map(renderNavItem)}
-            </>
-          )}
+        <nav className="space-y-1.5 px-3" aria-label="Navigasi utama">
+          {navGroups.map(({ group, items }, index) => (
+            <div
+              key={group}
+              role="group"
+              aria-labelledby={userRole === 'support' ? undefined : `nav-group-${group}`}
+              className="space-y-1.5"
+            >
+              {userRole !== 'support' && (
+                <div
+                  id={`nav-group-${group}`}
+                  className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 ${
+                    index === 0 ? '' : 'pt-4'
+                  }`}
+                >
+                  {NAV_GROUP_LABELS[group]}
+                </div>
+              )}
+              {items.map(renderNavItem)}
+            </div>
+          ))}
         </nav>
         {showFolders && (
           <div className="mt-4 border-t border-stone-100 px-3 pt-4 dark:border-stone-800/80">
