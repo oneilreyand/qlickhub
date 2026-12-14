@@ -58,3 +58,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-047](ADR-047-CROSS-WORKSPACE-TASK-RELATIONS.md)                          | Cross-workspace task relations and redaction                         |
 | [ADR-048](ADR-048-BUG-SOURCES-AND-TRIAGE.md)                                  | Bug sources, developer-reported bugs and triage (Accepted)           |
 | [ADR-049](ADR-049-USER-TICKETS-SUPPORT-ROLE.md)                               | User tickets, the support role and reporter data (Accepted)          |
+| [ADR-050](ADR-050-SUPABASE-DATA-API-LOCKDOWN.md)                              | Supabase Data API lockdown: RLS on, API roles revoked (Accepted)     |
