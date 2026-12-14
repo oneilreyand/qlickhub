@@ -62,7 +62,7 @@ urutan riwayat).
 
 - Admin belum bisa reset password anggota `support`.
 - Feature "Perbaikan production" belum diperlakukan sebagai Feature sistem di modul Task.
-- Bug uji `d907e2b1` masih `open`.
+- Bug uji `d907e2b1` sudah dihapus dari Production (2026-12-14, persetujuan Owner).
 
 ## Human decision summary
 
