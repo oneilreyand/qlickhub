@@ -41,7 +41,7 @@ flowchart LR
 | Task ID | Layer | Pekerjaan                                                                 | File/path perkiraan                    | AC                     | Bukti selesai              | Assignee |
 | ------- | ----- | ------------------------------------------------------------------------- | -------------------------------------- | ---------------------- | -------------------------- | -------- |
 | P2-BE-1 | BE    | `to-bug`, `link-bug`, Feature penampung, ringkasan tiket di bug (redaksi) | `modules/tickets/`, `modules/bugs/`    | AC-3.2, AC-5.x         | Integration + redaksi (E3) | Claude   |
-| P2-BE-2 | BE    | Status `resolved` hanya bila bug verified + rilis                         | `modules/tickets/`                     | AC-4.2                 | Integration (E3)           | Claude   |
+| P2-BE-2 | BE    | Status `resolved` hanya bila semua bug tertaut verified                   | `modules/tickets/`                     | AC-4.2                 | Integration (E3)           | Claude   |
 | P2-FE-1 | FE    | Modal Jadikan bug/Gabung; ringkasan tiket di halaman bug                  | `features/tickets/`, `BugWorkPage.tsx` | AC-5.1, AC-5.2, AC-3.2 | Component + E2E (E4)       | Claude   |
 
 ### Phase TK-P3 — Riwayat + catatan

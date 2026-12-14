@@ -300,9 +300,11 @@ export const TicketDetailPage: React.FC = () => {
         </div>
         {ticket.linkedBugs.length === 0 ? (
           <p className="text-xs text-stone-500 dark:text-stone-400">
-            {canLinkBugs
-              ? 'Belum ada bug. Jadikan bug bila keluhan ini perlu diperbaiki.'
-              : 'Belum ada bug. QA akan menindaklanjuti tiket ini.'}
+            {isFinal
+              ? 'Tidak ada bug tertaut. Tiket sudah ditutup.'
+              : canLinkBugs
+                ? 'Belum ada bug. Jadikan bug bila keluhan ini perlu diperbaiki.'
+                : 'Belum ada bug. QA akan menindaklanjuti tiket ini.'}
           </p>
         ) : (
           <ul className="space-y-2">

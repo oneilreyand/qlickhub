@@ -38,11 +38,11 @@ luar alur kerja tim.
 
 ## 5. Metrik sukses
 
-| Metrik                                              | Baseline saat ini | Target                             | Cara mengukur                                          |
-| --------------------------------------------------- | ----------------- | ---------------------------------- | ------------------------------------------------------ |
-| Tiket user tercatat dengan jam masuk dan severity   | 0%                | 100% di Workspace pilot            | `support_tickets.received_at`, `severity` tidak kosong |
-| Tiket yang diperbaiki punya tautan ke bug dan rilis | 0%                | 100%                               | tiket `resolved` dengan bug dan `release_id`           |
-| Duplikat laporan tergabung                          | tidak terukur     | semua duplikat tertaut ke satu bug | `ticket_bug_links` > 1 tiket per bug                   |
+| Metrik                                                  | Baseline saat ini | Target                             | Cara mengukur                                                                                 |
+| ------------------------------------------------------- | ----------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| Tiket user tercatat dengan jam masuk dan severity       | 0%                | 100% di Workspace pilot            | `support_tickets.received_at`, `severity` tidak kosong                                        |
+| Tiket yang diperbaiki punya tautan ke bug terverifikasi | 0%                | 100%                               | tiket `resolved` dengan semua bug tertaut `verified` (syarat `release_id` dihapus 2026-12-13) |
+| Duplikat laporan tergabung                              | tidak terukur     | semua duplikat tertaut ke satu bug | `ticket_bug_links` > 1 tiket per bug                                                          |
 
 ## 6. Batasan dan di luar scope
 

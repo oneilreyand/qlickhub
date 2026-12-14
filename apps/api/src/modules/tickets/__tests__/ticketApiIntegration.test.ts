@@ -261,7 +261,7 @@ describe('USER-TICKETS TK-P1 HTTP API Integration Tests', () => {
       assert.strictEqual(moved.status, 200, `${status}: ${JSON.stringify(moved.json)}`);
     }
     const resolved = await api('POST', path, cookies.qa, { status: 'resolved' });
-    assert.strictEqual(resolved.status, 409, 'resolved needs a verified, released Bug (TK-P2)');
+    assert.strictEqual(resolved.status, 409, 'resolved needs every linked Bug verified (TK-P2)');
     assert.strictEqual(
       (await api('POST', path, cookies.qa, { status: 'closed' })).status,
       400,
