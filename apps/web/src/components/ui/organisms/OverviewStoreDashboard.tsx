@@ -16,7 +16,8 @@ import { AnimatedCounter } from '../atoms/AnimatedCounter';
 import { Button } from '../atoms/Button';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { RootState } from '../../../store/store';
-import { fetchTasks } from '../../../store/taskSlice';
+import { useWorkspaceRootFeatures } from '../../../lib/hooks/useWorkspaceRootFeatures';
+import { TaskHubErrorBanner } from './taskHub/TaskHubErrorBanner';
 import { fetchFolderTree } from '../../../store/folderSlice';
 import { useRoleAwareWorkQueue } from '../../../lib/hooks/useRoleAwareWorkQueue';
 
@@ -25,29 +26,23 @@ export const OverviewStoreDashboard: React.FC = () => {
   const dispatch = useAppDispatch();
   const [hoveredBarIndex, setHoveredBarIndex] = useState<number | null>(null);
 
-  const { tasks } = useAppSelector((state: RootState) => state.task);
   const { folders } = useAppSelector((state: RootState) => state.folder);
   const { activeWorkspaceId, workspaces } = useAppSelector((state: RootState) => state.workspace);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
 
-  // Fetch fresh workspace tasks and folders on workspace load
+  // Every root Feature of the Workspace, page by page (not only the first 100), kept local so
+  // Beranda never replaces the Task Hub list in the shared store (UX-OWNER-NAV).
+  const {
+    tasks,
+    isLoading: isFeatureListLoading,
+    error: featureListError,
+    reload: reloadFeatureList,
+  } = useWorkspaceRootFeatures(activeWorkspaceId);
+
   useEffect(() => {
-    if (activeWorkspaceId) {
-      void dispatch(
-        fetchTasks({
-          workspaceId: activeWorkspaceId,
-          query: {
-            limit: 100,
-            rootOnly: true,
-            includeSubtasks: true,
-            includeSubtaskSummary: true,
-          },
-        }),
-      );
-      if (folders.length === 0) {
-        void dispatch(fetchFolderTree(activeWorkspaceId));
-      }
+    if (activeWorkspaceId && folders.length === 0) {
+      void dispatch(fetchFolderTree(activeWorkspaceId));
     }
   }, [activeWorkspaceId, dispatch, folders.length]);
 
@@ -209,7 +204,14 @@ export const OverviewStoreDashboard: React.FC = () => {
     .reduce((total, bucket) => total + bucket.items.length, 0);
 
   return (
-    <div className="space-y-6 animate-fadeIn">
+    <div className="space-y-6 animate-fadeIn" aria-busy={isFeatureListLoading}>
+      {featureListError && (
+        <TaskHubErrorBanner
+          error={featureListError}
+          onRetry={reloadFeatureList}
+          isRetrying={isFeatureListLoading}
+        />
+      )}
       {/* Overview Top Header & Action Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
