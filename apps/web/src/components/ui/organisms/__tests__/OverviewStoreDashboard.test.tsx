@@ -71,7 +71,7 @@ describe('OverviewStoreDashboard', () => {
   it('renders overview header, current month date range info, and preserves banner carousel', () => {
     renderWithProviders(<OverviewStoreDashboard />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Ikhtisar' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Beranda' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Sorotan ikhtisar' })).toBeInTheDocument();
     expect(screen.getByText(/Ringkasan aktivitas delivery untuk/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Bulan/i).length).toBeGreaterThanOrEqual(1);
@@ -102,7 +102,7 @@ describe('OverviewStoreDashboard', () => {
     expect(screen.getByText('Perhatian Khusus & Blocker')).toBeInTheDocument();
   });
 
-  it('renders role-adaptive action cards with Tugas Saya link for default/dev user', () => {
+  it('keeps one keyboard-reachable Tugas Saya shortcut and no cards that repeat the Sidebar (UX-OWNER-NAV)', () => {
     renderWithProviders(<OverviewStoreDashboard />, {
       auth: {
         currentUser: { id: 'usr-1', name: 'Dev User', email: 'dev@example.com', role: 'dev' },
@@ -113,44 +113,10 @@ describe('OverviewStoreDashboard', () => {
       },
     });
 
-    // Primary My Tasks card
-    expect(screen.getByText('Tugas Saya (My Tasks)')).toBeInTheDocument();
-    expect(screen.getByText('Engineering Tasks')).toBeInTheDocument();
-    // QA-only card should not be shown to dev by default
-    expect(screen.queryByText('QA & Traceability')).not.toBeInTheDocument();
-  });
-
-  it('renders role-adaptive action cards for QA role', () => {
-    renderWithProviders(<OverviewStoreDashboard />, {
-      auth: {
-        currentUser: { id: 'usr-2', name: 'QA Lead', email: 'qa@example.com', role: 'qa' },
-        isAuthenticated: true,
-        showOnboardingModal: false,
-        status: 'succeeded',
-        error: null,
-      },
-    });
-
-    expect(screen.getByText('Tugas Saya (My Tasks)')).toBeInTheDocument();
-    expect(screen.getByText('QA & Traceability')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Tugas Saya/ })).toHaveAttribute('href', '/my-tasks');
+    expect(screen.queryByText('Engineering Tasks')).not.toBeInTheDocument();
     expect(screen.queryByText('Product Roadmap')).not.toBeInTheDocument();
-  });
-
-  it('renders full stream cards for Admin/Owner role', () => {
-    renderWithProviders(<OverviewStoreDashboard />, {
-      auth: {
-        currentUser: { id: 'usr-admin', name: 'Admin', email: 'admin@example.com', role: 'admin' },
-        isAuthenticated: true,
-        showOnboardingModal: false,
-        status: 'succeeded',
-        error: null,
-      },
-    });
-
-    expect(screen.getByText('Tugas Saya (My Tasks)')).toBeInTheDocument();
-    expect(screen.getByText('Product Roadmap')).toBeInTheDocument();
-    expect(screen.getByText('Engineering Tasks')).toBeInTheDocument();
-    expect(screen.getByText('QA & Traceability')).toBeInTheDocument();
+    expect(screen.queryByText('QA & Traceability')).not.toBeInTheDocument();
   });
 
   it('correctly counts 1 root task as Total Tugas and displays 5 subtasks badge when subtasks exist', () => {

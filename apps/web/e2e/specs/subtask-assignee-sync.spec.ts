@@ -25,7 +25,7 @@ test('reassigning a subtask updates every place that shows its assignee', async 
   await page.getByLabel('Alamat Email').fill(fixture.po.email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-  await expect(page).toHaveURL(/\/work/);
+  await expect(page).toHaveURL(/\/(work|leader-hub)/);
 
   const tasks = `${api}/workspaces/${fixture.workspace.id}/tasks`;
   const root = TaskSchema.parse(
@@ -105,7 +105,7 @@ test('reassigning a subtask updates every place that shows its assignee', async 
     await page.getByLabel('Alamat Email').fill(who.email);
     await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
     await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-    await expect(page).toHaveURL(/\/work/);
+    await expect(page).toHaveURL(/\/(work|leader-hub)/);
     await page.goto('/my-tasks');
     await page.waitForLoadState('networkidle');
     await page.screenshot({

@@ -2,9 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
   ArrowRight,
-  FileBarChart,
   Code2,
-  Compass,
   Rocket,
   Bug,
   Calendar,
@@ -12,7 +10,7 @@ import {
   Workflow,
   ClipboardList,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { OverviewBannerCarousel } from './OverviewBannerCarousel';
 import { AnimatedCounter } from '../atoms/AnimatedCounter';
 import { Button } from '../atoms/Button';
@@ -30,7 +28,6 @@ export const OverviewStoreDashboard: React.FC = () => {
   const { tasks } = useAppSelector((state: RootState) => state.task);
   const { folders } = useAppSelector((state: RootState) => state.folder);
   const { activeWorkspaceId, workspaces } = useAppSelector((state: RootState) => state.workspace);
-  const currentUser = useAppSelector((state: RootState) => state.auth.currentUser);
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
 
@@ -203,17 +200,6 @@ export const OverviewStoreDashboard: React.FC = () => {
   const releaseDash = (completionRate / 100) * donutCircumference;
   const remainingReleaseDash = Math.max(0, donutCircumference - releaseDash);
 
-  // User Role & Bottom Stream Cards Logic
-  const userRole = (
-    activeWorkspace?.role ||
-    activeWorkspace?.myRole ||
-    currentUser?.role ||
-    'dev'
-  ).toLowerCase();
-  const isOwnerOrAdmin = userRole === 'owner' || userRole === 'admin';
-  const isQA = userRole === 'qa';
-  const isPO = userRole === 'po';
-
   // E2E-SDLC-FLOW P7 (AC-12): angka kartu sama dengan Tugas Saya, yaitu item antrean kerja yang
   // perlu ditindak (tanpa "Menunggu Orang Lain" dan "Bisa Diambil"). Daftar task global di sini
   // bisa terpotong filter/halaman sehingga tidak dipakai sebagai sumber angka.
@@ -232,7 +218,7 @@ export const OverviewStoreDashboard: React.FC = () => {
             <span>Workspace Delivery Hub</span>
           </div>
           <h1 className="text-3xl font-extrabold text-[#22201F] tracking-tight dark:text-white mt-1">
-            Ikhtisar
+            Beranda
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <p className="text-sm font-medium text-stone-500 dark:text-stone-400">
@@ -637,109 +623,33 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Bottom Row: Role-Adaptive Action Cards (Direct guidance to My Tasks) */}
-      <div
-        className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-${
-          isOwnerOrAdmin ? 4 : isQA || isPO ? 2 : 2
-        } gap-5`}
+      {/* Pintasan ke antrean kerja: menu lain sudah ada di Sidebar (UX-OWNER-NAV). */}
+      <Link
+        to="/my-tasks"
+        className="group flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs transition-all hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-800 dark:bg-[#1C1A19]"
       >
-        {/* Primary Card 1: My Tasks (Direct guidance for everyone) */}
-        <div
-          onClick={() => navigate('/my-tasks')}
-          className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 dark:border-stone-800 dark:bg-[#1C1A19] cursor-pointer transition-all flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">
-              <ClipboardList className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-[#B1E743] transition-colors flex items-center gap-1.5">
-                <span>Tugas Saya (My Tasks)</span>
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                  {workQueueState.isLoading ? '…' : `${myActionableCount} Aktif`}
-                </span>
-              </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-400">
-                {workQueueState.isLoading
-                  ? 'Memuat antrean kerja…'
-                  : myActionableCount > 0
-                    ? `${myActionableCount} tugas menunggu pengerjaan Anda`
-                    : 'Semua tugas yang ditugaskan ke Anda sudah selesai'}
-              </p>
-            </div>
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">
+            <ClipboardList className="h-5 w-5" />
           </div>
-          <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
+          <div>
+            <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-[#B1E743] transition-colors flex items-center gap-1.5">
+              <span>Tugas Saya</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                {workQueueState.isLoading ? '…' : `${myActionableCount} Aktif`}
+              </span>
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {workQueueState.isLoading
+                ? 'Memuat antrean kerja…'
+                : myActionableCount > 0
+                  ? `${myActionableCount} tugas menunggu pengerjaan Anda`
+                  : 'Semua tugas yang ditugaskan ke Anda sudah selesai'}
+            </p>
+          </div>
         </div>
-
-        {/* Card 2: Product Roadmap (Visible for PO, Admin, Owner) */}
-        {(isPO || isOwnerOrAdmin) && (
-          <div
-            onClick={() => navigate('/work?tab=tasks')}
-            className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-xs hover:border-[#B1E743]/60 dark:border-stone-800 dark:bg-[#1C1A19] cursor-pointer transition-all flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">
-                <Compass className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-stone-950 dark:group-hover:text-[#B1E743] transition-colors">
-                  Product Roadmap
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {folders.length} Folder inisiatif aktif
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
-          </div>
-        )}
-
-        {/* Card 3: Engineering Tasks (Visible for Dev, Admin, Owner) */}
-        {!isQA && !isPO && (
-          <div
-            onClick={() => navigate('/work?tab=tasks')}
-            className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-xs hover:border-emerald-300 dark:border-stone-800 dark:bg-[#1C1A19] cursor-pointer transition-all flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Code2 className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                  Engineering Tasks
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {inProgressTasks} Tugas sedang dikerjakan tim
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
-          </div>
-        )}
-
-        {/* Card 4: QA & Traceability (Visible for QA, Admin, Owner) */}
-        {(isQA || isOwnerOrAdmin) && (
-          <div
-            onClick={() => navigate('/my-tasks')}
-            className="rounded-2xl border border-stone-200/70 bg-white p-5 shadow-xs hover:border-amber-300 dark:border-stone-800 dark:bg-[#1C1A19] cursor-pointer transition-all flex items-center justify-between group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
-                <FileBarChart className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                  QA & Traceability
-                </h3>
-                <p className="text-xs text-stone-500 dark:text-stone-400">
-                  {inReviewTasks} Tugas menunggu pengujian
-                </p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
-          </div>
-        )}
-      </div>
+        <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
+      </Link>
     </div>
   );
 };

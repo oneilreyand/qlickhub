@@ -10,6 +10,8 @@ import {
 } from '@qlick/contracts';
 import { Select } from '../components/ui/atoms/Select';
 import { Tabs } from '../components/ui/molecules/Tabs';
+import { BugTicketNavTabs } from '../components/ui/molecules/BugTicketNavTabs';
+import { canReadUserTickets, normalizeRole } from '../lib/utils/navAccess';
 import { BugHubList } from '../components/ui/organisms/BugHubList';
 import { bugService } from '../lib/api/bugService';
 import {
@@ -19,7 +21,7 @@ import {
   BUG_STATUS_LABELS,
 } from '../lib/utils/bugLabels';
 import { getBugWorkPath } from '../lib/utils/taskRoutes';
-import { useAppDispatch } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { setActiveWorkspaceId } from '../store/workspaceSlice';
 
 /**
@@ -33,6 +35,11 @@ const FILTER_KEYS = ['workspaceId', 'source', 'status', 'severity', 'environment
 export const BugHubPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const canReadTickets = useAppSelector((state) => {
+    const { workspaces, activeWorkspaceId } = state.workspace;
+    const active = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
+    return canReadUserTickets(normalizeRole(active));
+  });
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<MyBugsResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,6 +108,8 @@ export const BugHubPage: React.FC = () => {
           production, dan tiket user.
         </p>
       </header>
+
+      <BugTicketNavTabs active="bugs" showTickets={canReadTickets} />
 
       <Tabs
         tabs={tabs}

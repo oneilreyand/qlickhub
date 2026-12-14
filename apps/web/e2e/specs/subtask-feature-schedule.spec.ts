@@ -42,7 +42,7 @@ for (const viewport of [
       await page.getByLabel('Alamat Email').fill(fixture.po.email);
       await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
       await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-      await expect(page).toHaveURL(/\/work/);
+      await expect(page).toHaveURL(/\/(work|leader-hub)/);
       const specs = `${api}/workspaces/${fixture.workspace.id}/feature-specs/${fixture.spec.id}`;
       const existing = await page.request.get(specs);
       expect(existing.status()).toBe(200);

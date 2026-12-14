@@ -35,7 +35,7 @@ async function signIn(browser: Browser, email: string) {
   await page.getByLabel('Alamat Email').fill(email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(flowPassword);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
-  await expect(page).toHaveURL(/\/work/);
+  await expect(page).toHaveURL(/\/(work|leader-hub)/);
   return { page, close: () => context.close() };
 }
 

@@ -1,12 +1,12 @@
 const SECTION_LABELS: Array<[RegExp, string]> = [
-  [/^\/my-tasks|^\/requirements/, 'Tugas Saya'],
+  [/^\/my-tasks/, 'Tugas Saya'],
   [/^\/my-report/, 'Laporan Saya'],
   [/^\/projects\/[^/]+\/tasks\//, 'Task Hub'],
   [/^\/work\/features\//, 'Task Hub'],
   [/^\/leader-hub/, 'Leader Hub'],
   [/^\/members/, 'Tim & Akses'],
   [/^\/workspaces\/settings/, 'Pengaturan Workspace'],
-  [/^\/tests/, 'Pengujian'],
+  [/^\/bugs|^\/tickets/, 'Bug & Tiket'],
   [/^\/components/, 'Galeri Komponen'],
   [/^\/user-flows/, 'Panduan Alur Kerja'],
 ];
