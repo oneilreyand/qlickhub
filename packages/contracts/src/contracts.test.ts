@@ -99,14 +99,7 @@ import {
   AssignmentConflictPreviewResponseSchema,
   TeamCapacityTimelineQuerySchema,
   TeamCapacityTimelineResponseSchema,
-  GenerateTaskDraftInputSchema,
-  GenerateTaskDraftResponseSchema,
-  GeneratedTaskDraftSchema,
   ApplyTaskDraftInputSchema,
-  ApplyTaskDraftResponseSchema,
-  RefineTaskChatInputSchema,
-  RefineTaskChatResponseSchema,
-  SynthesizeTaskDraftFromChatInputSchema,
 } from './index.js';
 
 describe('Contracts Validation Suite', () => {
@@ -2500,112 +2493,10 @@ describe('Contracts Validation Suite', () => {
     });
   });
 
-  describe('AI Task Generator contracts (AI-001, DOMAIN-002, DOMAIN-004)', () => {
+  describe('Reviewed draft contract for the shared draft writer (DOMAIN-002, DOMAIN-004)', () => {
     const workspaceId = '123e4567-e89b-12d3-a456-426614174000';
-    const taskId = '123e4567-e89b-12d3-a456-426614174001';
 
-    test('validates GenerateTaskDraftInputSchema with prompt and optional folder/platforms', () => {
-      const input = GenerateTaskDraftInputSchema.parse({
-        workspaceId,
-        prompt: 'Implementasi autentikasi Google SSO dan Firebase FCM push notification',
-        targetPlatforms: ['web', 'backend', 'qa'],
-      });
-      assert.strictEqual(input.workspaceId, workspaceId);
-      assert.strictEqual(input.targetPlatforms?.length, 3);
-    });
-
-    test('validates GeneratedTaskDraftSchema structured output with 4-entity hierarchy', () => {
-      const draft = GeneratedTaskDraftSchema.parse({
-        task: {
-          title: 'Autentikasi Google SSO',
-          description: 'Mendukung login satu klik dengan Google OAuth2',
-          priority: 'high',
-        },
-        productBrief: {
-          context: 'Mempermudah pengguna baru mendaftar tanpa perlu membuat password baru.',
-          inScope: [
-            'Login button di /login',
-            'Verifikasi ID Token di backend',
-            'Auto-create profile',
-          ],
-          outScope: ['Integrasi Apple Sign In', 'Enterprise SAML SSO'],
-        },
-        requirements: [
-          {
-            title: 'Verifikasi Token Google',
-            description: 'Backend memverifikasi aud dan sub dari Google token',
-            acceptanceCriteria: [
-              'Given valid Google ID token, when sent to /auth/google, then returns JWT access token',
-              'Given expired or malformed token, returns 401 INVALID_CREDENTIALS',
-            ],
-          },
-        ],
-        subtasks: [
-          {
-            title: 'BE: Endpoint verifikasi Google OAuth token',
-            description: 'Pasang google-auth-library di Express',
-            deliveryArea: 'backend',
-            priority: 'high',
-            enabled: true,
-          },
-          {
-            title: 'FE: Komponen Google Sign In Button',
-            description: 'Render tombol resmi Google di halaman login',
-            deliveryArea: 'frontend',
-            priority: 'high',
-            enabled: true,
-          },
-          {
-            title: 'QA: Test Case & UAT Google SSO',
-            description: 'Verifikasi skenario login sukses dan handling error expired token',
-            deliveryArea: 'qa',
-            priority: 'medium',
-            enabled: true,
-          },
-        ],
-        citations: [
-          {
-            sourceType: 'user_prompt',
-            label: 'Prompt Product Owner',
-            excerpt: 'Tambahkan autentikasi Google SSO untuk pengguna baru.',
-          },
-        ],
-        summary:
-          'Feature dibagi menjadi 1 root task, 1 brief produk, 1 requirement, dan 3 subtasks.',
-      });
-
-      assert.strictEqual(draft.task.title, 'Autentikasi Google SSO');
-      assert.strictEqual(draft.productBrief.inScope.length, 3);
-      assert.strictEqual(draft.requirements.length, 1);
-      assert.strictEqual(draft.requirements[0].acceptanceCriteria.length, 2);
-      assert.strictEqual(draft.subtasks.length, 3);
-      assert.strictEqual(draft.subtasks[2].deliveryArea, 'qa');
-      assert.strictEqual(draft.citations[0].sourceType, 'user_prompt');
-    });
-
-    test('validates a cited clarification response without an Apply-able draft', () => {
-      const response = GenerateTaskDraftResponseSchema.parse({
-        outcome: 'clarification',
-        clarification: {
-          message: 'Prompt belum menjelaskan kebutuhan produk.',
-          questions: ['Fitur atau masalah apa yang ingin diselesaikan?'],
-          citations: [
-            {
-              sourceType: 'user_prompt',
-              label: 'Prompt Product Owner',
-              excerpt: 'aswdas asdnasjkldn',
-            },
-          ],
-        },
-      });
-
-      assert.strictEqual(response.outcome, 'clarification');
-      if (response.outcome === 'clarification') {
-        assert.strictEqual(response.clarification.questions.length, 1);
-      }
-    });
-
-    test('validates ApplyTaskDraftInputSchema and ApplyTaskDraftResponseSchema', () => {
+    test('validates ApplyTaskDraftInputSchema', () => {
       const applyInput = ApplyTaskDraftInputSchema.parse({
         workspaceId,
         task: {
@@ -2691,94 +2582,6 @@ describe('Contracts Validation Suite', () => {
           }),
         /Start Date cannot be after Due Date/,
       );
-
-      const timestamp = new Date().toISOString();
-      const applyResponse = ApplyTaskDraftResponseSchema.parse({
-        task: {
-          id: taskId,
-          workspaceId,
-          title: applyInput.task.title,
-          description: applyInput.task.description,
-          status: 'todo',
-          priority: 'urgent',
-          reporterId: '223e4567-e89b-12d3-a456-426614174001',
-          createdAt: timestamp,
-          updatedAt: timestamp,
-        },
-        createdSubtaskCount: 1,
-        createdRequirementCount: 1,
-        hasProductBrief: true,
-      });
-
-      assert.strictEqual(applyResponse.task.id, taskId);
-      assert.strictEqual(applyResponse.createdSubtaskCount, 1);
-      assert.strictEqual(applyResponse.hasProductBrief, true);
-    });
-
-    test('validates RefineTaskChatInputSchema with multi-turn messages and platforms', () => {
-      const input = RefineTaskChatInputSchema.parse({
-        workspaceId,
-        messages: [
-          {
-            id: 'msg-1',
-            role: 'user',
-            content: 'Saya ingin membuat Task Management Engine SDLC',
-          },
-          {
-            id: 'msg-2',
-            role: 'assistant',
-            content: 'Role apa saja yang akan menggunakan sistem ini?',
-          },
-          {
-            id: 'msg-3',
-            role: 'user',
-            content: 'Ada 3 role: PO, DEV, dan QA dengan state machine 9 status.',
-          },
-        ],
-        targetPlatforms: ['web', 'backend', 'qa'],
-      });
-
-      assert.strictEqual(input.workspaceId, workspaceId);
-      assert.strictEqual(input.messages.length, 3);
-      assert.strictEqual(input.messages[0].role, 'user');
-    });
-
-    test('validates RefineTaskChatResponseSchema with guidance, readiness, and quick replies', () => {
-      const response = RefineTaskChatResponseSchema.parse({
-        reply:
-          'Alur kerja SDLC 3 role sangat jelas. Apakah ingin langsung saya rakit draf Feature-nya?',
-        suggestedPrompt: 'Task Management Engine SDLC 3 role (PO, DEV, QA) dengan 9 siklus status',
-        isReadyToSynthesize: true,
-        quickReplies: ['Ya, rakit draf sekarang', 'Tambahkan aturan notifikasi email'],
-        citations: [
-          {
-            sourceType: 'user_prompt',
-            label: 'Prompt Product Owner',
-            excerpt: 'Ada 3 role: PO, DEV, dan QA',
-          },
-        ],
-      });
-
-      assert.strictEqual(response.isReadyToSynthesize, true);
-      assert.strictEqual(response.quickReplies.length, 2);
-      assert.strictEqual(response.citations.length, 1);
-    });
-
-    test('validates SynthesizeTaskDraftFromChatInputSchema', () => {
-      const synthInput = SynthesizeTaskDraftFromChatInputSchema.parse({
-        workspaceId,
-        messages: [
-          {
-            id: 'msg-1',
-            role: 'user',
-            content: 'Implementasikan Task Management Engine dengan 3 role dan 9 status.',
-          },
-        ],
-        targetPlatforms: ['backend', 'web', 'qa'],
-      });
-
-      assert.strictEqual(synthInput.workspaceId, workspaceId);
-      assert.strictEqual(synthInput.messages.length, 1);
     });
   });
 });

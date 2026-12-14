@@ -223,16 +223,6 @@
     },
     {
       "rule": "DS-R01",
-      "key": "endpoint:POST /v1/workspaces/:workspaceId/ai/chat-refinement",
-      "file": "apps/api/src/modules/ai/aiTaskGeneratorRoutes.ts:18"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:POST /v1/workspaces/:workspaceId/ai/synthesize-from-chat",
-      "file": "apps/api/src/modules/ai/aiTaskGeneratorRoutes.ts:24"
-    },
-    {
-      "rule": "DS-R01",
       "key": "endpoint:POST /v1/workspaces/:workspaceId/archive",
       "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:38"
     },

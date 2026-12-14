@@ -1,6 +1,6 @@
 # AI-TASK-GENERATOR-MODAL — Generator Feature & Task Bertenaga AI (Google AI Studio)
 
-**Status:** Superseded — UI dihapus 2026-12-14 ([SINGLE-FEATURE-ENTRY](../plans/quick/SINGLE-FEATURE-ENTRY.md)); endpoint `/ai/*` backend masih aktif sampai dihapus lewat jalur Standar
+**Status:** Archived — UI dihapus di [SINGLE-FEATURE-ENTRY](../plans/quick/SINGLE-FEATURE-ENTRY.md) dan endpoint `/ai/*` dihapus di [LEGACY-AI-GENERATOR-REMOVAL](LEGACY-AI-GENERATOR-REMOVAL/README.md) (2026-12-14)
 **Owner:** Product and Engineering
 **Last reviewed:** 2026-09-28
 **Applicable Policy IDs:** `AI-001`, `AUTH-001`, `AUTH-002`, `DOMAIN-002`, `DOMAIN-003`, `DOMAIN-004`, `DATA-001`, `CONTRACT-001`, `UI-001`, `UI-002`, `TEST-001`, `DOC-003`, `DOC-004`
@@ -104,8 +104,9 @@ sequenceDiagram
   `aiTaskGeneratorService` tidak ada lagi. Feature dibuat lewat satu tombol "Buat Feature" yang
   membuka tahap Plan; bantuan AI tersedia di tahap Plan
   ([SIMPLE-UI-DELIVERY-FLOW](SIMPLE-UI-DELIVERY-FLOW/README.md)).
-- Endpoint backend `/workspaces/:workspaceId/ai/*` beserta kontraknya masih ada dan tidak dipanggil UI;
-  penghapusannya mengubah shared contract dan `apps/api/src/app.ts` (Tier 2), jadi menunggu jalur Standar.
+- Endpoint backend `/workspaces/:workspaceId/ai/*` dan skema request/response-nya dihapus di
+  [LEGACY-AI-GENERATOR-REMOVAL](LEGACY-AI-GENERATOR-REMOVAL/README.md); writer bersama
+  `aiTaskDraftPersistence` tetap dipakai Feature Spec Apply.
 
 ## 8. Pengujian dan Evidence
 
