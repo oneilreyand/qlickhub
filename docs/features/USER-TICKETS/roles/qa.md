@@ -9,7 +9,7 @@ QA anggota Workspace; tiket berstatus Baru atau Ditinjau.
 ## Actions and evidence
 
 Meninjau tiket, meminta info ke user (Menunggu user), lalu Jadikan bug, Gabung ke bug, atau Tutup dengan
-alasan. Menandai Selesai setelah bug terverifikasi dan punya rilis.
+alasan. Menandai Selesai setelah semua bug tertaut terverifikasi.
 
 ## Outputs and handoff
 

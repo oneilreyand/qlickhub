@@ -202,7 +202,13 @@ export class TicketService {
     const row = await SupportTicketModel.findOne({ where: { workspaceId, number } });
     if (!row) throw new Error('NOT_FOUND: Ticket not found in this workspace.');
     const [events, linked] = await Promise.all([
-      TicketEventModel.findAll({ where: { ticketId: row.id }, order: [['createdAt', 'ASC']] }),
+      TicketEventModel.findAll({
+        where: { ticketId: row.id },
+        order: [
+          ['createdAt', 'ASC'],
+          ['id', 'ASC'],
+        ],
+      }),
       linkedBugsFor(workspaceId, row.id),
     ]);
     const [names, links] = await Promise.all([

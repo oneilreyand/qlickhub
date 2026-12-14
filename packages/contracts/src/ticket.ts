@@ -83,8 +83,8 @@ export const TicketDetailSchema = TicketSchema.extend({
   allowedNextStatuses: z.array(TicketStatusSchema),
   linkedBugs: z.array(TicketLinkedBugSchema),
   /**
-   * AC-4.2: why "Selesai" is not available yet (no linked Bug, or a linked Bug not verified and
-   * released); null when it is available or does not apply.
+   * AC-4.2: why "Selesai" is not available yet (no linked Bug, or a linked Bug not verified
+   * yet); null when it is available or does not apply.
    */
   resolveBlockedReason: z.string().nullable(),
 });

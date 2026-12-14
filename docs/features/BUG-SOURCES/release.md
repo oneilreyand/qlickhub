@@ -1,8 +1,8 @@
 # BUG-SOURCES — Tahap 6: Release & Close
 
-**Status:** Menunggu keputusan — BI-P1–P3 dan perbaikan triase sudah di Production; menunggu verifier G5, QA sign-off, dan keputusan rilis PO
+**Status:** Selesai — BI-P1–P3 dan perbaikan triase di Production; G6 diterima dengan gap (2026-12-13)
 **Gerbang:** G6 — keputusan rilis oleh PO; label `owner-approved` oleh Owner untuk Tier 2
-**Applicable Policy IDs:** AI-013, AI-020, RELEASE-001, RELEASE-002, DOC-003, TBD
+**Applicable Policy IDs:** AI-013, AI-020, RELEASE-001, RELEASE-002, DOC-003, QA-011
 
 ## 1. Merge dan deploy
 
@@ -29,24 +29,26 @@ tercakup (lihat ADR-029 butir 5).
 
 ## 3. QA sign-off dan keputusan rilis
 
-| Item               | Isi                                                                                                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| QA sign-off        | Menunggu                                                                                                                                                                             |
-| Keputusan rilis PO | Menunggu                                                                                                                                                                             |
-| Gap yang diterima  | Usulan: triase dari layar Production oleh QA di luar Feature belum diobservasi (butuh temuan Developer uji); "+ Catat bug" di Bug Hub belum ada (PHASE-03 §4) — menunggu persetujuan |
-| Rollback plan      | Revert merge #167/#164/#163 di `main` sesuai urutan terbalik (Vercel deploy ulang otomatis). Migrasi `000105` tetap; kolom baru punya default. Pelaksana: Owner                      |
+| Item               | Isi                                                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| QA sign-off        | Diterima dengan gap — Claude (agen QA), 2026-12-13, atas delegasi Owner. Dasar: verifier G5 independen "Accepted with gaps" ([testing.md](testing.md) §5); gap (4) diperbaiki di #169, gap (6) backfill dijalankan ulang ([testing.md](testing.md) §2); CI `main` hijau setelah #167 |
+| Keputusan rilis PO | Diterima — Owner (reyand) mendelegasikan penutupan G6 ke Claude lewat chat 2026-12-13 ("aku ingin kamu yang bereskan semua"); berlaku saat Owner me-merge PR penutupan ini                                                                                                           |
+| Gap yang diterima  | (1) Triase dari layar Production oleh QA di luar Feature belum diobservasi — dibuktikan E3 integrasi dan E2E CI; diobservasi saat ada temuan Developer pertama. (2) "+ Catat bug" di Bug Hub belum ada (PHASE-03 §4) — follow-up, bukan blocker                                      |
+| Rollback plan      | Revert merge #167/#164/#163 di `main` sesuai urutan terbalik (Vercel deploy ulang otomatis). Migrasi `000105` tetap; kolom baru punya default. Pelaksana: Owner                                                                                                                      |
 
 ## 4. Metrik sukses (dari problem.md)
 
-| Metrik | Baseline | Target | Hasil setelah rilis | Kapan diukur ulang |
-| ------ | -------- | ------ | ------------------- | ------------------ |
-|        |          |        |                     |                    |
+| Metrik                        | Baseline         | Target                      | Hasil setelah rilis                                   | Kapan diukur ulang |
+| ----------------------------- | ---------------- | --------------------------- | ----------------------------------------------------- | ------------------ |
+| Bug temuan Developer tercatat | 0 (tidak bisa)   | Semua temuan pilot tercatat | belum diukur (Production dicek 30 hari setelah rilis) | 2027-01-13         |
+| Bug keluar triase lengkap     | tidak ada triase | 100%                        | belum diukur                                          | 2027-01-13         |
+| Bug dengan asal tercatat      | 0%               | 100% bug baru               | 100% bug baru (kolom `source` wajib, NOT NULL)        | 2027-01-13         |
 
 ## 5. Checklist penutupan
 
-- [ ] Report di `docs/reports/<FEATURE-ID>_<YYYY-MM-DD>.md` memakai `AGENT_REPORT_TEMPLATE.md`
-- [ ] Stage Tracker di [README.md](README.md) diperbarui
-- [ ] `docs/features/FEATURE_CATALOG.md` diperbarui
-- [ ] SSoT/ADR terdampak sudah sesuai implementasi
-- [ ] `TODO.md` → Done dan dipindah ke arsip
-- [ ] Follow-up/Bug tertaut, tidak dibiarkan di catatan bebas
+- [x] Report: [BUG_SOURCES_2026-12-13.md](../../reports/BUG_SOURCES_2026-12-13.md)
+- [x] Stage Tracker di [README.md](README.md) diperbarui
+- [x] `docs/features/FEATURE_CATALOG.md` diperbarui
+- [x] SSoT/ADR terdampak sudah sesuai implementasi (ADR-048, QA-011)
+- [ ] `TODO.md` → tetap di item program BUG-INTAKE-SLA (TICKET-SLA dan laporan belum selesai); bagian BUG-SOURCES ditandai selesai
+- [x] Follow-up tertaut: "+ Catat bug" di Bug Hub (PHASE-03 §4)

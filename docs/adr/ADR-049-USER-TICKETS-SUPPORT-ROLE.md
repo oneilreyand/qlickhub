@@ -21,8 +21,10 @@ dibaca Developer/PO, sehingga tidak cocok menyimpan data pribadi pelapor. CS tid
    disimpan setelah kebijakan privasi perusahaan dikonfirmasi (U3).
 4. **Feature penampung:** bila tidak ada Feature yang cocok, bug dari tiket masuk Feature root
    "Perbaikan production" yang dibuat sekali per Workspace.
-5. **Selesai:** tiket `resolved` hanya bila bug tertautnya `verified` dan punya `release_id`, atau tiket
-   ditutup dengan alasan.
+5. **Selesai:** tiket `resolved` hanya bila **semua** bug tertautnya `verified`, atau tiket ditutup
+   dengan alasan. _Diubah 2026-12-13 (Owner, delegasi): syarat "punya `release_id`" dihapus karena
+   `bugs.release_id` hanya berlaku untuk bug `production` (CHECK `ck_bugs_release_production`); lihat
+   USER-TICKETS PHASE-02 §4._
 
 ## Alternatives and consequences
 
