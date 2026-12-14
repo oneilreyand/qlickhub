@@ -6,9 +6,7 @@ import { Drawer } from '../molecules/Drawer';
 import { FolderTree } from '../organisms/FolderTree';
 import { TaskCollection, type TaskDeliveryTraceRowState } from '../organisms/TaskCollection';
 import { TaskDetailDrawer } from '../organisms/TaskDetailDrawer';
-import { CreateTaskModal } from '../organisms/CreateTaskModal';
 import { FeatureSpecCreateModal } from '../organisms/FeatureSpecCreateModal';
-import { AiTaskGeneratorModal } from '../organisms/AiTaskGeneratorModal';
 import { TaskHubKanbanBoard } from '../organisms/taskHub/TaskHubKanbanBoard';
 import { TaskHubSchedule } from '../organisms/taskHub/TaskHubSchedule';
 import { TaskHubHeader } from '../organisms/taskHub/TaskHubHeader';
@@ -97,9 +95,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const viewMode = taskHubQueryState.viewMode;
   const kanbanFeatureId = taskHubQueryState.kanbanFeatureId;
   const unfiledOnly = taskHubQueryState.unfiledOnly;
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isIdeaModalOpen, setIsIdeaModalOpen] = useState(false);
-  const [isAiGeneratorModalOpen, setIsAiGeneratorModalOpen] = useState(false);
   const [isMobileFolderDrawerOpen, setIsMobileFolderDrawerOpen] = useState(false);
   const [deliveryTraceStateByTaskId, setDeliveryTraceStateByTaskId] = useState<
     Record<string, TaskDeliveryTraceRowState>
@@ -423,8 +419,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
       <TaskHubHeader
         workspaceName={activeWorkspace?.name || 'Workspace'}
         canCreateTask={canCreateTask}
-        onCreateTask={() => setIsCreateModalOpen(true)}
-        onWriteIdea={() => setIsIdeaModalOpen(true)}
+        onCreateFeature={() => setIsIdeaModalOpen(true)}
         onOpenMobileFolders={() => setIsMobileFolderDrawerOpen(true)}
       />
 
@@ -540,16 +535,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
         }}
       />
 
-      {/* Create Task Modal */}
-      <CreateTaskModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onOpenAiGenerator={() => setIsAiGeneratorModalOpen(true)}
-        folders={folders}
-        defaultFolderId={selectedFolderId}
-      />
-
-      {/* Tulis ide: Feature Spec versi 1 (P5a, AC-5.1) */}
+      {/* Buat Feature: Feature Spec versi 1 lalu tahap Plan (P5a AC-5.1, SINGLE-FEATURE-ENTRY) */}
       <FeatureSpecCreateModal
         isOpen={isIdeaModalOpen}
         workspaceId={activeWorkspaceId}
@@ -564,18 +550,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
         }}
       />
 
-      {/* AI Task Generator Modal (AI-001) */}
-      <AiTaskGeneratorModal
-        isOpen={isAiGeneratorModalOpen}
-        onClose={() => setIsAiGeneratorModalOpen(false)}
-        folders={folders}
-        defaultFolderId={selectedFolderId}
-        onCreated={(newTaskId) => {
-          void loadWorkspaceData();
-          reloadReleaseReadiness();
-          handleOpenTask(newTaskId);
-        }}
-      />
     </div>
   );
 };

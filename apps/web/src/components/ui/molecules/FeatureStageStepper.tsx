@@ -16,7 +16,7 @@ export interface FeatureStageStepperProps {
   disabledStages?: FeatureStage[];
   /** Feature sudah tersimpan penuh, jadi Apply ikut ditandai selesai. */
   applied?: boolean;
-  /** Feature dibuat lewat Tulis ide (punya Feature Spec), jadi Apply tersedia setelah Plan dan PRD. */
+  /** Feature dimulai dari Plan (punya Feature Spec), jadi Apply tersedia setelah Plan dan PRD. */
   hasSpec?: boolean;
   /**
    * Tahap saat ini masih dikerjakan (mis. Plan di Feature Spec belum lengkap), jadi tidak diberi
@@ -68,7 +68,7 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
                         ? 'Sudah diterapkan'
                         : hasSpec
                           ? 'Lengkapi Plan dan PRD dulu, lalu terapkan dari tahap Task'
-                          : 'Apply hanya untuk Feature dari Tulis ide (Plan → PRD → Task)'
+                          : 'Apply hanya untuk Feature yang dimulai dari Plan (Plan → PRD → Task)'
                       : 'Lengkapi tahap sebelumnya dulu'
                     : undefined
                 }

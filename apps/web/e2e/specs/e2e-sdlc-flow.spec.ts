@@ -159,7 +159,7 @@ test('one Feature runs from idea to Release Decision through the UI (E2E-SDLC-FL
   await test.step('1. PO writes the idea, completes Plan, PRD and Task, then applies', async () => {
     const po = await signIn(browser, fixture.po.email);
     await po.page.goto('/work?tab=tasks');
-    await po.page.getByRole('button', { name: 'Tulis ide' }).click();
+    await po.page.getByRole('button', { name: 'Buat Feature' }).click();
     await po.page.getByLabel('Judul Feature').fill(titles.feature);
     await po.page.getByLabel('Ide awal').fill('Petugas mendaftarkan pasien baru dari satu form.');
     await po.page.getByRole('button', { name: 'Simpan dan lanjut' }).click();

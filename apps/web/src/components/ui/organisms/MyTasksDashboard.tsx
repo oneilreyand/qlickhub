@@ -15,7 +15,8 @@ export interface MyTasksDashboardProps {
   currentUserId?: string | null;
   onReplyQueueItem?: (item: WorkQueueItem, body: string) => Promise<void>;
   onClaimQueueItem?: (item: WorkQueueItem) => Promise<void>;
-  onCreateTaskClick: () => void;
+  /** Membuka Buat Feature (tahap Plan); hanya untuk Owner, Admin, dan PO. */
+  onCreateFeatureClick: () => void;
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -43,7 +44,7 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
   currentUserId,
   onReplyQueueItem,
   onClaimQueueItem,
-  onCreateTaskClick,
+  onCreateFeatureClick,
 }) => {
   const normalizedRole = userRole.toLowerCase();
   const canCreateTask = ['owner', 'admin', 'po'].includes(normalizedRole);
@@ -65,10 +66,10 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
         {canCreateTask && (
           <Button
             variant="primary"
-            onClick={onCreateTaskClick}
+            onClick={onCreateFeatureClick}
             leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
           >
-            Buat Task
+            Buat Feature
           </Button>
         )}
       </div>

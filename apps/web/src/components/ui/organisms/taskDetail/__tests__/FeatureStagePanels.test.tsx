@@ -241,7 +241,7 @@ describe('FeatureTaskSummary', () => {
 });
 
 describe('FeatureTaskRail', () => {
-  it('merangkum cakupan tanpa tombol Apply mati dan menjelaskan jalur Tulis ide', () => {
+  it('merangkum cakupan tanpa tombol Apply mati dan menjelaskan jalur Buat Feature', () => {
     render(<FeatureTaskRail trace={trace} />);
     const rail = within(screen.getByRole('complementary', { name: 'Cakupan requirement' }));
     expect(rail.getByText('1 subtask')).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe('FeatureTaskRail', () => {
     // Expectation changed (Owner, 2026-11-03): the permanently disabled button confused users.
     expect(rail.queryByRole('button', { name: /Apply/ })).toBeNull();
     expect(
-      rail.getByText(/Apply hanya tersedia untuk Feature yang dibuat lewat Tulis ide/),
+      rail.getByText(/Apply hanya tersedia untuk Feature yang dibuat lewat Buat Feature/),
     ).toBeInTheDocument();
   });
 

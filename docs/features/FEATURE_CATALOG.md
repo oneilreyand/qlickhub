@@ -87,9 +87,9 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 
 ## 5. AI Assistance
 
-| Feature                                               | Pembaca utama | Tujuan singkat                                | Status |
-| ----------------------------------------------------- | ------------- | --------------------------------------------- | ------ |
-| [AI Task Generator Modal](AI_TASK_GENERATOR_MODAL.md) | PO, Developer | Membantu membuat Feature dan Task melalui AI. | Active |
+| Feature                                               | Pembaca utama | Tujuan singkat                                | Status                                                |
+| ----------------------------------------------------- | ------------- | --------------------------------------------- | ----------------------------------------------------- |
+| [AI Task Generator Modal](AI_TASK_GENERATOR_MODAL.md) | PO, Developer | Membantu membuat Feature dan Task melalui AI. | Superseded (UI dihapus; bantuan AI ada di tahap Plan) |
 
 ## 6. Feature folder (SDLC)
 
