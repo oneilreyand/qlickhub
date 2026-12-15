@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ParentTaskDeliveryTrace, Task, TaskComment } from '@qlick/contracts';
 import { SubtaskWorkView, type SubtaskWorkViewProps } from '../SubtaskWorkView';
@@ -143,6 +143,43 @@ describe('SubtaskWorkView', () => {
     expect(screen.queryByRole('button', { name: 'Mulai dikerjakan' })).not.toBeInTheDocument();
   });
 
+  it('shows the QA revision note on top when the subtask was sent back (UXP-1)', () => {
+    setup({
+      subtask: {
+        ...subtask,
+        status: 'changes_requested',
+        reviewedBy: 'qa-1',
+        reviewNotes: 'Validasi NIK belum menolak spasi di depan.',
+      } as Task,
+      resolveMemberName: (id) => (id === 'qa-1' ? 'Tono QA' : undefined),
+    });
+    const banner = screen.getByRole('region', { name: 'Tono QA meminta perbaikan' });
+    expect(
+      within(banner).getByText('Validasi NIK belum menolak spasi di depan.'),
+    ).toBeInTheDocument();
+    const current = within(screen.getByRole('list', { name: 'Status subtask' })).getByText(
+      'Perlu perbaikan',
+    );
+    expect(current).toHaveAttribute('aria-current', 'step');
+    expect(
+      within(screen.getByRole('complementary', { name: 'Info subtask' })).getByText(
+        'Perlu perbaikan',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kirim ke QA' })).toBeInTheDocument();
+  });
+
+  it('asks to use the discussion when QA sent it back without a note', () => {
+    setup({ subtask: { ...subtask, status: 'changes_requested', reviewNotes: null } as Task });
+    const banner = screen.getByRole('region', { name: 'QA meminta perbaikan' });
+    expect(within(banner).getByText(/Belum ada catatan tertulis/)).toBeInTheDocument();
+  });
+
+  it('shows no revision note while the subtask is simply in progress', () => {
+    setup();
+    expect(screen.queryByRole('region', { name: /meminta perbaikan/ })).not.toBeInTheDocument();
+  });
+
   it('marks the current step in the status strip', () => {
     setup();
     const current = within(screen.getByRole('list', { name: 'Status subtask' })).getByText(
@@ -151,17 +188,52 @@ describe('SubtaskWorkView', () => {
     expect(current).toHaveAttribute('aria-current', 'step');
   });
 
-  it('renders comments with a fallback author name and posts a reply', async () => {
+  // UXP-1: Diskusi memakai SubtaskCommentBox bersama (balas, mention, edit, hapus) seperti di
+  // panel subtask; nama penulis datang dari authorName atau daftar anggota Workspace.
+  it('renders comments through the shared discussion box and posts a message', async () => {
     const comments = [
       { id: 'c1', authorId: 'u9', body: 'Sudah dicek ya', createdAt: '2026-10-02T00:00:00.000Z' },
     ] as unknown as TaskComment[];
-    const props = setup({ comments, resolveMemberName: () => 'Sari' });
+    const props = setup({
+      comments,
+      members: [{ userId: 'u9', role: 'qa', user: { name: 'Sari' } }],
+    });
     expect(screen.getByText('Sudah dicek ya')).toBeInTheDocument();
-    expect(screen.getByText('Sari')).toBeInTheDocument();
+    expect(screen.getAllByText('Sari').length).toBeGreaterThan(0);
 
-    fireEvent.change(screen.getByLabelText('Balas diskusi'), { target: { value: 'Siap' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Kirim' }));
-    await waitFor(() => expect(props.onPostComment).toHaveBeenCalledWith('Siap'));
+    const input = screen.getByPlaceholderText(/Tulis pesan untuk tim/i);
+    fireEvent.change(input, { target: { value: 'Siap' } });
+    await act(async () => {
+      fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    });
+    await waitFor(() => expect(props.onPostComment).toHaveBeenCalledWith('Siap', null, []));
+  });
+
+  it('lets the author edit and delete only their own message (AUTH-008)', () => {
+    const comments = [
+      {
+        id: 'c1',
+        authorId: 'me',
+        authorName: 'Saya',
+        body: 'Pesan saya',
+        createdAt: '2026-10-02T00:00:00.000Z',
+      },
+      {
+        id: 'c2',
+        authorId: 'u9',
+        authorName: 'Sari',
+        body: 'Pesan Sari',
+        createdAt: '2026-10-02T01:00:00.000Z',
+      },
+    ] as unknown as TaskComment[];
+    setup({
+      comments,
+      currentUserId: 'me',
+      onUpdateComment: vi.fn(),
+      onDeleteComment: vi.fn(),
+    });
+    expect(screen.getAllByRole('button', { name: 'Edit pesan' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Hapus pesan' })).toHaveLength(1);
   });
 
   it('renders replies under their root message', () => {
