@@ -15,7 +15,10 @@ export interface FeatureSpecCreateModalProps {
   onCreated: (spec: FeatureSpec) => void;
 }
 
-/** Entri satu langkah "Tulis ide" (AC-5.1): judul + ide membuat Feature dan Feature Spec versi 1. */
+/**
+ * Satu-satunya entri "Buat Feature" (AC-5.1, SINGLE-FEATURE-ENTRY): judul + ide membuat Feature
+ * dan Feature Spec versi 1, lalu pengguna melanjutkan ke tahap Plan.
+ */
 export const FeatureSpecCreateModal: React.FC<FeatureSpecCreateModalProps> = ({
   isOpen,
   workspaceId,
@@ -55,8 +58,8 @@ export const FeatureSpecCreateModal: React.FC<FeatureSpecCreateModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Tulis ide Feature"
-      description="Tulis judul dan ide singkat. Plan lengkapnya diisi di langkah berikutnya."
+      title="Buat Feature"
+      description="Mulai dari judul dan ide singkat. Plan, PRD, dan Task diisi di langkah berikutnya."
       primaryActionLabel="Simpan dan lanjut"
       onPrimaryAction={() => void handleSubmit()}
       isPrimaryLoading={isSaving}

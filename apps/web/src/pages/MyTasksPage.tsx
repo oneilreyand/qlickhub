@@ -9,7 +9,7 @@ import { fetchMembers } from '../store/workspaceSlice';
 import { taskService } from '../lib/api/taskService';
 import { enqueueSnackbar } from '../store/uiSlice';
 import { MyTasksDashboard } from '../features/myTasks';
-import { CreateTaskModal } from '../features/tasks';
+import { FeatureSpecCreateModal } from '../features/tasks';
 import { EmptyWorkspaceOnboarding } from '../features/workspaces';
 import { useRoleAwareWorkQueue } from '../lib/hooks/useRoleAwareWorkQueue';
 import { getBugWorkPath, getTaskPagePath } from '../lib/utils/taskRoutes';
@@ -26,7 +26,6 @@ export const MyTasksPage: React.FC = () => {
     isInitialized: isWsInitialized,
   } = useAppSelector((state: RootState) => state.workspace);
   const { selectedTaskId } = useAppSelector((state: RootState) => state.task);
-  const { folders } = useAppSelector((state: RootState) => state.folder);
   const currentUserId = useAppSelector(selectCurrentUserId);
 
   const activeWorkspace = useMemo(
@@ -263,18 +262,22 @@ export const MyTasksPage: React.FC = () => {
         currentUserId={currentUserId}
         onReplyQueueItem={handleReplyQueueItem}
         onClaimQueueItem={handleClaimQueueItem}
-        onCreateTaskClick={() => setIsCreateModalOpen(true)}
+        onCreateFeatureClick={() => setIsCreateModalOpen(true)}
       />
 
-      {/* Create Task Modal */}
-      <CreateTaskModal
+      {/* Buat Feature: tahap Plan lebih dulu (SINGLE-FEATURE-ENTRY) */}
+      <FeatureSpecCreateModal
         isOpen={isCreateModalOpen}
+        workspaceId={activeWorkspaceId}
         onClose={() => setIsCreateModalOpen(false)}
-        onCreated={() => {
+        onCreated={(spec) => {
+          setIsCreateModalOpen(false);
           reloadTasks();
           reloadWorkQueue();
+          navigate(`/work/features/${spec.featureTaskId}?tahap=plan`, {
+            state: { returnTo: `${location.pathname}${location.search}` },
+          });
         }}
-        folders={folders}
       />
     </>
   );

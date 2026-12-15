@@ -60,8 +60,9 @@ flowchart LR
   jadwal, timeline, dan beban kerja.
 - [QA, Evidence, Bug, and Release Readiness](FEATURE_CATALOG.md#2-qa-evidence-bug-dan-release-readiness)
   sebelum menerbitkan keputusan rilis.
-- [AI Task Generator Modal](AI_TASK_GENERATOR_MODAL.md) hanya sebagai bantuan penyusunan draft;
-  penerapan perubahan tetap melalui approval manusia.
+- Asisten AI di tahap Plan ([SIMPLE-UI-DELIVERY-FLOW](SIMPLE-UI-DELIVERY-FLOW/README.md)) hanya
+  sebagai bantuan penyusunan draft; penerapan perubahan tetap melalui approval manusia. Feature
+  dibuat lewat satu tombol "Buat Feature" yang membuka tahap Plan.
 
 **Handoff utama:** scope dan Acceptance Criteria yang stabil → Developer dan QA; QA evidence →
 keputusan rilis PO.

@@ -678,7 +678,7 @@ export const FeatureTaskRail: React.FC<FeatureTaskRailProps> = ({ trace, specApp
       <p className="mt-4 border-t border-stone-100 pt-3 text-xs leading-5 text-stone-500 dark:border-stone-800 dark:text-stone-400">
         {specApplied
           ? 'Feature ini sudah diterapkan dari Plan → PRD → Task. Ubah subtask lewat Kelola.'
-          : 'Feature ini dikelola langsung lewat subtask. Apply hanya tersedia untuk Feature yang dibuat lewat Tulis ide di Task Hub (Plan → PRD → Task).'}
+          : 'Feature ini dikelola langsung lewat subtask. Apply hanya tersedia untuk Feature yang dibuat lewat Buat Feature (Plan → PRD → Task).'}
       </p>
     </RailCard>
   );

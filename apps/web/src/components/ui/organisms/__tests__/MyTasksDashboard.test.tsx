@@ -25,7 +25,7 @@ function renderDashboard(overrides: Partial<React.ComponentProps<typeof MyTasksD
     queueState: queueState(),
     onRefreshQueue: vi.fn(),
     onOpenQueueItem: vi.fn(),
-    onCreateTaskClick: vi.fn(),
+    onCreateFeatureClick: vi.fn(),
     ...overrides,
   };
   return { ...render(<MyTasksDashboard {...props} />), props };
@@ -35,6 +35,18 @@ describe('MyTasksDashboard Organism', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('offers Buat Feature to planners only (SINGLE-FEATURE-ENTRY AC-2)', () => {
+    const onCreateFeatureClick = vi.fn();
+    const { unmount } = renderDashboard({ userRole: 'po', onCreateFeatureClick });
+    fireEvent.click(screen.getByRole('button', { name: 'Buat Feature' }));
+    expect(onCreateFeatureClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: 'Buat Task' })).not.toBeInTheDocument();
+    unmount();
+
+    renderDashboard({ userRole: 'dev' });
+    expect(screen.queryByRole('button', { name: 'Buat Feature' })).not.toBeInTheDocument();
   });
 
   it('shows backend-derived Developer priorities instead of generic task metrics', () => {

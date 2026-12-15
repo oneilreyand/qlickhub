@@ -1,6 +1,6 @@
 # AI-TASK-GENERATOR-MODAL — Generator Feature & Task Bertenaga AI (Google AI Studio)
 
-**Status:** Active
+**Status:** Superseded — UI dihapus 2026-12-14 ([SINGLE-FEATURE-ENTRY](../plans/quick/SINGLE-FEATURE-ENTRY.md)); endpoint `/ai/*` backend masih aktif sampai dihapus lewat jalur Standar
 **Owner:** Product and Engineering
 **Last reviewed:** 2026-09-28
 **Applicable Policy IDs:** `AI-001`, `AUTH-001`, `AUTH-002`, `DOMAIN-002`, `DOMAIN-003`, `DOMAIN-004`, `DATA-001`, `CONTRACT-001`, `UI-001`, `UI-002`, `TEST-001`, `DOC-003`, `DOC-004`
@@ -99,15 +99,13 @@ sequenceDiagram
 
 ## 7. UI dan Interaction States
 
-- Dua titik masuk (_Hybrid Best Practice_):
-  1. Tombol `Buat via AI` di [`TaskHubHeader.tsx`](../../apps/web/src/components/ui/organisms/taskHub/TaskHubHeader.tsx).
-  2. Banner pintas di bagian atas form [`CreateTaskModal.tsx`](../../apps/web/src/components/ui/organisms/CreateTaskModal.tsx).
-- Komponen [`AiTaskGeneratorModal.tsx`](../../apps/web/src/components/ui/organisms/AiTaskGeneratorModal.tsx):
-  - Menggunakan Modal ukuran `3xl` dengan Stitch design tokens.
-  - Loading spinner & disabled buttons saat proses generasi atau commit.
-  - Alert banner kebijakan tata kelola AI `AI-001`.
-  - State klarifikasi untuk prompt yang tidak dapat dipahami; state ini tidak pernah membuat atau menampilkan draf yang dapat diterapkan.
-  - Aksesibilitas keyboard dan navigasi form responsif.
+- **Dihapus 2026-12-14** ([SINGLE-FEATURE-ENTRY](../plans/quick/SINGLE-FEATURE-ENTRY.md)): tombol dan banner AI
+  di Task Hub, modal `CreateTaskModal`, modal `AiTaskGeneratorModal`, dan klien web
+  `aiTaskGeneratorService` tidak ada lagi. Feature dibuat lewat satu tombol "Buat Feature" yang
+  membuka tahap Plan; bantuan AI tersedia di tahap Plan
+  ([SIMPLE-UI-DELIVERY-FLOW](SIMPLE-UI-DELIVERY-FLOW/README.md)).
+- Endpoint backend `/workspaces/:workspaceId/ai/*` beserta kontraknya masih ada dan tidak dipanggil UI;
+  penghapusannya mengubah shared contract dan `apps/api/src/app.ts` (Tier 2), jadi menunggu jalur Standar.
 
 ## 8. Pengujian dan Evidence
 

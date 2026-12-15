@@ -94,11 +94,11 @@ describe('FeatureStageStepper', () => {
     );
     expect(screen.getByRole('button', { name: /Apply/ })).toHaveAttribute(
       'title',
-      'Apply hanya untuk Feature dari Tulis ide (Plan → PRD → Task)',
+      'Apply hanya untuk Feature yang dimulai dari Plan (Plan → PRD → Task)',
     );
   });
 
-  it('Feature dari Tulis ide: Apply terkunci sampai Plan dan PRD selesai, dengan alasan yang benar', () => {
+  it('Feature yang dimulai dari Plan: Apply terkunci sampai Plan dan PRD selesai, dengan alasan yang benar', () => {
     render(
       <FeatureStageStepper
         currentStage="plan"
