@@ -433,6 +433,31 @@ describe('TaskCommentBox Molecule Component', () => {
     expect(screen.getByText(/untuk kirim/i)).toBeInTheDocument();
   });
 
+  it('scrolls only its own message list, not the page (UXP-1)', () => {
+    const scrollTo = vi.fn();
+    const scrollIntoView = vi.fn();
+    const originalScrollTo = HTMLElement.prototype.scrollTo;
+    const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollTo = scrollTo as unknown as typeof HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    try {
+      render(
+        <TaskCommentBox
+          variant="stream"
+          comments={mockComments}
+          currentUserId="user-2"
+          members={mockMembers}
+          onPostComment={vi.fn()}
+        />,
+      );
+      expect(scrollTo).toHaveBeenCalled();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollTo = originalScrollTo;
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
+
   it('handles keyboard shortcuts in stream variant: Enter allows newline, Ctrl+Enter or Cmd+Enter submits', async () => {
     const handlePostComment = vi.fn().mockResolvedValue(undefined);
     render(

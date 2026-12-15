@@ -11,6 +11,7 @@ import { Button } from '../../atoms/Button';
 import { FormattedText } from '../../atoms/FormattedText';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 import { DeveloperTestCasesSection } from './DeveloperTestCasesSection';
+import { SubtaskCommentBox, type SubtaskCommentBoxProps } from '../../molecules/SubtaskCommentBox';
 import { formatQaHandoffBody } from '../../../../lib/utils/qaHandoff';
 import { formatDateRange, getAreaLabel } from '../../../../lib/utils/featureDisplay';
 
@@ -38,7 +39,7 @@ export interface SubtaskWorkViewProps {
   trace: ParentTaskDeliveryTrace | null;
   comments: TaskComment[];
   assigneeName?: string;
-  /** Nama anggota untuk komentar yang tidak membawa authorName. */
+  /** Nama anggota dari id (peninjau QA pada catatan revisi). */
   resolveMemberName?: (userId: string) => string | undefined;
   /** Developer yang ditugaskan atau perencana boleh mengubah status. */
   canChangeStatus: boolean;
@@ -53,7 +54,12 @@ export interface SubtaskWorkViewProps {
   onStart: () => void;
   /** `message` is an optional handoff note for QA, saved as a `ready_for_qa` comment (P4a). */
   onSendToQa: (message?: string) => void;
-  onPostComment: (body: string) => Promise<void> | void;
+  onPostComment: SubtaskCommentBoxProps['onPostComment'];
+  /** AUTH-008: hanya penulis yang boleh mengubah atau menghapus pesannya sendiri. */
+  onUpdateComment?: SubtaskCommentBoxProps['onUpdateComment'];
+  onDeleteComment?: SubtaskCommentBoxProps['onDeleteComment'];
+  currentUserId?: string;
+  members?: SubtaskCommentBoxProps['members'];
   /** E2E-SDLC-FLOW P7: Test Case QA (hanya baca); `undefined` menyembunyikan bagian ini. */
   testExecutions?: TaskTestCaseExecution[] | null;
   testExecutionsError?: string | null;
@@ -80,6 +86,10 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   onStart,
   onSendToQa,
   onPostComment,
+  onUpdateComment,
+  onDeleteComment,
+  currentUserId,
+  members = [],
   testExecutions,
   testExecutionsError = null,
 }) => {
@@ -114,24 +124,16 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   // E2E-SDLC-FLOW P7 (AC-14): build dan lingkungan mengisi awal form siklus uji QA.
   const [handoffBuild, setHandoffBuild] = useState('');
   const [handoffEnvironment, setHandoffEnvironment] = useState('');
-  const [reply, setReply] = useState('');
-  const [isPosting, setIsPosting] = useState(false);
-  const submitReply = async () => {
-    const body = reply.trim();
-    if (!body || isPosting) return;
-    setIsPosting(true);
-    try {
-      await onPostComment(body);
-      setReply('');
-    } finally {
-      setIsPosting(false);
-    }
-  };
 
   const currentIndex = Math.max(
     0,
     FLOW.findIndex((step) => step.statuses.includes(subtask.status)),
   );
+  // UXP-1: subtask yang dikembalikan QA memakai tahap yang sama, tetapi namanya jujur.
+  const isRevision = subtask.status === 'changes_requested';
+  const stepLabel = (index: number) =>
+    isRevision && index === currentIndex ? 'Perlu perbaikan' : FLOW[index].label;
+  const reviewerName = subtask.reviewedBy ? resolveMemberName?.(subtask.reviewedBy) : undefined;
   const canStart = canChangeStatus && subtask.status === 'todo';
   const canSend =
     canChangeStatus && (subtask.status === 'in_progress' || subtask.status === 'changes_requested');
@@ -161,6 +163,33 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
         ) : undefined
       }
     >
+      {isRevision && (
+        <section
+          aria-labelledby="subtask-revision"
+          className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800/70 dark:bg-amber-950/30"
+        >
+          <h2
+            id="subtask-revision"
+            className="text-sm font-bold text-amber-900 dark:text-amber-200"
+          >
+            {reviewerName ? `${reviewerName} meminta perbaikan` : 'QA meminta perbaikan'}
+          </h2>
+          {subtask.reviewNotes?.trim() ? (
+            <FormattedText
+              content={subtask.reviewNotes}
+              className="mt-1 text-sm text-amber-950 dark:text-amber-100"
+            />
+          ) : (
+            <p className="mt-1 text-sm text-amber-950 dark:text-amber-100">
+              Belum ada catatan tertulis. Tanyakan detailnya di Diskusi di bawah.
+            </p>
+          )}
+          <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">
+            Perbaiki, cek ulang kriteria, lalu kirim lagi ke QA.
+          </p>
+        </section>
+      )}
+
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <ol aria-label="Status subtask" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {FLOW.map((step, index) => {
@@ -178,7 +207,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
                         : 'border border-dashed border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400'
                   }`}
                 >
-                  {step.label}
+                  {stepLabel(index)}
                 </span>
               </li>
             );
@@ -337,80 +366,24 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
             />
           )}
 
-          <section aria-labelledby="subtask-disc" className={`${cardClass} space-y-3 p-5`}>
-            <h2 id="subtask-disc" className={cardTitleClass}>
-              Diskusi
-            </h2>
-            {comments.length === 0 ? (
-              <p className="text-sm text-stone-500 dark:text-stone-400">Belum ada pesan.</p>
-            ) : (
-              comments.flatMap((comment) =>
-                [
-                  { item: comment, isReply: false },
-                  ...(comment.replies ?? []).map((item) => ({ item, isReply: true })),
-                ].map(({ item, isReply }) => {
-                  const authorName =
-                    item.authorName ?? resolveMemberName?.(item.authorId) ?? 'Anggota tim';
-                  return (
-                    <article key={item.id} className={`flex gap-3 ${isReply ? 'ml-11' : ''}`}>
-                      <span
-                        aria-hidden="true"
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-stone-200 text-[11px] font-semibold text-stone-700 dark:bg-stone-700 dark:text-stone-200"
-                      >
-                        {authorName.slice(0, 2).toUpperCase()}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs text-stone-600 dark:text-stone-400">
-                          <strong className="text-stone-900 dark:text-stone-100">
-                            {authorName}
-                          </strong>
-                        </p>
-                        <FormattedText
-                          content={item.body}
-                          className="text-sm text-stone-800 dark:text-stone-200"
-                        />
-                      </div>
-                    </article>
-                  );
-                }),
-              )
-            )}
-            <div className="flex gap-2">
-              <label htmlFor="subtask-reply" className="sr-only">
-                Balas diskusi
-              </label>
-              <input
-                id="subtask-reply"
-                type="text"
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    void submitReply();
-                  }
-                }}
-                placeholder="Tulis balasan…"
-                className="h-10 min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-              />
-              <Button
-                variant="primary"
-                size="sm"
-                isLoading={isPosting}
-                disabled={!reply.trim()}
-                onClick={() => void submitReply()}
-              >
-                Kirim
-              </Button>
-            </div>
-          </section>
+          <SubtaskCommentBox
+            comments={comments}
+            currentUserId={currentUserId}
+            members={members}
+            title="Diskusi"
+            placeholder="Tulis pesan untuk tim… (Ctrl / ⌘ + Enter untuk kirim)"
+            onPostComment={onPostComment}
+            onUpdateComment={onUpdateComment}
+            onDeleteComment={onDeleteComment}
+            maxHeight="max-h-[480px]"
+          />
         </div>
 
         <aside aria-label="Info subtask" className={`${cardClass} p-5`}>
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-2 gap-y-3 text-sm">
             <dt className="text-stone-600 dark:text-stone-400">Status</dt>
             <dd className="font-semibold text-stone-900 dark:text-stone-100">
-              {FLOW[currentIndex].label}
+              {stepLabel(currentIndex)}
             </dd>
             <dt className="text-stone-600 dark:text-stone-400">Assignee</dt>
             <dd>{assigneeName ?? 'Belum ditugaskan'}</dd>
