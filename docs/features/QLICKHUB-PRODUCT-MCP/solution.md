@@ -1,7 +1,7 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 1: Decision Snapshot
 
-**Status:** Draft
-**Gerbang:** G1 — menunggu keputusan Owner (K1–K10 dipilih 2026-11-18; OAuth dan host terbuka)
+**Status:** Disetujui
+**Gerbang:** G1 — disetujui Owner 2026-12-15 (`ADR-051` & `ADR-052` Accepted)
 **Applicable Policy IDs:** AI-001, AI-006, AI-011, DOC-002, SDLC-001
 
 ## Kondisi dan opsi
@@ -30,31 +30,29 @@ dan idempotency; backend tidak dapat membuktikan sendiri bahwa user benar-benar 
 konfirmasi di percakapan. Metadata konfirmasi dari agent bukan bukti independen.
 
 [Architecture §6D](../../1_ARCHITECTURE.md#d-batasan-tata-kelola-ai-ai-governance)
-saat ini mensyaratkan Apply eksplisit. Draf usulan semantik konfirmasi agent untuk publish v1 dan
-write terbatas Developer/QA v3 (`K3 = a`) disusun di
-[ADR-052 (Proposed)](../../adr/ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md) agar dapat ditinjau
-bersama pembaruan SSoT sebelum runtime mutasi diaktifkan. Selama `ADR-052` masih `Proposed`, pilihan
-user tersimpan di draft ini dan aturan global yang berlaku belum diubah.
+dan [POLICY_REGISTRY.md](../../POLICY_REGISTRY.md) (`AI-001`) telah disinkronkan pada 2026-12-15
+melalui [ADR-052 (Accepted)](../../adr/ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md) untuk publish v1
+dan write terbatas Developer/QA v3 (`K3 = a`), sambil mempertahankan daftar larangan permanen `K6`
+(`AI-013`) dan audit trail `actor = agent`, `via = 'mcp'`.
 
-## Keputusan terbuka dan tindak lanjut pra-Build
+## Keputusan arsitektur & tindak lanjut pra-Build
 
-Arsitektur teknis OAuth (`oidc-provider` + PostgreSQL store + CIMD/DCR hybrid) dan hosting Express
-diusulkan pada [ADR-051 (Proposed)](../../adr/ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md) berdasarkan
-hasil S0 ([laporan spike](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md)) serta hardening P0
-dan UAT lokal ([laporan UAT 2026-12-15](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md)).
-Keduanya tetap berstatus **Proposed** (tidak ada policy baru diaktifkan) sampai keputusan G1/G2
-disetujui Owner bersama bukti yang tersisa di bawah:
+Arsitektur teknis OAuth (`oidc-provider` + PostgreSQL store ber-RLS + CIMD/DCR hybrid) dan hosting
+Express resmi diterima melalui [ADR-051 (Accepted)](../../adr/ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md)
+berdasarkan hasil S0 ([laporan spike](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md)),
+hardening P0 & UAT lokal ([laporan UAT lokal](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md)),
+serta UAT live Vercel Preview HTTPS ([laporan UAT Preview S3](../../reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md)).
+Tabel berikut mencatat keputusan final serta pekerjaan implementasi wajib yang masuk **G3 Breakdown**:
 
-| Topik                       | Usulan (`ADR-051` / `ADR-052`)                                                                                                                               | Yang masih terbuka sebelum Build                                                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OAuth & store               | `oidc-provider` + PostgreSQL store (RLS aktif, `signingJwk`/`cookieSecret` fail-closed, anti-CSRF, rate limit Preview/Prod, tanpa `jti` mentah di `payload`) | Deploy & UAT HTTPS di **Vercel Preview**; pantau `draft-03` CIMD dan job cleanup `expires_at`                                                                                      |
-| Registrasi client           | Hybrid CIMD + DCR dengan PKCE `S256`-only dan validasi `iss`/`aud`                                                                                           | Uji login nyata **Antigravity desktop** & **Claude Code/Web** (baru Codex CLI, Chrome Playwright, & probe `curl` Antigravity yang teruji lokal)                                    |
-| Hosting MCP                 | Dalam Express API (`/mcp`, Streamable HTTP stateless + rewrite `.well-known`)                                                                                | Verifikasi latency/streaming di target **Vercel Preview**                                                                                                                          |
-| Governance write & Tier 2   | `ADR-052` (`K3 = a` + daftar larangan `K6`)                                                                                                                  | Persetujuan G1/G2 Owner untuk `ADR-051`/`ADR-052`, sinkronisasi `Architecture §6D`, dan evaluasi penambahan `apps/api/src/modules/mcp/**` ke `quality/tier2-paths.txt` (`ADR-028`) |
-| Privacy & rate limit produk | Data minimal sesuai scope Workspace/role; limiter Preview & Production                                                                                       | Penetapan retention audit/idempotency final & batas volume pilot; enforcement archived Workspace di service untuk v3                                                               |
+| Topik                     | Keputusan (`ADR-051` / `ADR-052` Accepted)                                                                                                                        | Yang diselesaikan saat G3 / Build v1–v3                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| OAuth & store             | `oidc-provider` + PostgreSQL store ber-RLS (`DATA-007`), `signingJwk`/`cookieSecret` fail-closed, anti-CSRF, consent anti-spoofing, strip `jti`, `logging: false` | Migrasi tabel resmi non-spike + cleanup baris `expires_at`; pantau pembaruan `draft-03` CIMD                                              |
+| Rate limiting             | Limiter khusus `/mcp` & `/oauth` aktif di Preview dan Production                                                                                                  | Ganti `MemoryStore` spike ke **store PostgreSQL terdistribusi** lintas instance Vercel sebelum rilis Production                           |
+| Registrasi client         | Hybrid CIMD + DCR dengan PKCE `S256`-only dan validasi `iss`/`aud`                                                                                                | Antigravity Desktop, Claude Code CLI, & Codex CLI lulus di Preview HTTPS; verifikasi Claude Web (`claude.ai`) & Tier B saat Staging rilis |
+| Hosting MCP               | Dalam Express API (`/mcp`, Streamable HTTP stateless + rewrite `.well-known`)                                                                                     | Proven pada Vercel `hnd1` (`get_my_profile` p50 `157–159 ms`, p95 `173–187 ms`)                                                           |
+| Governance write & Tier 2 | `ADR-052` (`K3 = a` + daftar larangan `K6`) + `apps/api/src/modules/mcp/**` masuk `quality/tier2-paths.txt`                                                       | Enforce archived Workspace check di service layer saat tool write aktif                                                                   |
 
-Kedua ADR usulan di atas masih `Proposed`. Tidak ada policy baru yang diaktifkan oleh dokumentasi ini.
-Kompatibilitas UI/REST harus dipertahankan.
+Kompatibilitas UI/REST existing tetap dipertahankan tanpa perubahan perilaku non-MCP.
 
 ## Perluasan ke semua role (2026-11-18)
 

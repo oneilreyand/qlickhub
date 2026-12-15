@@ -33,41 +33,42 @@ UAT client: Tier A (Claude, Codex, Antigravity) wajib per rilis; Tier B (OpenCod
 dicatat hasilnya tanpa menjadi syarat rilis. Kesetaraan dengan REST diuji dengan memanggil service
 yang sama lewat REST dan MCP untuk aktor yang sama.
 
-## Checklist keamanan dan verifikasi tertunda (audit 2026-12-14)
+## Checklist keamanan dan verifikasi (status pasca-S3 Preview 2026-12-15)
 
-Detail lengkap dan lokasi kode:
-[laporan audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md).
-Seluruh butir berikut **belum diuji/diverifikasi**:
+Detail temuan awal: [laporan audit 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md).
+Bukti lokal & Preview HTTPS pada branch spike `spike/mcp-oauth-harden-p0` (`5b6456fb` & `f4bcecac`):
+[laporan UAT lokal](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md) dan
+[laporan UAT Preview S3](../../reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md).
+Butir bercentang di bawah teruji **pada branch spike**, sedangkan kode produksi `main` tetap wajib
+mengulang E2/E3/E4 pada tahap G5:
 
-- [ ] **Signing key & cookie secret persisten:** `options.signingJwk` dipakai lintas instance dan
-      server menolak start (_fail-closed_) bila secret tidak valid pada mode Postgres.
-- [ ] **Rate limiting OAuth & `/mcp`:** uji batas login pada environment Preview (non-production)
-      serta pembatasan `/mcp`, `/oauth/reg` (DCR), `/oauth/token`, `/oauth/auth`, dan interaksi OAuth.
-- [ ] **Proteksi CSRF interaksi OAuth:** uji penolakan POST lintas-origin/tanpa token pada
-      `/oauth/interaction/:uid/{login,continue,confirm,abort}`, serta periksa atribut
-      `SameSite`/`Secure` cookie `oidc-provider`.
-- [ ] **Anti-spoofing consent:** pastikan `consentPage` menampilkan `client_id`/domain asal,
-      `redirect_uri`, dan scope yang diminta.
-- [ ] **PKCE `S256`-only:** pastikan metode `plain` ditolak pada authorization server.
-- [ ] **Keamanan CIMD & SSRF:** verifikasi `oidc-provider` menolak URL metadata ke IP privat,
-      loopback, atau metadata cloud dan menerapkan timeout/batas ukuran respons.
-- [ ] **Penyimpanan & akses token di PostgreSQL:** pastikan apakah token/kode/refresh token di
-      `mcp_spike_oidc_store` disimpan hashed atau plaintext, aktifkan sweeper kedaluwarsa, dan
-      nyalakan `ENABLE ROW LEVEL SECURITY` di setiap migrasi tabel OAuth baru sesuai ADR-050 /
-      `DATA-007` (`dataApiLockdownMigration`).
-- [ ] **Scope, `aud`, & discovery:** pastikan `scopes_supported: ['mcp']` ada di RFC 9728, scope
-      `mcp` dicek di resource server, `aud` kosong menghasilkan `401 invalid_token` (bukan
-      `TypeError`), serta rewrite root `.well-known` dan path issuer kustom bekerja di Vercel.
-- [ ] **Workspace archived & prompt injection (v2/v3):** pastikan tool write menolak mutasi pada
-      Workspace archived di service layer dan uji skenario prompt injection pada UAT client.
-- [ ] **Kompatibilitas Antigravity & MCP 2026-07-28:** verifikasi key `url`, dukungan
-      `.agents/mcp_config.json` pada versi IDE/App target, serta perilaku cache `tools/list` (`K4`).
-- [ ] **Audit dependency:** jalankan `npm audit` terhadap `@modelcontextprotocol/*` dan
-      `oidc-provider` saat Build/Preview diinstal.
+- [x] **Signing key & cookie secret persisten (spike):** `options.signingJwk` & `cookieSecret`
+      _fail-closed_ pada mode Postgres teruji di unit/integration test (`f4bcecac`).
+- [x] **Proteksi CSRF, cookie, & anti-spoofing consent (spike):** token anti-CSRF HMAC, pemeriksaan
+      `Origin`, `Referrer-Policy: same-origin`, cookie `HttpOnly; SameSite=Lax; Secure` (HTTPS),
+      serta `client_id` / label unverified DCR / `redirect_uri` / scope teruji di Chrome Preview.
+- [x] **PKCE `S256`-only, CIMD SSRF/timeout, & `aud`/scope (spike):** verifikasi `oidc-provider@9.15.0`
+      (`AbortSignal.timeout(2500)`, `5 KB`, `redirect: 'manual'`, `destroySpecialUseSocket`),
+      `scopes_supported: ['mcp']`, penolakan `aud` kosong, serta rewrite `.well-known` di Vercel.
+- [x] **Hashed token store & audit dependency (spike):** `AccessToken`/`RefreshToken`/`AuthorizationCode`
+      dihash tanpa `jti` mentah di JSONB `payload`, `logging: false`, `ENABLE ROW LEVEL SECURITY`,
+      dan `npm audit` = `0` CVE pada dependensi MCP/OIDC (`44` CVE repo pra-eksisting terpisah).
+- [x] **UAT Tier A Preview HTTPS (`spike/mcp-oauth-harden-p0`):** lulus live di Antigravity Desktop,
+      Claude Code CLI, Codex CLI (`OAuth`), dan Playwright Chrome (`owner` & `dev.be`, p50 `157–159 ms`).
+- [ ] **Rate limiter PostgreSQL terdistribusi (Production):** memindahkan limiter `/mcp` & `/oauth` dari
+      store memory spike ke PostgreSQL terdistribusi sebelum rilis Production v1.
+- [ ] **Migrasi resmi Production & cleanup `expires_at`:** migrasi non-spike ber-RLS (`DATA-007`) dan
+      mekanisme pembersihan baris kedaluwarsa di `main`.
+- [ ] **Workspace archived & prompt injection (v2/v3):** penolakan Workspace archived di service
+      layer dan uji prompt injection untuk tool write v3.
+- [ ] **Cakupan klien tersisa & `tools/list_changed`:** verifikasi `Claude Web/Desktop` (`claude.ai`),
+      Tier B (`OpenCode`, `Gemini CLI`), serta perilaku cache `tools/list` (`K4`) saat role berubah.
 
-Runtime tests, latency/query measurements, dan client UAT belum dijalankan. Pemeriksaan dokumentasi
-serta quality review task docs dicatat di
+Bukti resmi `main` belum dimulai karena implementasi Production menunggu persetujuan G3 & Build.
+Pemeriksaan dokumentasi tercatat di
 [laporan v1](../../reports/QLICKHUB_PRODUCT_MCP_DOCS_2026-11-03.md),
-[laporan perluasan](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md), dan
-[laporan audit 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md).
-Tidak ada hasil MCP yang boleh diinferensikan dari docs:check.
+[laporan perluasan](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md),
+[laporan audit 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md),
+[laporan UAT lokal](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md), dan
+[laporan UAT Preview S3](../../reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md).
+Tidak ada hasil runtime `main` yang boleh diinferensikan sebelum Build & G5 lulus.

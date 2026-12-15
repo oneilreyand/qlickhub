@@ -1,7 +1,7 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 2: PRD
 
-**Status:** Draft
-**Gerbang:** G2 — menunggu review PO
+**Status:** Disetujui
+**Gerbang:** G2 — disetujui Owner 2026-12-15 (menunggu Breakdown G3 sebelum Build)
 **Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-001, AUTH-002, AUTH-011, FLOW-007, AI-001, AI-013, DATA-001, CONTRACT-001, TEST-001
 
 ## Tujuan dan scope

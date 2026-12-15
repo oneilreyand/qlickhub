@@ -1,6 +1,6 @@
 # QLICKHUB-PRODUCT-MCP — Authorization
 
-**Status:** Draft
+**Status:** Disetujui
 **Applicable Policy IDs:** DOC-005, AUTH-001, AUTH-002, AUTH-011, FLOW-007, AI-001, AI-013
 
 Prinsip: tool MCP tidak pernah memberi hak melebihi REST/UI. Role mengacu membership Workspace;

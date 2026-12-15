@@ -1,7 +1,7 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 0: Problem
 
-**Status:** Draft
-**Gerbang:** G0 — menunggu review PO/Owner
+**Status:** Disetujui
+**Gerbang:** G0 — disetujui Owner 2026-12-15
 **Applicable Policy IDs:** SDLC-001, DOC-003, AI-001
 
 Anggota tim memakai agent AI yang berbeda-beda, tetapi data kerja ada di Qlick Hub. Saat ini belum
