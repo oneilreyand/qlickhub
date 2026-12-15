@@ -155,7 +155,11 @@ export const SubtaskWorkPage: React.FC = () => {
     ['dev', 'developer'].includes(userRole.toLowerCase()) &&
     Boolean(task?.assigneeId && currentUserId && task.assigneeId === currentUserId);
 
-  const canCheckCriteria = isAssignedDev || ['owner', 'admin'].includes(userRole.toLowerCase());
+  // UXP-5 (F14): cek mandiri terkunci setelah subtask dikirim ke QA atau selesai, agar checkbox
+  // tidak tampak bisa diubah selama review.
+  const criteriaLocked = ['in_review', 'done', 'canceled'].includes(task?.status ?? '');
+  const canCheckCriteria =
+    !criteriaLocked && (isAssignedDev || ['owner', 'admin'].includes(userRole.toLowerCase()));
 
   const toggleCriterion = async (criterionId: string, checked: boolean) => {
     if (!activeWorkspaceId || !task) return;
@@ -361,6 +365,13 @@ export const SubtaskWorkPage: React.FC = () => {
         canChangeStatus={isPlanner || isAssignedDev}
         acceptanceChecks={acceptanceChecks}
         canCheckCriteria={canCheckCriteria}
+        criteriaLockedReason={
+          criteriaLocked
+            ? task?.status === 'in_review'
+              ? 'Terkunci selama review QA.'
+              : 'Terkunci karena subtask sudah ditutup.'
+            : undefined
+        }
         onToggleCriterion={(criterionId, checked) => void toggleCriterion(criterionId, checked)}
         isUpdatingStatus={isUpdatingStatus}
         onBack={() => navigate(returnTo, { state: returnState })}

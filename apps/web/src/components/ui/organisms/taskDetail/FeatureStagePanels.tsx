@@ -226,6 +226,8 @@ export interface FeaturePrdSummaryProps {
   workspaceId?: string;
   taskId?: string;
   canManageReferences?: boolean;
+  /** UXP-5 (F14): false untuk peran baca saja; tombol ubah menjadi "Lihat". */
+  canEdit?: boolean;
 }
 
 const BRIEF_STATUS_LABELS: Record<string, { label: string; className: string }> = {
@@ -256,6 +258,7 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
   workspaceId,
   taskId,
   canManageReferences,
+  canEdit = true,
 }) => {
   const version = productBrief?.currentVersion;
   const briefStatus = productBrief?.document?.status;
@@ -297,7 +300,7 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
                 </Button>
               )}
               <Button variant="outline" size="sm" onClick={onEditBrief}>
-                Edit
+                {canEdit ? 'Edit' : 'Lihat'}
               </Button>
             </div>
           </div>
@@ -364,7 +367,7 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
         <div className="flex items-center justify-between gap-3 p-5">
           <h2 className={cardTitleClass}>Requirement &amp; Acceptance Criteria</h2>
           <Button variant="outline" size="sm" onClick={onManageRequirements}>
-            Kelola
+            {canEdit ? 'Kelola' : 'Lihat'}
           </Button>
         </div>
         {nodes.length > 0 ? (
@@ -412,7 +415,9 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
           </ul>
         ) : (
           <p className="border-t border-stone-100 p-5 text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">
-            Belum ada Requirement tertaut. Pilih Kelola untuk menambahkan.
+            {canEdit
+              ? 'Belum ada Requirement tertaut. Pilih Kelola untuk menambahkan.'
+              : 'Belum ada Requirement tertaut.'}
           </p>
         )}
       </section>
@@ -489,6 +494,8 @@ export interface FeatureTaskSummaryProps {
   members: Array<{ userId: string; user?: { name: string } }>;
   isSubtask: boolean;
   canPlan: boolean;
+  /** UXP-5 (F14): false untuk peran baca saja; "Edit detail"/"Kelola" menjadi aksi lihat. */
+  canEditDetails?: boolean;
   onEditTask: () => void;
   onOpenSubtask: (subtaskId: string) => void;
   onManageSubtasks: () => void;
@@ -502,6 +509,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
   members,
   isSubtask,
   canPlan,
+  canEditDetails = true,
   onEditTask,
   onOpenSubtask,
   onManageSubtasks,
@@ -544,7 +552,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
         </div>
         <div className="mt-4">
           <Button variant="outline" size="sm" onClick={onEditTask}>
-            Edit detail
+            {canEditDetails ? 'Edit detail' : 'Lihat detail'}
           </Button>
         </div>
       </section>
@@ -555,7 +563,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
             <h2 className={cardTitleClass}>Subtask ({subtasks.length})</h2>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={onManageSubtasks}>
-                Kelola
+                {canEditDetails ? 'Kelola' : 'Lihat semua'}
               </Button>
               {canPlan && (
                 <Button variant="outline" size="sm" onClick={onAddSubtask}>
@@ -631,9 +639,15 @@ export interface FeatureTaskRailProps {
   trace: ParentTaskDeliveryTrace | null;
   /** The Feature's Spec has been applied (Plan → PRD → Task → Apply). */
   specApplied?: boolean;
+  /** UXP-5: peran baca saja tidak diarahkan ke "Kelola". */
+  canEdit?: boolean;
 }
 
-export const FeatureTaskRail: React.FC<FeatureTaskRailProps> = ({ trace, specApplied = false }) => {
+export const FeatureTaskRail: React.FC<FeatureTaskRailProps> = ({
+  trace,
+  specApplied = false,
+  canEdit = true,
+}) => {
   const nodes = trace?.requirements ?? [];
   const uncovered = nodes.filter((node) => node.totalImplementingSubtasks === 0).length;
 
@@ -677,7 +691,9 @@ export const FeatureTaskRail: React.FC<FeatureTaskRailProps> = ({ trace, specApp
       {/* Apply belongs to the Feature Spec flow only (ADR-036); never offer a dead button here. */}
       <p className="mt-4 border-t border-stone-100 pt-3 text-xs leading-5 text-stone-500 dark:border-stone-800 dark:text-stone-400">
         {specApplied
-          ? 'Feature ini sudah diterapkan dari Plan → PRD → Task. Ubah subtask lewat Kelola.'
+          ? canEdit
+            ? 'Feature ini sudah diterapkan dari Plan → PRD → Task. Ubah subtask lewat Kelola.'
+            : 'Feature ini sudah diterapkan dari Plan → PRD → Task. Subtask diubah oleh Product Owner atau Admin.'
           : 'Feature ini dikelola langsung lewat subtask. Apply hanya tersedia untuk Feature yang dibuat lewat Buat Feature (Plan → PRD → Task).'}
       </p>
     </RailCard>

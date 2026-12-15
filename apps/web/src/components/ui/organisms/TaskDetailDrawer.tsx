@@ -1645,6 +1645,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                         workspaceId={effectiveWorkspaceId}
                         taskId={task.id}
                         canManageReferences={canPlan}
+                        canEdit={canPlan}
                       />
                     }
                     rail={
@@ -1669,6 +1670,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                         members={members}
                         isSubtask={isSubtask}
                         canPlan={canPlan && !task.parentTaskId}
+                        canEditDetails={canPlan || isSubtask}
                         onEditTask={() => handleTabChange('overview')}
                         onOpenSubtask={(subtaskId) => onNavigateToTask?.(subtaskId)}
                         onManageSubtasks={() => handleTabChange('subtasks')}
@@ -1683,6 +1685,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                         <FeatureTaskRail
                           trace={traceForPage}
                           specApplied={featureSpec?.status === 'applied'}
+                          canEdit={canPlan}
                         />
                       )
                     }

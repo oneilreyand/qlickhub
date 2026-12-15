@@ -130,6 +130,16 @@ describe('SubtaskWorkView', () => {
     boxes.forEach((box) => expect(box).toBeDisabled());
   });
 
+  it('shows why checks are locked during QA review (UXP-5, F14)', () => {
+    setup({
+      canCheckCriteria: false,
+      criteriaLockedReason: 'Terkunci selama review QA.',
+      acceptanceChecks: [check('a1')],
+    });
+    expect(screen.getByText(/Terkunci selama review QA\./)).toBeInTheDocument();
+    screen.getAllByRole('checkbox').forEach((box) => expect(box).toBeDisabled());
+  });
+
   it('offers Mulai dikerjakan for a todo subtask', () => {
     const props = setup({ subtask: { ...subtask, status: 'todo' } });
     expect(screen.queryByRole('button', { name: 'Kirim ke QA' })).not.toBeInTheDocument();
