@@ -7,6 +7,8 @@ const SECTION_LABELS: Array<[RegExp, string]> = [
   [/^\/members/, 'Tim & Akses'],
   [/^\/workspaces\/settings/, 'Pengaturan Workspace'],
   [/^\/bugs|^\/tickets/, 'Bug & Tiket'],
+  // Halaman Test Case (tambah, jalankan) dibuka dari Tugas Saya QA; /tests sendiri kini redirect.
+  [/^\/tests\//, 'Pengujian'],
   [/^\/components/, 'Galeri Komponen'],
   [/^\/user-flows/, 'Panduan Alur Kerja'],
 ];

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { configureStore, combineReducers } from '@reduxjs/toolkit';
@@ -16,6 +16,11 @@ import { RootState } from '../../../../store/store';
 const queueMock = vi.hoisted(() => ({ getRoleAwareQueue: vi.fn() }));
 vi.mock('../../../../lib/api/workQueueService', () => ({
   workQueueService: { getRoleAwareQueue: (...a: unknown[]) => queueMock.getRoleAwareQueue(...a) },
+}));
+
+const taskMock = vi.hoisted(() => ({ listTasks: vi.fn() }));
+vi.mock('../../../../lib/api/taskService', () => ({
+  taskService: { listTasks: (...a: unknown[]) => taskMock.listTasks(...a) },
 }));
 
 const rootReducer = combineReducers({
@@ -41,6 +46,11 @@ const renderWithProviders = (ui: React.ReactElement, preloadedState?: Partial<Ro
 };
 
 describe('OverviewStoreDashboard', () => {
+  beforeEach(() => {
+    taskMock.listTasks.mockReset();
+    taskMock.listTasks.mockResolvedValue({ tasks: [], total: 0, page: 1, limit: 100 });
+  });
+
   it('counts Tugas Saya from the work queue, without waiting or claimable items (E2E-SDLC-FLOW P7, AC-12)', async () => {
     const items = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `item-${i}` }));
     queueMock.getRoleAwareQueue.mockResolvedValue({
@@ -119,7 +129,7 @@ describe('OverviewStoreDashboard', () => {
     expect(screen.queryByText('QA & Traceability')).not.toBeInTheDocument();
   });
 
-  it('correctly counts 1 root task as Total Tugas and displays 5 subtasks badge when subtasks exist', () => {
+  it('correctly counts 1 root task as Total Tugas and displays 5 subtasks badge when subtasks exist', async () => {
     const parentTask: any = {
       id: 'task-1',
       workspaceId: 'ws-1',
@@ -143,6 +153,7 @@ describe('OverviewStoreDashboard', () => {
       },
     };
 
+    taskMock.listTasks.mockResolvedValue({ tasks: [parentTask], total: 1, page: 1, limit: 100 });
     renderWithProviders(<OverviewStoreDashboard />, {
       workspace: {
         activeWorkspaceId: 'ws-1',
@@ -163,26 +174,55 @@ describe('OverviewStoreDashboard', () => {
         isMembersLoading: false,
         error: null,
       },
-      task: {
-        tasks: [parentTask],
-        total: 1,
-        page: 1,
-        limit: 50,
-        listScope:
-          'ws-1:{"limit":100,"rootOnly":true,"includeSubtasks":true,"includeSubtaskSummary":true}',
-        listRequestId: null,
-        selectedTaskId: null,
-        queryFilter: {},
-        isLoading: false,
-        detailLoadingTaskId: null,
-        detailError: null,
-        isMutating: false,
-        error: null,
-      },
     });
 
     expect(screen.getByText('Total Tugas')).toBeInTheDocument();
-    expect(screen.getByText('5 Subtask')).toBeInTheDocument();
+    expect(await screen.findByText('5 Subtask')).toBeInTheDocument();
     expect(screen.getByText(/1 tugas utama \(5 subtask terhubung\)/i)).toBeInTheDocument();
+  });
+
+  it('counts every root Feature across pages, not only the first 100 (UX-OWNER-NAV)', async () => {
+    const feature = (i: number): any => ({
+      id: `task-${i}`,
+      workspaceId: 'ws-1',
+      parentTaskId: null,
+      title: `Feature ${i}`,
+      status: 'in_progress',
+      priority: 'medium',
+      reporterId: 'usr-1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      subtaskSummary: { total: 1, completed: 0, areas: {} },
+    });
+    taskMock.listTasks.mockImplementation((_ws: string, query: { page: number }) =>
+      Promise.resolve({
+        tasks: Array.from({ length: query.page === 1 ? 100 : 50 }, (_, i) =>
+          feature((query.page - 1) * 100 + i),
+        ),
+        total: 150,
+        page: query.page,
+        limit: 100,
+      }),
+    );
+    renderWithProviders(<OverviewStoreDashboard />, {
+      workspace: { activeWorkspaceId: 'ws-1', workspaces: [] } as never,
+    });
+
+    expect(await screen.findByText('150 Subtask')).toBeInTheDocument();
+    expect(taskMock.listTasks).toHaveBeenCalledTimes(2);
+    expect(taskMock.listTasks).toHaveBeenLastCalledWith(
+      'ws-1',
+      expect.objectContaining({ page: 2, limit: 100, rootOnly: true }),
+    );
+  });
+
+  it('shows an error with retry when the Feature list cannot be loaded', async () => {
+    taskMock.listTasks.mockRejectedValue(new Error('Server tidak menjawab'));
+    renderWithProviders(<OverviewStoreDashboard />, {
+      workspace: { activeWorkspaceId: 'ws-1', workspaces: [] } as never,
+    });
+
+    expect(await screen.findByText('Server tidak menjawab')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /coba|muat ulang/i })).toBeInTheDocument();
   });
 });

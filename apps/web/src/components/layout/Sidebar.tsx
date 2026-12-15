@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getWorkPageOrigin } from '../../lib/utils/sectionLabel';
 import {
   Component,
@@ -174,10 +174,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
     const isActive = isItemActive(item);
 
     return (
-      <NavLink
+      <Link
         key={item.path}
         to={item.path}
         onClick={onCloseMobile}
+        // Active state follows isItemActive (e.g. Bug & Tiket on /tickets), not only the exact URL.
+        aria-current={isActive ? 'page' : undefined}
         className={`group relative flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 text-xs font-medium transition-colors ${
           isActive
             ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
@@ -208,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             </span>
           )}
         </div>
-      </NavLink>
+      </Link>
     );
   };
 

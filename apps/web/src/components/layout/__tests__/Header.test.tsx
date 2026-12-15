@@ -218,6 +218,8 @@ describe('getSectionLabel', () => {
     expect(getSectionLabel('/bugs', 'overview')).toBe('Bug & Tiket');
     expect(getSectionLabel('/tickets', 'overview')).toBe('Bug & Tiket');
     expect(getSectionLabel('/tickets/12', 'overview')).toBe('Bug & Tiket');
+    expect(getSectionLabel('/tests/cases/c1/run', 'overview')).toBe('Pengujian');
+    expect(getSectionLabel('/tests/cases/new', 'overview')).toBe('Pengujian');
     expect(getSectionLabel('/unknown', 'overview')).toBe('Qlick Hub');
   });
 });
