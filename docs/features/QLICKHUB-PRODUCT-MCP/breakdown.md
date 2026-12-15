@@ -1,7 +1,7 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 3: Breakdown
 
-**Status:** Menunggu persetujuan
-**Gerbang:** G3 — menunggu persetujuan Owner untuk irisan Breakdown v1 (`P1a`–`P6`) sebelum Build dimulai
+**Status:** Disetujui
+**Gerbang:** G3 — disetujui Owner pada 2026-12-15 untuk irisan Breakdown v1 (`P1a`–`P6`, setiap slice `WRA ≤ 8/16`) beserta Approval Window slice pertama **`P1a`** (opsi 1: migrasi additive `mcp_oauth_store` tanpa `DROP TABLE mcp_spike_oidc_store`)
 **Applicable Policy IDs:** AI-002, AI-005, AI-009, AI-013, AI-014, SDLC-001, SDLC-002, DATA-007
 
 ## WRA dan capability
@@ -112,8 +112,9 @@ buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
 2026-12-15: Owner menyetujui G0–G2, penerimaan `ADR-051` & `ADR-052`, sinkronisasi `AI-001` (`docs/1_ARCHITECTURE.md` §6D), penambahan `apps/api/src/modules/mcp/**` ke `quality/tier2-paths.txt`, serta pencatatan laporan UAT Vercel Preview HTTPS S3 (`docs/reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md`). Window ini **belum** mengizinkan perubahan kode runtime di `apps/` atau migrasi Production (menunggu persetujuan G3 Breakdown terlebih dahulu).
 
+2026-12-15: Owner menyetujui **G3 Breakdown** (`P1a`–`P6`) dan **Approval Window slice `P1a`** (`setuju G3 P1a` + **Opsi 1**: buat tabel resmi `mcp_oauth_store` secara additive dengan RLS aktif tanpa `DROP TABLE mcp_spike_oidc_store`), termasuk penambahan dependensi `oidc-provider`, rate limiter PostgreSQL terdistribusi, server OAuth `/oauth` + discovery `.well-known`, dan pembersihan worktree merged `.worktrees/wt-mcp-g2-docs`. Lihat [phases/PHASE-01.md](phases/PHASE-01.md).
+
 ## Decision Snapshot dan stop conditions
 
 Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (G1/G2
-`Accepted`, 2026-12-15). Aktivasi `docs/5` tetap tidak masuk scope. Tiap slice Build (`P1a` dst.)
-meminta Approval Window konkret setelah G3 disetujui; jangan mewariskan window docs.
+`Accepted`, 2026-12-15). Aktivasi `docs/5` tetap tidak masuk scope. Tiap slice selanjutnya (`P1b`, `P2`, `P3`, `P6`, `P4/P5`) meminta Approval Window konkret sebelum implementasi.

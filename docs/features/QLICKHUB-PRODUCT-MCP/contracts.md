@@ -113,4 +113,26 @@ payload tanpa verifikasi. Tidak ada tabel Feature baru.
 401 token invalid; 403 tidak berwenang; 400 invalid dengan field paths; 409 key/payload konflik
 atau versi stale pada resource tersimpan; 429 rate limit; failure sementara → error tersanitasi.
 Pemetaan ke MCP result/error harus diuji dan tidak menyatakan mutasi sukses saat transaksi gagal.
-Endpoint target: HTTPS Streamable HTTP /mcp; URL final belum ditetapkan.
+Endpoint target: HTTPS Streamable HTTP `/mcp`; OAuth 2.1 Authorization Server berjalan pada `/oauth`
+(`MCP_OAUTH_ENABLED=true`, default `false` sebelum migrasi Production & secret siap).
+
+## Endpoint OAuth 2.1 (`P1a`)
+
+Di-mount pada root Express API (`apps/api/src/modules/mcp/mcpOAuthRoutes.ts`) sebelum middleware
+`express.json` dan `enforceTrustedOrigin` (protected oleh token anti-CSRF HMAC, pemeriksaan
+`Origin`, `Referrer-Policy: same-origin`, dan rate limiter PostgreSQL terdistribusi). Semua
+persisted grant/session/token disimpan di `mcp_oauth_store` (`ENABLE ROW LEVEL SECURITY` sesuai
+`DATA-007`, ID token di-hash SHA-256 tanpa `jti` mentah di `payload`, serta pembersihan
+`expires_at` kedaluwarsa):
+
+- `GET /.well-known/oauth-authorization-server/oauth` — metadata discovery OAuth 2.1 / RFC 8414
+  (`S256` PKCE, `client_id_metadata_document_supported`, `registration_endpoint`, `revocation_endpoint`).
+- `GET /oauth/interaction/:uid` — halaman login / continue-as / consent anti-spoofing (`client_id`,
+  sumber CIMD vs unverified DCR, `redirect_uri`, `scope`, token `_csrf`).
+- `POST /oauth/interaction/:uid/login` — verifikasi email/password user Qlick Hub (tanpa
+  `sessionManager.createSession`).
+- `POST /oauth/interaction/:uid/continue` — lanjut memakai sesi browser Qlick Hub yang aktif.
+- `POST /oauth/interaction/:uid/confirm` — konfirmasi grant consent & scope.
+- `POST /oauth/interaction/:uid/abort` — pembatalan interaksi (`access_denied`).
+- Sub-router OIDC `provider.callback()` di `/oauth` (`/oauth/reg`, `/oauth/auth`, `/oauth/token`,
+  `/oauth/token/revocation`, `/oauth/jwks`, `/oauth/.well-known/openid-configuration`).

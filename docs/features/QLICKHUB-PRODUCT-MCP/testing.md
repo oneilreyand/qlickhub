@@ -55,14 +55,9 @@ mengulang E2/E3/E4 pada tahap G5:
       dan `npm audit` = `0` CVE pada dependensi MCP/OIDC (`44` CVE repo pra-eksisting terpisah).
 - [x] **UAT Tier A Preview HTTPS (`spike/mcp-oauth-harden-p0`):** lulus live di Antigravity Desktop,
       Claude Code CLI, Codex CLI (`OAuth`), dan Playwright Chrome (`owner` & `dev.be`, p50 `157–159 ms`).
-- [ ] **Rate limiter PostgreSQL terdistribusi (Production):** memindahkan limiter `/mcp` & `/oauth` dari
-      store memory spike ke PostgreSQL terdistribusi sebelum rilis Production v1.
-- [ ] **Migrasi resmi Production & cleanup `expires_at`:** migrasi non-spike ber-RLS (`DATA-007`) dan
-      mekanisme pembersihan baris kedaluwarsa di `main`.
-- [ ] **Workspace archived & prompt injection (v2/v3):** penolakan Workspace archived di service
-      layer dan uji prompt injection untuk tool write v3.
-- [ ] **Cakupan klien tersisa & `tools/list_changed`:** verifikasi `Claude Web/Desktop` (`claude.ai`),
-      Tier B (`OpenCode`, `Gemini CLI`), serta perilaku cache `tools/list` (`K4`) saat role berubah.
+- [x] **Rate limiter PostgreSQL terdistribusi (`P1a`, `/oauth` & `/mcp` siap):** `createMcpRateLimiter` memakai `PostgresRateLimiter` + `DistributedRateLimitStore` (`consume_link_preview_rate_limit`), diuji `429` lintas 2 pool `Sequelize` independen pada PostgreSQL disposable.
+- [x] **Migrasi resmi `P1a` ber-RLS & cleanup `expires_at`:** migrasi kanonikal additive `20261215000108-create-mcp-oauth-store.cjs` (`ENABLE ROW LEVEL SECURITY` / `DATA-007`, tanpa `DROP mcp_spike_oidc_store` sesuai Opsi 1) serta cleanup `expires_at` opurtunistik + `purgeExpired()` lolos `db:verify:clean-migrations`, `undo -> migrate`, dan `dataApiLockdownMigration.test`.
+- [ ] **Resource server `/mcp` & UAT client resmi (`P1b`–`P4/P5`):** endpoint `/mcp`, RFC 9728, penolakan Workspace archived di service layer (v3), prompt injection test (v3), serta verifikasi `Claude Web/Desktop`, Tier B (`OpenCode`, `Gemini CLI`), dan `tools/list_changed`.
 
 Bukti resmi `main` belum dimulai karena implementasi Production menunggu persetujuan G3 & Build.
 Pemeriksaan dokumentasi tercatat di
