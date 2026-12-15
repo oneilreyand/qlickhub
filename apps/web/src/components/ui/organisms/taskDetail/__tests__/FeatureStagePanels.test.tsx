@@ -230,6 +230,8 @@ describe('FeatureTaskSummary', () => {
     expect(within(row).getByText('REQ-2')).toBeInTheDocument();
     expect(within(row).getByText('30 Sep – 2 Okt')).toBeInTheDocument();
     expect(within(row).getByText('DN')).toBeInTheDocument();
+    // UXP-6 (F7): status subtask terlihat di ringkasan.
+    expect(within(row).getByText('Belum Dikerjakan')).toBeInTheDocument();
 
     fireEvent.click(row);
     expect(onOpenSubtask).toHaveBeenCalledWith(subtaskBe.id);

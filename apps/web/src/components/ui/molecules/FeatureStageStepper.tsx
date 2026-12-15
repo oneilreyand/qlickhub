@@ -23,6 +23,11 @@ export interface FeatureStageStepperProps {
    * centang; hanya tahap sebelumnya yang selesai.
    */
   currentStageInProgress?: boolean;
+  /**
+   * UXP-6 (F8): tahap yang belum selesai walau sudah dilewati, mis. PRD selama Brief belum
+   * disetujui. Tahap ini tidak diberi centang.
+   */
+  pendingStages?: FeatureStage[];
   className?: string;
 }
 
@@ -35,6 +40,7 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
   applied = false,
   hasSpec = false,
   currentStageInProgress = false,
+  pendingStages = [],
   className = '',
 }) => {
   const currentIndex = ORDER.indexOf(currentStage);
@@ -46,9 +52,10 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
           const isDisabled = disabledStages.includes(stage);
           const isSelected = selectedStage === stage;
           const isDone =
-            index < currentIndex ||
-            (index === currentIndex && !currentStageInProgress) ||
-            (stage === 'apply' && applied);
+            !pendingStages.includes(stage) &&
+            (index < currentIndex ||
+              (index === currentIndex && !currentStageInProgress) ||
+              (stage === 'apply' && applied));
           const isCurrent = index === currentIndex;
           const tone = isSelected
             ? 'border-2 border-stone-900 bg-white dark:border-[#B1E743] dark:bg-stone-900'
