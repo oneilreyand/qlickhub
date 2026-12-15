@@ -1,20 +1,18 @@
 import { apiClient } from './apiClient';
-import {
-  FolderTreeNode,
-  Folder,
-  CreateFolderInput,
-  UpdateFolderInput,
-} from '@qlick/contracts';
+import { FolderTreeNode, Folder, CreateFolderInput, UpdateFolderInput } from '@qlick/contracts';
 
 export const folderService = {
   async getFolderTree(workspaceId: string, includeArchived = false): Promise<FolderTreeNode[]> {
     const res = await apiClient<{ data: { workspaceId: string; folders: FolderTreeNode[] } }>(
-      `/workspaces/${workspaceId}/folders${includeArchived ? '?includeArchived=true' : ''}`
+      `/workspaces/${workspaceId}/folders${includeArchived ? '?includeArchived=true' : ''}`,
     );
     return res.data.folders;
   },
 
-  async createFolder(workspaceId: string, input: Omit<CreateFolderInput, 'workspaceId'>): Promise<Folder> {
+  async createFolder(
+    workspaceId: string,
+    input: Omit<CreateFolderInput, 'workspaceId'>,
+  ): Promise<Folder> {
     const res = await apiClient<{ data: Folder }>(`/workspaces/${workspaceId}/folders`, {
       method: 'POST',
       body: JSON.stringify({ ...input, workspaceId }),
@@ -25,14 +23,14 @@ export const folderService = {
   async updateFolder(
     workspaceId: string,
     folderId: string,
-    input: UpdateFolderInput
+    input: UpdateFolderInput,
   ): Promise<Folder> {
     const res = await apiClient<{ data: Folder }>(
       `/workspaces/${workspaceId}/folders/${folderId}`,
       {
         method: 'PATCH',
         body: JSON.stringify(input),
-      }
+      },
     );
     return res.data;
   },
@@ -43,7 +41,7 @@ export const folderService = {
       {
         method: 'POST',
         body: JSON.stringify({ archive }),
-      }
+      },
     );
     return res.data;
   },
