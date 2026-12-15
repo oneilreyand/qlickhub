@@ -50,6 +50,42 @@ Dampak data: additive grants/dedup mungkin diperlukan. Authorization: principal 
 baru. Migration risk: additive, perlu clean migration dan recovery; tidak ada backfill/destructive
 migration yang diotorisasi. UI baru perlu Atomic/touch/keyboard serta tiga breakpoint jika ada.
 
+## Blocker keamanan & audit pra-S3/Build (2026-12-14)
+
+Ringkasan temuan dari
+[laporan audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md)
+yang wajib masuk daftar pengerjaan sebelum Preview publik (`spike/mcp-oauth`) atau fase Build
+(`origin/main`):
+
+- **P0 — Keamanan & keandalan `spike/mcp-oauth` sebelum S3 Preview:**
+  - Terapkan `options.signingJwk` di `createMcpAuthServer` dan wajibkan _fail-closed_ untuk
+    `signingJwk` serta `cookieSecret` saat `store === 'postgres'`.
+  - Tambah rate limiter khusus OAuth/MCP (jangan bergantung pada `loginRateLimiter` yang di-skip saat
+    `NODE_ENV !== 'production'`, dan lindungi `/mcp`, `/oauth/reg`, `/oauth/token`, `/oauth/auth`,
+    serta interaksi OAuth).
+  - Tambah proteksi CSRF eksplisit pada `POST /oauth/interaction/:uid/{login,continue,confirm,abort}`
+    (karena dilepas dari `enforceTrustedOrigin`).
+  - Rancang mitigasi prompt injection / _confused deputy_ untuk tool write (`K3 = a`).
+- **P1 — Hardening, governance, & tata kelola sebelum G1/G3:**
+  - Tampilkan `client_id`/domain, `redirect_uri`, dan scope pada `consentPage` (cegah spoofing nama
+    client DCR).
+  - Verifikasi proteksi SSRF/timeout CIMD (`draft-03`), isolasi monkey-patch `redirectUriAllowed`,
+    sweeper baris kedaluwarsa, validasi defensif `aud`, `scopes_supported` RFC 9728, rewrite root
+    `.well-known`, dan path issuer dinamis.
+  - Kunci akses tabel `mcp_spike_oidc_store` (dan tabel OAuth final nanti) dengan `ENABLE ROW LEVEL
+SECURITY` sesuai [ADR-050](../../adr/ADR-050-SUPABASE-DATA-API-LOCKDOWN.md) / `DATA-007` (dijaga
+    test `dataApiLockdownMigration`).
+  - Pastikan tool write v3 menegakkan aturan Workspace archived di service/policy (karena `/mcp`
+    di-mount sebelum middleware `rejectArchivedWorkspaceMutation`).
+  - Pindahkan laporan spike S0 dari folder lokal `Claude outputs/` ke `docs/reports/` agar terlacak
+    di repo; selesaikan ADR `AI-001`/`K3 = a` dan uji `K4` terhadap MCP 2026-07-28.
+  - Evaluasi penambahan `apps/api/src/modules/mcp/**` ke `quality/tier2-paths.txt` (usulan; butuh
+    persetujuan Owner karena menyentuh Tier 2) saat implementasi Build dimulai.
+- **P2 — Hygiene dev multi-agent (opsional, di luar jalur rilis produk):**
+  - Selaraskan baseline server MCP lokal (Claude/Codex/Antigravity — saat ini hanya `playwright` yang
+    sama), rapikan worktree `.worktrees/wt-mcp-*` lama yang referensi `.git`-nya rusak, dan
+    pertimbangkan pointer tipis ke `AGENTS.md` bila Claude Code dipakai rutin di repo ini.
+
 ## Window pembaruan dokumentasi
 
 2026-11-03: instruksi user "update docnya" untuk draft v1, baseline 058d6d1.
@@ -60,6 +96,13 @@ ditahan sampai Owner menyetujui. Worktree terpisah `.worktrees/wt-mcp-roles`, br
 folder Feature ini, `docs/plans/README.md`, rencana perluasan, laporan, item MCP di `TODO.md`, dan
 baris katalog Feature. Tidak mencakup kode, migration, ADR Accepted, SSoT/policy, credential,
 commit/push/PR, atau deploy. Pemulihan: buang branch/worktree tersebut.
+
+2026-12-15: Owner menyetujui `opsi a` untuk mencatat temuan audit keamanan & multi-agent 2026-12-14.
+Worktree terpisah `.worktrees/wt-mcp-audit`, branch `docs/mcp-audit-findings`, diperbarui ke
+`origin/main` @ `796bfb1e` (termasuk referensi ADR-050 / `DATA-007`). Path: laporan audit baru, item
+MCP di `TODO.md`, serta `README.md`, `breakdown.md`, `testing.md`, dan `setup.md` di folder Feature
+ini. Tidak mencakup kode, migration, SSoT/policy, `quality/tier2-paths.txt`, atau deploy. Pemulihan:
+buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
 ## Decision Snapshot dan stop conditions
 

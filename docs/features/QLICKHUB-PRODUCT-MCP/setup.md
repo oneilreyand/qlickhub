@@ -1,7 +1,7 @@
 # Qlick Hub MCP — Panduan setup yang direncanakan
 
 **Status:** Draft — endpoint belum tersedia; langkah belum diuji terhadap Qlick Hub
-**Last reviewed:** 2026-11-18
+**Last reviewed:** 2026-12-15
 
 Semua anggota memakai akun Qlick Hub sendiri. URL berikut placeholder, bukan layanan live:
 https://YOUR-QLICKHUB-API/mcp. Host final dan kompatibilitas OAuth diputuskan sebelum staging.
@@ -39,18 +39,22 @@ Gabungkan entri berikut ke mcpServers; jangan menimpa konfigurasi server yang su
 {
   "mcpServers": {
     "qlickhub": {
-      "serverUrl": "https://YOUR-QLICKHUB-API/mcp"
+      "url": "https://YOUR-QLICKHUB-API/mcp"
     }
   }
 }
 ```
 
-Panduan vendor mencantumkan ~/.gemini/config/mcp_config.json untuk global config dan
-.agents/mcp_config.json untuk Workspace config. OAuth DCR dapat menangani registrasi otomatis;
-bila tidak tersedia, pre-registered client perlu dikonfigurasi sesuai callback vendor.
-Authenticate lewat pengaturan client dan selesaikan login browser; ikuti prompt kode jika muncul.
-Antigravity App menyediakan Settings → Customizations untuk pengelolaan MCP; jalur custom server
-per versi harus diverifikasi pada pilot, jangan menyimpulkan bahwa tombol Store memasang Qlick Hub.
+Gunakan key `url` untuk transport Streamable HTTP; `serverUrl` hanya diterima sebagai _legacy key_
+pada dokumentasi customization bawaan Antigravity. Panduan kustomisasi bawaan Antigravity
+mencantumkan `~/.gemini/config/mcp_config.json` (global) dan `plugins/<plugin_name>/mcp_config.json`
+(plugin). Dukungan `.agents/mcp_config.json` sebagai Workspace config belum terkonfirmasi di panduan
+bawaan tersebut dan **wajib diverifikasi** pada versi Antigravity IDE/App saat pilot UAT. OAuth DCR
+dapat menangani registrasi otomatis; bila tidak tersedia, pre-registered client perlu dikonfigurasi
+sesuai callback vendor. Authenticate lewat pengaturan client dan selesaikan login browser; ikuti
+prompt kode jika muncul. Antigravity App menyediakan Settings → Customizations untuk pengelolaan
+MCP; jalur custom server per versi harus diverifikasi pada pilot, jangan menyimpulkan bahwa tombol
+Store memasang Qlick Hub.
 
 [Dokumentasi resmi Antigravity](https://antigravity.google/docs/mcp).
 
