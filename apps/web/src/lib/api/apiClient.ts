@@ -3,6 +3,7 @@ import {
   FEATURE_SCHEDULE_CONFLICT_CODE,
   SUBTASK_SCHEDULE_OUT_OF_RANGE_CODE,
 } from '@qlick/contracts';
+import { explainConflict } from './conflictMessages';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/v1';
 export const RATE_LIMIT_EVENT = 'qlickhub:rate-limit';
@@ -192,6 +193,8 @@ export function getHumanReadableApiErrorMessage(
   }
 
   if (normalizedCode === 'CONFLICT' || status === 409) {
+    const explained = serverMessage ? explainConflict(serverMessage) : undefined;
+    if (explained) return explained;
     return 'Tindakan tidak dapat diselesaikan karena data terkait telah berubah atau masih digunakan. Muat ulang halaman lalu coba lagi.';
   }
 
