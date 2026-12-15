@@ -11,7 +11,6 @@ import {
   ClipboardList,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { OverviewBannerCarousel } from './OverviewBannerCarousel';
 import { AnimatedCounter } from '../atoms/AnimatedCounter';
 import { Button } from '../atoms/Button';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -251,8 +250,33 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Banner Carousel */}
-      <OverviewBannerCarousel />
+      {/* UXP-8 (F10, D3): Tugas Saya langsung di bawah judul, di atas lipatan; banner dihapus. */}
+      <Link
+        to="/my-tasks"
+        className="group flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs transition-all hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-800 dark:bg-[#1C1A19]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">
+            <ClipboardList className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-[#B1E743] transition-colors flex items-center gap-1.5">
+              <span>Tugas Saya</span>
+              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                {workQueueState.isLoading ? '…' : `${myActionableCount} Aktif`}
+              </span>
+            </h3>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              {workQueueState.isLoading
+                ? 'Memuat antrean kerja…'
+                : myActionableCount > 0
+                  ? `${myActionableCount} tugas menunggu pengerjaan Anda`
+                  : 'Semua tugas yang ditugaskan ke Anda sudah selesai'}
+            </p>
+          </div>
+        </div>
+        <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
+      </Link>
 
       {/* 4 Core Real KPI Cards (Current Month Data) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -624,34 +648,6 @@ export const OverviewStoreDashboard: React.FC = () => {
           </div>
         </div>
       </div>
-
-      {/* Pintasan ke antrean kerja: menu lain sudah ada di Sidebar (UX-OWNER-NAV). */}
-      <Link
-        to="/my-tasks"
-        className="group flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs transition-all hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-800 dark:bg-[#1C1A19]"
-      >
-        <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">
-            <ClipboardList className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-stone-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-[#B1E743] transition-colors flex items-center gap-1.5">
-              <span>Tugas Saya</span>
-              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                {workQueueState.isLoading ? '…' : `${myActionableCount} Aktif`}
-              </span>
-            </h3>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              {workQueueState.isLoading
-                ? 'Memuat antrean kerja…'
-                : myActionableCount > 0
-                  ? `${myActionableCount} tugas menunggu pengerjaan Anda`
-                  : 'Semua tugas yang ditugaskan ke Anda sudah selesai'}
-            </p>
-          </div>
-        </div>
-        <ArrowRight className="h-4 w-4 text-stone-400 group-hover:translate-x-1 transition-transform dark:text-stone-500" />
-      </Link>
     </div>
   );
 };
