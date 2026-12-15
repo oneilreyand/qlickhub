@@ -22,6 +22,7 @@ export const MyTasksPage: React.FC = () => {
   const {
     activeWorkspaceId,
     workspaces,
+    members,
     isLoading: isWsLoading,
     isInitialized: isWsInitialized,
   } = useAppSelector((state: RootState) => state.workspace);
@@ -33,6 +34,13 @@ export const MyTasksPage: React.FC = () => {
     [workspaces, activeWorkspaceId],
   );
   const userRole = activeWorkspace?.role || activeWorkspace?.myRole || '';
+  // UXP-7 (F13): Developer tanpa spesialisasi tidak dicocokkan ke subtask terbuka; jelaskan ini
+  // di Tugas Saya yang kosong. Hanya dinilai setelah daftar anggota memuat pengguna ini.
+  const ownMembership = members.find((member) => member.userId === currentUserId);
+  const developerWithoutSpecialty =
+    ['dev', 'developer'].includes(String(userRole).toLowerCase()) &&
+    Boolean(ownMembership) &&
+    (ownMembership?.specialties ?? []).length === 0;
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const queueTriggerRef = useRef<HTMLElement | null>(null);
@@ -262,6 +270,7 @@ export const MyTasksPage: React.FC = () => {
         currentUserId={currentUserId}
         onReplyQueueItem={handleReplyQueueItem}
         onClaimQueueItem={handleClaimQueueItem}
+        developerWithoutSpecialty={developerWithoutSpecialty}
         onCreateFeatureClick={() => setIsCreateModalOpen(true)}
       />
 

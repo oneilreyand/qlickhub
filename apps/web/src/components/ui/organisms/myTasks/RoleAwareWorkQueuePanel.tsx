@@ -48,6 +48,8 @@ export interface RoleAwareWorkQueuePanelProps {
   onReplyItem?: (item: WorkQueueItem, body: string) => Promise<void>;
   /** Ambil subtask terbuka (AC-5.10). Tanpa prop ini, kartu Tersedia hanya bisa dilihat. */
   onClaimItem?: (item: WorkQueueItem) => Promise<void>;
+  /** UXP-7 (F13): Developer tanpa spesialisasi; pesan kosong menjelaskan sebabnya. */
+  developerWithoutSpecialty?: boolean;
 }
 
 const bucketIcons: Record<WorkQueueBucketCode, React.ReactNode> = {
@@ -131,6 +133,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
   currentUserId,
   onReplyItem,
   onClaimItem,
+  developerWithoutSpecialty = false,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -574,7 +577,9 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
           title={totalItems === 0 ? 'Belum ada pekerjaan' : 'Tidak ada tindakan yang cocok'}
           description={
             totalItems === 0
-              ? 'Saat ini tidak ada pekerjaan yang membutuhkan perhatian Anda.'
+              ? developerWithoutSpecialty
+                ? 'Spesialisasi Developer Anda (Frontend, Backend, Mobile, atau Fullstack) belum diatur, jadi subtask terbuka belum bisa dicocokkan dengan Anda. Minta Owner atau Admin mengaturnya di Tim & Akses.'
+                : 'Saat ini tidak ada pekerjaan yang membutuhkan perhatian Anda.'
               : 'Hapus pencarian atau filter prioritas untuk melihat semua pekerjaan.'
           }
         />
