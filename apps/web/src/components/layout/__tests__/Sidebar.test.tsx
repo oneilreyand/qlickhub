@@ -125,6 +125,11 @@ describe('Sidebar Role-based Visibility', () => {
 
     renderSidebar('qa', '/tickets');
     expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toHaveClass('bg-[#B1E743]');
+    expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(screen.getByRole('link', { name: 'Task Hub' })).not.toHaveAttribute('aria-current');
   });
 
   it('gives Support only the user tickets menu without group labels', () => {
