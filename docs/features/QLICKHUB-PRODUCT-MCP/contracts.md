@@ -1,6 +1,6 @@
 # QLICKHUB-PRODUCT-MCP — Data, API, Shared Contracts
 
-**Status:** Draft
+**Status:** Disetujui
 **Applicable Policy IDs:** DOC-005, CONTRACT-001, DATA-001, DATA-002, DATA-006, DOMAIN-002, DOMAIN-003, DOMAIN-004, AUTH-011, FLOW-007, AI-013
 
 ## Implementasi yang dapat dipakai ulang

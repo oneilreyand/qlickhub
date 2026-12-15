@@ -59,5 +59,5 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-048](ADR-048-BUG-SOURCES-AND-TRIAGE.md)                                  | Bug sources, developer-reported bugs and triage (Accepted)             |
 | [ADR-049](ADR-049-USER-TICKETS-SUPPORT-ROLE.md)                               | User tickets, the support role and reporter data (Accepted)            |
 | [ADR-050](ADR-050-SUPABASE-DATA-API-LOCKDOWN.md)                              | Supabase Data API lockdown: RLS on, API roles revoked (Accepted)       |
-| [ADR-051](ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md)                            | MCP OAuth 2.1 (`oidc-provider`), Express hosting, hardening (Proposed) |
-| [ADR-052](ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md)                       | MCP agent confirmation & AI-001 / K3 = a boundaries (Proposed)         |
+| [ADR-051](ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md)                            | MCP OAuth 2.1 (`oidc-provider`), Express hosting, hardening (Accepted) |
+| [ADR-052](ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md)                       | MCP agent confirmation & AI-001 / K3 = a boundaries (Accepted)         |

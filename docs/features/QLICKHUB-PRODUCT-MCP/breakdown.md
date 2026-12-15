@@ -1,23 +1,29 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 3: Breakdown
 
-**Status:** Draft
-**Gerbang:** G3 — belum disetujui
-**Applicable Policy IDs:** AI-002, AI-005, AI-009, AI-013, AI-014, SDLC-001, SDLC-002
+**Status:** Menunggu persetujuan
+**Gerbang:** G3 — menunggu persetujuan Owner untuk irisan Breakdown v1 (`P1a`–`P6`) sebelum Build dimulai
+**Applicable Policy IDs:** AI-002, AI-005, AI-009, AI-013, AI-014, SDLC-001, SDLC-002, DATA-007
 
 ## WRA dan capability
 
-Estimasi Feature: requirement 1 + lapisan 2 + data 1 + auth 2 + contract 1 +
-ketersinggungan 2 + validasi 2 + eksternal 2 = **13/16, Blocked untuk implementasi**, berlaku untuk
-keseluruhan v1–v3; setiap phase dipecah sampai WRA ≤8 sebelum Build.
-Jalur Penuh. Unknown auth/Apply/host di solution.md harus diselesaikan sebelum Build.
-Akses file dan pemeriksaan docs tersedia. PostgreSQL, OAuth provider, staging, akun client dan
-UAT belum diverifikasi; draft ini tidak menyatakan runtime Ready.
+Estimasi keseluruhan Feature v1–v3: **13/16 (`Ready after split`)**. Setelah **G0–G2 disetujui
+Owner pada 2026-12-15** ([ADR-051](../../adr/ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md) dan
+[ADR-052](../../adr/ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md) `Accepted`), rilis **v1** dipecah
+menjadi vertical slice berikut agar setiap phase memiliki **WRA ≤ 8/16**:
 
-Pembaruan dokumen 2026-11-03: WRA 3/16, Ready. Pembaruan dokumen 2026-11-18 (perluasan semua role):
-**WRA 2/16, Ready** (requirement 1, lapisan 0, data 0, auth 0, contract 0, ketersinggungan 1,
-validasi 0, eksternal 0). AC dokumen D-1–D-7 di
-[rencana perluasan](../../plans/QLICKHUB_MCP_ALL_ROLES_PLAN.md); bukti: diff review + docs:check +
-docs:completeness.
+| Slice     | Lingkup v1                                                                                                                                                                  | Estimasi WRA (8 dimensi)                                                             | Prasyarat / bukti minimum                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| **P1a**   | Migrasi OAuth store resmi (`ENABLE ROW LEVEL SECURITY`, cleanup `expires_at`), distributed PostgreSQL rate limiter `/oauth` & `/mcp`, server OAuth `/oauth` + `vercel.json` | `7/16` (`req 0, lap 1, data 1, auth 2, contract 0, ketersinggungan 1, val 1, ext 1`) | E3 clean migration (`DATA-007`), PKCE `S256`, CSRF, `429` PG store, fail-closed secrets |
+| **P1b**   | Resource server `/mcp` + RFC 9728 + tool read `get_my_profile`, `list_my_workspaces`, `get_my_work_queue`, `list_my_planner_workspaces` (`AC-1.1`, `AC-1.2`)                | `6/16` (`req 0, lap 1, data 0, auth 1, contract 0, ketersinggungan 1, val 2, ext 1`) | Setelah P1a; E3 akses nonmember/downgrade/revokasi + `SP-4` no session leak             |
+| **P2**    | Preview payload grooming & bounded read konteks Folder/Spec (`AC-2.1`, read-only)                                                                                           | `6/16` (`req 0, lap 1, data 0, auth 1, contract 0, ketersinggungan 1, val 2, ext 1`) | Setelah P1b; E2 validation errors + E3 no-write & nonmember denial                      |
+| **P3**    | Publish atomik Feature Spec (`ADR-036`) + idempotency receipt + audit `actor=agent, via=mcp` (`AC-3.1`–`AC-3.4`)                                                            | `7/16` (`req 0, lap 1, data 1, auth 1, contract 1, ketersinggungan 1, val 2, ext 0`) | Setelah P2; E3 transaksi atomik, retry/konflik idempotency, rollback, UI read-back      |
+| **P6**    | Bantuan assign PO (`assignment-preview` + timeline + `K9 = a` + redaksi `AUTH-011`; `AC-5.1`, `AC-5.2`)                                                                     | `6/16` (`req 0, lap 1, data 0, auth 1, contract 0, ketersinggungan 1, val 2, ext 1`) | Dapat paralel/setelah P2; E3 spesialisasi, bentrok, redaksi lintas Workspace            |
+| **P4/P5** | Finalisasi `setup.md`, UAT Staging & client Tier A (`Antigravity`, `Claude Code/Web`, `Codex`) + Tier B dicatat, observability & gate Production (`AC-4.1`)                 | `6/16` (`req 0, lap 1, data 0, auth 0, contract 0, ketersinggungan 1, val 2, ext 2`) | Setelah P3 & P6; E4 client UAT + G5 verifier + `db:migrate:prod` (`ADR-039`)            |
+
+> [!IMPORTANT]
+> Persetujuan **G3** mengotorisasi Approval Window per slice (`P1a`, lalu `P1b`, dst.) — **tidak
+> langsung mengotorisasi seluruh v1–v3 sekaligus**. PR implementasi runtime pada `apps/api/src/modules/mcp/**`
+> wajib melalui jalur **Tier 2** (`quality/tier2-paths.txt`).
 
 ## Peta phase usulan
 
@@ -104,8 +110,10 @@ MCP di `TODO.md`, serta `README.md`, `breakdown.md`, `testing.md`, dan `setup.md
 ini. Tidak mencakup kode, migration, SSoT/policy, `quality/tier2-paths.txt`, atau deploy. Pemulihan:
 buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
+2026-12-15: Owner menyetujui G0–G2, penerimaan `ADR-051` & `ADR-052`, sinkronisasi `AI-001` (`docs/1_ARCHITECTURE.md` §6D), penambahan `apps/api/src/modules/mcp/**` ke `quality/tier2-paths.txt`, serta pencatatan laporan UAT Vercel Preview HTTPS S3 (`docs/reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md`). Window ini **belum** mengizinkan perubahan kode runtime di `apps/` atau migrasi Production (menunggu persetujuan G3 Breakdown terlebih dahulu).
+
 ## Decision Snapshot dan stop conditions
 
-Alternatif material di solution.md. Sebelum runtime, ADR + SSoT harus menyelesaikan arti
-konfirmasi agent sebagai Apply dan write Dev/QA (K3), pilihan OAuth, dan transaksi publish. Aktivasi docs/5 tidak masuk
-scope. Tiap phase meminta window yang konkret setelah G3; jangan mewariskan window docs.
+Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (G1/G2
+`Accepted`, 2026-12-15). Aktivasi `docs/5` tetap tidak masuk scope. Tiap slice Build (`P1a` dst.)
+meminta Approval Window konkret setelah G3 disetujui; jangan mewariskan window docs.

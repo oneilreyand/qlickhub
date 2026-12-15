@@ -1,32 +1,34 @@
 # QLICKHUB-PRODUCT-MCP — Agent pribadi untuk semua role Qlick Hub
 
-**Status:** Draft
+**Status:** Active
 **Owner:** Reyand (Owner)
-**Last reviewed:** 2026-11-18
+**Last reviewed:** 2026-12-15
 **Applicable Policy IDs:** DOC-005, DOC-006, SDLC-001, SDLC-002, DOMAIN-002, DOMAIN-003, DOMAIN-004, AUTH-001, AUTH-002, AUTH-011, FLOW-007, AI-001, AI-006, AI-009, AI-013, DATA-001, CONTRACT-001, TEST-001
 
 Rencana satu server MCP Qlick Hub yang dipakai dari agent pilihan setiap anggota (Claude, Codex,
 Antigravity, OpenCode, Gemini CLI, dan client MCP lain). Setiap orang login dengan akunnya sendiri;
-hak mengikuti role membership Workspace, bukan nama agent. Endpoint MCP, OAuth, dan tool di dokumen
-ini adalah target; belum diimplementasikan. Dokumen tetap Draft: tidak ada gerbang G0–G3 yang
-disetujui dan tidak ada policy yang diaktifkan.
+hak mengikuti role membership Workspace, bukan nama agent. Keputusan G0–G2 disetujui Owner pada
+2026-12-15 pasca-UAT Preview S3; kode runtime MCP di `main` belum dimulai (menunggu persetujuan G3
+Breakdown dan Approval Window tiap phase Build).
 
 Riwayat: v1 (2026-11-03) merancang grooming Owner/PO lalu publish. Pembaruan 2026-11-18 memperluas
 rancangan ke semua role sesuai [rencana perluasan](../../plans/QLICKHUB_MCP_ALL_ROLES_PLAN.md);
 Owner memilih seluruh rekomendasi K1–K8 serta opsi a untuk K9 dan K10 di [solution.md](solution.md).
+Pada 2026-12-15, UAT Preview S3 selesai dan Owner menyetujui G0–G2 (keputusan OAuth/hosting, batas
+delegasi agent, dan proteksi review kode MCP).
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal | Catatan                                                              |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------ | -------------------------------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Draft       | G0              | —                        | Masalah per role                                                     |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Draft       | G1              | —                        | K1–K10 dipilih Owner; draf arsitektur OAuth & K3 (Proposed) tercatat |
-| 2 PRD             | [product.md](product.md)                                                               | Draft       | G2              | —                        | AC v1–v3 direncanakan                                                |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft       | G3              | —                        | Phase v1–v3; perlu pemecahan auth sebelum Build                      |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft       | bagian G2       | —                        | Katalog tool dan matriks; bukan kontrak runtime                      |
-| 4 Build           | [phases/](phases/)                                                                     | Belum mulai | dalam window G3 | —                        | Tidak diotorisasi                                                    |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                        | Belum ada evidence MCP                                               |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                        | Belum ada deploy                                                     |
+| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                                                                |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ---------------------------------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner · 2026-12-15       | Masalah & scope v1–v3 disetujui                                        |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner · 2026-12-15       | Keputusan arsitektur OAuth/hosting & delegasi agent diterima           |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner · 2026-12-15       | AC v1–v3 & batas larangan disetujui                                    |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Menunggu persetujuan | G3              | —                        | Irisan v1 (P1a–P6, WRA ≤ 8/16) siap review G3 sebelum Build            |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui            | bagian G2       | Owner · 2026-12-15       | Katalog tool dan matriks; implementasi mengikuti phase Build           |
+| 4 Build           | [phases/](phases/)                                                                     | Belum mulai          | dalam window G3 | —                        | Menunggu persetujuan G3                                                |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai          | G5              | —                        | Evidence spike Preview S3 tercatat; evidence Production menunggu Build |
+| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai          | G6              | —                        | Belum ada deploy Production                                            |
 
 ## 1. Tujuan dan Pengguna
 
@@ -87,13 +89,18 @@ State dan batas UI dijelaskan di [product.md](product.md).
 [v1 docs](../../reports/QLICKHUB_PRODUCT_MCP_DOCS_2026-11-03.md),
 [perluasan semua role](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md),
 [spike S0](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md),
-[audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md), dan
-[hardening P0 & UAT lokal 2026-12-15](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md) (pada branch spike; belum di `main`).
-Draf keputusan arsitektur & tata kelola (status Proposed) ditautkan dari [solution.md](solution.md) dan [indeks keputusan arsitektur](../../adr/README.md).
+[audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md),
+[hardening P0 & UAT lokal 2026-12-15](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md), dan
+[UAT Vercel Preview HTTPS S3 2026-12-15](../../reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md)
+(pada branch spike; runtime resmi Production masih menunggu G3 & Build). Keputusan arsitektur &
+tata kelola yang disetujui ditautkan dari [solution.md](solution.md) dan
+[indeks keputusan arsitektur](../../adr/README.md).
 
 ## 9. Release dan Readiness
 
-Lihat [release.md](release.md). Kompatibilitas client dan deployment masih unverified.
+Lihat [release.md](release.md). UAT Preview S3 lulus pada Antigravity Desktop, Claude Code CLI,
+Codex CLI, dan Playwright Chrome; Claude Web/Desktop, Tier B, serta `tools/list_changed` masih
+harus diverifikasi saat Build/Staging rilis v1.
 
 ## 10. Traceability
 

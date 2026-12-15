@@ -24,6 +24,7 @@ database/migrations/**
 # Authorization and auth
 apps/api/src/policies/**
 apps/api/src/modules/auth/**
+apps/api/src/modules/mcp/**
 apps/api/src/http/middleware/authenticate.ts
 apps/api/src/http/middleware/authorize.ts
 
