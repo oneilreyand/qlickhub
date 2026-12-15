@@ -600,6 +600,16 @@ describe('Role-aware My Tasks queue HTTP/PostgreSQL integration (AGY-6.1)', () =
     assert.ok(
       buckets.get('dev_assigned_work')?.items.some((item) => item.subjectId === assignedSubtask.id),
     );
+    // UXP-4a: reasons are Indonesian labels, never raw enum values.
+    assert.strictEqual(
+      buckets.get('dev_assigned_work')?.items.find((item) => item.subjectId === assignedSubtask.id)
+        ?.reason,
+      'Subtask Backend ini ditugaskan kepada Anda dan belum dikerjakan.',
+    );
+    assert.strictEqual(
+      buckets.get('dev_bug_fix')?.items.find((item) => item.subjectId === devBug.id)?.reason,
+      'Bug tingkat kritis ditugaskan kepada Anda dan terbuka.',
+    );
     assert.ok(
       buckets
         .get('dev_blocked_work')

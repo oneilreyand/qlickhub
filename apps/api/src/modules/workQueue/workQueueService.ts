@@ -36,6 +36,14 @@ import { developerReadinessFor, describeReadiness } from '../testManagement/deve
 import { bugService } from '../bugs/bugService.js';
 import { evaluateQaCompletionGate } from '../releaseDecisions/qaEvidenceCompletionGate.js';
 import { iso } from '../../utils/dateUtils.js';
+import {
+  areaLabel,
+  bugSeverityLabel,
+  bugStatusLabel,
+  describeQaGates,
+  signOffLabel,
+  taskStatusLabel,
+} from './workQueueCopy.js';
 
 const BUCKET_LIMIT = 100;
 const priorityRank = { urgent: 0, high: 1, medium: 2, low: 3 } as const;
@@ -156,7 +164,7 @@ async function availableToClaimBucket(
     subjectId: task.id,
     featureTaskId: task.parentTaskId!,
     title: task.title,
-    reason: `This open ${task.deliveryArea} subtask matches your role and can be claimed.`,
+    reason: `Subtask ${areaLabel(task.deliveryArea)} terbuka ini sesuai peran Anda dan bisa diambil.`,
     nextAction: nextAction('claim_subtask', 'Claim'),
     status: task.status,
     workState: 'actionable',
@@ -295,8 +303,8 @@ async function plannerBuckets(
         featureTaskId: feature.id,
         title: feature.title,
         reason: noRequirements
-          ? 'No Requirement is linked to this Feature or its subtasks.'
-          : `${nonActive.length} linked Requirement(s) are not active.`,
+          ? 'Belum ada Requirement yang tertaut ke Feature atau subtask-nya.'
+          : `${nonActive.length} Requirement tertaut belum aktif.`,
         nextAction: noRequirements
           ? nextAction('add_requirement', 'Add Requirement')
           : nextAction('complete_requirement', 'Complete Requirement'),
@@ -333,7 +341,7 @@ async function plannerBuckets(
         subjectId: feature.id,
         featureTaskId: feature.id,
         title: feature.title,
-        reason: `Latest QA Sign-off is ${latestSignOff.decision} and has no Release Decision.`,
+        reason: `Persetujuan QA terbaru ${signOffLabel(latestSignOff.decision)} dan belum punya Keputusan Rilis.`,
         nextAction: nextAction('record_release_decision', 'Record Release Decision'),
         status: feature.status,
         workState: 'actionable',
@@ -347,9 +355,9 @@ async function plannerBuckets(
     const missingDue = !feature.dueDate;
     const overdue = Boolean(feature.dueDate && feature.dueDate < today);
     if (missingStart || missingDue || overdue) {
-      const missingParts = [missingStart ? 'start date' : null, missingDue ? 'due date' : null]
+      const missingParts = [missingStart ? 'tanggal mulai' : null, missingDue ? 'tenggat' : null]
         .filter(Boolean)
-        .join(' and ');
+        .join(' dan ');
       timelineItems.push({
         id: itemId('po_timeline_work', 'feature', feature.id),
         bucketCode: 'po_timeline_work',
@@ -358,8 +366,8 @@ async function plannerBuckets(
         featureTaskId: feature.id,
         title: feature.title,
         reason: missingParts
-          ? `Feature is missing its ${missingParts}.`
-          : `Feature was due on ${feature.dueDate} and remains open.`,
+          ? `Feature belum punya ${missingParts}.`
+          : `Tenggat Feature ${feature.dueDate} sudah lewat dan pekerjaannya masih terbuka.`,
         nextAction: missingParts
           ? nextAction('schedule_feature', 'Schedule Feature')
           : nextAction('review_timeline', 'Review Timeline'),
@@ -458,7 +466,7 @@ async function developerBuckets(
       subjectId: task.id,
       featureTaskId: task.parentTaskId!,
       title: task.title,
-      reason: `This ${task.deliveryArea || 'development'} subtask is assigned to you and is ${task.status.replaceAll('_', ' ')}.`,
+      reason: `Subtask ${areaLabel(task.deliveryArea)} ini ditugaskan kepada Anda dan ${taskStatusLabel(task.status)}.`,
       nextAction:
         task.status === 'todo'
           ? nextAction('start_subtask', 'Start Subtask')
@@ -480,8 +488,8 @@ async function developerBuckets(
       title: task.title,
       reason: boundedReason(
         task.reviewNotes?.trim()
-          ? `Changes requested: ${task.reviewNotes.trim()}`
-          : 'Changes were requested during review.',
+          ? `Perbaikan diminta: ${task.reviewNotes.trim()}`
+          : 'Perbaikan diminta saat review.',
       ),
       nextAction: nextAction('address_review_feedback', 'Address Review Feedback'),
       status: task.status,
@@ -497,7 +505,7 @@ async function developerBuckets(
     subjectId: bug.id,
     featureTaskId: bug.featureTaskId,
     title: bug.title,
-    reason: `${bug.severity} Bug is assigned to you and is ${bug.status.replaceAll('_', ' ')}.`,
+    reason: `Bug tingkat ${bugSeverityLabel(bug.severity)} ditugaskan kepada Anda dan ${bugStatusLabel(bug.status)}.`,
     nextAction:
       bug.status === 'in_progress'
         ? nextAction('continue_bug_fix', 'Continue Bug Fix')
@@ -682,7 +690,7 @@ async function qaBuckets(
     subjectId: bug.id,
     featureTaskId: bug.featureTaskId,
     title: bug.title,
-    reason: `${bug.severity} Bug is resolved and requires independent QA verification.`,
+    reason: `Bug tingkat ${bugSeverityLabel(bug.severity)} sudah diperbaiki dan perlu diverifikasi ulang oleh QA.`,
     nextAction: nextAction('verify_bug_fix', 'Verify Bug Fix'),
     status: bug.status,
     priority: bug.severity === 'critical' ? 'urgent' : bug.severity,
@@ -749,7 +757,7 @@ async function qaBuckets(
         ? latestSignOff
           ? 'Persetujuan QA sebelumnya ditolak; evidence pada siklus Anda kini siap untuk disertifikasi ulang.'
           : 'Evidence pada siklus QA Anda siap untuk dicatat sebagai Persetujuan QA.'
-        : `Persetujuan QA belum siap: ${gate.failedGateCodes.join(', ')}.`,
+        : `Persetujuan QA belum siap: ${describeQaGates(gate.failedGateCodes)}.`,
       nextAction: nextAction(
         isActionable ? 'record_qa_sign_off' : 'view_context',
         isActionable ? 'Record QA Sign-off' : 'View QA Sign-off context',
