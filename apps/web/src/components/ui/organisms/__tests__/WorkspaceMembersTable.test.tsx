@@ -108,14 +108,14 @@ describe('WorkspaceMembersTable deletion hierarchy', () => {
     renderTable('owner', true, onSpecialtiesChange);
 
     const frontendButtons = screen.getAllByRole('button', {
-      name: 'Ubah spesialisasi frontend untuk Developer',
+      name: 'Ubah spesialisasi Frontend untuk Developer',
     });
     expect(frontendButtons[0]).toHaveAttribute('aria-pressed', 'true');
     expect(frontendButtons[0]).toBeDisabled();
 
     fireEvent.click(
       screen.getAllByRole('button', {
-        name: 'Ubah spesialisasi mobile untuk Developer',
+        name: 'Ubah spesialisasi Mobile untuk Developer',
       })[0],
     );
     expect(onSpecialtiesChange).toHaveBeenCalledWith('user-dev', ['frontend', 'mobile']);

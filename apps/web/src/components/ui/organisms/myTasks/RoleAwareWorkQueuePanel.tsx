@@ -18,6 +18,9 @@ import type { WorkQueueBucketCode, WorkQueueItem } from '@qlick/contracts';
 import type { RoleAwareWorkQueueViewState } from '../../../../lib/hooks/useRoleAwareWorkQueue';
 import { useDebounce } from '../../../../lib/hooks/useDebounce';
 import { getQueueItemActionLabel } from '../../../../lib/utils/workQueueRoute';
+import { priorityLabel, workStatusLabel } from '../../../../lib/utils/workLabels';
+import { queueReasonText } from '../../../../lib/utils/queueReason';
+import { InlineCodeText } from '../../atoms/InlineCodeText';
 import {
   DUE_FILTER_OPTIONS,
   matchesDueFilter,
@@ -82,23 +85,6 @@ const bucketLabels: Record<WorkQueueBucketCode, string> = {
   available_to_claim: 'Tersedia untuk Diambil',
 };
 
-const termLabels: Record<string, string> = {
-  feature: 'Feature',
-  subtask: 'Subtask',
-  bug: 'Bug',
-  urgent: 'Mendesak',
-  high: 'Tinggi',
-  medium: 'Sedang',
-  low: 'Rendah',
-  todo: 'Belum Dikerjakan',
-  in_progress: 'Sedang Dikerjakan',
-  changes_requested: 'Perlu Perbaikan',
-  in_review: 'Dalam Review',
-  resolved: 'Selesai Diperbaiki',
-  open: 'Terbuka',
-  reopened: 'Dibuka Kembali',
-};
-
 const actionLabels: Record<string, string> = {
   add_requirement: 'Tambahkan Requirement',
   complete_requirement: 'Lengkapi Requirement',
@@ -126,68 +112,13 @@ const workStateCopy = {
   read_only: { label: 'Informasi', variant: 'neutral' as const, action: 'Lihat konteks' },
 };
 
-function localizeTerm(value: string) {
-  return termLabels[value] || value.replace(/_/g, ' ');
-}
-
-function localizeReason(reason: string) {
-  return reason
-    .replace(
-      'No Requirement is linked to this Feature or its subtasks.',
-      'Belum ada Requirement yang tertaut ke Feature atau Subtask-nya.',
-    )
-    .replace(
-      /(\d+) linked Requirement\(s\) are not active\./,
-      '$1 Requirement tertaut belum aktif.',
-    )
-    .replace(
-      /Latest QA Sign-off is (.+) and has no Release Decision\./,
-      'Persetujuan QA terbaru berstatus $1 dan belum memiliki Keputusan Rilis.',
-    )
-    .replace('Changes were requested during review.', 'Perbaikan diminta saat proses review.')
-    .replace(/^Changes requested: /, 'Perbaikan diminta: ')
-    .replace(
-      'Latest QA Sign-off is rejected; record a new certification after verification.',
-      'Persetujuan QA terbaru ditolak; catat persetujuan baru setelah verifikasi.',
-    )
-    .replace(
-      'Feature is in review and has no QA Sign-off.',
-      'Feature sedang dalam review dan belum memiliki persetujuan QA.',
-    )
-    .replace(
-      /Feature is missing its start date and due date\./,
-      'Feature belum memiliki tanggal mulai dan tenggat.',
-    )
-    .replace(/Feature is missing its start date\./, 'Feature belum memiliki tanggal mulai.')
-    .replace(/Feature is missing its due date\./, 'Feature belum memiliki tenggat.')
-    .replace(
-      /Feature was due on (.+) and remains open\./,
-      'Tenggat Feature adalah $1 dan pekerjaannya masih terbuka.',
-    )
-    .replace(
-      /^This (.+) subtask is assigned to you and is (.+)\.$/,
-      'Subtask $1 ini ditugaskan kepada Anda dan berstatus $2.',
-    )
-    .replace(
-      /^(.+) Bug is assigned to you and is (.+)\.$/,
-      'Bug dengan tingkat $1 ditugaskan kepada Anda dan berstatus $2.',
-    )
-    .replace(
-      /^(.+) subtask is waiting for independent QA review\.$/,
-      'Subtask $1 menunggu review independen dari QA.',
-    )
-    .replace(
-      /^QA subtask is assigned to you and is (.+)\.$/,
-      'Subtask QA ditugaskan kepada Anda dan berstatus $1.',
-    )
-    .replace(
-      /^This open (.+) subtask matches your role and can be claimed\.$/,
-      'Subtask $1 ini terbuka dan cocok dengan peran Anda; ambil untuk mulai mengerjakan.',
-    )
-    .replace(
-      /^(.+) Bug is resolved and requires independent QA verification\.$/,
-      'Bug dengan tingkat $1 telah diperbaiki dan memerlukan verifikasi independen dari QA.',
-    );
+/** Kata kerja tombol utama: tindakan berikutnya bila kartu bisa langsung dikerjakan (F6). */
+function primaryActionLabel(item: WorkQueueItem): string {
+  const fallback = workStateCopy[item.workState].action;
+  const special = getQueueItemActionLabel(item, '');
+  if (special) return special;
+  if (item.workState !== 'actionable') return fallback;
+  return actionLabels[item.nextAction.code] || fallback;
 }
 
 const SECTION_LIMIT = 5;
@@ -299,7 +230,6 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
 
   const renderItemCard = (item: WorkQueueItem) => {
     const isSelected = item.subjectType !== 'bug' && item.subjectId === selectedTaskId;
-    const workState = workStateCopy[item.workState];
     const isWaiting = item.bucketCode === 'waiting_on_others';
     const isAvailable = item.bucketCode === 'available_to_claim';
     return (
@@ -327,7 +257,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
                 )}
               </h4>
               <p className="mt-1 text-sm leading-relaxed text-stone-700 dark:text-stone-200">
-                {localizeReason(item.reason)}
+                {queueReasonText(item)}
               </p>
             </div>
             {item.lastMessage && (
@@ -341,7 +271,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
                     : 'tim'}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-stone-800 dark:text-stone-200">
-                  {item.lastMessage.body}
+                  <InlineCodeText text={item.lastMessage.body} />
                 </p>
                 {onReplyItem && !isWaiting && replyingItemId !== item.id && (
                   <Button
@@ -406,7 +336,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
               <div className="flex flex-wrap items-center gap-2">
                 {item.priority && (
                   <Badge variant={priorityVariants[item.priority]} size="sm">
-                    Prioritas {localizeTerm(item.priority)}
+                    Prioritas {priorityLabel(item.priority)}
                   </Badge>
                 )}
                 {item.dueDate && (
@@ -424,7 +354,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
                   : `Berikutnya: ${actionLabels[item.nextAction.code] || item.nextAction.label}`}
               </span>
               <span className="text-stone-300 dark:text-stone-600">•</span>
-              <span>{localizeTerm(item.status)}</span>
+              <span>{workStatusLabel(item.subjectType, item.status)}</span>
               {item.workState === 'blocked' && (
                 <>
                   <span className="text-stone-300 dark:text-stone-600">•</span>
@@ -459,11 +389,11 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
               rightIcon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
               aria-label={
                 isWaiting
-                  ? `${getQueueItemActionLabel(item, workState.action)}: ${item.title}. ${item.waitingOn?.label ?? 'Menunggu orang lain'}`
-                  : `${getQueueItemActionLabel(item, workState.action)}: ${item.title}. Tindakan berikutnya: ${actionLabels[item.nextAction.code] || item.nextAction.label}`
+                  ? `${primaryActionLabel(item)}: ${item.title}. ${item.waitingOn?.label ?? 'Menunggu orang lain'}`
+                  : `${primaryActionLabel(item)}: ${item.title}. Tindakan berikutnya: ${actionLabels[item.nextAction.code] || item.nextAction.label}`
               }
             >
-              {getQueueItemActionLabel(item, workState.action)}
+              {primaryActionLabel(item)}
             </Button>
           )}
         </div>

@@ -3,6 +3,7 @@ import type { FeatureHandoffItem, TaskCommentHandoffKind } from '@qlick/contract
 import { useFeatureHandoffs } from '../../../lib/hooks/useFeatureHandoffs';
 import { Alert } from '../atoms/Alert';
 import { Badge } from '../atoms/Badge';
+import { InlineCodeText } from '../atoms/InlineCodeText';
 import { Button } from '../atoms/Button';
 import { Skeleton } from '../atoms/Skeleton';
 
@@ -53,7 +54,7 @@ export const HandoffTimeline: React.FC<HandoffTimelineProps> = ({
         <time dateTime={item.createdAt}>{dateFormatter.format(new Date(item.createdAt))}</time>
       </div>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm text-stone-800 dark:text-stone-200">
-        {item.body}
+        <InlineCodeText text={item.body} />
       </p>
     </li>
   );
