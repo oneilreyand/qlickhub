@@ -38,6 +38,7 @@ import { selectCurrentUserId } from '../store/authSlice';
 import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { accessDeniedDescription } from '../lib/utils/accessCopy';
 
 type LoadFailure = { status?: number; message: string };
 
@@ -405,7 +406,7 @@ export const TestCaseRunPage: React.FC = () => {
     return (
       <AccessRestricted
         title="Akses Test Case dibatasi"
-        description="Test Case ini berada di Workspace yang tidak dapat Anda akses."
+        description={accessDeniedDescription('Test Case')}
         actionHref="/my-tasks"
       />
     );

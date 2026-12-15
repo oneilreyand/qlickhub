@@ -35,10 +35,11 @@ test('A: Tugas Saya QA shows one card per own QA subtask with Developer readines
   ).toHaveCount(1);
   await expect(page.getByText(pageTitles.prepareQaSubtask, { exact: true })).toHaveCount(1);
 
-  const card = page
-    .getByText(pageTitles.prepareQaSubtask, { exact: true })
-    .locator('xpath=ancestor::*[.//button[contains(., "Buka pekerjaan")]][1]');
-  await card.getByRole('button', { name: /Buka pekerjaan/ }).click();
+  // UXP-4b: the primary button names the next action for this card, not "Buka pekerjaan".
+  await page
+    .getByRole('button', { name: new RegExp(`^[^:]+: ${pageTitles.prepareQaSubtask}\\.`) })
+    .click();
+  await expect(page.getByRole('button', { name: /^Buka pekerjaan/ })).toHaveCount(0);
 
   await expect(page).toHaveURL(new RegExp(`/work/subtasks/${pageContext.prepareQaSubtaskId}`));
   await expect(page.getByRole('heading', { name: pageTitles.prepareQaSubtask })).toBeVisible();

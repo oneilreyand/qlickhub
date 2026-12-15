@@ -18,7 +18,7 @@ function stateWithAvailable() {
     subjectId: '70000000-0000-4000-8000-000000000001',
     featureTaskId: '20000000-0000-4000-8000-000000000001',
     title: 'Open payment webhook',
-    reason: 'This open backend subtask matches your role and can be claimed.',
+    reason: 'Subtask Backend terbuka ini sesuai peran Anda dan bisa diambil.',
     nextAction: { code: 'claim_subtask', label: 'Claim' },
     status: 'todo',
     workState: 'actionable',
@@ -48,9 +48,7 @@ describe('RoleAwareWorkQueuePanel available work (P5g-2)', () => {
     );
     const section = screen.getByRole('region', { name: 'Tersedia untuk Diambil' });
     expect(
-      within(section).getByText(
-        'Subtask backend ini terbuka dan cocok dengan peran Anda; ambil untuk mulai mengerjakan.',
-      ),
+      within(section).getByText('Subtask Backend terbuka ini sesuai peran Anda dan bisa diambil.'),
     ).toBeInTheDocument();
     expect(
       within(section).getByRole('button', { name: 'Ambil: Open payment webhook' }),

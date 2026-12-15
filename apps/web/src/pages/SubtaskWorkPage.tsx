@@ -24,6 +24,7 @@ import { TaskBlockersSection } from '../features/tasks/TaskBlockersSection';
 import { TaskRelationsSection } from '../features/tasks/TaskRelationsSection';
 import { ReportBugSection } from '../features/bugs/ReportBugSection';
 import { addCommentToThread, replaceCommentInThread } from '../lib/utils/commentTree';
+import { accessDeniedDescription } from '../lib/utils/accessCopy';
 
 /**
  * Halaman kerja subtask (ADR-035): menggantikan drawer subtask lewat tautan langsung.
@@ -289,7 +290,7 @@ export const SubtaskWorkPage: React.FC = () => {
     return (
       <AccessRestricted
         title="Akses subtask dibatasi"
-        description="Subtask ini berada di Workspace yang tidak dapat Anda akses."
+        description={accessDeniedDescription('Subtask')}
         actionHref="/my-tasks"
       />
     );

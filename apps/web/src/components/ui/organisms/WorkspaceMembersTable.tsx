@@ -8,6 +8,7 @@ import { Avatar } from '../atoms/Avatar';
 import { Skeleton } from '../atoms/Skeleton';
 import { SearchInput } from '../molecules/SearchInput';
 import { WorkspaceMemberItem } from '../../../lib/api/workspaceService';
+import { deliveryAreaLabel } from '../../../lib/utils/workLabels';
 
 const roleLabels: Record<string, { label: string; variant: BadgeProps['variant'] }> = {
   owner: { label: 'Owner', variant: 'passed' },
@@ -90,7 +91,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
         <div className="flex flex-wrap gap-1">
           {memberSpecialties.map((specialty) => (
             <Badge key={specialty} variant="neutral" size="sm">
-              {specialty}
+              {deliveryAreaLabel(specialty)}
             </Badge>
           ))}
         </div>
@@ -112,7 +113,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
               key={specialty}
               type="button"
               aria-pressed={selected}
-              aria-label={`Ubah spesialisasi ${specialty} untuk ${member.user?.name || member.user?.email || 'anggota'}`}
+              aria-label={`Ubah spesialisasi ${deliveryAreaLabel(specialty)} untuk ${member.user?.name || member.user?.email || 'anggota'}`}
               disabled={selected && memberSpecialties.length === 1}
               onClick={() =>
                 onSpecialtiesChange?.(

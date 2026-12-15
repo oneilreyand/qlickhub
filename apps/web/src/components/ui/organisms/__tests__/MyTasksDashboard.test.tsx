@@ -62,7 +62,7 @@ describe('MyTasksDashboard Organism', () => {
     expect(screen.getByRole('region', { name: 'Perbaikan Bug' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Perlu Perbaikan' })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Subtask frontend ini ditugaskan kepada Anda dan berstatus in progress.'),
+      screen.getByText('Subtask Frontend ini ditugaskan kepada Anda dan sedang dikerjakan.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Berikutnya: Lanjutkan Subtask')).toBeInTheDocument();
     expect(screen.queryByText('Total Items')).not.toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('MyTasksDashboard Organism', () => {
     renderDashboard({ onOpenQueueItem });
 
     const openButton = screen.getByRole('button', {
-      name: 'Buka pekerjaan: Implement checkout summary. Tindakan berikutnya: Lanjutkan Subtask',
+      name: 'Lanjutkan Subtask: Implement checkout summary. Tindakan berikutnya: Lanjutkan Subtask',
     });
     openButton.focus();
     fireEvent.keyDown(openButton, { key: 'Enter' });
@@ -137,7 +137,7 @@ describe('MyTasksDashboard Organism', () => {
       subjectId: `feat-${index}`,
       featureTaskId: `feat-${index}`,
       title: index === 0 ? 'Checkout release' : `Feature Item ${index}`,
-      reason: 'No Requirement is linked to this Feature or its subtasks.',
+      reason: 'Belum ada Requirement yang tertaut ke Feature atau subtask-nya.',
       nextAction: { code: 'add_requirement' as const, label: 'Add Requirement' },
       status: 'todo' as const,
       workState: 'actionable' as const,
@@ -222,7 +222,7 @@ describe('MyTasksDashboard Organism', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Buka pekerjaan: Checkout total mismatch. Tindakan berikutnya: Mulai Perbaikan Bug',
+        name: 'Mulai Perbaikan Bug: Checkout total mismatch. Tindakan berikutnya: Mulai Perbaikan Bug',
       }),
     );
     expect(props.onOpenQueueItem).toHaveBeenCalledWith(

@@ -28,6 +28,7 @@ import { BugStatusBadge } from '../molecules/BugStatusBadge';
 import { EmptyState } from '../molecules/EmptyState';
 import { EvidenceCard } from '../molecules/EvidenceCard';
 import { Modal } from '../molecules/Modal';
+import { bugSeverityLabel } from '../../../lib/utils/workLabels';
 import { EvidencePreviewItem, EvidencePreviewModal } from './EvidencePreviewModal';
 import { bugService } from '../../../lib/api/bugService';
 import { taskService } from '../../../lib/api/taskService';
@@ -453,11 +454,8 @@ export const BugExperiencePanel: React.FC<BugExperiencePanelProps> = ({
                   <div className="flex flex-wrap items-center gap-2">
                     <BugStatusBadge status={bug.status} />
                     <Badge variant={severityVariant[bug.severity]} size="sm">
-                      {bug.severity}
+                      {bugSeverityLabel(bug.severity)}
                     </Badge>
-                    <span className="text-xs font-mono text-stone-400">
-                      ID: {bug.id.slice(0, 8)}
-                    </span>
                   </div>
                   <h4 className="text-sm font-extrabold leading-snug text-stone-900 dark:text-stone-100">
                     {bug.title}

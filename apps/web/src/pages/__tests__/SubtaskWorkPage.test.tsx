@@ -260,6 +260,9 @@ describe('SubtaskWorkPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Akses subtask dibatasi' }),
     ).toBeInTheDocument();
+    // F20: same-Workspace members are told it is their role or assignment, not another Workspace.
+    expect(screen.getByText(/Peran atau penugasan Anda belum mengizinkan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Workspace yang tidak dapat Anda akses/)).not.toBeInTheDocument();
   });
 
   it('renders the not-found state for a missing subtask', async () => {

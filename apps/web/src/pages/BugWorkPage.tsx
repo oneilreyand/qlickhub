@@ -18,6 +18,7 @@ import { selectCurrentUserId } from '../store/authSlice';
 import { fetchMembers, selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { accessDeniedDescription } from '../lib/utils/accessCopy';
 
 function toFailure(error: unknown): { status?: number; message: string } {
   const status =
@@ -270,7 +271,7 @@ export const BugWorkPage: React.FC = () => {
     return (
       <AccessRestricted
         title="Akses bug dibatasi"
-        description="Bug ini berada di Workspace yang tidak dapat Anda akses."
+        description={accessDeniedDescription('Bug')}
         actionHref="/my-tasks"
       />
     );

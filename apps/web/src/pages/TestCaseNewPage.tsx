@@ -17,6 +17,7 @@ import { selectCurrentUserId } from '../store/authSlice';
 import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { accessDeniedDescription } from '../lib/utils/accessCopy';
 
 type LoadFailure = { status?: number; message: string };
 
@@ -187,7 +188,7 @@ export const TestCaseNewPage: React.FC = () => {
     return (
       <AccessRestricted
         title="Akses dibatasi"
-        description="Subtask ini berada di Workspace yang tidak dapat Anda akses."
+        description={accessDeniedDescription('Subtask')}
         actionHref="/my-tasks"
       />
     );
