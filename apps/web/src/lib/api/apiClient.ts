@@ -203,6 +203,11 @@ export function getHumanReadableApiErrorMessage(
     return 'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.';
   }
 
+  if (normalizedCode === 'TOO_MANY_REQUESTS' && serverMessage) {
+    // The API writes these limits in Indonesian for the user (e.g. Ingatkan PO, 1× per 24 jam).
+    return serverMessage;
+  }
+
   if (normalizedCode === 'RATE_LIMITED' || status === 429) {
     return 'Batas permintaan telah tercapai. Silakan tunggu sebelum mencoba lagi.';
   }
@@ -304,7 +309,9 @@ async function sendRequest<T>(
     }
 
     const rateLimit = getRateLimitInfo(response.headers);
-    if (response.status === 429) {
+    // A business limit (TOO_MANY_REQUESTS, e.g. one PO reminder per 24 hours) is answered where it
+    // happened; only the request rate limiter drives the global countdown (UXP-3).
+    if (response.status === 429 && errorCode?.toUpperCase() !== 'TOO_MANY_REQUESTS') {
       // Every 429 must remain actionable even if a proxy stripped standard headers.
       notifyRateLimit(rateLimit ?? { remaining: 0 });
     }

@@ -1,4 +1,5 @@
 import type {
+  RemindPoResponse,
   CommitTestCaseImportInput,
   AddTestResultEvidenceSupplementInput,
   CreateQaTestCycleInput,
@@ -28,6 +29,13 @@ import type {
 import { apiClient } from './apiClient';
 
 export const testManagementService = {
+  /** REQ-6 / AC-6.1 QA-DESK-SIMPLIFY: notify the PO that the Feature still needs its baseline. */
+  async remindPo(workspaceId: string, featureTaskId: string): Promise<RemindPoResponse> {
+    return apiClient<RemindPoResponse>(
+      `/workspaces/${workspaceId}/features/${featureTaskId}/remind-po`,
+      { method: 'POST' },
+    );
+  },
   async getTaskTestExecutions(
     workspaceId: string,
     taskId: string,
