@@ -59,6 +59,8 @@ export interface QaSubtaskWorkViewProps {
   canExecute: boolean;
   /** Kenapa pengguna ini hanya melihat (bukan QA yang ditugaskan); tombol tidak hilang diam-diam. */
   readOnlyReason?: string | null;
+  /** Pemberitahuan kesiapan Feature (mis. Brief belum disetujui + Ingatkan PO, UXP-3). */
+  readinessNotice?: React.ReactNode;
   /** Tahap Siapkan: Developer belum selesai, jadi Lulus/Gagal dinonaktifkan (AC-3.15). */
   preparing?: { ready: number; total: number; scope?: 'requirement' | 'feature' } | null;
   onBack: () => void;
@@ -126,6 +128,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   handoff,
   canExecute,
   readOnlyReason = null,
+  readinessNotice = null,
   preparing = null,
   onBack,
   onOpenFeature,
@@ -235,6 +238,8 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
           <p>{readOnlyReason}</p>
         </section>
       )}
+
+      {readinessNotice}
 
       {preparing && (
         <section

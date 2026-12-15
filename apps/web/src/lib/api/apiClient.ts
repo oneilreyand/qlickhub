@@ -3,6 +3,7 @@ import {
   FEATURE_SCHEDULE_CONFLICT_CODE,
   SUBTASK_SCHEDULE_OUT_OF_RANGE_CODE,
 } from '@qlick/contracts';
+import { explainConflict } from './conflictMessages';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/v1';
 export const RATE_LIMIT_EVENT = 'qlickhub:rate-limit';
@@ -192,6 +193,8 @@ export function getHumanReadableApiErrorMessage(
   }
 
   if (normalizedCode === 'CONFLICT' || status === 409) {
+    const explained = serverMessage ? explainConflict(serverMessage) : undefined;
+    if (explained) return explained;
     return 'Tindakan tidak dapat diselesaikan karena data terkait telah berubah atau masih digunakan. Muat ulang halaman lalu coba lagi.';
   }
 
@@ -201,6 +204,11 @@ export function getHumanReadableApiErrorMessage(
 
   if (status === 401) {
     return 'Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan.';
+  }
+
+  if (normalizedCode === 'TOO_MANY_REQUESTS' && serverMessage) {
+    // The API writes these limits in Indonesian for the user (e.g. Ingatkan PO, 1× per 24 jam).
+    return serverMessage;
   }
 
   if (normalizedCode === 'RATE_LIMITED' || status === 429) {
@@ -304,7 +312,9 @@ async function sendRequest<T>(
     }
 
     const rateLimit = getRateLimitInfo(response.headers);
-    if (response.status === 429) {
+    // A business limit (TOO_MANY_REQUESTS, e.g. one PO reminder per 24 hours) is answered where it
+    // happened; only the request rate limiter drives the global countdown (UXP-3).
+    if (response.status === 429 && errorCode?.toUpperCase() !== 'TOO_MANY_REQUESTS') {
       // Every 429 must remain actionable even if a proxy stripped standard headers.
       notifyRateLimit(rateLimit ?? { remaining: 0 });
     }

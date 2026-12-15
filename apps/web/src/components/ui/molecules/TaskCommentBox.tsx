@@ -117,9 +117,16 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const chatScrollContainerRef = useRef<HTMLDivElement | null>(null);
 
+  // Scroll only the message list: scrollIntoView would also move the page when the box sits on
+  // a full page (halaman kerja subtask, UXP-1) instead of inside a drawer.
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
+    const container = chatScrollContainerRef.current;
+    if (container && typeof container.scrollTo === 'function') {
+      container.scrollTo({ top: container.scrollHeight, behavior });
+      return;
+    }
     if (messagesEndRef.current && typeof messagesEndRef.current.scrollIntoView === 'function') {
-      messagesEndRef.current.scrollIntoView({ behavior });
+      messagesEndRef.current.scrollIntoView({ behavior, block: 'nearest' });
     }
   };
 

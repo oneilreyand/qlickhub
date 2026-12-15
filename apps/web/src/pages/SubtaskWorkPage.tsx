@@ -23,6 +23,7 @@ import { updateTask } from '../store/taskSlice';
 import { TaskBlockersSection } from '../features/tasks/TaskBlockersSection';
 import { TaskRelationsSection } from '../features/tasks/TaskRelationsSection';
 import { ReportBugSection } from '../features/bugs/ReportBugSection';
+import { addCommentToThread, replaceCommentInThread } from '../lib/utils/commentTree';
 
 /**
  * Halaman kerja subtask (ADR-035): menggantikan drawer subtask lewat tautan langsung.
@@ -227,18 +228,50 @@ export const SubtaskWorkPage: React.FC = () => {
     }
   };
 
-  const postComment = async (body: string) => {
+  const reportCommentError = (error: unknown, fallback: string) => {
+    dispatch(enqueueSnackbar(error instanceof Error ? error.message : fallback, 'error'));
+  };
+
+  const postComment = async (
+    body: string,
+    parentCommentId?: string | null,
+    mentionedUserIds: string[] = [],
+  ) => {
     if (!activeWorkspaceId || !task) return;
     try {
       const created = await taskService.createTaskComment(activeWorkspaceId, task.id, {
         body,
-        mentionedUserIds: [],
+        mentionedUserIds,
+        parentCommentId: parentCommentId || undefined,
       });
-      setComments((prev) => [...prev, created]);
+      setComments((prev) => addCommentToThread(prev, created, parentCommentId));
     } catch (error) {
-      dispatch(
-        enqueueSnackbar(error instanceof Error ? error.message : 'Gagal mengirim pesan', 'error'),
-      );
+      reportCommentError(error, 'Gagal mengirim pesan');
+      throw error;
+    }
+  };
+
+  // AUTH-008: the API lets only the author edit or soft-delete a message.
+  const updateComment = async (commentId: string, body: string) => {
+    if (!activeWorkspaceId || !task) return;
+    try {
+      const updated = await taskService.updateTaskComment(activeWorkspaceId, task.id, commentId, {
+        body,
+      });
+      setComments((prev) => replaceCommentInThread(prev, updated));
+    } catch (error) {
+      reportCommentError(error, 'Pesan gagal diubah');
+      throw error;
+    }
+  };
+
+  const deleteComment = async (commentId: string) => {
+    if (!activeWorkspaceId || !task) return;
+    try {
+      const deleted = await taskService.deleteTaskComment(activeWorkspaceId, task.id, commentId);
+      setComments((prev) => replaceCommentInThread(prev, deleted));
+    } catch (error) {
+      reportCommentError(error, 'Pesan gagal dihapus');
       throw error;
     }
   };
@@ -344,6 +377,10 @@ export const SubtaskWorkPage: React.FC = () => {
           void changeStatus('in_review', 'Subtask dikirim ke QA untuk diverifikasi', message)
         }
         onPostComment={postComment}
+        onUpdateComment={updateComment}
+        onDeleteComment={deleteComment}
+        currentUserId={currentUserId || undefined}
+        members={members}
         testExecutions={testExecutions}
         testExecutionsError={testExecutionsError}
       />

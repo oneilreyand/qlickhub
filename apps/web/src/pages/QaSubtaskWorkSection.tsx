@@ -28,6 +28,7 @@ import { enqueueSnackbar } from '../store/uiSlice';
 import { Modal } from '../components/ui/molecules/Modal';
 import { ReleaseAssurancePanel } from '../components/ui/organisms/ReleaseAssurancePanel';
 import { TestCaseImportWizardModal } from '../components/ui/organisms/myTasks/TestCaseImportWizardModal';
+import { RemindPoBanner } from '../components/ui/molecules/RemindPoBanner';
 
 const ACTIVITY_PAGE_SIZE = 50;
 /** Komentar yang ditulis sesaat sebelum menekan Kirim ke QA tetap dianggap pesan serah-terima. */
@@ -433,6 +434,20 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         handoff={handoff}
         canExecute={canExecute}
         readOnlyReason={readOnlyReason}
+        readinessNotice={
+          // AC-6.1 QA-DESK-SIMPLIFY: no readiness baseline yet → the assigned QA may remind the PO.
+          canExecute &&
+          activeWorkspaceId &&
+          subtask.parentTaskId &&
+          workflowSummary?.qaSubtaskId === subtask.id &&
+          workflowSummary.blockers?.includes('feature_baseline_missing') ? (
+            <RemindPoBanner
+              onRemind={() =>
+                testManagementService.remindPo(activeWorkspaceId, subtask.parentTaskId as string)
+              }
+            />
+          ) : null
+        }
         preparing={preparing}
         onBack={() => navigate(returnTo, { state: returnState })}
         onOpenFeature={() => {
