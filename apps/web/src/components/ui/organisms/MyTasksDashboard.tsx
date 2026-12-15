@@ -15,6 +15,8 @@ export interface MyTasksDashboardProps {
   currentUserId?: string | null;
   onReplyQueueItem?: (item: WorkQueueItem, body: string) => Promise<void>;
   onClaimQueueItem?: (item: WorkQueueItem) => Promise<void>;
+  /** Developer belum punya spesialisasi; antrean kosong menjelaskan sebab dan siapa pengaturnya. */
+  developerWithoutSpecialty?: boolean;
   /** Membuka Buat Feature (tahap Plan); hanya untuk Owner, Admin, dan PO. */
   onCreateFeatureClick: () => void;
 }
@@ -44,6 +46,7 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
   currentUserId,
   onReplyQueueItem,
   onClaimQueueItem,
+  developerWithoutSpecialty = false,
   onCreateFeatureClick,
 }) => {
   const normalizedRole = userRole.toLowerCase();
@@ -82,6 +85,7 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
         currentUserId={currentUserId}
         onReplyItem={onReplyQueueItem}
         onClaimItem={onClaimQueueItem}
+        developerWithoutSpecialty={developerWithoutSpecialty}
       />
     </div>
   );

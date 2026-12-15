@@ -217,6 +217,36 @@ describe('MyTasksDashboard Organism', () => {
     ).toBeInTheDocument();
   });
 
+  it('explains an empty queue for a Developer without a specialty (UXP-7, F13)', () => {
+    const devQueue = createRoleAwareWorkQueueFixture('developer');
+    const emptyDevQueue = {
+      ...devQueue,
+      buckets: devQueue.buckets.map((bucket) => ({ ...bucket, items: [], total: 0 })),
+    };
+    const queueState = {
+      queue: emptyDevQueue,
+      isLoading: false,
+      error: null,
+      permissionDenied: false,
+    };
+    const { unmount } = renderDashboard({
+      userRole: 'dev',
+      queueState,
+      developerWithoutSpecialty: true,
+    });
+    expect(screen.getByText(/Spesialisasi Developer Anda .* belum diatur/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Minta Owner atau Admin mengaturnya di Tim & Akses/),
+    ).toBeInTheDocument();
+    unmount();
+
+    renderDashboard({ userRole: 'dev', queueState });
+    expect(
+      screen.getByText('Saat ini tidak ada pekerjaan yang membutuhkan perhatian Anda.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Spesialisasi Developer Anda/)).not.toBeInTheDocument();
+  });
+
   it('passes a bug queue item to the shared open handler (halaman kerja Bug)', () => {
     const { props } = renderDashboard();
 
