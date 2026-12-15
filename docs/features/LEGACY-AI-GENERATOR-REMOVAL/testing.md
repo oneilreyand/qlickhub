@@ -15,6 +15,8 @@ dibuat kosong lalu `npm run db:migrate:test` dari migrasi kanonis.
 | AC-3.1 | `npm --prefix packages/contracts test`                                                 | 0     | 111/111 lulus                                                                                                                                                                                                  | E2    |
 | AC-3.1 | `npm run typecheck` (contracts, api, web)                                              | 0     | lulus                                                                                                                                                                                                          | E2    |
 
+| AC-1.1, AC-2.1 | E2E Playwright di browser (Chrome, PostgreSQL 16 sekali pakai, desktop + iPhone 13), semua 12 spec | 0 | 79 lulus, 1 dilewati sesuai desain; `e2e-sdlc-flow` membuat Feature lewat "Buat Feature" → Plan → Apply → Keputusan Rilis tanpa endpoint lama. `subtask-assignee-sync` desktop sekali gagal (halaman pertama belum termuat) lalu lulus 2/2 saat diulang | E4 |
+
 ## Quality review (§2A.H)
 
 - Reuse: writer bersama `aiTaskDraftPersistence` dipertahankan untuk Feature Spec Apply.
