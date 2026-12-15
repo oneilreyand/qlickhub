@@ -51,4 +51,6 @@ Policy: `UI-001`, `UI-002`, `AI-001`, `FLOW-001`, `DOC-003`.
 - `npx eslint` pada folder yang diubah — 0 error (warning lama di file lain).
 - `npm run docs:check`, `npm run docs:completeness` (0 gap baru) — lulus. `npx vite build` — exit 0.
 - PR dan tier: Tier 1; tanpa merge sampai Owner memutuskan.
-- Gap: E2E `e2e-sdlc-flow.spec.ts` diperbarui ke tombol baru tetapi belum dijalankan (butuh database dan server lokal). Endpoint `/ai/*` backend masih ada (lihat Bukan scope). Pemeriksaan visual di browser belum dilakukan.
+- E2E Playwright (Chrome, PostgreSQL 16 sekali pakai, desktop + iPhone 13) pada `feat/remove-legacy-ai-generator` (berisi commit ini) — exit 0 — 79 lulus, 1 dilewati sesuai desain (`e2e-sdlc-flow` hanya desktop): `e2e-sdlc-flow` memakai tombol "Buat Feature" → Plan → PRD → Task → Keputusan Rilis. `subtask-assignee-sync` desktop sekali gagal saat halaman pertama belum termuat, lalu lulus 2/2 saat diulang tanpa perubahan kode.
+- Cek visual: screenshot desktop 1280 dan HP 390 — Task Hub hanya punya satu tombol "Buat Feature", modal "Buat Feature" tampil benar; spec sementara memastikan tidak ada tombol "manual", "Tulis ide", atau "Buka AI".
+- Gap: Tidak ada.
