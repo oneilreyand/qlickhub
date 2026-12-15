@@ -41,6 +41,7 @@ import {
   FEATURE_SUMMARY_TAB,
   stageViewForPlanningStage,
   stageForTab,
+  briefStatusNote,
   type FeatureStageParam,
 } from '../../../lib/utils/featureStages';
 import { formatDateRange, getFolderPath } from '../../../lib/utils/featureDisplay';
@@ -1347,16 +1348,20 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     (sum, node) => sum + node.totalAcceptanceCriteria,
     0,
   );
+  // UXP-6 (F8): Brief yang belum disetujui tetap terlihat walau tahapnya sudah tercentang.
+  const briefNote = briefStatusNote(productBrief?.document?.status);
+  const withBriefNote = (text: string) => (briefNote ? `${briefNote} · ${text}` : text);
   const stageSummaries = {
     plan: commentsTotal > 0 ? `Ide · ${commentsTotal} pesan diskusi` : 'Ide awal',
-    prd:
+    prd: withBriefNote(
       traceRequirements.length > 0
         ? `${traceRequirements.length} requirement · ${totalAcceptanceCriteria} AC`
         : 'Brief + Requirement + AC',
+    ),
     task: subtasks.length > 0 ? `${subtasks.length} subtask` : 'Root task + subtask',
     apply:
       featureSpec?.status === 'applied' || task.featureStage === 'applied'
-        ? 'Diterapkan'
+        ? withBriefNote('Diterapkan')
         : 'Terapkan eksplisit',
   };
   const personInCharge = members.find(
@@ -1456,6 +1461,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               <FeatureStageStepper
                 currentStage={stepperStage}
                 currentStageInProgress={stepperStageInProgress}
+                pendingStages={briefNote ? ['prd'] : []}
                 selectedStage={stageForTab(activeTab)}
                 summaries={stageSummaries}
                 disabledStages={

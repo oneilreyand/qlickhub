@@ -125,6 +125,21 @@ describe('TaskCollection Organism', () => {
     expect(screen.getByRole('columnheader', { name: 'Delivery & Rilis' })).toBeInTheDocument();
   });
 
+  it('hides the release signal while a Feature is still in Plan or PRD (UXP-6, F9)', () => {
+    render(
+      <TaskCollection
+        tasks={[{ ...mockTasks[0], featureStage: 'plan' }]}
+        folders={[]}
+        isLoading={false}
+        releaseReadinessStateByTaskId={{
+          [mockTasks[0].id]: createReleaseReadinessViewState(),
+        }}
+        onSelect={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText(/Rilis terblokir/)).not.toBeInTheDocument();
+  });
+
   it('opens a task from the keyboard without hiding its collection', () => {
     const onSelect = vi.fn();
     render(

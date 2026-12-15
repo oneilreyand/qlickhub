@@ -55,3 +55,24 @@ export function stageViewForPlanningStage(
   if (!stage) return null;
   return stage === 'applied' ? 'task' : stage;
 }
+
+/**
+ * UXP-6 (F9): sinyal kesiapan rilis hanya relevan setelah Feature masuk tahap Task. Feature lama
+ * tanpa tahap tetap menampilkannya (perilaku sebelumnya).
+ */
+export function isReleaseRelevantStage(task: {
+  parentTaskId?: string | null;
+  featureStage?: string | null;
+}): boolean {
+  return task.featureStage !== 'plan' && task.featureStage !== 'prd';
+}
+
+/**
+ * UXP-6 (F8): catatan status Brief untuk ringkasan stepper, agar tahap PRD/Apply yang tampak
+ * selesai tidak menyembunyikan Brief yang belum disetujui. Null bila Brief disetujui atau tidak ada.
+ */
+export function briefStatusNote(status: string | null | undefined): string | null {
+  if (status === 'draft') return 'Brief masih Draft';
+  if (status === 'in_review') return 'Brief menunggu persetujuan';
+  return null;
+}

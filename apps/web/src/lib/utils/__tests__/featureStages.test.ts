@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  briefStatusNote,
+  isReleaseRelevantStage,
   stageViewForPlanningStage,
   firstTabForStage,
   isFeatureStageParam,
@@ -39,5 +41,22 @@ describe('featureStages', () => {
     expect(isFeatureStageParam('plan')).toBe(true);
     expect(isFeatureStageParam('apply')).toBe(false);
     expect(isFeatureStageParam(null)).toBe(false);
+  });
+});
+
+describe('UXP-6 stage signals', () => {
+  it('shows release readiness only from the Task stage on (F9)', () => {
+    expect(isReleaseRelevantStage({ featureStage: 'plan' })).toBe(false);
+    expect(isReleaseRelevantStage({ featureStage: 'prd' })).toBe(false);
+    expect(isReleaseRelevantStage({ featureStage: 'task' })).toBe(true);
+    expect(isReleaseRelevantStage({ featureStage: 'applied' })).toBe(true);
+    expect(isReleaseRelevantStage({ featureStage: null })).toBe(true);
+  });
+
+  it('notes a Brief that is not approved yet (F8)', () => {
+    expect(briefStatusNote('draft')).toBe('Brief masih Draft');
+    expect(briefStatusNote('in_review')).toBe('Brief menunggu persetujuan');
+    expect(briefStatusNote('approved')).toBeNull();
+    expect(briefStatusNote(undefined)).toBeNull();
   });
 });

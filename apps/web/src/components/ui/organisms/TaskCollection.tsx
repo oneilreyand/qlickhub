@@ -10,6 +10,7 @@ import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { DeliveryTraceSignal } from '../molecules/DeliveryTraceSignal';
 import { ReleaseReadinessSignal } from '../molecules/ReleaseReadinessSignal';
 import type { ReleaseReadinessStateMap } from '../../../lib/hooks/useReleaseReadinessMap';
+import { isReleaseRelevantStage } from '../../../lib/utils/featureStages';
 
 export interface TaskDeliveryTraceRowState {
   trace: ParentTaskDeliveryTrace | null;
@@ -275,7 +276,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                             error={deliveryTraceState?.error}
                             permissionDenied={deliveryTraceState?.permissionDenied}
                           />
-                          {releaseReadinessStateByTaskId && (
+                          {/* UXP-6 (F9): kesiapan rilis baru relevan mulai tahap Task. */}
+                          {releaseReadinessStateByTaskId && isReleaseRelevantStage(task) && (
                             <ReleaseReadinessSignal
                               state={releaseReadinessStateByTaskId[task.id]}
                             />
@@ -428,7 +430,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 error={deliveryTraceState?.error}
                                 permissionDenied={deliveryTraceState?.permissionDenied}
                               />
-                              {releaseReadinessStateByTaskId ? (
+                              {releaseReadinessStateByTaskId && isReleaseRelevantStage(task) ? (
                                 <ReleaseReadinessSignal
                                   state={releaseReadinessStateByTaskId[task.id]}
                                 />

@@ -592,6 +592,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
                         <FeatureScheduleConstraintBadge
                           constraint={subtask.featureScheduleConstraint}
                         />
+                        <TaskStatusBadge state={subtask.status} />
                       </span>
                       <span className="flex flex-wrap gap-1">
                         {codes.map((code) => (

@@ -83,6 +83,23 @@ describe('FeatureStageStepper', () => {
     expect(screen.getByRole('button', { name: /PRD/ })).toHaveTextContent('2');
   });
 
+  it('tidak mencentang PRD selama Brief belum disetujui (UXP-6, F8)', () => {
+    render(
+      <FeatureStageStepper
+        currentStage="task"
+        selectedStage="task"
+        onSelect={vi.fn()}
+        pendingStages={['prd']}
+        summaries={{ prd: 'Brief masih Draft · 2 requirement · 3 AC' }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /PRD/ })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: /PRD/ })).toHaveTextContent(
+      /PRD\s*Brief masih Draft/,
+    );
+    expect(screen.getByRole('button', { name: /Plan/ })).not.toHaveTextContent('1');
+  });
+
   it('menjelaskan kenapa tahap terkunci, bukan menjanjikan pembaruan', () => {
     render(
       <FeatureStageStepper
