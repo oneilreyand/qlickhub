@@ -3,28 +3,14 @@ import {
   TaskPrioritySchema,
   DeliveryAreaSchema,
   TaskEffortSchema,
-  TaskSchema,
   getTaskScheduleValidationIssue,
 } from './task.js';
 
-export const TargetPlatformSchema = z.enum(['web', 'mobile', 'backend', 'fullstack', 'qa']);
-export type TargetPlatform = z.infer<typeof TargetPlatformSchema>;
-
-/**
- * Input for generating an AI task draft.
+/*
+ * Reviewed draft shape written by the shared draft writer (`aiTaskDraftPersistence`), used by
+ * Feature Spec Apply. The legacy AI Task Generator endpoints and their request/response schemas
+ * were removed (LEGACY-AI-GENERATOR-REMOVAL); the Plan stage AI lives in `featureSpec.ts`.
  */
-export const GenerateTaskDraftInputSchema = z.object({
-  workspaceId: z.string().uuid(),
-  prompt: z
-    .string()
-    .trim()
-    .min(5, 'Prompt minimal 5 karakter')
-    .max(4000, 'Prompt maksimal 4000 karakter'),
-  folderId: z.string().uuid().nullable().optional(),
-  targetPlatforms: z.array(TargetPlatformSchema).optional(),
-});
-
-export type GenerateTaskDraftInput = z.infer<typeof GenerateTaskDraftInputSchema>;
 
 /**
  * Draft Requirement with its Acceptance Criteria.
@@ -54,73 +40,7 @@ export const GeneratedSubtaskDraftSchema = z.object({
 export type GeneratedSubtaskDraft = z.infer<typeof GeneratedSubtaskDraftSchema>;
 
 /**
- * A source the reviewer can inspect before choosing to apply an AI draft.
- * The current generator only derives content from the authenticated PO prompt;
- * it never represents external research as a source.
- */
-export const GeneratedTaskDraftCitationSchema = z.object({
-  sourceType: z.literal('user_prompt'),
-  label: z.literal('Prompt Product Owner'),
-  excerpt: z.string().trim().min(1).max(500),
-});
-
-export type GeneratedTaskDraftCitation = z.infer<typeof GeneratedTaskDraftCitationSchema>;
-
-/**
- * The complete AI-generated Task Draft structure returned for PO preview.
- */
-export const GeneratedTaskDraftSchema = z.object({
-  task: z.object({
-    title: z.string().trim().min(1, 'Judul task wajib diisi').max(200),
-    description: z.string().default(''),
-    priority: TaskPrioritySchema.default('medium'),
-  }),
-  productBrief: z
-    .object({
-      context: z.string().default(''),
-      inScope: z.array(z.string().trim().min(1)).default([]),
-      outScope: z.array(z.string().trim().min(1)).default([]),
-    })
-    .default({ context: '', inScope: [], outScope: [] }),
-  requirements: z.array(GeneratedRequirementDraftSchema).default([]),
-  subtasks: z.array(GeneratedSubtaskDraftSchema).default([]),
-  citations: z.array(GeneratedTaskDraftCitationSchema).min(1),
-  summary: z.string().optional(),
-});
-
-export type GeneratedTaskDraft = z.infer<typeof GeneratedTaskDraftSchema>;
-
-/**
- * A non-mutating response used when the prompt does not contain enough usable
- * product intent to safely propose a Feature draft.
- */
-export const GeneratedTaskClarificationSchema = z.object({
-  message: z.string().trim().min(1).max(500),
-  questions: z.array(z.string().trim().min(1).max(300)).min(1).max(4),
-  citations: z.array(GeneratedTaskDraftCitationSchema).min(1),
-});
-
-export type GeneratedTaskClarification = z.infer<typeof GeneratedTaskClarificationSchema>;
-
-/**
- * Generation deliberately distinguishes a reviewable draft from a request for
- * more context. A clarification response never exposes an Apply-able draft.
- */
-export const GenerateTaskDraftResponseSchema = z.discriminatedUnion('outcome', [
-  z.object({
-    outcome: z.literal('draft'),
-    draft: GeneratedTaskDraftSchema,
-  }),
-  z.object({
-    outcome: z.literal('clarification'),
-    clarification: GeneratedTaskClarificationSchema,
-  }),
-]);
-
-export type GenerateTaskDraftResponse = z.infer<typeof GenerateTaskDraftResponseSchema>;
-
-/**
- * Input for applying the reviewed AI task draft into persistent storage.
+ * Reviewed draft applied into persistent storage by the shared draft writer.
  */
 export const ApplyTaskDraftInputSchema = z
   .object({
@@ -177,68 +97,3 @@ export const ApplyTaskDraftInputSchema = z
   });
 
 export type ApplyTaskDraftInput = z.infer<typeof ApplyTaskDraftInputSchema>;
-
-/**
- * Response after applying the task draft.
- */
-export const ApplyTaskDraftResponseSchema = z.object({
-  task: TaskSchema,
-  createdSubtaskCount: z.number().int().min(0),
-  createdRequirementCount: z.number().int().min(0),
-  hasProductBrief: z.boolean(),
-});
-
-export type ApplyTaskDraftResponse = z.infer<typeof ApplyTaskDraftResponseSchema>;
-
-/**
- * Role in an interactive AI task refinement discussion.
- */
-export const TaskChatRoleSchema = z.enum(['user', 'assistant']);
-export type TaskChatRole = z.infer<typeof TaskChatRoleSchema>;
-
-/**
- * Single message in an interactive task refinement conversation.
- */
-export const TaskChatMessageSchema = z.object({
-  id: z.string().min(1),
-  role: TaskChatRoleSchema,
-  content: z.string().trim().min(1, 'Pesan tidak boleh kosong').max(8000),
-  timestamp: z.string().optional(),
-});
-export type TaskChatMessage = z.infer<typeof TaskChatMessageSchema>;
-
-/**
- * Input for continuing an interactive task refinement discussion with AI Co-Pilot.
- */
-export const RefineTaskChatInputSchema = z.object({
-  workspaceId: z.string().uuid(),
-  messages: z.array(TaskChatMessageSchema).min(1, 'Minimal 1 pesan percakapan'),
-  targetPlatforms: z.array(TargetPlatformSchema).optional(),
-  folderId: z.string().uuid().nullable().optional(),
-});
-export type RefineTaskChatInput = z.infer<typeof RefineTaskChatInputSchema>;
-
-/**
- * Response from AI Co-Pilot during interactive task refinement.
- */
-export const RefineTaskChatResponseSchema = z.object({
-  reply: z.string().trim().min(1),
-  suggestedPrompt: z.string().optional(),
-  isReadyToSynthesize: z.boolean().default(false),
-  quickReplies: z.array(z.string().trim()).optional().default([]),
-  citations: z.array(GeneratedTaskDraftCitationSchema).min(1),
-});
-export type RefineTaskChatResponse = z.infer<typeof RefineTaskChatResponseSchema>;
-
-/**
- * Input for synthesizing a complete 4-entity Feature draft directly from chat history.
- */
-export const SynthesizeTaskDraftFromChatInputSchema = z.object({
-  workspaceId: z.string().uuid(),
-  messages: z.array(TaskChatMessageSchema).min(1, 'Minimal 1 pesan percakapan'),
-  targetPlatforms: z.array(TargetPlatformSchema).optional(),
-  folderId: z.string().uuid().nullable().optional(),
-});
-export type SynthesizeTaskDraftFromChatInput = z.infer<
-  typeof SynthesizeTaskDraftFromChatInputSchema
->;

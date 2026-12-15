@@ -29,7 +29,6 @@ import { leaderRoutes } from './modules/leader/leaderRoutes.js';
 import { memberAccessRoutes } from './modules/workspaces/memberAccessRoutes.js';
 import { myWorkRoutes } from './modules/myWork/myWorkRoutes.js';
 import { leaderPipelineRoutes } from './modules/leader/leaderPipelineRoutes.js';
-import { aiTaskGeneratorRoutes } from './modules/ai/aiTaskGeneratorRoutes.js';
 import { corsOptions, enforceTrustedOrigin } from './http/middleware/origin.js';
 import { apiRateLimiter } from './http/middleware/rateLimit.js';
 import { assignRequestId, logServerError } from './http/errorLog.js';
@@ -104,7 +103,6 @@ export const createApp = () => {
   app.use('/v1', qrisSandboxRoutes);
   app.use('/v1', traceabilityRoutes);
   app.use('/v1', bugRoutes);
-  app.use('/v1', aiTaskGeneratorRoutes);
 
   app.use('/v1', releaseDecisionRoutes);
   app.use('/v1', notificationRoutes);
