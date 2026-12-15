@@ -17,16 +17,16 @@ Owner memilih seluruh rekomendasi K1–K8 serta opsi a untuk K9 dan K10 di [solu
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal | Catatan                                         |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------ | ----------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Draft       | G0              | —                        | Masalah per role                                |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Draft       | G1              | —                        | K1–K10 dipilih Owner; OAuth dan host terbuka    |
-| 2 PRD             | [product.md](product.md)                                                               | Draft       | G2              | —                        | AC v1–v3 direncanakan                           |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft       | G3              | —                        | Phase v1–v3; perlu pemecahan auth sebelum Build |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft       | bagian G2       | —                        | Katalog tool dan matriks; bukan kontrak runtime |
-| 4 Build           | [phases/](phases/)                                                                     | Belum mulai | dalam window G3 | —                        | Tidak diotorisasi                               |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                        | Belum ada evidence MCP                          |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                        | Belum ada deploy                                |
+| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal | Catatan                                                              |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------ | -------------------------------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Draft       | G0              | —                        | Masalah per role                                                     |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Draft       | G1              | —                        | K1–K10 dipilih Owner; draf arsitektur OAuth & K3 (Proposed) tercatat |
+| 2 PRD             | [product.md](product.md)                                                               | Draft       | G2              | —                        | AC v1–v3 direncanakan                                                |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Draft       | G3              | —                        | Phase v1–v3; perlu pemecahan auth sebelum Build                      |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Draft       | bagian G2       | —                        | Katalog tool dan matriks; bukan kontrak runtime                      |
+| 4 Build           | [phases/](phases/)                                                                     | Belum mulai | dalam window G3 | —                        | Tidak diotorisasi                                                    |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                        | Belum ada evidence MCP                                               |
+| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                        | Belum ada deploy                                                     |
 
 ## 1. Tujuan dan Pengguna
 
@@ -86,8 +86,10 @@ State dan batas UI dijelaskan di [product.md](product.md).
 [test plan](testing.md), [breakdown](breakdown.md), laporan
 [v1 docs](../../reports/QLICKHUB_PRODUCT_MCP_DOCS_2026-11-03.md),
 [perluasan semua role](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md),
-[spike S0](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md), dan
-[audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md).
+[spike S0](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md),
+[audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md), dan
+[hardening P0 & UAT lokal 2026-12-15](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md) (pada branch spike; belum di `main`).
+Draf keputusan arsitektur & tata kelola (status Proposed) ditautkan dari [solution.md](solution.md) dan [indeks keputusan arsitektur](../../adr/README.md).
 
 ## 9. Release dan Readiness
 
