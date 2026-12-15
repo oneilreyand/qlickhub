@@ -47,6 +47,17 @@ describe('InviteMemberModal (MEMBER-ACCESS-HUB P7, desain 04)', () => {
     expect(screen.getAllByText('Tidak dipilih')).toHaveLength(1);
   });
 
+  it('offers Admin only in Workspaces the actor owns (AUTH-018)', () => {
+    renderModal({ ownedWorkspaceIds: [PAY] });
+    fireEvent.click(screen.getByLabelText('Payment'));
+    fireEvent.click(screen.getByLabelText('Mobile App'));
+    const optionsOf = (label: string) =>
+      Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((o) => o.value);
+    expect(optionsOf('Peran di Payment')).toContain('admin');
+    expect(optionsOf('Peran di Mobile App')).not.toContain('admin');
+    expect(optionsOf('Peran di Mobile App')).toContain('qa');
+  });
+
   it('submits every valid email with the assignments and the temporary end date', () => {
     const { onSubmit } = renderModal();
     fireEvent.change(screen.getByLabelText('Email'), {

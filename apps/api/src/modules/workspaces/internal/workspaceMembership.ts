@@ -20,6 +20,11 @@ import { emailService } from '../../../services/emailService.js';
 import { fcmService } from '../../../services/fcmService.js';
 import { createPasswordResetToken } from '../../auth/passwordResetToken.js';
 import { accessEndFor } from './memberExpiry.js';
+import {
+  ADMIN_CHANGE_FORBIDDEN,
+  ADMIN_GRANT_FORBIDDEN,
+  ownedWorkspaceIds,
+} from './adminRoleGuard.js';
 
 export function specialtyValues(member: WorkspaceMemberModel): DeveloperSpecialty[] {
   const rows =
@@ -151,6 +156,17 @@ export async function applyMemberAssignments(
     user.passwordResetExpiresAt = reset.expiresAt;
     await user.save({ transaction });
     setPasswordToken = reset.token;
+  }
+
+  // AUTH-018 (ADR-053): granting Admin is Owner-only, for invitations, CSV import and templates.
+  if (actorId) {
+    const adminWorkspaceIds = assignments
+      .filter((assignment) => assignment.role === 'admin')
+      .map((assignment) => assignment.workspaceId);
+    if (adminWorkspaceIds.length > 0) {
+      const owned = await ownedWorkspaceIds(actorId, adminWorkspaceIds, transaction);
+      if (adminWorkspaceIds.some((id) => !owned.has(id))) throw new Error(ADMIN_GRANT_FORBIDDEN);
+    }
   }
 
   const processedMembers = new Map<string, WorkspaceMemberModel>();
@@ -490,6 +506,14 @@ export async function updateMemberRole(
       lock: transaction.LOCK.UPDATE,
     });
     if (!member) throw new Error('NOT_FOUND: Member not found in workspace.');
+
+    // AUTH-018 (ADR-053): only the Owner changes an Admin's role or grants Admin.
+    if (actorId && (member.role === 'admin' || requestedRole === 'admin')) {
+      const owned = await ownedWorkspaceIds(actorId, [workspaceId], transaction);
+      if (!owned.has(workspaceId)) {
+        throw new Error(member.role === 'admin' ? ADMIN_CHANGE_FORBIDDEN : ADMIN_GRANT_FORBIDDEN);
+      }
+    }
 
     const previousRole = member.role;
     const previousSpecialtyRows = await WorkspaceMemberSpecialtyModel.findAll({

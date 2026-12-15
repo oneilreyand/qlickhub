@@ -14,6 +14,7 @@ import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { getActiveManagedWorkspaces } from './managedWorkspaces.js';
 import { applyMemberAssignments, sendMembershipInvitation } from './workspaceMembership.js';
+import { ADMIN_IMPORT_ROW_ERROR, ownedWorkspaceIds } from './adminRoleGuard.js';
 
 /**
  * MEMBER-ACCESS-HUB P4 (ADR-046): bulk invite from CSV rows. Every row is validated on its own;
@@ -83,6 +84,7 @@ async function validateRows(
   const workspaces = await getActiveManagedWorkspaces(actorId, transaction);
   const workspaceById = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
   const resolveWorkspace = workspaceResolver(workspaces);
+  const ownedIds = await ownedWorkspaceIds(actorId, Array.from(workspaceById.keys()), transaction);
 
   const emails = Array.from(
     new Set(input.rows.map((row) => row.email.trim().toLowerCase()).filter((e) => EMAIL.test(e))),
@@ -140,6 +142,10 @@ async function validateRows(
     const role = ROLE_ALIASES[roleKey] ?? null;
     if (roleKey === 'owner') errors.push('Peran Owner tidak bisa diberikan lewat impor.');
     else if (!role) errors.push('Peran tidak dikenal (admin, po, dev, qa).');
+    // AUTH-018: shown in the preview; applyMemberAssignments still refuses it on commit.
+    if (role === 'admin' && workspace && !ownedIds.has(workspace.id)) {
+      errors.push(ADMIN_IMPORT_ROW_ERROR);
+    }
 
     const specialtyTokens = (row.specialties ?? '').split(/[;|,]/).map(norm).filter(Boolean);
     const specialties = Array.from(

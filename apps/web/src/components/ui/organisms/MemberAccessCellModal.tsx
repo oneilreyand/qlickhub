@@ -33,6 +33,11 @@ export interface MemberAccessCellModalProps {
   canSetExpiry?: boolean;
   /** P5: last day of access as YYYY-MM-DD, or null to remove the limit. */
   onSaveExpiry?: (expiresOn: string | null) => void;
+  /**
+   * OWNER-ONLY-ADMIN-ROLE (AUTH-018): false when the actor is only Admin in this Workspace; the
+   * Admin role is not offered and an Admin's access is shown read-only.
+   */
+  canManageAdmin?: boolean;
 }
 
 export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
@@ -47,7 +52,10 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
   expiry,
   canSetExpiry = false,
   onSaveExpiry,
+  canManageAdmin = true,
 }) => {
+  const adminLocked = !canManageAdmin && current?.role === 'admin';
+  const roles = canManageAdmin ? ROLES : ROLES.filter((value) => value !== 'admin');
   const [role, setRole] = useState<AssignableWorkspaceRole | ''>('');
   const [specialties, setSpecialties] = useState<DeveloperSpecialty[]>([]);
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -71,7 +79,7 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
     current !== null &&
     role === current.role &&
     specialties.slice().sort().join(',') === current.specialties.slice().sort().join(',');
-  const canSave = Boolean(role) && !needsSpecialty && !unchanged && !isSaving;
+  const canSave = Boolean(role) && !needsSpecialty && !unchanged && !isSaving && !adminLocked;
 
   const toggle = (value: DeveloperSpecialty) =>
     setSpecialties((list) =>
@@ -93,8 +101,14 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
             tanggal baru atau hapus batas untuk memulihkannya.
           </Alert>
         )}
+        {adminLocked && (
+          <Alert tone="info" title="Hanya Owner yang bisa mengubah Admin">
+            {personName} adalah Admin di {workspaceName}. Peran dan keanggotaan Admin hanya bisa
+            diubah oleh Owner Workspace.
+          </Alert>
+        )}
         <Select
-          disabled={expired}
+          disabled={expired || adminLocked}
           label="Peran"
           value={role}
           onChange={(event) => {
@@ -104,7 +118,7 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
           }}
         >
           <option value="">Pilih peran</option>
-          {ROLES.map((value) => (
+          {(adminLocked ? ROLES : roles).map((value) => (
             <option key={value} value={value}>
               {MEMBER_ROLE_LABEL[value]}
             </option>
@@ -183,7 +197,7 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-4 dark:border-stone-800">
-          {current ? (
+          {current && !adminLocked ? (
             confirmRemove ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs text-rose-700 dark:text-rose-300">

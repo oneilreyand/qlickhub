@@ -23,11 +23,6 @@
     },
     {
       "rule": "DS-R01",
-      "key": "endpoint:DELETE /v1/workspaces/:workspaceId/members/:memberUserId",
-      "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:67"
-    },
-    {
-      "rule": "DS-R01",
       "key": "endpoint:DELETE /v1/workspaces/:workspaceId/task-creation-permissions/:targetUserId",
       "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:84"
     },
@@ -165,11 +160,6 @@
       "rule": "DS-R01",
       "key": "endpoint:PATCH /v1/workspaces/:workspaceId/folders/:folderId/move",
       "file": "apps/api/src/modules/folders/folderRoutes.ts:27"
-    },
-    {
-      "rule": "DS-R01",
-      "key": "endpoint:PATCH /v1/workspaces/:workspaceId/members/:memberUserId",
-      "file": "apps/api/src/modules/workspaces/workspaceRoutes.ts:62"
     },
     {
       "rule": "DS-R01",

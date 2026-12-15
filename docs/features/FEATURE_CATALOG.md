@@ -105,6 +105,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [E2E-SDLC-FLOW](E2E-SDLC-FLOW/README.md)                             | PO, Developer, QA      | Satu Feature berjalan dari ide sampai Keputusan Rilis lewat UI; gerbang uji per Requirement di API.     | Active                             |
 | [E2E-BROWSER-COVERAGE](E2E-BROWSER-COVERAGE/README.md)               | QA, Owner, PO          | Browser E2E untuk auth, Workspace, Task Hub, folder, Laporan Saya, Leader Hub, dan matriks gap UAT.     | Active — verifikasi berjalan       |
 | [LEGACY-AI-GENERATOR-REMOVAL](LEGACY-AI-GENERATOR-REMOVAL/README.md) | Owner, Developer       | Hapus endpoint AI Task Generator lama; AI hanya di tahap Plan.                                          | Draft — G0–G3 disetujui            |
+| [OWNER-ONLY-ADMIN-ROLE](OWNER-ONLY-ADMIN-ROLE/README.md)             | Owner, Admin           | Hanya Owner yang memberi, mengubah, atau menghapus peran Admin (AUTH-018).                              | Draft — G0–G3 disetujui            |
 
 ## Format Feature ke depan
 
