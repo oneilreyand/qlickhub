@@ -85,7 +85,8 @@ State dan batas UI dijelaskan di [product.md](product.md).
 
 [test plan](testing.md), [breakdown](breakdown.md), laporan
 [v1 docs](../../reports/QLICKHUB_PRODUCT_MCP_DOCS_2026-11-03.md),
-[perluasan semua role](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md), dan
+[perluasan semua role](../../reports/QLICKHUB_PRODUCT_MCP_ROLES_DOCS_2026-11-18.md),
+[spike S0](../../reports/QLICKHUB_MCP_SPIKE_REPORT_2026-11-18.md), dan
 [audit keamanan & multi-agent 2026-12-14](../../reports/QLICKHUB_MCP_AUDIT_2026-12-14.md).
 
 ## 9. Release dan Readiness
