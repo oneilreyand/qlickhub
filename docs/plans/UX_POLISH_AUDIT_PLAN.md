@@ -1,6 +1,6 @@
 # UX-POLISH-AUDIT — Rencana Perbaikan dari Audit UX Lintas Role
 
-**Status:** Menunggu persetujuan Owner (keputusan D1–D4 dan urutan phase)
+**Status:** Disetujui Owner melalui chat 2026-12-15 ("ok jalankan dengan rekomendasimu"): D1 = (b), D2 = (a), D3 = (a), D4 = (a); urutan UXP-0 → UXP-9
 **Disusun:** Claude, 2026-12-15 (Asia/Jakarta)
 **Sumber temuan:** audit live + statis oleh Gemini (2026-12-14) untuk Owner/Admin/PO, Developer, dan QA, ditempel Owner di chat 2026-12-15; tiap klaim dicek ulang ke kode `main` @ `50521ac4` sebelum masuk rencana ini.
 **Jalur SDLC:** sebagian besar **Cepat** (satu Quick Card per phase, frontend saja, Tier 1); D1 (role Admin) dan D2 (delegasi AUTH-003) mengubah authorization sehingga **Standar** dan baru dikerjakan setelah keputusan Owner.
@@ -93,6 +93,6 @@ Total rencana tidak dikerjakan sekaligus; tiap phase ≤ 4/16 (Cepat) kecuali UX
 
 ## 8. Langkah berikutnya
 
-1. Owner memutuskan D1–D4 dan menyetujui urutan UXP-0 → UXP-8.
+1. ~~Owner memutuskan D1–D4~~ — diputuskan 2026-12-15 sesuai rekomendasi. UXP-9 dikerjakan (D1 = kunci) lewat Feature folder jalur Standar.
 2. Claude menjalankan UXP-0 (read-only) dan memperbarui §1 dengan hasilnya.
 3. Setiap phase dibuat dengan `npm run sdlc:new -- quick <ID>`, dikerjakan di worktree terpisah, di-push sebagai PR Tier 1 tanpa merge oleh agent.
