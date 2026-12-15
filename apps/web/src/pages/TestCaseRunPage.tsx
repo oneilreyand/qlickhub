@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type {
   BugWithContext,
@@ -128,6 +128,8 @@ export const TestCaseRunPage: React.FC = () => {
   const [isStartingCycle, setIsStartingCycle] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reload = useCallback(() => setReloadToken((token) => token + 1), []);
+  const pageKey = `${testCaseId ?? ''}|${subtaskParam ?? ''}`;
+  const loadedKeyRef = useRef<string | null>(null);
   const [followUpTrace, setFollowUpTrace] = useState<ParentTaskDeliveryTrace | null>(null);
   const [followUpBugs, setFollowUpBugs] = useState<BugWithContext[] | null>(null);
   const memberName = useCallback(
@@ -187,6 +189,7 @@ export const TestCaseRunPage: React.FC = () => {
           loadLatestHandoffBuild(ws, subtask.parentTaskId).catch(() => null),
         ]);
         if (!isCurrent) return;
+        loadedKeyRef.current = `${testCaseId}|${subtaskParam ?? ''}`;
         setData({
           testCase,
           subtask,
@@ -387,7 +390,9 @@ export const TestCaseRunPage: React.FC = () => {
     dispatch(enqueueSnackbar('Permintaan perbaikan dikirim ke Developer', 'success'));
   };
 
-  if (!isReady || isLoading) {
+  // UXP-2: a reload after a failed save keeps the form (and what QA typed) on screen; the
+  // skeleton only covers the first load of this Test Case.
+  if (!isReady || (isLoading && loadedKeyRef.current !== pageKey)) {
     return (
       <div className="mx-auto max-w-5xl space-y-4" aria-label="Memuat halaman jalankan Test Case">
         <Skeleton className="h-5 w-48 rounded-lg" />
