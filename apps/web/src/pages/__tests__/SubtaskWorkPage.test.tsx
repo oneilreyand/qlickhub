@@ -170,6 +170,26 @@ describe('SubtaskWorkPage', () => {
     expect(await screen.findByText('Dicek oleh Dev')).toBeInTheDocument();
   });
 
+  it('locks criterion checks for the assigned Developer while the subtask is in QA review (UXP-5)', async () => {
+    mocks.getTrace.mockResolvedValue({
+      requirements: [
+        {
+          requirement: { id: 'r1', code: 'REQ-1' },
+          acceptanceCriteria: [{ id: 'a1', code: 'AC-1', text: 'Form tampil' }],
+          implementingSubtasks: [{ id: subtaskId }],
+        },
+      ],
+    });
+    mocks.getTask.mockImplementation((_w: string, id: string) =>
+      Promise.resolve(id === subtaskId ? { ...subtask, status: 'in_review' } : parent),
+    );
+    renderPage();
+
+    expect(await screen.findByRole('checkbox')).toBeDisabled();
+    expect(screen.getByText(/Terkunci selama review QA\./)).toBeInTheDocument();
+    expect(mocks.setAcceptanceCheck).not.toHaveBeenCalled();
+  });
+
   it('shows QA Test Cases of its requirements read-only with the last result (AC-13)', async () => {
     mocks.getTrace.mockResolvedValue({
       requirements: [

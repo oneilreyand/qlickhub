@@ -107,6 +107,22 @@ describe('FeaturePrdSummary', () => {
     expect(screen.queryByRole('button', { name: 'Setujui Brief' })).not.toBeInTheDocument();
   });
 
+  it('offers Lihat instead of Edit/Kelola to read-only roles (UXP-5, F14)', () => {
+    render(
+      <FeaturePrdSummary
+        productBrief={briefWithStatus('draft')}
+        trace={trace}
+        showBrief
+        onEditBrief={vi.fn()}
+        onManageRequirements={vi.fn()}
+        canEdit={false}
+      />,
+    );
+    expect(screen.getAllByRole('button', { name: 'Lihat' })).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kelola' })).not.toBeInTheDocument();
+  });
+
   it('hides the approve action from non-planners', () => {
     render(
       <FeaturePrdSummary
@@ -238,6 +254,30 @@ describe('FeatureTaskSummary', () => {
     expect(screen.queryByRole('button', { name: '+ Subtask' })).not.toBeInTheDocument();
     expect(screen.getByText(/Belum ada subtask/)).toBeInTheDocument();
   });
+
+  it('labels detail and subtask actions as viewing for read-only roles (UXP-5, F14)', () => {
+    const onEditTask = vi.fn();
+    render(
+      <FeatureTaskSummary
+        task={feature}
+        subtasks={[]}
+        trace={null}
+        members={[]}
+        isSubtask={false}
+        canPlan={false}
+        canEditDetails={false}
+        onEditTask={onEditTask}
+        onOpenSubtask={vi.fn()}
+        onManageSubtasks={vi.fn()}
+        onAddSubtask={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Edit detail' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kelola' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lihat semua' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat detail' }));
+    expect(onEditTask).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('FeatureTaskRail', () => {
@@ -252,6 +292,12 @@ describe('FeatureTaskRail', () => {
     expect(
       rail.getByText(/Apply hanya tersedia untuk Feature yang dibuat lewat Buat Feature/),
     ).toBeInTheDocument();
+  });
+
+  it('tidak mengarahkan peran baca saja ke Kelola (UXP-5)', () => {
+    render(<FeatureTaskRail trace={trace} specApplied canEdit={false} />);
+    expect(screen.queryByText(/lewat Kelola/)).toBeNull();
+    expect(screen.getByText(/diubah oleh Product Owner atau Admin/)).toBeInTheDocument();
   });
 
   it('menyebut Feature yang sudah diterapkan dari Feature Spec', () => {

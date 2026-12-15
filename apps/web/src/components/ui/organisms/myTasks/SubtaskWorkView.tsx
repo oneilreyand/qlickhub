@@ -47,6 +47,8 @@ export interface SubtaskWorkViewProps {
   acceptanceChecks?: SubtaskAcceptanceCheck[];
   /** Hanya penanggung jawab subtask (atau Owner/Admin) yang boleh mencentang. */
   canCheckCriteria?: boolean;
+  /** Alasan checkbox terkunci (mis. selama review QA); tampil di samping judul. */
+  criteriaLockedReason?: string;
   onToggleCriterion?: (criterionId: string, checked: boolean) => void;
   isUpdatingStatus: boolean;
   onBack: () => void;
@@ -79,6 +81,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   canChangeStatus,
   acceptanceChecks = [],
   canCheckCriteria = false,
+  criteriaLockedReason,
   onToggleCriterion,
   isUpdatingStatus,
   onBack,
@@ -310,6 +313,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
               {criteria.length > 0 && (
                 <span className="text-xs text-stone-600 dark:text-stone-400">
                   {checkedCount} dari {criteria.length} dicek
+                  {criteriaLockedReason ? ` · ${criteriaLockedReason}` : ''}
                 </span>
               )}
             </div>
@@ -324,7 +328,9 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
                     key={criterion.id}
                     className="border-b border-stone-100 last:border-b-0 dark:border-stone-800/70"
                   >
-                    <label className="flex cursor-pointer items-start gap-3 px-5 py-3.5">
+                    <label
+                      className={`flex items-start gap-3 px-5 py-3.5 ${canCheckCriteria ? 'cursor-pointer' : 'cursor-default'}`}
+                    >
                       <input
                         type="checkbox"
                         checked={checkByCriterion.has(criterion.id)}
