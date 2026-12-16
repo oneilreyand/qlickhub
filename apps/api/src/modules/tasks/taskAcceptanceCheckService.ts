@@ -1,6 +1,7 @@
 import {
   AcceptanceCriterionModel,
   SubtaskAcceptanceCheckModel,
+  TaskActivityModel,
   TaskModel,
   TaskRequirementModel,
   UserModel,
@@ -69,6 +70,7 @@ export const taskAcceptanceCheckService = {
     taskId: string,
     criterionId: string,
     checked: boolean,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<SubtaskAcceptanceChecksResponse> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(workspaceId, actorId, transaction);
@@ -111,6 +113,22 @@ export const taskAcceptanceCheckService = {
           where: { workspaceId, taskId, acceptanceCriterionId: criterionId },
           transaction,
         });
+      }
+      if (options?.auditMetadata) {
+        await TaskActivityModel.create(
+          {
+            workspaceId,
+            taskId,
+            actorId,
+            action: checked ? 'subtask.acceptance_checked' : 'subtask.acceptance_unchecked',
+            metadataJson: {
+              acceptanceCriterionId: criterionId,
+              checked,
+              ...options.auditMetadata,
+            },
+          },
+          { transaction },
+        );
       }
       return { checks: await formatChecks(workspaceId, taskId, transaction) };
     });

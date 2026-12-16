@@ -63,6 +63,7 @@ export async function openTaskBlocker(
   taskId: string,
   actorId: string,
   input: CreateTaskBlockerInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<TaskBlocker> {
   const task = await requireTask(workspaceId, taskId);
   const result = await sequelize.transaction(async (transaction) => {
@@ -72,6 +73,9 @@ export async function openTaskBlocker(
     });
     if (!pic) {
       throw new Error('BAD_REQUEST: PIC harus anggota aktif Workspace ini.');
+    }
+    if (pic.role === 'support') {
+      throw new Error('BAD_REQUEST: Anggota Support tidak dapat ditunjuk sebagai PIC hambatan.');
     }
     const blocker = await TaskBlockerModel.create(
       {
@@ -89,7 +93,12 @@ export async function openTaskBlocker(
       taskId,
       actorId,
       `${actionPrefix(task)}blocker_opened`,
-      { blockerId: blocker.id, category: input.category, picUserId: input.picUserId },
+      {
+        blockerId: blocker.id,
+        category: input.category,
+        picUserId: input.picUserId,
+        ...(options?.auditMetadata ?? {}),
+      },
       transaction,
     );
     let outboxIds: string[] = [];
@@ -125,6 +134,7 @@ export async function resolveTaskBlocker(
   actorId: string,
   actorRole: WorkspaceRole,
   input: ResolveTaskBlockerInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<TaskBlocker> {
   const task = await requireTask(workspaceId, taskId);
   return sequelize.transaction(async (transaction) => {
@@ -151,7 +161,7 @@ export async function resolveTaskBlocker(
       taskId,
       actorId,
       `${actionPrefix(task)}blocker_resolved`,
-      { blockerId, category: blocker.category },
+      { blockerId, category: blocker.category, ...(options?.auditMetadata ?? {}) },
       transaction,
     );
     return format(blocker);

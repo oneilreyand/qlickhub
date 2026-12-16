@@ -557,9 +557,10 @@ export async function updateTaskImpl(
   workspaceId: string,
   taskId: string,
   input: UpdateTaskInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
   const updatedResult = await sequelize.transaction((transaction) =>
-    updateTaskInTransaction(actorId, workspaceId, taskId, input, transaction),
+    updateTaskInTransaction(actorId, workspaceId, taskId, input, transaction, options),
   );
   await notifyTaskUpdated(actorId, workspaceId, updatedResult);
   return updatedResult.formatted;
@@ -637,6 +638,7 @@ async function updateTaskInTransaction(
   taskId: string,
   input: UpdateTaskInput,
   transaction: Transaction,
+  options?: { auditMetadata?: Record<string, unknown> },
 ) {
   let task = await TaskModel.findOne({
     where: { id: taskId, workspaceId },
@@ -903,7 +905,10 @@ async function updateTaskInTransaction(
           parentTask.id,
           actorId,
           'task.reopened',
-          { reason: `Subtask "${task.title}" status changed to ${input.status}` },
+          {
+            reason: `Subtask "${task.title}" status changed to ${input.status}`,
+            ...(options?.auditMetadata ?? {}),
+          },
           transaction,
         );
       }
@@ -957,6 +962,7 @@ async function updateTaskInTransaction(
         ...(input.status === 'changes_requested' || input.reviewNotes
           ? { reviewNotes: input.reviewNotes || task.reviewNotes, reviewedBy: actorId }
           : {}),
+        ...(options?.auditMetadata ?? {}),
       },
       transaction,
     );

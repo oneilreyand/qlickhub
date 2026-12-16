@@ -81,6 +81,7 @@ export class FeatureReadinessService {
   async createReview(
     actorId: string,
     input: CreateFeatureReadinessReviewInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<FeatureReadinessReview> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -116,6 +117,7 @@ export class FeatureReadinessService {
             reviewerRole: review.reviewerRole,
             recommendation: review.recommendation,
             concernSeverity: review.concernSeverity,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },
