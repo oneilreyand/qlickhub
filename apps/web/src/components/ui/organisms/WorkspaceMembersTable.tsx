@@ -274,7 +274,9 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                   </span>
 
                   <div>
-                    {canManageMembers && member.role !== 'owner' ? (
+                    {canManageMembers &&
+                    member.role !== 'owner' &&
+                    (managerRole === 'owner' || member.role !== 'admin') ? (
                       <select
                         value={member.role}
                         onChange={(e) =>
@@ -282,7 +284,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                         }
                         className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:ring-2 focus:ring-[#22201F]/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
                       >
-                        <option value="admin">Admin</option>
+                        {managerRole === 'owner' && <option value="admin">Admin</option>}
                         <option value="po">Product Owner (PO)</option>
                         <option value="dev">Developer (Dev)</option>
                         <option value="qa">QA Engineer (QA)</option>
@@ -379,7 +381,9 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                     </td>
 
                     <td className="py-3.5 px-3">
-                      {canManageMembers && member.role !== 'owner' ? (
+                      {canManageMembers &&
+                      member.role !== 'owner' &&
+                      (managerRole === 'owner' || member.role !== 'admin') ? (
                         <select
                           value={member.role}
                           onChange={(e) =>
@@ -387,7 +391,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                           }
                           className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:ring-2 focus:ring-[#22201F]/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
                         >
-                          <option value="admin">Admin</option>
+                          {managerRole === 'owner' && <option value="admin">Admin</option>}
                           <option value="po">Product Owner (PO)</option>
                           <option value="dev">Developer (Dev)</option>
                           <option value="qa">QA Engineer (QA)</option>

@@ -97,6 +97,12 @@ export const MemberAccessPage: React.FC = () => {
     return storeWorkspaces.filter((workspace) => ids.has(workspace.id));
   }, [data, storeWorkspaces]);
 
+  // AUTH-018: Workspaces where the actor is Owner; only there may the Admin role be granted.
+  const ownedWorkspaceIds = useMemo(
+    () => data?.workspaces.filter((w) => w.actorRole === 'owner').map((w) => w.id) ?? [],
+    [data],
+  );
+
   const notify = (message: string, tone: 'success' | 'error') =>
     dispatch(enqueueSnackbar(message, tone));
 
@@ -358,6 +364,7 @@ export const MemberAccessPage: React.FC = () => {
           (targetWorkspace?.actorRole === 'owner' || targetMembership?.role !== 'admin')
         }
         onSaveExpiry={saveExpiry}
+        canManageAdmin={targetWorkspace?.actorRole === 'owner'}
       />
 
       <Modal
@@ -395,6 +402,7 @@ export const MemberAccessPage: React.FC = () => {
           onSubmit={invite}
           templates={roleTemplates.templates ?? []}
           onSaveTemplate={roleTemplates.save}
+          ownedWorkspaceIds={ownedWorkspaceIds}
         />
       )}
 

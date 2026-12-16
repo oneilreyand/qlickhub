@@ -38,6 +38,11 @@ export interface InviteMemberModalProps {
   onSaveTemplate?: (name: string, assignments: WorkspaceMemberAssignment[]) => Promise<boolean>;
   /** Today as YYYY-MM-DD (tests); defaults to the browser's date. */
   today?: string;
+  /**
+   * OWNER-ONLY-ADMIN-ROLE (AUTH-018): Workspaces where the actor is Owner. Elsewhere the Admin role
+   * is not offered (the server refuses it). Omitted = no restriction shown.
+   */
+  ownedWorkspaceIds?: string[];
 }
 
 type DraftRole = AssignableWorkspaceRole | '';
@@ -87,7 +92,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
   templates = [],
   onSaveTemplate,
   today,
+  ownedWorkspaceIds,
 }) => {
+  const canGrantAdmin = (workspaceId: string) =>
+    !ownedWorkspaceIds || ownedWorkspaceIds.includes(workspaceId);
   const formId = useId();
   const [emailText, setEmailText] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -166,7 +174,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
     if (!template) return;
     const visible = new Set(workspaces.map((workspace) => workspace.id));
     const usable = template.entries.filter(
-      (entry) => entry.available && visible.has(entry.workspaceId),
+      (entry) =>
+        entry.available &&
+        visible.has(entry.workspaceId) &&
+        (entry.role !== 'admin' || canGrantAdmin(entry.workspaceId)),
     );
     setSkippedTemplateEntries(template.entries.length - usable.length);
     const byWorkspace = new Map(usable.map((entry) => [entry.workspaceId, entry]));
@@ -323,7 +334,9 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                         className="min-h-[40px] rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
                       >
                         <option value="">Pilih peran</option>
-                        {ROLE_OPTIONS.map((option) => (
+                        {ROLE_OPTIONS.filter(
+                          (option) => option.value !== 'admin' || canGrantAdmin(workspace.id),
+                        ).map((option) => (
                           <option key={option.value} value={option.value}>
                             {option.label}
                           </option>

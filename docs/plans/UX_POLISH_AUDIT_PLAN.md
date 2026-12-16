@@ -113,5 +113,5 @@ Total rencana tidak dikerjakan sekaligus; tiap phase ≤ 4/16 (Cepat) kecuali UX
 
 1. ~~Owner memutuskan D1–D4~~ — diputuskan 2026-12-15 sesuai rekomendasi. UXP-9 dikerjakan (D1 = kunci) lewat Feature folder jalur Standar.
 2. UXP-0 selesai 2026-12-15 (hasil di §1).
-3. Status phase (2026-12-15): UXP-1 Selesai (`SUBTASK-REVISION-CONTEXT`, branch `feat/uxp1-subtask-revision`); UXP-2 Selesai (`CONFLICT-MESSAGES`, `feat/uxp2-conflict-messages`); UXP-3 Selesai (`QA-REMIND-PO`, `feat/uxp3-remind-po`); UXP-4a–UXP-9 belum mulai. Quick Card tiap phase ada di branch phase-nya sampai di-merge.
+3. Status phase (2026-12-16): UXP-1 s.d. UXP-7 Selesai dan sudah di `main` (#179–#181, #183–#185, #188, #189); UXP-8 Selesai (`BERANDA-FOCUS`, `feat/uxp8-beranda-focus`); UXP-9 kandidat teruji (Feature folder `OWNER-ONLY-ADMIN-ROLE`, ADR-053, AUTH-018, `feat/uxp9-owner-only-admin-role`, Tier 2). Jumlah Bug/Temuan Kritis di tahap Task (bagian UXP-6) dipecah ke kartu terpisah.
 4. Setiap phase dibuat dengan `npm run sdlc:new -- quick <ID>`, dikerjakan di worktree terpisah, di-push sebagai PR Tier 1 tanpa merge oleh agent.
