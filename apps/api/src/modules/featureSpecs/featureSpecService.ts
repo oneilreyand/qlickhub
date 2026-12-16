@@ -21,8 +21,11 @@ import {
   FeatureSpecTasksSchema,
   FeatureSpecApplyReceipt,
   FeatureSpecApplyReceiptSchema,
+  McpPublishFeatureInput,
+  McpPublishFeatureInputSchema,
   ProductBriefScopeItemInputSchema,
   SaveFeatureSpecSectionInput,
+  canonicalPublishPayloadString,
   evaluateFeatureSpecSection,
   getTaskScheduleValidationIssue,
 } from '@qlick/contracts';
@@ -34,6 +37,7 @@ import {
   TaskDocumentModel,
   TaskRequirementModel,
   UserModel,
+  WorkspaceModel,
 } from '../../db/models/index.js';
 import { assertCanWriteFeatureSpec } from '../../policies/featureSpecPolicy.js';
 import {
@@ -111,6 +115,7 @@ async function writeVersion(
   actor: FeatureSpecActor,
   transaction: Transaction,
   applyResult?: FeatureSpecApplyReceipt,
+  publishPayloadDigest?: string,
 ): Promise<void> {
   await FeatureSpecVersionModel.create(
     {
@@ -123,6 +128,7 @@ async function writeVersion(
         prd: spec.prd,
         tasks: spec.tasks,
         ...(applyResult ? { applyResult } : {}),
+        ...(publishPayloadDigest ? { publishPayloadDigest } : {}),
       },
       actorType: actor.type,
       actorId: actor.id,
@@ -150,11 +156,11 @@ function briefScopeItems(text: string): string[] {
   return items;
 }
 
-/** Validate the stored version again at Apply time; a previously complete draft may have changed. */
-function reviewedDraftForApply(spec: FeatureSpecModel): ReviewedDraftContents {
-  const plan = FeatureSpecPlanSchema.parse(spec.plan);
-  const prd = FeatureSpecPrdSchema.parse(spec.prd);
-  const tasks = FeatureSpecTasksSchema.parse(spec.tasks);
+/** Validate and normalize a complete Plan/PRD/Tasks draft for both Apply and atomic MCP publish. */
+function buildReviewedDraftContents(raw: { plan: unknown; prd: unknown; tasks: unknown }) {
+  const plan = FeatureSpecPlanSchema.parse(raw.plan);
+  const prd = FeatureSpecPrdSchema.parse(raw.prd);
+  const tasks = FeatureSpecTasksSchema.parse(raw.tasks);
   const missingFields = [
     ...evaluateFeatureSpecSection('plan', plan).missingFields,
     ...evaluateFeatureSpecSection('prd', prd).missingFields,
@@ -175,7 +181,7 @@ function reviewedDraftForApply(spec: FeatureSpecModel): ReviewedDraftContents {
   if (new Set(subtasks.map((row) => row.key)).size !== subtasks.length) {
     throw new Error('BAD_REQUEST: Subtask keys must be unique.');
   }
-  return {
+  const draft: ReviewedDraftContents = {
     source: 'feature_spec',
     productBrief: {
       context: prd.brief?.context?.trim() || plan.problem!.trim(),
@@ -217,6 +223,31 @@ function reviewedDraftForApply(spec: FeatureSpecModel): ReviewedDraftContents {
       };
     }),
   };
+  return { plan, prd, tasks, draft };
+}
+
+/** Validate the stored version again at Apply time; a previously complete draft may have changed. */
+function reviewedDraftForApply(spec: FeatureSpecModel): ReviewedDraftContents {
+  return buildReviewedDraftContents(spec).draft;
+}
+
+async function resolveIdempotentPublish(
+  spec: FeatureSpecModel,
+  payloadDigest: string,
+  transaction: Transaction,
+): Promise<ApplyFeatureSpecResponse> {
+  const applied = await FeatureSpecVersionModel.findOne({
+    where: { specId: spec.id, workspaceId: spec.workspaceId, version: spec.version },
+    transaction,
+  });
+  const snapshotDigest = applied?.snapshot?.publishPayloadDigest;
+  if (typeof snapshotDigest !== 'string' || snapshotDigest !== payloadDigest) {
+    throw new Error(
+      'CONFLICT: This idempotency key has already been used with a different publish payload.',
+    );
+  }
+  const receipt = FeatureSpecApplyReceiptSchema.parse(applied?.snapshot.applyResult);
+  return { ...receipt, featureSpec: await toResource(spec, transaction), replayed: true };
 }
 
 /**
@@ -366,6 +397,141 @@ export const featureSpecService = {
       );
       return { ...receipt, featureSpec: await toResource(spec, transaction), replayed: false };
     });
+  },
+  /**
+   * P3 (`AC-3.1`–`AC-3.4`, ADR-036, ADR-052): atomically creates root Feature, applied FeatureSpec,
+   * Product Brief, Requirements/AC, Subtasks, links, and idempotency receipt in one transaction.
+   */
+  async publishFromGroomed(
+    actorId: string,
+    rawInput: McpPublishFeatureInput,
+    actor: FeatureSpecActor,
+    options: { clientId?: string; beforeCommit?: () => Promise<void> | void } = {},
+  ): Promise<ApplyFeatureSpecResponse> {
+    const input = McpPublishFeatureInputSchema.parse(rawInput);
+    const keyFingerprint = createHash('sha256')
+      .update(JSON.stringify(['mcp_publish_v1', input.workspaceId, actorId, input.idempotencyKey]))
+      .digest('hex');
+    const payloadDigest = createHash('sha256')
+      .update(canonicalPublishPayloadString(input))
+      .digest('hex');
+
+    try {
+      return await sequelize.transaction(async (transaction) => {
+        const membership = await getActorMembership(input.workspaceId, actorId, transaction);
+        assertCanWriteFeatureSpec(membership.role);
+
+        const workspace = await WorkspaceModel.findByPk(input.workspaceId, {
+          attributes: ['id', 'archivedAt'],
+          transaction,
+        });
+        if (!workspace) throw new Error('NOT_FOUND: Workspace not found.');
+        if (workspace.archivedAt) {
+          throw new Error(
+            'CONFLICT: This Workspace is archived and read-only. Restore it before making changes.',
+          );
+        }
+
+        const existingSpec = await FeatureSpecModel.findOne({
+          where: { applyFingerprint: keyFingerprint },
+          transaction,
+        });
+        if (existingSpec) {
+          return resolveIdempotentPublish(existingSpec, payloadDigest, transaction);
+        }
+
+        const diagramErrors = inspectPrdDiagrams(input.prd.brief?.context ?? '').errors;
+        if (diagramErrors.length) throw new Error(`BAD_REQUEST: ${diagramErrors[0]}`);
+
+        const { plan, prd, tasks, draft } = buildReviewedDraftContents(input);
+
+        const createdRoot = await createTaskInTransaction(
+          actorId,
+          {
+            workspaceId: input.workspaceId,
+            folderId: input.folderId ?? null,
+            title: plan.title!.trim(),
+            description: plan.idea?.trim() || plan.problem!.trim(),
+            status: 'todo',
+            priority: plan.priority!,
+            startDate: plan.startDate!,
+            dueDate: plan.dueDate!,
+          },
+          transaction,
+        );
+
+        const rootTask = await TaskModel.findByPk(createdRoot.id, {
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+        if (!rootTask) throw new Error('NOT_FOUND: Root Feature not found in this Workspace.');
+
+        const spec = await FeatureSpecModel.create(
+          {
+            workspaceId: input.workspaceId,
+            featureTaskId: rootTask.id,
+            version: 1,
+            status: 'applied',
+            plan,
+            prd,
+            tasks,
+            applyFingerprint: keyFingerprint,
+            createdBy: actorId,
+            updatedBy: actorId,
+          },
+          { transaction },
+        );
+
+        const persisted = await persistReviewedDraftInTransaction(
+          input.workspaceId,
+          actorId,
+          rootTask,
+          draft,
+          transaction,
+        );
+        await rootTask.reload({ transaction });
+
+        const receipt: FeatureSpecApplyReceipt = {
+          ...persisted,
+          appliedVersion: 1,
+          task: formatTask(rootTask),
+        };
+        await writeVersion(spec, actor, transaction, receipt, payloadDigest);
+        await logActivity(
+          input.workspaceId,
+          rootTask.id,
+          actorId,
+          'feature_spec.applied',
+          {
+            specId: spec.id,
+            appliedVersion: 1,
+            version: spec.version,
+            createdRequirementCount: receipt.createdRequirementCount,
+            createdSubtaskCount: receipt.createdSubtaskCount,
+            actorType: actor.type,
+            via: actor.via,
+            idempotencyKeyFingerprint: keyFingerprint.slice(0, 16),
+            ...(options.clientId ? { clientId: options.clientId } : {}),
+          },
+          transaction,
+        );
+        if (options.beforeCommit) await options.beforeCommit();
+        return { ...receipt, featureSpec: await toResource(spec, transaction), replayed: false };
+      });
+    } catch (error) {
+      if ((error as { name?: string })?.name === 'SequelizeUniqueConstraintError') {
+        const winner = await sequelize.transaction(async (transaction) => {
+          const existingSpec = await FeatureSpecModel.findOne({
+            where: { applyFingerprint: keyFingerprint },
+            transaction,
+          });
+          if (!existingSpec) return null;
+          return resolveIdempotentPublish(existingSpec, payloadDigest, transaction);
+        });
+        if (winner) return winner;
+      }
+      throw error;
+    }
   },
   /** AC-5.1: the root Feature and Spec version 1 are created in one transaction. */
   async create(

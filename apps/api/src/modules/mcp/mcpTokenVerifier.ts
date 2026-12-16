@@ -19,6 +19,12 @@ export function principalOf(authInfo: AuthInfo | undefined): McpPrincipal {
   return { userId };
 }
 
+export function clientIdOf(authInfo: AuthInfo | undefined): string | undefined {
+  return typeof authInfo?.clientId === 'string' && authInfo.clientId
+    ? authInfo.clientId
+    : undefined;
+}
+
 /** Adapts internal P1a token verification errors into RFC 6750 OAuthError responses for the MCP SDK. */
 export function toSdkTokenVerifier(verifier: McpTokenVerifier): OAuthTokenVerifier {
   return {

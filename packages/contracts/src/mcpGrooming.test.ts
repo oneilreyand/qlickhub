@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+  canonicalPublishPayloadString,
   evaluateGroomedFeatureDraft,
   McpGroomedFeaturePreviewInputSchema,
   McpGroomedFeaturePreviewResultSchema,
+  McpPublishFeatureInputSchema,
 } from './mcpGrooming.js';
 
 const workspaceId = '00000000-0000-4000-8000-000000000001';
@@ -157,5 +159,36 @@ describe('MCP P2 grooming preview contracts (AC-2.1)', () => {
 
     assert.equal(result.readOnly, true);
     assert.equal(result.readyToPublish, true);
+  });
+
+  test('P3 publish input enforces trimmed non-empty idempotencyKey and deterministic canonical payload ordering', () => {
+    const parsed = McpPublishFeatureInputSchema.parse({
+      workspaceId,
+      idempotencyKey: '  pub-key-1  ',
+      ...validDraft,
+    });
+    assert.equal(parsed.idempotencyKey, 'pub-key-1');
+    assert.throws(() =>
+      McpPublishFeatureInputSchema.parse({
+        workspaceId,
+        idempotencyKey: '   ',
+        ...validDraft,
+      }),
+    );
+
+    const a = canonicalPublishPayloadString({
+      workspaceId,
+      folderId: null,
+      plan: { title: 'A', idea: 'B' },
+      prd: validDraft.prd,
+      tasks: validDraft.tasks,
+    });
+    const b = canonicalPublishPayloadString({
+      workspaceId,
+      plan: { idea: 'B', title: 'A' },
+      prd: validDraft.prd,
+      tasks: validDraft.tasks,
+    });
+    assert.equal(a, b);
   });
 });
