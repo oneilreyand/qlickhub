@@ -43,11 +43,19 @@ export interface TestCaseEditorProps {
   error?: string | null;
   onBack: () => void;
   onSubmit: (values: TestCaseEditorValues, runAfterSave: boolean) => void;
+  /**
+   * `edit`: ubah Test Case yang sudah ada (QA-TEST-CASE-EDIT-SYNC). AC yang diuji hanya bisa
+   * dipetakan pada revisi draf, jadi di mode ini pilihan AC tampil terkunci.
+   */
+  mode?: 'create' | 'edit';
+  initialValues?: TestCaseEditorValues;
+  /** Mode edit: Test Case sudah pernah dijalankan, jadi menyimpan membuat revisi baru. */
+  hasRuns?: boolean;
 }
 
 /**
- * Halaman tambah Test Case (desain "QA · Tambah Test Case"): judul, AC yang diuji (minimal satu),
- * skenario, prioritas, prasyarat, data uji, langkah, dan hasil diharapkan.
+ * Halaman tambah/ubah Test Case (desain "QA · Tambah Test Case"): judul, AC yang diuji (minimal
+ * satu), skenario, prioritas, prasyarat, data uji, langkah, dan hasil diharapkan.
  */
 export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   subtask,
@@ -57,15 +65,23 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   error,
   onBack,
   onSubmit,
+  mode = 'create',
+  initialValues,
+  hasRuns = false,
 }) => {
-  const [title, setTitle] = useState('');
-  const [criterionIds, setCriterionIds] = useState<string[]>([]);
-  const [scenarioKind, setScenarioKind] = useState<TestCaseScenarioKind>('positive');
-  const [priority, setPriority] = useState<TestCasePriority>('medium');
-  const [preconditions, setPreconditions] = useState('');
-  const [testData, setTestData] = useState('');
-  const [steps, setSteps] = useState<string[]>(['']);
-  const [expectedResult, setExpectedResult] = useState('');
+  const isEdit = mode === 'edit';
+  const [title, setTitle] = useState(initialValues?.title ?? '');
+  const [criterionIds, setCriterionIds] = useState<string[]>(initialValues?.criterionIds ?? []);
+  const [scenarioKind, setScenarioKind] = useState<TestCaseScenarioKind>(
+    initialValues?.scenarioKind ?? 'positive',
+  );
+  const [priority, setPriority] = useState<TestCasePriority>(initialValues?.priority ?? 'medium');
+  const [preconditions, setPreconditions] = useState(initialValues?.preconditions ?? '');
+  const [testData, setTestData] = useState(initialValues?.testData ?? '');
+  const [steps, setSteps] = useState<string[]>(
+    initialValues?.steps && initialValues.steps.length > 0 ? initialValues.steps : [''],
+  );
+  const [expectedResult, setExpectedResult] = useState(initialValues?.expectedResult ?? '');
   const [touched, setTouched] = useState(false);
 
   const criteria = useMemo(
@@ -89,6 +105,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   const hasProblem = titleMissing || criteriaMissing;
 
   const toggleCriterion = (id: string) =>
+    !isEdit &&
     setCriterionIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
@@ -113,18 +130,25 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
   return (
     <TaskDetailPageFrame
-      title="Tambah Test Case"
-      eyebrow={`TEST CASE BARU${requirements.length > 0 ? ` · ${requirements.map((node) => node.requirement.code).join(', ')}` : ''}`}
+      title={isEdit ? 'Ubah Test Case' : 'Tambah Test Case'}
+      eyebrow={`${isEdit ? 'UBAH TEST CASE' : 'TEST CASE BARU'}${requirements.length > 0 ? ` · ${requirements.map((node) => node.requirement.code).join(', ')}` : ''}`}
       meta={`Untuk subtask uji: ${subtask.title}`}
       onClose={onBack}
       backLabel="Kembali"
     >
-      {(!canSubmit || error) && (
+      {(!canSubmit || error || (isEdit && hasRuns)) && (
         <div className="mb-4 space-y-2">
           {!canSubmit && (
             <Alert tone="warning">
-              Hanya QA yang ditugaskan pada subtask ini yang dapat menambah Test Case. Anda dapat
-              melihat halaman ini, tetapi tidak dapat menyimpan.
+              Hanya QA yang ditugaskan pada subtask ini yang dapat{' '}
+              {isEdit ? 'mengubah' : 'menambah'} Test Case. Anda dapat melihat halaman ini, tetapi
+              tidak dapat menyimpan.
+            </Alert>
+          )}
+          {isEdit && hasRuns && (
+            <Alert tone="warning">
+              Test Case ini sudah pernah dijalankan. Menyimpan perubahan membuat revisi baru, dan
+              hasil sebelumnya perlu diuji ulang sebelum memenuhi syarat persetujuan.
             </Alert>
           )}
           {error && <Alert tone="error">{error}</Alert>}
@@ -149,6 +173,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               <legend className="mb-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
                 Menguji AC
               </legend>
+              {isEdit && (
+                <p className="mb-2 text-xs text-stone-600 dark:text-stone-400">
+                  AC yang diuji tidak bisa diubah setelah Test Case aktif. Buat Test Case baru bila
+                  perlu menguji AC lain.
+                </p>
+              )}
               {criteria.length === 0 ? (
                 <p className="text-sm text-stone-500 dark:text-stone-400">
                   Feature ini belum punya acceptance criteria aktif. Minta PO menambahkannya dulu.
@@ -177,6 +207,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 type="button"
                                 aria-pressed={selected}
                                 aria-label={`${criterion.requirementCode} ${criterion.code}`}
+                                disabled={isEdit}
                                 onClick={() => toggleCriterion(criterion.id)}
                                 className={`flex min-h-11 w-full items-start gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 ${
                                   selected
@@ -332,15 +363,21 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               isLoading={isSaving}
               onClick={() => submit(false)}
             >
-              Simpan Test Case
+              {isEdit ? 'Simpan perubahan' : 'Simpan Test Case'}
             </Button>
-            <Button
-              variant="outline"
-              disabled={!canSubmit || isSaving}
-              onClick={() => submit(true)}
-            >
-              Simpan & jalankan sekarang
-            </Button>
+            {isEdit ? (
+              <Button variant="outline" disabled={isSaving} onClick={onBack}>
+                Batal
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={!canSubmit || isSaving}
+                onClick={() => submit(true)}
+              >
+                Simpan & jalankan sekarang
+              </Button>
+            )}
           </div>
         </div>
 

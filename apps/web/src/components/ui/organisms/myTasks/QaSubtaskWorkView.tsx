@@ -71,6 +71,9 @@ export interface QaSubtaskWorkViewProps {
   /** Hanya Test Case yang belum pernah dijalankan dan boleh dihapus pengguna ini. */
   canDeleteTestCase?: (execution: TaskTestCaseExecution) => boolean;
   onDeleteTestCase?: (execution: TaskTestCaseExecution) => void;
+  /** Hanya QA yang ditugaskan: ubah definisi Test Case (judul, langkah, hasil diharapkan). */
+  canEditTestCase?: (execution: TaskTestCaseExecution) => boolean;
+  onEditTestCase?: (execution: TaskTestCaseExecution) => void;
   /** Hanya QA yang ditugaskan: Test Case berstatus draf boleh diaktifkan agar bisa dijalankan. */
   canActivateTestCase?: (execution: TaskTestCaseExecution) => boolean;
   onActivateTestCase?: (execution: TaskTestCaseExecution) => void;
@@ -137,6 +140,8 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   onAddTestCase,
   canDeleteTestCase,
   onDeleteTestCase,
+  canEditTestCase,
+  onEditTestCase,
   canActivateTestCase,
   onActivateTestCase,
   activatingTestCaseId,
@@ -374,6 +379,16 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                                     : 'Aktifkan'}
                                 </button>
                               )}
+                            {onEditTestCase && canEditTestCase?.(execution) && (
+                              <button
+                                type="button"
+                                onClick={() => onEditTestCase(execution)}
+                                aria-label={`Ubah Test Case ${execution.testCase.title}`}
+                                className="rounded-lg px-2 py-1.5 text-[13px] text-stone-500 underline underline-offset-2 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+                              >
+                                Ubah
+                              </button>
+                            )}
                             {onDeleteTestCase && canDeleteTestCase?.(execution) && (
                               <button
                                 type="button"

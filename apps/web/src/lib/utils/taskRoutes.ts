@@ -13,6 +13,11 @@ export function getTestCaseNewPath(qaSubtaskId: string): string {
   return `/tests/cases/new?subtaskId=${encodeURIComponent(qaSubtaskId)}`;
 }
 
+/** Halaman ubah Test Case, dalam konteks subtask QA milik pelaksana (QA-TEST-CASE-EDIT-SYNC). */
+export function getTestCaseEditPath(testCaseId: string, qaSubtaskId: string): string {
+  return `/tests/cases/${testCaseId}/edit?subtaskId=${encodeURIComponent(qaSubtaskId)}`;
+}
+
 /** Halaman jalankan Test Case. `qaSubtaskId` boleh kosong: halaman mencarinya sendiri. */
 export function getTestCaseRunPath(testCaseId: string, qaSubtaskId?: string | null): string {
   const base = `/tests/cases/${testCaseId}/run`;

@@ -35,7 +35,7 @@ import { traceabilityService } from '../lib/api/traceabilityService';
 import { testManagementService } from '../lib/api/testManagementService';
 import { getTestCaseRunPath } from '../lib/utils/taskRoutes';
 import { selectCurrentUserId } from '../store/authSlice';
-import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
+import { fetchMembers, selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
@@ -133,6 +133,12 @@ export const TestCaseRunPage: React.FC = () => {
   const loadedKeyRef = useRef<string | null>(null);
   const [followUpTrace, setFollowUpTrace] = useState<ParentTaskDeliveryTrace | null>(null);
   const [followUpBugs, setFollowUpBugs] = useState<BugWithContext[] | null>(null);
+  // Opened directly (e.g. after "Simpan & jalankan"), the member list may not be loaded yet;
+  // without it the Bug recipient shows as "Developer" instead of a name.
+  useEffect(() => {
+    if (activeWorkspaceId) void dispatch(fetchMembers(activeWorkspaceId));
+  }, [activeWorkspaceId, dispatch]);
+
   const memberName = useCallback(
     (userId: string) => {
       const member = members.find((item) => item.userId === userId);

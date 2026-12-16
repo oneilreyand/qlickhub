@@ -99,9 +99,13 @@ export const testManagementService = {
     testCaseId: string,
     testCaseVersionId: string,
   ): Promise<TestCaseVersionAcceptanceCriteriaResponse> {
-    return apiClient<TestCaseVersionAcceptanceCriteriaResponse>(
+    // The API wraps the payload as `{ acceptanceCriterionMappings }`.
+    const response = await apiClient<{
+      acceptanceCriterionMappings: TestCaseVersionAcceptanceCriteriaResponse;
+    }>(
       `/workspaces/${workspaceId}/test-cases/${testCaseId}/versions/${testCaseVersionId}/acceptance-criteria`,
     );
+    return response.acceptanceCriterionMappings;
   },
 
   async replaceTestCaseVersionAcceptanceCriteria(
@@ -110,10 +114,13 @@ export const testManagementService = {
     testCaseVersionId: string,
     mappings: TestCaseVersionAcceptanceCriterionMapping[],
   ): Promise<TestCaseVersionAcceptanceCriteriaResponse> {
-    return apiClient<TestCaseVersionAcceptanceCriteriaResponse>(
+    const response = await apiClient<{
+      acceptanceCriterionMappings: TestCaseVersionAcceptanceCriteriaResponse;
+    }>(
       `/workspaces/${workspaceId}/test-cases/${testCaseId}/versions/${testCaseVersionId}/acceptance-criteria`,
       { method: 'PUT', body: JSON.stringify({ mappings }) },
     );
+    return response.acceptanceCriterionMappings;
   },
 
   async listQaTestCycles(
