@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 7 P1b+P2 tools, reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 8 P1b+P2+P3 tools, reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -368,6 +368,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'list_my_planner_workspaces',
           'list_my_workspaces',
           'preview_groomed_feature',
+          'publish_feature',
         ]);
 
         const profile = parseToolJson<{ id: string; name: string; email: string }>(

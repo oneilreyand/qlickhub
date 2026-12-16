@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { AssignmentConflictPreviewResponseSchema } from './capacity.js';
 import { DateStringSchema } from './dateFilter.js';
 import {
+  ApplyFeatureSpecResponseSchema,
   FeatureSpecPlanSchema,
   FeatureSpecPrdSchema,
   FeatureSpecTasksSchema,
@@ -96,6 +97,59 @@ export const McpGroomedFeaturePreviewResultSchema = z.object({
   assignmentConflicts: z.array(GroomingSubtaskConflictSchema),
 });
 export type McpGroomedFeaturePreviewResult = z.infer<typeof McpGroomedFeaturePreviewResultSchema>;
+
+/**
+ * QLICKHUB-PRODUCT-MCP P3 (`AC-3.1`–`AC-3.4`): atomic Feature publish input, receipt, and
+ * canonical payload serializer for idempotency conflict detection (`keyFingerprint` vs digest).
+ */
+export const McpPublishFeatureInputSchema = z.object({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  folderId: z.string().uuid('folderId must be a valid UUID.').nullable().optional(),
+  idempotencyKey: z.string().trim().min(1, 'idempotencyKey is required.').max(128),
+  plan: FeatureSpecPlanSchema,
+  prd: FeatureSpecPrdSchema,
+  tasks: FeatureSpecTasksSchema,
+});
+export type McpPublishFeatureInput = z.infer<typeof McpPublishFeatureInputSchema>;
+
+export const McpPublishFeatureResultSchema = ApplyFeatureSpecResponseSchema.extend({
+  idempotencyKey: z.string(),
+  featurePath: z.string(),
+  featureUrl: z.string().url(),
+});
+export type McpPublishFeatureResult = z.infer<typeof McpPublishFeatureResultSchema>;
+
+function sortJsonKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortJsonKeys);
+  if (value && typeof value === 'object') {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) sorted[key] = sortJsonKeys(entry);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+/** Deterministic payload representation used by P3 to detect changed payloads on key reuse. */
+export function canonicalPublishPayloadString(input: {
+  workspaceId: string;
+  folderId?: string | null;
+  plan: FeatureSpecPlan;
+  prd: FeatureSpecPrd;
+  tasks: FeatureSpecTasks;
+}): string {
+  return JSON.stringify(
+    sortJsonKeys({
+      workspaceId: input.workspaceId,
+      folderId: input.folderId ?? null,
+      plan: input.plan,
+      prd: input.prd,
+      tasks: input.tasks,
+    }),
+  );
+}
 
 export interface EvaluatedGroomedFeatureDraft {
   plan: FeatureSpecPlan;

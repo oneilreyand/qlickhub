@@ -5,13 +5,17 @@ import {
   McpGroomedFeaturePreviewInputSchema,
   McpGroomedFeaturePreviewResultSchema,
   McpListFeatureFoldersInputSchema,
+  McpPublishFeatureInputSchema,
+  McpPublishFeatureResultSchema,
   type AssignmentConflictPreviewResponse,
   type FeatureSpec,
   type FolderTreeNode,
   type GroomingSubtaskConflict,
   type GroomingValidationIssue,
   type McpGroomedFeaturePreviewResult,
+  type McpPublishFeatureResult,
 } from '@qlick/contracts';
+import { env } from '../../config/env.js';
 import { WorkFolderModel, WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { isPlanner } from '../../policies/shared.js';
@@ -198,5 +202,30 @@ export async function previewGroomedFeature(
       ...evaluated.counts,
     },
     assignmentConflicts,
+  });
+}
+
+export async function publishGroomedFeature(
+  actorId: string,
+  rawInput: unknown,
+  options: { clientId?: string; beforeCommit?: () => Promise<void> | void } = {},
+): Promise<McpPublishFeatureResult> {
+  const input = parseOrBadRequest(McpPublishFeatureInputSchema, rawInput);
+  await requirePlannerMember(input.workspaceId, actorId);
+
+  const applied = await featureSpecService.publishFromGroomed(
+    actorId,
+    input,
+    { type: 'agent', id: actorId, via: 'mcp' },
+    options,
+  );
+  const featurePath = `/work/features/${applied.task.id}`;
+  const featureUrl = new URL(featurePath, env.APP_URL).href;
+
+  return McpPublishFeatureResultSchema.parse({
+    ...applied,
+    idempotencyKey: input.idempotencyKey,
+    featurePath,
+    featureUrl,
   });
 }

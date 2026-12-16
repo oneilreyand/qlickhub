@@ -12,11 +12,19 @@ import {
   getPlannerFeatureSpec,
   listPlannerFeatureFolders,
   previewGroomedFeature,
+  publishGroomedFeature,
 } from './mcpGroomingService.js';
-import { principalOf } from './mcpTokenVerifier.js';
+import { clientIdOf, principalOf } from './mcpTokenVerifier.js';
 
 const READ_ONLY = {
   readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+const PUBLISH_IDEMPOTENT = {
+  readOnlyHint: false,
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: false,
@@ -201,6 +209,39 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
         annotations: READ_ONLY,
       },
       (args) => guarded(() => previewGroomedFeature(userId, args)),
+    );
+
+    server.registerTool(
+      'publish_feature',
+      {
+        title: 'Publish groomed Feature atomically',
+        description:
+          'Atomically publish a confirmed Feature Spec (root Feature, Product Brief, Requirements with Acceptance Criteria, and Subtasks) using an idempotencyKey. Require explicit confirmation from the Planner before calling.',
+        inputSchema: fromJsonSchema<Record<string, unknown>>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Target Workspace id' },
+            folderId: {
+              anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
+              description: 'Optional target Folder id',
+            },
+            idempotencyKey: {
+              type: 'string',
+              minLength: 1,
+              maxLength: 128,
+              description: 'Stable retry key supplied per publish attempt',
+            },
+            plan: { type: 'object', description: 'Complete Plan section' },
+            prd: { type: 'object', description: 'Complete PRD section (brief and requirements)' },
+            tasks: { type: 'object', description: 'Complete Tasks section (subtasks)' },
+          },
+          required: ['workspaceId', 'idempotencyKey', 'plan', 'prd', 'tasks'],
+          additionalProperties: false,
+        }),
+        annotations: PUBLISH_IDEMPOTENT,
+      },
+      (args) =>
+        guarded(() => publishGroomedFeature(userId, args, { clientId: clientIdOf(ctx.authInfo) })),
     );
   }
 

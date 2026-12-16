@@ -49,7 +49,7 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 | find_available_assignees          | Read        | v1       | Spesialisasi member (`developerSupportsDeliveryArea`) + `GET /capacity/timeline`; tanpa poin/kapasitas (K9 = a) |
 | check_assignment_conflict         | Read        | v1       | `POST /capacity/assignment-preview` (FLOW-007, redaksi AUTH-011)                                                |
 | preview_groomed_feature           | Read domain | v1 (P2)  | Validasi field wajib/jadwal + cek folder/arsip/anggota + bentrok `assigned` (`AUTH-011`); `readOnly: true`      |
-| publish_feature                   | Write       | v1       | Payload final + Workspace/Folder + key → receipt dan link Feature                                               |
+| publish_feature                   | Write       | v1 (P3)  | `featureSpecService.publishFromGroomed` + idempotency key + audit `actor=agent, via=mcp` (`ADR-036`)            |
 | release_subtask, reassign_subtask | Write       | v3       | `POST /tasks/:taskId/release`, `/reassign` (ADR-038)                                                            |
 
 ### Developer
@@ -156,4 +156,9 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   `list_my_planner_workspaces`, serta pada `P2`: `list_feature_folders`, `get_feature_spec`, dan
   `preview_groomed_feature` (menggunakan kontrak kanonis [mcpGrooming.ts](../../../packages/contracts/src/mcpGrooming.ts)
   dan service read-only [mcpGroomingService.ts](../../../apps/api/src/modules/mcp/mcpGroomingService.ts)
-  tanpa membuat catatan domain).
+  tanpa membuat catatan domain), serta pada `P3`: `publish_feature` (`McpPublishFeatureInputSchema` /
+  `McpPublishFeatureResultSchema` -> `featureSpecService.publishFromGroomed` memakai ulang
+  `buildReviewedDraftContents`, `createTaskInTransaction`, `persistReviewedDraftInTransaction`,
+  `FeatureSpecModel.applyFingerprint` untuk idempotency scope `(workspaceId, actorId, idempotencyKey)`,
+  `FeatureSpecVersionModel.snapshot.publishPayloadDigest` untuk deteksi konflik payload, dan audit
+  `actorType: 'agent', via: 'mcp'`; `0` migrasi database baru).
