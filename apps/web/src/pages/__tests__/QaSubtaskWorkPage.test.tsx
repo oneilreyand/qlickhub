@@ -129,6 +129,7 @@ function renderPage(role = 'qa', userId = qaId, accountRole: string = role) {
           <Route path="/work/subtasks/:subtaskId" element={<SubtaskWorkPage />} />
           <Route path="/tests/cases/:testCaseId/run" element={<RunProbe />} />
           <Route path="/tests/cases/new" element={<RunProbe />} />
+          <Route path="/tests/cases/:testCaseId/edit" element={<RunProbe />} />
           <Route path="/my-tasks" element={<div>Tugas Saya destination</div>} />
         </Routes>
       </MemoryRouter>
@@ -336,13 +337,21 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
   });
 
   it('deletes an unexecuted Test Case after confirmation', async () => {
-    mocks.deleteTestCase.mockResolvedValue(undefined);
+    mocks.deleteTestCase.mockImplementation(async () => {
+      // After the delete the server no longer lists the Test Case.
+      mocks.getExecutions.mockResolvedValue({
+        executions: [],
+      });
+    });
     renderPage();
     expect(await screen.findByText('Bayar dengan kartu')).toBeInTheDocument();
+    const callsBefore = mocks.getExecutions.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Hapus Test Case Bayar dengan kartu' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Hapus Test Case' }));
     await waitFor(() => expect(mocks.deleteTestCase).toHaveBeenCalledWith(workspaceId, 'tc-1'));
     await waitFor(() => expect(screen.queryByText('Bayar dengan kartu')).not.toBeInTheDocument());
+    // QA-TEST-CASE-EDIT-SYNC: the page reloads from the server so the gate panel updates too.
+    await waitFor(() => expect(mocks.getExecutions.mock.calls.length).toBeGreaterThan(callsBefore));
   });
 
   it('opens the activity drawer', async () => {
@@ -355,5 +364,18 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
     renderPage('owner', 'someone-else');
     expect(await screen.findByText('Bayar dengan kartu')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Test Case' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Ubah Test Case Bayar dengan kartu' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lets the assigned QA open the edit page for a Test Case', async () => {
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Ubah Test Case Bayar dengan kartu' }),
+    );
+    expect(
+      await screen.findByText(`run:/tests/cases/tc-1/edit?subtaskId=${qaSubtaskId}`),
+    ).toBeInTheDocument();
   });
 });

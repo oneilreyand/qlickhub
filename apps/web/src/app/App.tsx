@@ -104,6 +104,12 @@ const TestCaseNewPage = lazy(async () => ({
   ).TestCaseNewPage,
 }));
 
+const TestCaseEditPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery('test-case-edit', () => import('../pages/TestCaseEditPage'))
+  ).TestCaseEditPage,
+}));
+
 const TestCaseRunPage = lazy(async () => ({
   default: (
     await loadRouteModuleWithRecovery('test-case-run', () => import('../pages/TestCaseRunPage'))
@@ -183,6 +189,18 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <TestCaseNewPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tests/cases/:testCaseId/edit"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <TestCaseEditPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

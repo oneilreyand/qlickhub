@@ -18,7 +18,11 @@ import {
 import { taskService } from '../lib/api/taskService';
 import { testManagementService } from '../lib/api/testManagementService';
 import { getAreaLabel } from '../lib/utils/featureDisplay';
-import { getTestCaseNewPath, getTestCaseRunPath } from '../lib/utils/taskRoutes';
+import {
+  getTestCaseEditPath,
+  getTestCaseNewPath,
+  getTestCaseRunPath,
+} from '../lib/utils/taskRoutes';
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
 import { selectCurrentUserId } from '../store/authSlice';
@@ -200,6 +204,8 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
       await testManagementService.deleteTestCase(activeWorkspaceId, pendingDelete.testCase.id);
       const removedId = pendingDelete.testCase.id;
       setExecutions((prev) => prev.filter((item) => item.testCase.id !== removedId));
+      // The gate panel and QA workflow summary read coverage from the server; refresh them too.
+      setReloadKey((key) => key + 1);
       dispatch(enqueueSnackbar('Test Case dihapus.', 'success'));
       setPendingDelete(null);
     } catch (error) {
@@ -509,6 +515,12 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         }
         canDeleteTestCase={canDeleteTestCase}
         onDeleteTestCase={setPendingDelete}
+        canEditTestCase={canExecute ? () => true : undefined}
+        onEditTestCase={(execution) =>
+          navigate(getTestCaseEditPath(execution.testCase.id, subtask.id), {
+            state: { returnTo: here },
+          })
+        }
         onAddTestCase={() =>
           navigate(getTestCaseNewPath(subtask.id), { state: { returnTo: here } })
         }
