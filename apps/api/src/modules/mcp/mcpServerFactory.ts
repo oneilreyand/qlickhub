@@ -8,6 +8,11 @@ import { UserModel } from '../../db/models/user.js';
 import { isPlanner } from '../../policies/shared.js';
 import { workspaceService } from '../workspaces/workspaceService.js';
 import { workQueueService } from '../workQueue/workQueueService.js';
+import {
+  getPlannerFeatureSpec,
+  listPlannerFeatureFolders,
+  previewGroomedFeature,
+} from './mcpGroomingService.js';
 import { principalOf } from './mcpTokenVerifier.js';
 
 const READ_ONLY = {
@@ -131,6 +136,71 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
             role: ws.myRole,
           })),
         ),
+    );
+
+    server.registerTool(
+      'list_feature_folders',
+      {
+        title: 'Feature folders in Workspace',
+        description:
+          'List active 2-level Folders in a Workspace where you are Owner, Admin, or PO.',
+        inputSchema: fromJsonSchema<{ workspaceId: string }>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Target Workspace id' },
+          },
+          required: ['workspaceId'],
+          additionalProperties: false,
+        }),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => listPlannerFeatureFolders(userId, args)),
+    );
+
+    server.registerTool(
+      'get_feature_spec',
+      {
+        title: 'Get Feature Spec',
+        description:
+          'Read a Feature Spec with completeness counts and recent versions (bounded) as a Planner.',
+        inputSchema: fromJsonSchema<{ workspaceId: string; specId: string }>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Workspace id' },
+            specId: { type: 'string', format: 'uuid', description: 'Feature Spec id' },
+          },
+          required: ['workspaceId', 'specId'],
+          additionalProperties: false,
+        }),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => getPlannerFeatureSpec(userId, args)),
+    );
+
+    server.registerTool(
+      'preview_groomed_feature',
+      {
+        title: 'Preview groomed Feature payload',
+        description:
+          'Validate required Feature Spec fields, schedule consistency, target folder, and assignee schedule conflicts without writing any domain records.',
+        inputSchema: fromJsonSchema<Record<string, unknown>>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Target Workspace id' },
+            folderId: {
+              anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
+              description: 'Optional target Folder id',
+            },
+            plan: { type: 'object', description: 'Plan section draft' },
+            prd: { type: 'object', description: 'PRD section draft (brief and requirements)' },
+            tasks: { type: 'object', description: 'Tasks section draft (subtasks)' },
+          },
+          required: ['workspaceId'],
+          additionalProperties: false,
+        }),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => previewGroomedFeature(userId, args)),
     );
   }
 

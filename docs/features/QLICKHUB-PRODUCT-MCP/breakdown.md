@@ -116,6 +116,8 @@ buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
 2026-12-16: Owner menyetujui **Approval Window slice `P1b`** (`setuju`): penambahan `@modelcontextprotocol/server`, `@modelcontextprotocol/node`, dan `@modelcontextprotocol/client` (dev), router `/mcp` stateless + `/.well-known/oauth-protected-resource{/mcp}`, `vercel.json`/`vercelHandler.ts`, dan 4 tool read-only (`get_my_profile`, `list_my_workspaces`, `get_my_work_queue`, `list_my_planner_workspaces` terfilter `K4`) tetap di balik flag default `MCP_OAUTH_ENABLED=false` tanpa migrasi DB baru. Lihat [phases/PHASE-01B.md](phases/PHASE-01B.md).
 
+2026-12-16: Owner menyetujui **Approval Window slice `P2`** (`setuju`): kontrak kanonis [mcpGrooming.ts](../../../packages/contracts/src/mcpGrooming.ts) dan 3 tool read-only Planner terfilter `K4` (`list_feature_folders`, `get_feature_spec`, `preview_groomed_feature` dengan redaksi bentrok lintas-Workspace `AUTH-011` dan 0 mutasi domain) tetap di balik `MCP_OAUTH_ENABLED=false` tanpa migrasi DB baru, plus pembersihan worktree merged `.worktrees/wt-mcp-p1b-read`. Lihat [phases/PHASE-02.md](phases/PHASE-02.md).
+
 ## Decision Snapshot dan stop conditions
 
 Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (G1/G2
