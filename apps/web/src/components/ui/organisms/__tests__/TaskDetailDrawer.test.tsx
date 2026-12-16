@@ -1518,5 +1518,67 @@ describe('TaskDetailDrawer UI Component', () => {
       fireEvent.click(screen.getByRole('button', { name: /Task Hub/ }));
       expect(onClose).toHaveBeenCalled();
     });
+
+    test('menampilkan FeaturePropertiesBar (inline PO vs read-only QA) dan FeatureContextRail 3 tab', async () => {
+      const { taskService } = await import('../../../../lib/api/taskService');
+      const onDataChanged = vi.fn();
+      vi.mocked(taskService.updateTask).mockResolvedValue({
+        ...mockTask,
+        priority: 'urgent',
+      } as Task);
+
+      const { unmount } = renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          initialTab="task-summary"
+          task={mockTask}
+          folders={[]}
+          releasePanel={<div data-testid="mock-release-panel">Keputusan Rilis</div>}
+          focusRelease
+          onClose={vi.fn()}
+          onDataChanged={onDataChanged}
+        />,
+        'po',
+      );
+
+      expect(await screen.findByTestId('feature-properties-bar')).toBeInTheDocument();
+      expect(screen.getByTestId('feature-context-rail')).toBeInTheDocument();
+      expect(screen.getByTestId('mock-release-panel')).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText('Ubah prioritas Feature'), {
+        target: { value: 'urgent' },
+      });
+      await waitFor(() =>
+        expect(taskService.updateTask).toHaveBeenCalledWith(mockTask.workspaceId, mockTask.id, {
+          priority: 'urgent',
+        }),
+      );
+      expect(onDataChanged).toHaveBeenCalled();
+
+      // Switch rail to Diskusi without changing main Task stage
+      fireEvent.click(screen.getByRole('tab', { name: /Diskusi/ }));
+      expect(await screen.findByText('Diskusi Task')).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Root task' })).toBeInTheDocument();
+
+      // Switch rail to Aktivitas & Bug
+      fireEvent.click(screen.getByRole('tab', { name: /Aktivitas & Bug/ }));
+      expect(screen.getByRole('heading', { name: 'Aktivitas Terbaru' })).toBeInTheDocument();
+
+      unmount();
+
+      // Non-Planner sees read-only properties bar
+      renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          initialTab="task-summary"
+          task={mockTask}
+          folders={[]}
+          onClose={vi.fn()}
+        />,
+        'qa',
+      );
+      await screen.findByTestId('feature-properties-bar');
+      expect(screen.queryByLabelText('Ubah prioritas Feature')).not.toBeInTheDocument();
+    });
   });
 });

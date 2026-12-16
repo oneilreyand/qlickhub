@@ -8,3 +8,5 @@ export * from './TaskAttachmentsPanel';
 export * from './TaskDetailPageFrame';
 export * from './FeatureStagePanels';
 export * from './FeatureSpecPlanPanel';
+export * from './FeaturePropertiesBar';
+export * from './FeatureContextRail';
