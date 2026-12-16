@@ -78,11 +78,18 @@ describe('OverviewStoreDashboard', () => {
     expect(screen.getByText('3 tugas menunggu pengerjaan Anda')).toBeInTheDocument();
   });
 
-  it('renders overview header, current month date range info, and preserves banner carousel', () => {
+  it('renders overview header and current month range, with Tugas Saya first and no banner (UXP-8)', () => {
     renderWithProviders(<OverviewStoreDashboard />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Beranda' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Sorotan ikhtisar' })).toBeInTheDocument();
+    // Expectation changed (Owner decision D3, 2026-12-15): Beranda is a work dashboard, so the
+    // illustration carousel is removed and Tugas Saya sits above the KPI cards.
+    expect(screen.queryByRole('region', { name: 'Sorotan ikhtisar' })).not.toBeInTheDocument();
+    const shortcut = screen.getByRole('link', { name: /Tugas Saya/ });
+    const firstKpi = screen.getByText('Total Tugas');
+    expect(
+      shortcut.compareDocumentPosition(firstKpi) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(screen.getByText(/Ringkasan aktivitas delivery untuk/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Bulan/i).length).toBeGreaterThanOrEqual(1);
 
