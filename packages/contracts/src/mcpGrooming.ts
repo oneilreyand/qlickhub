@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { AssignmentConflictPreviewResponseSchema } from './capacity.js';
+import {
+  AssignmentConflictItemSchema,
+  AssignmentConflictPreviewResponseSchema,
+  CapacityScopeSchema,
+  DeliveryCapacityRoleSchema,
+} from './capacity.js';
 import { DateStringSchema } from './dateFilter.js';
 import {
   ApplyFeatureSpecResponseSchema,
@@ -12,7 +17,12 @@ import {
   type FeatureSpecTasks,
   evaluateFeatureSpecSection,
 } from './featureSpec.js';
-import { getTaskScheduleValidationIssue } from './task.js';
+import {
+  DeliveryAreaSchema,
+  developerSupportsDeliveryArea,
+  getTaskScheduleValidationIssue,
+  type DeliveryArea,
+} from './task.js';
 
 /**
  * QLICKHUB-PRODUCT-MCP P2 (`AC-2.1`): canonical input, evaluation, and response contracts for
@@ -150,6 +160,111 @@ export function canonicalPublishPayloadString(input: {
     }),
   );
 }
+
+/**
+ * QLICKHUB-PRODUCT-MCP P6 (`AC-5.1`, `AC-5.2`, `K9 = a`, `AUTH-011`): canonical contracts and
+ * delivery-area matching helper for Planner assignee discovery and schedule conflict preview.
+ */
+export function memberSupportsDeliveryArea(
+  role: string,
+  specialties: readonly string[],
+  area: DeliveryArea,
+): boolean {
+  if (area === 'qa') return role === 'qa';
+  return (
+    role === 'dev' && (specialties.length === 0 || developerSupportsDeliveryArea(specialties, area))
+  );
+}
+
+export const McpFindAvailableAssigneesInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    deliveryArea: DeliveryAreaSchema,
+    startDate: DateStringSchema.optional(),
+    dueDate: DateStringSchema.optional(),
+    includeCrossWorkspaceConflicts: z.boolean().optional().default(true),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.startDate && !data.dueDate) || (!data.startDate && data.dueDate)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'startDate and dueDate must both be provided together.',
+        path: [data.startDate ? 'dueDate' : 'startDate'],
+      });
+      return;
+    }
+    const issue = getTaskScheduleValidationIssue(data.startDate, data.dueDate);
+    if (issue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: issue.message,
+        path: [issue.field],
+      });
+    }
+  });
+export type McpFindAvailableAssigneesInput = z.infer<typeof McpFindAvailableAssigneesInputSchema>;
+
+export const McpAvailableAssigneeCandidateSchema = z
+  .object({
+    userId: z.string().uuid(),
+    name: z.string(),
+    email: z.string(),
+    role: DeliveryCapacityRoleSchema,
+    specialties: z.array(z.string()),
+    hasUnclassifiedSpecialty: z.boolean(),
+    hasConflict: z.boolean(),
+    conflictCount: z.number().int().min(0),
+    conflicts: z.array(AssignmentConflictItemSchema),
+    unscheduledActiveCount: z.number().int().min(0),
+    outsideWindowSubtaskCount: z.number().int().min(0),
+    advisoryNote: z.string(),
+  })
+  .strict();
+export type McpAvailableAssigneeCandidate = z.infer<typeof McpAvailableAssigneeCandidateSchema>;
+
+export const McpFindAvailableAssigneesResultSchema = z
+  .object({
+    readOnly: z.literal(true),
+    workspaceId: z.string().uuid(),
+    deliveryArea: DeliveryAreaSchema,
+    startDate: DateStringSchema.nullable(),
+    dueDate: DateStringSchema.nullable(),
+    scope: CapacityScopeSchema,
+    totalCandidates: z.number().int().min(0),
+    candidates: z.array(McpAvailableAssigneeCandidateSchema),
+  })
+  .strict();
+export type McpFindAvailableAssigneesResult = z.infer<typeof McpFindAvailableAssigneesResultSchema>;
+
+export const McpCheckAssignmentConflictInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    assigneeId: z.string().uuid('assigneeId must be a valid UUID.'),
+    startDate: DateStringSchema,
+    dueDate: DateStringSchema,
+    excludeSubtaskId: z.string().uuid('excludeSubtaskId must be a valid UUID.').optional(),
+  })
+  .superRefine((data, ctx) => {
+    const issue = getTaskScheduleValidationIssue(data.startDate, data.dueDate);
+    if (issue) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: issue.message,
+        path: [issue.field],
+      });
+    }
+  });
+export type McpCheckAssignmentConflictInput = z.infer<typeof McpCheckAssignmentConflictInputSchema>;
+
+export const McpCheckAssignmentConflictResultSchema =
+  AssignmentConflictPreviewResponseSchema.extend({
+    readOnly: z.literal(true),
+    workspaceId: z.string().uuid(),
+    advisoryOnly: z.literal(true),
+  });
+export type McpCheckAssignmentConflictResult = z.infer<
+  typeof McpCheckAssignmentConflictResultSchema
+>;
 
 export interface EvaluatedGroomedFeatureDraft {
   plan: FeatureSpecPlan;

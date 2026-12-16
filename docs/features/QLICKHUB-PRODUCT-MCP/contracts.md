@@ -41,16 +41,16 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 
 ### Owner / Admin / PO (Planner)
 
-| Tool                              | Sifat       | Rilis    | Endpoint / service                                                                                              |
-| --------------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| list_my_planner_workspaces        | Read        | v1 (P1b) | Workspace aktif non-arsip dengan membership `owner`/`admin`/`po` (`workspaceService.getUserWorkspaces`, `K4`)   |
-| list_feature_folders              | Read        | v1 (P2)  | Folder aktif 2-level (`folderService.getFolderTree` + `requirePlannerMember`)                                   |
-| get_feature_spec                  | Read        | v1 (P2)  | `featureSpecService.getById` + `requirePlannerMember` (terbatas 5 versi terbaru)                                |
-| find_available_assignees          | Read        | v1       | Spesialisasi member (`developerSupportsDeliveryArea`) + `GET /capacity/timeline`; tanpa poin/kapasitas (K9 = a) |
-| check_assignment_conflict         | Read        | v1       | `POST /capacity/assignment-preview` (FLOW-007, redaksi AUTH-011)                                                |
-| preview_groomed_feature           | Read domain | v1 (P2)  | Validasi field wajib/jadwal + cek folder/arsip/anggota + bentrok `assigned` (`AUTH-011`); `readOnly: true`      |
-| publish_feature                   | Write       | v1 (P3)  | `featureSpecService.publishFromGroomed` + idempotency key + audit `actor=agent, via=mcp` (`ADR-036`)            |
-| release_subtask, reassign_subtask | Write       | v3       | `POST /tasks/:taskId/release`, `/reassign` (ADR-038)                                                            |
+| Tool                              | Sifat       | Rilis    | Endpoint / service                                                                                                                                 |
+| --------------------------------- | ----------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| list_my_planner_workspaces        | Read        | v1 (P1b) | Workspace aktif non-arsip dengan membership `owner`/`admin`/`po` (`workspaceService.getUserWorkspaces`, `K4`)                                      |
+| list_feature_folders              | Read        | v1 (P2)  | Folder aktif 2-level (`folderService.getFolderTree` + `requirePlannerMember`)                                                                      |
+| get_feature_spec                  | Read        | v1 (P2)  | `featureSpecService.getById` + `requirePlannerMember` (terbatas 5 versi terbaru)                                                                   |
+| find_available_assignees          | Read        | v1 (P6)  | Member aktif cocok via `memberSupportsDeliveryArea` + `capacityService.getTeamCapacityTimeline`; tanpa poin/cuti (`K9 = a`), redaksi `AUTH-011`    |
+| check_assignment_conflict         | Read        | v1 (P6)  | Cek member aktif non-`support` + `capacityService.previewAssignmentConflict` (`POST /capacity/assignment-preview`, `FLOW-007`, redaksi `AUTH-011`) |
+| preview_groomed_feature           | Read domain | v1 (P2)  | Validasi field wajib/jadwal + cek folder/arsip/anggota + bentrok `assigned` (`AUTH-011`); `readOnly: true`                                         |
+| publish_feature                   | Write       | v1 (P3)  | `featureSpecService.publishFromGroomed` + idempotency key + audit `actor=agent, via=mcp` (`ADR-036`)                                               |
+| release_subtask, reassign_subtask | Write       | v3       | `POST /tasks/:taskId/release`, `/reassign` (ADR-038)                                                                                               |
 
 ### Developer
 
@@ -161,4 +161,8 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   `buildReviewedDraftContents`, `createTaskInTransaction`, `persistReviewedDraftInTransaction`,
   `FeatureSpecModel.applyFingerprint` untuk idempotency scope `(workspaceId, actorId, idempotencyKey)`,
   `FeatureSpecVersionModel.snapshot.publishPayloadDigest` untuk deteksi konflik payload, dan audit
-  `actorType: 'agent', via: 'mcp'`; `0` migrasi database baru).
+  `actorType: 'agent', via: 'mcp'`; `0` migrasi database baru), serta pada `P6`: `find_available_assignees`
+  (`McpFindAvailableAssigneesInputSchema`/`ResultSchema` menyaring role `dev`/`qa` + `memberSupportsDeliveryArea`
+  serta menyembunyikan ID/Workspace bentrok lintas Workspace `AUTH-011` dan bebas poin/cuti `K9 = a`) dan
+  `check_assignment_conflict` (`McpCheckAssignmentConflictInputSchema`/`ResultSchema` memverifikasi
+  member aktif non-`support` lalu memanggil `capacityService.previewAssignmentConflict`; `0` migrasi).

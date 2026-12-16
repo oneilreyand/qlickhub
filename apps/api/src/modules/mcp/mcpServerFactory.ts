@@ -9,6 +9,8 @@ import { isPlanner } from '../../policies/shared.js';
 import { workspaceService } from '../workspaces/workspaceService.js';
 import { workQueueService } from '../workQueue/workQueueService.js';
 import {
+  checkAssignmentConflict,
+  findAvailableAssignees,
   getPlannerFeatureSpec,
   listPlannerFeatureFolders,
   previewGroomedFeature,
@@ -183,6 +185,73 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
         annotations: READ_ONLY,
       },
       (args) => guarded(() => getPlannerFeatureSpec(userId, args)),
+    );
+
+    server.registerTool(
+      'find_available_assignees',
+      {
+        title: 'Find available assignees',
+        description:
+          'List active Workspace members matching a subtask deliveryArea with date conflict indicators and unscheduled load (no capacity points, K9=a; cross-Workspace details redacted, AUTH-011).',
+        inputSchema: fromJsonSchema<Record<string, unknown>>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Target Workspace id' },
+            deliveryArea: {
+              type: 'string',
+              enum: ['frontend', 'backend', 'mobile', 'fullstack', 'qa'],
+              description: 'Subtask delivery area',
+            },
+            startDate: {
+              type: 'string',
+              description: 'Optional YYYY-MM-DD candidate start date (requires dueDate)',
+            },
+            dueDate: {
+              type: 'string',
+              description: 'Optional YYYY-MM-DD candidate due date (requires startDate)',
+            },
+            includeCrossWorkspaceConflicts: {
+              type: 'boolean',
+              description: 'Include cross-Workspace conflict checks (redacted per AUTH-011)',
+            },
+          },
+          required: ['workspaceId', 'deliveryArea'],
+          additionalProperties: false,
+        }),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => findAvailableAssignees(userId, args)),
+    );
+
+    server.registerTool(
+      'check_assignment_conflict',
+      {
+        title: 'Check assignment schedule conflict',
+        description:
+          'Advisory schedule conflict preview for an active Workspace assignee over a date range, matching POST /capacity/assignment-preview with AUTH-011 redaction.',
+        inputSchema: fromJsonSchema<Record<string, unknown>>({
+          type: 'object',
+          properties: {
+            workspaceId: { type: 'string', format: 'uuid', description: 'Target Workspace id' },
+            assigneeId: {
+              type: 'string',
+              format: 'uuid',
+              description: 'Candidate assignee user id',
+            },
+            startDate: { type: 'string', description: 'Candidate start date (YYYY-MM-DD)' },
+            dueDate: { type: 'string', description: 'Candidate due date (YYYY-MM-DD)' },
+            excludeSubtaskId: {
+              type: 'string',
+              format: 'uuid',
+              description: 'Optional subtask id to exclude when editing an existing assignment',
+            },
+          },
+          required: ['workspaceId', 'assigneeId', 'startDate', 'dueDate'],
+          additionalProperties: false,
+        }),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => checkAssignmentConflict(userId, args)),
     );
 
     server.registerTool(
