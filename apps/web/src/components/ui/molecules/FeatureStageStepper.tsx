@@ -47,7 +47,7 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
 
   return (
     <nav aria-label="Tahap Feature" className={className}>
-      <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ol className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {ORDER.map((stage, index) => {
           const isDisabled = disabledStages.includes(stage);
           const isSelected = selectedStage === stage;
@@ -80,11 +80,11 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
                     : undefined
                 }
                 onClick={() => onSelect(stage)}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] disabled:cursor-not-allowed disabled:opacity-60 ${tone}`}
+                className={`flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] disabled:cursor-not-allowed disabled:opacity-60 ${tone}`}
               >
                 <span
                   aria-hidden="true"
-                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
                     isDone
                       ? 'bg-[#7CB518] text-white'
                       : isSelected

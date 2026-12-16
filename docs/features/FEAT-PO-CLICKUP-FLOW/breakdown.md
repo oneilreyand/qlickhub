@@ -1,0 +1,67 @@
+# FEAT-PO-CLICKUP-FLOW — Tahap 3: Breakdown (Phase → Task BE · FE · QA)
+
+**Status:** Disetujui
+**Gerbang:** G3 — disetujui oleh Owner (2026-12-16, pesan `ok jalakan phase 1`); sekaligus Approval Window untuk Phase 1
+**PRD:** [product.md](product.md)
+**Applicable Policy IDs:** AI-002, AI-009, AI-014, SDLC-001, SDLC-002
+
+## 1. Peta phase
+
+```mermaid
+flowchart LR
+    P1["Phase 1: Feature Detail Split-View<br/>AC-1.1, AC-1.2, AC-1.3"] --> P2["Phase 2: Unified Tahap Task<br/>AC-2.1"]
+    P2 --> P3["Phase 3: ClickUp Doc Plan & PRD<br/>AC-3.1"]
+    P3 --> P4["Phase 4: Task Hub List/Kanban/Jadwal<br/>AC-4.1"]
+    P4 --> P5["Phase 5: Subtask Detail, Beranda & Inbox<br/>AC-5.1"]
+```
+
+| Phase | Tujuan (hasil yang bisa dilihat user)                                | AC                     | WRA  | Bergantung pada | Status      |
+| ----- | -------------------------------------------------------------------- | ---------------------- | ---- | --------------- | ----------- |
+| P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Berjalan    |
+| P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Belum mulai |
+| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Belum mulai |
+| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Belum mulai |
+| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai |
+
+## 2. Task per phase
+
+### Phase 1 — Feature Detail ClickUp Split-View
+
+| Task ID | Layer | Pekerjaan                                                                                     | File/path perkiraan                                                                                                       | AC             | Bukti selesai                                                 | Assignee          |
+| ------- | ----- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------- | ----------------- |
+| P1-BE-1 | BE    | N/A — reuse `PATCH /tasks/:id` & release readiness API existing                               | —                                                                                                                         | AC-1.1, AC-1.2 | Terkonfirmasi tidak ada perubahan backend                     | N/A               |
+| P1-FE-1 | FE    | Buat `FeaturePropertiesBar` (inline edit Planner + read-only non-Planner)                     | `apps/web/src/components/ui/organisms/taskDetail/FeaturePropertiesBar.tsx`                                                | AC-1.1, AC-1.3 | Vitest + `theme:check` + `typecheck`                          | Gemini 4 Hydrogen |
+| P1-FE-2 | FE    | Buat `FeatureContextRail` & integrasikan Split-View di `FeatureDetailPage`/`TaskDetailDrawer` | `apps/web/src/components/ui/organisms/taskDetail/FeatureContextRail.tsx`, `TaskDetailDrawer.tsx`, `FeatureDetailPage.tsx` | AC-1.2, AC-1.3 | Vitest `FeatureDetailPage` + `TaskDetailDrawer` + `build:web` | Gemini 4 Hydrogen |
+| P1-QA-1 | QA    | Verifikasi state UI, Light/Dark, 3 viewport, & lint/validate/build                            | `apps/web/src/components/ui/organisms/taskDetail/__tests__/**`, `apps/web/src/pages/__tests__/FeatureDetailPage.test.tsx` | AC-1.1..1.3    | `npm run validate`, Vitest, `npm run build:web`               | Verifier / CI     |
+
+WRA Phase 1 (8 dimensi, 0–2): requirement 0 · lapisan 0 · data 0 · authorization 0 · contract 0 · ketersinggungan 1 · validasi 2 · eksternal 0 = **3/16**.
+
+### Phase 2 — Unified Tahap Task
+
+P2-BE-1: `N/A` (reuse subtask & trace API). P2-FE-1: Mini charts + unified subtask table + hero Gantt fokus jadwal (`AC-2.1`).
+
+### Phase 3 — ClickUp Doc Tahap Plan & Unified PRD
+
+P3-BE-1: `N/A` (reuse Brief, Requirement, FeatureSpec, dan Link API). P3-FE-1: Inline doc canvas + insert gambar/diagram/grafik/tabel (`AC-3.1`).
+
+### Phase 4 — Task Hub List, Kanban & Jadwal
+
+P4-BE-1: Evaluasi lazy load subtask jika diperlukan. P4-FE-1: Expandable nested list, Group by, Kanban mode Feature/Subtask, Gantt (`AC-4.1`).
+
+### Phase 5 — Detail Subtask, Beranda PO, PO Inbox & Quick Modals
+
+P5-BE-1: `N/A` (reuse queue & subtask API). P5-FE-1: Split-view Subtask Dev/QA, Beranda Home, PO Inbox tabs, Quick Modals/`⌘K` (`AC-5.1`).
+
+## 3. Risiko lintas phase
+
+| Risiko                                                                       | Phase | Mitigasi / rollback                                                                     |
+| ---------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------- |
+| Regresi test pada `TaskDetailDrawer.test.tsx` & `FeatureDetailPage.test.tsx` | P1    | Jaga kompatibilitas `layout="drawer"` dan selector test existing; tambah unit test baru |
+| Konflik jadwal parent–child `409` saat edit tanggal inline                   | P1    | Tangkap error 409/400 dari backend dan tampilkan pesan jelas tanpa kehilangan UI state  |
+
+## 4. Stop condition yang sudah terlihat
+
+| Phase | Stop condition                                                                              | Kapan akan diminta                     |
+| ----- | ------------------------------------------------------------------------------------------- | -------------------------------------- |
+| P1    | Perubahan menyentuh path Tier 2, contract/API/DB, atau gagal di luar scope Phase 1          | Sebelum melakukan mutasi di luar scope |
+| P2–P5 | Mulai eksekusi Phase 2 hanya setelah Phase 1 selesai dan mendapat konfirmasi lanjut Phase 2 | Setelah PR Phase 1 siap/direview       |

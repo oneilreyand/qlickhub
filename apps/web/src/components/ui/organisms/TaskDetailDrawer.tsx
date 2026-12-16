@@ -29,6 +29,7 @@ import type {
   ProductBrief,
   Requirement,
   TaskRequirementLink,
+  UpdateTaskInput,
 } from '@qlick/contracts';
 import { getTaskScheduleValidationIssue } from '@qlick/contracts';
 import { getIndonesianTaskScheduleMessage } from '../../../lib/i18n/indonesianCopy';
@@ -62,6 +63,9 @@ import type { RequirementManagerInitialState } from './RequirementManager';
 import {
   TaskDetailPageFrame,
   FeatureStageLayout,
+  FeaturePropertiesBar,
+  FeatureContextRail,
+  type FeatureContextRailTab,
   FeaturePrdSummary,
   FeaturePlanRail,
   FeaturePlanSummary,
@@ -96,6 +100,7 @@ import { useFeatureSpecAi } from '../../../lib/hooks/useFeatureSpecAi';
 import { fetchMembers } from '../../../store/workspaceSlice';
 import { useRealtimeEvents } from '../../../hooks/useRealtimeEvents';
 import type { ReleaseReadinessViewState } from '../../../lib/hooks/useReleaseReadinessMap';
+import { summarizeFeatureBugs } from '../../../lib/utils/bugLabels';
 
 export const EMPTY_DISCUSSION_ILLUSTRATION_URL =
   'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024196/ChatGPT_Image_Aug_18_2026_10_33_27_AM.png';
@@ -155,6 +160,8 @@ type DetailFrameProps = Pick<
   backLabel?: string;
   eyebrow?: string;
   meta?: string;
+  propertiesBar?: React.ReactNode;
+  sideRail?: React.ReactNode;
   breadcrumb?: string[];
 };
 
@@ -166,6 +173,8 @@ const DetailFrame: React.FC<DetailFrameProps> = ({
   headerActions,
   eyebrow,
   meta,
+  propertiesBar,
+  sideRail,
   breadcrumb,
   subtitle,
   ...frame
@@ -175,6 +184,8 @@ const DetailFrame: React.FC<DetailFrameProps> = ({
       {...frame}
       eyebrow={eyebrow}
       meta={meta}
+      propertiesBar={propertiesBar}
+      sideRail={sideRail}
       breadcrumb={breadcrumb}
       backLabel={backLabel}
       headerActions={headerActions}
@@ -207,6 +218,10 @@ export interface TaskDetailDrawerProps {
   parentTask?: Task | null;
   isParentTaskLoading?: boolean;
   releaseReadinessState?: ReleaseReadinessViewState;
+  /** Panel keputusan rilis untuk ditampilkan di sticky right rail halaman Feature. */
+  releasePanel?: React.ReactNode;
+  /** Otomatis membuka tab Rilis & Gate pada right rail (`?fokus=rilis`). */
+  focusRelease?: boolean;
   onClose: () => void;
   onNavigateToTask?: (taskId: string) => void;
   onDataChanged?: () => void;
@@ -225,6 +240,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   parentTask,
   isParentTaskLoading,
   releaseReadinessState,
+  releasePanel,
+  focusRelease = false,
   onClose,
   onNavigateToTask,
   onDataChanged,
@@ -280,7 +297,16 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   const [dueDate, setDueDate] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  useEffect(() => setSaveError(null), [task?.id]);
+  const [isUpdatingProperties, setIsUpdatingProperties] = useState(false);
+  const [propertyError, setPropertyError] = useState<string | null>(null);
+  const [requestedRailTab, setRequestedRailTab] = useState<{
+    tab: FeatureContextRailTab;
+    seq: number;
+  } | null>(null);
+  useEffect(() => {
+    setSaveError(null);
+    setPropertyError(null);
+  }, [task?.id]);
   const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
   const [isDeletingTask, setIsDeletingTask] = useState(false);
   const [isProductBriefDirty, setIsProductBriefDirty] = useState(false);
@@ -951,6 +977,43 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     }
   };
 
+  const handleUpdateProperties = async (patch: UpdateTaskInput) => {
+    if (!activeWorkspaceId || !task || !canPlan) return;
+    if (patch.status === 'done' && task.status !== 'done' && hasIncompleteSubtasks) {
+      const msg = `Task belum dapat diselesaikan: ${incompleteSubtasks.length} subtask masih berjalan. Selesaikan semua subtask terlebih dahulu.`;
+      setPropertyError(msg);
+      dispatch(enqueueSnackbar(msg, 'error'));
+      throw new Error(msg);
+    }
+
+    setPropertyError(null);
+    setIsUpdatingProperties(true);
+    try {
+      const updated = await dispatch(
+        updateTask({
+          workspaceId: activeWorkspaceId,
+          taskId: task.id,
+          input: patch,
+        }),
+      ).unwrap();
+      setStatus(updated.status);
+      setPriority(updated.priority);
+      setFolderId(updated.folderId || null);
+      setStartDate(updated.startDate || '');
+      setDueDate(updated.dueDate || '');
+      dispatch(enqueueSnackbar('Properti Feature diperbarui', 'success'));
+      void loadActivity(1);
+      onDataChanged?.();
+    } catch (err) {
+      const message = errorMessage(err, 'Properti Feature gagal diperbarui');
+      setPropertyError(message);
+      dispatch(enqueueSnackbar(message, 'error'));
+      throw err;
+    } finally {
+      setIsUpdatingProperties(false);
+    }
+  };
+
   const handleToggleComplete = async () => {
     if (!activeWorkspaceId || !task) return;
     if (!canCompleteThisTask) {
@@ -1444,6 +1507,41 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       </>
     ) : undefined;
 
+  const showFeatureSplitRail = layout === 'page' && !isSubtask;
+  const activeBugCount = bugInitialState ? summarizeFeatureBugs(bugInitialState.bugs).active : 0;
+  const stageRailNode = showFeatureSplitRail ? (
+    activeTab === 'prd-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
+      <FeaturePrdRail
+        productBrief={productBrief}
+        trace={traceForPage}
+        showBrief={!task.parentTaskId}
+        onContinue={() => handleTabChange('task-summary')}
+      />
+    ) : activeTab === 'task-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
+      <>
+        <FeatureTaskRail
+          trace={traceForPage}
+          specApplied={featureSpec?.status === 'applied'}
+          canEdit={canPlan}
+        />
+        <FeatureBugRail state={bugInitialState} onOpenBugs={() => handleTabChange('bugs')} />
+      </>
+    ) : activeTab === 'discussion' ? (
+      featureSpec ? (
+        <FeatureSpecPlanRail spec={featureSpec} onOpenPrd={() => handleTabChange('prd-summary')} />
+      ) : (
+        <FeaturePlanRail
+          hasIdea={Boolean(task.description?.trim())}
+          messageCount={commentsTotal}
+          requirementCount={traceRequirements.length}
+          subtaskCount={subtasks.length}
+          isDone={derivedStage === 'task'}
+          onContinue={() => handleTabChange('prd-summary')}
+        />
+      )
+    ) : undefined
+  ) : undefined;
+
   return (
     <>
       <DetailFrame
@@ -1451,7 +1549,53 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         backLabel={backLabel}
         headerActions={pageHeaderActions}
         eyebrow={isSubtask ? 'SUBTASK' : 'FEATURE'}
-        meta={pageMeta}
+        meta={showFeatureSplitRail ? undefined : pageMeta}
+        propertiesBar={
+          showFeatureSplitRail ? (
+            <FeaturePropertiesBar
+              task={task}
+              folders={folders}
+              members={members}
+              canPlan={canPlan}
+              releaseReadinessState={releaseReadinessState}
+              isSaving={isUpdatingProperties}
+              error={propertyError}
+              onClearError={() => setPropertyError(null)}
+              onUpdateProperties={handleUpdateProperties}
+              onOpenRelease={
+                releasePanel
+                  ? () =>
+                      setRequestedRailTab((prev) => ({ tab: 'rilis', seq: (prev?.seq ?? 0) + 1 }))
+                  : undefined
+              }
+            />
+          ) : undefined
+        }
+        sideRail={
+          showFeatureSplitRail ? (
+            <FeatureContextRail
+              stageRail={stageRailNode}
+              releasePanel={releasePanel}
+              discussionSlot={discussionWithHandoffs}
+              bugRail={
+                <FeatureBugRail
+                  state={bugInitialState}
+                  onOpenBugs={() => handleTabChange('bugs')}
+                />
+              }
+              activities={activities}
+              isLoadingActivity={isLoadingActivity}
+              activityError={activityError}
+              commentCount={commentsTotal}
+              unreadCommentCount={unreadDiscussionCount}
+              activeBugCount={activeBugCount}
+              focusRelease={focusRelease}
+              requestedTab={requestedRailTab}
+              onOpenFullActivity={() => handleTabChange('activity')}
+              onOpenFullBugs={() => handleTabChange('bugs')}
+            />
+          ) : undefined
+        }
         breadcrumb={folderPath}
         onClose={handleRequestClose}
         title={task.title}
@@ -1617,6 +1761,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                     section={activeTab === 'prd-summary' ? 'prd' : 'tasks'}
                     canEdit={canPlan}
                     members={members}
+                    stackLayout={showFeatureSplitRail}
                     onChange={setFeatureSpec}
                     onReload={() =>
                       specDraftIsDirty
@@ -1636,7 +1781,26 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 )}
               {layout === 'page' &&
                 (!featureSpec || featureSpec.status === 'applied') &&
-                activeTab === 'prd-summary' && (
+                activeTab === 'prd-summary' &&
+                (showFeatureSplitRail ? (
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <FeaturePrdSummary
+                      productBrief={productBrief}
+                      briefError={productBriefError}
+                      trace={traceForPage}
+                      fallbackRequirements={featureEligibleRequirements}
+                      showBrief={!task.parentTaskId}
+                      onEditBrief={() => handleTabChange('brief')}
+                      onManageRequirements={() => handleTabChange('prd')}
+                      canApproveBrief={canPlan}
+                      onApproveBrief={handleApproveProductBrief}
+                      workspaceId={effectiveWorkspaceId}
+                      taskId={task.id}
+                      canManageReferences={canPlan}
+                      canEdit={canPlan}
+                    />
+                  </div>
+                ) : (
                   <FeatureStageLayout
                     main={
                       <FeaturePrdSummary
@@ -1664,10 +1828,30 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       />
                     }
                   />
-                )}
+                ))}
               {layout === 'page' &&
                 (!featureSpec || featureSpec.status === 'applied') &&
-                activeTab === 'task-summary' && (
+                activeTab === 'task-summary' &&
+                (showFeatureSplitRail ? (
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <FeatureTaskSummary
+                      task={task}
+                      subtasks={subtasks}
+                      trace={traceForPage}
+                      members={members}
+                      isSubtask={isSubtask}
+                      canPlan={canPlan && !task.parentTaskId}
+                      canEditDetails={canPlan || isSubtask}
+                      onEditTask={() => handleTabChange('overview')}
+                      onOpenSubtask={(subtaskId) => onNavigateToTask?.(subtaskId)}
+                      onManageSubtasks={() => handleTabChange('subtasks')}
+                      onAddSubtask={() => {
+                        setPlannedRequirementIds([]);
+                        setIsSubtaskModalOpen(true);
+                      }}
+                    />
+                  </div>
+                ) : (
                   <FeatureStageLayout
                     main={
                       <FeatureTaskSummary
@@ -1703,7 +1887,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       )
                     }
                   />
-                )}
+                ))}
 
               {saveError && <Alert tone="error">{saveError}</Alert>}
               {/* TAB 1: OVERVIEW */}
@@ -1864,75 +2048,124 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               )}
 
               {/* TAB 7: DISCUSSION */}
-              {layout === 'page' && activeTab === 'discussion' && (
-                <FeatureStageLayout
-                  main={
-                    <>
-                      {featureSpec && (
-                        <FeatureSpecPlanPanel
-                          spec={featureSpec}
-                          canEdit={canPlan && featureSpec.status !== 'applied'}
-                          onSave={handleSaveFeatureSpecPlan}
-                          onDirtyChange={setSpecDraftIsDirty}
-                          ai={{
-                            questions: featureSpecAi.questions,
-                            busy: featureSpecAi.busy,
-                            onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
-                            onAnswer: featureSpecAi.answerQuestion,
-                            onGeneratePlan: () => void featureSpecAi.generatePlan(),
-                          }}
-                        />
-                      )}
-                      <FeaturePlanSummary
-                        hideIdea={Boolean(featureSpec)}
-                        task={task}
-                        canEdit={canEditTask && !task.parentTaskId}
-                        messageCount={commentsTotal}
-                        onSaveIdea={async (nextDescription) => {
-                          if (!activeWorkspaceId) return;
-                          try {
-                            await dispatch(
-                              updateTask({
-                                workspaceId: activeWorkspaceId,
-                                taskId: task.id,
-                                input: { description: nextDescription },
-                              }),
-                            ).unwrap();
-                            dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
-                            onDataChanged?.();
-                          } catch (err) {
-                            dispatch(
-                              enqueueSnackbar(
-                                err instanceof Error ? err.message : 'Ide awal gagal disimpan',
-                                'error',
-                              ),
-                            );
-                            throw err;
-                          }
-                        }}
-                        discussion={discussionWithHandoffs}
-                      />
-                    </>
-                  }
-                  rail={
-                    featureSpec ? (
-                      <FeatureSpecPlanRail
+              {layout === 'page' &&
+                activeTab === 'discussion' &&
+                (showFeatureSplitRail ? (
+                  <div className="flex min-w-0 flex-col gap-4">
+                    {featureSpec && (
+                      <FeatureSpecPlanPanel
                         spec={featureSpec}
-                        onOpenPrd={() => handleTabChange('prd-summary')}
+                        canEdit={canPlan && featureSpec.status !== 'applied'}
+                        onSave={handleSaveFeatureSpecPlan}
+                        onDirtyChange={setSpecDraftIsDirty}
+                        ai={{
+                          questions: featureSpecAi.questions,
+                          busy: featureSpecAi.busy,
+                          onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
+                          onAnswer: featureSpecAi.answerQuestion,
+                          onGeneratePlan: () => void featureSpecAi.generatePlan(),
+                        }}
                       />
-                    ) : (
-                      <FeaturePlanRail
-                        hasIdea={Boolean(task.description?.trim())}
-                        messageCount={commentsTotal}
-                        requirementCount={traceRequirements.length}
-                        subtaskCount={subtasks.length}
-                        isDone={derivedStage === 'task'}
-                        onContinue={() => handleTabChange('prd-summary')}
-                      />
-                    )
-                  }
-                />
-              )}
+                    )}
+                    <FeaturePlanSummary
+                      hideIdea={Boolean(featureSpec)}
+                      task={task}
+                      canEdit={canEditTask && !task.parentTaskId}
+                      messageCount={commentsTotal}
+                      onSaveIdea={async (nextDescription) => {
+                        if (!activeWorkspaceId) return;
+                        try {
+                          await dispatch(
+                            updateTask({
+                              workspaceId: activeWorkspaceId,
+                              taskId: task.id,
+                              input: { description: nextDescription },
+                            }),
+                          ).unwrap();
+                          dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
+                          onDataChanged?.();
+                        } catch (err) {
+                          dispatch(
+                            enqueueSnackbar(
+                              err instanceof Error ? err.message : 'Ide awal gagal disimpan',
+                              'error',
+                            ),
+                          );
+                          throw err;
+                        }
+                      }}
+                      discussion={discussionWithHandoffs}
+                    />
+                  </div>
+                ) : (
+                  <FeatureStageLayout
+                    main={
+                      <>
+                        {featureSpec && (
+                          <FeatureSpecPlanPanel
+                            spec={featureSpec}
+                            canEdit={canPlan && featureSpec.status !== 'applied'}
+                            onSave={handleSaveFeatureSpecPlan}
+                            onDirtyChange={setSpecDraftIsDirty}
+                            ai={{
+                              questions: featureSpecAi.questions,
+                              busy: featureSpecAi.busy,
+                              onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
+                              onAnswer: featureSpecAi.answerQuestion,
+                              onGeneratePlan: () => void featureSpecAi.generatePlan(),
+                            }}
+                          />
+                        )}
+                        <FeaturePlanSummary
+                          hideIdea={Boolean(featureSpec)}
+                          task={task}
+                          canEdit={canEditTask && !task.parentTaskId}
+                          messageCount={commentsTotal}
+                          onSaveIdea={async (nextDescription) => {
+                            if (!activeWorkspaceId) return;
+                            try {
+                              await dispatch(
+                                updateTask({
+                                  workspaceId: activeWorkspaceId,
+                                  taskId: task.id,
+                                  input: { description: nextDescription },
+                                }),
+                              ).unwrap();
+                              dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
+                              onDataChanged?.();
+                            } catch (err) {
+                              dispatch(
+                                enqueueSnackbar(
+                                  err instanceof Error ? err.message : 'Ide awal gagal disimpan',
+                                  'error',
+                                ),
+                              );
+                              throw err;
+                            }
+                          }}
+                          discussion={discussionWithHandoffs}
+                        />
+                      </>
+                    }
+                    rail={
+                      featureSpec ? (
+                        <FeatureSpecPlanRail
+                          spec={featureSpec}
+                          onOpenPrd={() => handleTabChange('prd-summary')}
+                        />
+                      ) : (
+                        <FeaturePlanRail
+                          hasIdea={Boolean(task.description?.trim())}
+                          messageCount={commentsTotal}
+                          requirementCount={traceRequirements.length}
+                          subtaskCount={subtasks.length}
+                          isDone={derivedStage === 'task'}
+                          onContinue={() => handleTabChange('prd-summary')}
+                        />
+                      )
+                    }
+                  />
+                ))}
               {layout !== 'page' && activeTab === 'discussion' && discussionWithHandoffs}
             </>
           )}

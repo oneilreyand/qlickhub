@@ -130,41 +130,39 @@ export const FeatureDetailPage: React.FC = () => {
     );
   }
 
-  // E2E-SDLC-FLOW P4: Keputusan Rilis dicatat di halaman Feature, tujuan kartu antrean
-  // "Catat Keputusan Rilis" (`?fokus=rilis`).
+  // E2E-SDLC-FLOW P4: Keputusan Rilis dicatat di sticky right rail halaman Feature, tujuan
+  // kartu antrean "Catat Keputusan Rilis" (`?fokus=rilis`).
+  const focusRelease = searchParams.get('fokus') === 'rilis';
   const showRelease =
     !task.parentTaskId && Boolean(activeWorkspaceId) && RELEASE_DECIDER_ROLES.has(workspaceRole);
   const releasePanel = showRelease ? (
-    <section className="mx-auto mt-6 w-full max-w-6xl" aria-label="Keputusan rilis">
-      <ReleaseAssurancePanel
-        workspaceId={activeWorkspaceId!}
-        featureTaskId={task.id}
-        currentUserId={currentUserId ?? undefined}
-        userRole={workspaceRole}
-        mode="release"
-        focusWhenReady={searchParams.get('fokus') === 'rilis'}
-        onDataChanged={handleDataChanged}
-      />
-    </section>
+    <ReleaseAssurancePanel
+      workspaceId={activeWorkspaceId!}
+      featureTaskId={task.id}
+      currentUserId={currentUserId ?? undefined}
+      userRole={workspaceRole}
+      mode="release"
+      focusWhenReady={focusRelease}
+      onDataChanged={handleDataChanged}
+    />
   ) : null;
 
   return (
-    <>
-      <TaskDetailDrawer
-        layout="page"
-        backLabel="Task Hub"
-        initialTab={initialTab}
-        onTabChange={handleTabChange}
-        task={task}
-        folders={folders}
-        parentTask={parentTask}
-        isParentTaskLoading={isParentTaskLoading}
-        releaseReadinessState={releaseReadinessStateByFeatureId[featureTaskId!]}
-        onClose={handleClose}
-        onNavigateToTask={handleNavigateToTask}
-        onDataChanged={handleDataChanged}
-      />
-      {releasePanel}
-    </>
+    <TaskDetailDrawer
+      layout="page"
+      backLabel="Task Hub"
+      initialTab={initialTab}
+      onTabChange={handleTabChange}
+      task={task}
+      folders={folders}
+      parentTask={parentTask}
+      isParentTaskLoading={isParentTaskLoading}
+      releaseReadinessState={releaseReadinessStateByFeatureId[featureTaskId!]}
+      releasePanel={releasePanel}
+      focusRelease={focusRelease}
+      onClose={handleClose}
+      onNavigateToTask={handleNavigateToTask}
+      onDataChanged={handleDataChanged}
+    />
   );
 };

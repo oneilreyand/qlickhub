@@ -43,6 +43,8 @@ vi.mock('../../components/ui/organisms/TaskDetailDrawer', () => ({
     layout,
     initialTab,
     backLabel,
+    releasePanel,
+    focusRelease,
     onClose,
     onTabChange,
   }: {
@@ -50,10 +52,17 @@ vi.mock('../../components/ui/organisms/TaskDetailDrawer', () => ({
     layout?: string;
     initialTab?: string;
     backLabel?: string;
+    releasePanel?: React.ReactNode;
+    focusRelease?: boolean;
     onClose: () => void;
     onTabChange?: (tabId: string) => void;
   }) => (
-    <div data-testid="feature-page" data-layout={layout} data-initial-tab={initialTab ?? ''}>
+    <div
+      data-testid="feature-page"
+      data-layout={layout}
+      data-initial-tab={initialTab ?? ''}
+      data-focus-release={String(Boolean(focusRelease))}
+    >
       <span>{task.title}</span>
       <button type="button" onClick={onClose}>
         {backLabel}
@@ -61,6 +70,7 @@ vi.mock('../../components/ui/organisms/TaskDetailDrawer', () => ({
       <button type="button" onClick={() => onTabChange?.('subtasks')}>
         ke Subtask
       </button>
+      {releasePanel}
     </div>
   ),
 }));
@@ -194,6 +204,7 @@ describe('FeatureDetailPage', () => {
     getTaskMock.mockResolvedValue(feature);
     const { unmount } = renderPage(`/work/features/${featureId}?fokus=rilis`, 'po');
     const panel = await screen.findByTestId('release-panel');
+    expect(screen.getByTestId('feature-page')).toHaveAttribute('data-focus-release', 'true');
     expect(panel).toHaveAttribute('data-mode', 'release');
     expect(panel).toHaveAttribute('data-focus', 'true');
     unmount();
