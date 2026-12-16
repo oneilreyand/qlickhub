@@ -1268,7 +1268,7 @@ describe('TaskDetailDrawer UI Component', () => {
       expect(screen.getByRole('button', { name: 'Aktivitas' })).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: 'Bagian dan aksi lainnya' }));
-      expect(screen.getByRole('button', { name: /Bug/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Bug$/ })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Jejak Delivery/ })).toBeInTheDocument();
     });
 
@@ -1475,7 +1475,7 @@ describe('TaskDetailDrawer UI Component', () => {
       await screen.findByRole('heading', { name: 'Test Parent Task Title' });
 
       fireEvent.click(screen.getByRole('button', { name: 'Bagian dan aksi lainnya' }));
-      fireEvent.click(screen.getByRole('button', { name: /Bug/ }));
+      fireEvent.click(screen.getByRole('button', { name: /^Bug$/ }));
 
       expect(
         stepper()

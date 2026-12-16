@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  BugModel,
   QaDocumentModel,
   QaDocumentVersionModel,
   TaskDocumentModel,
@@ -87,4 +88,18 @@ test('Feature page shows subtask status and a draft Brief note', async ({ page }
   // PRD is not ticked while the Brief is a draft: it shows its number.
   await expect(prdStep).toContainText('2');
   await page.screenshot({ path: testInfo.outputPath('feature-signals.png'), fullPage: true });
+});
+
+test('Task stage shows unfinished Feature Bugs and opens the Bug tab', async ({
+  page,
+}, testInfo) => {
+  const bug = await BugModel.findByPk(pageContext.bugId);
+  await login(page, pageUsers.po.email);
+  await page.goto(`/work/features/${bug!.featureTaskId}?tahap=task`);
+  const card = page.getByRole('complementary', { name: 'Bug Feature' });
+  await expect(card.getByText('1 Bug belum selesai')).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText('1 kritis/tinggi — menahan rilis')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('feature-bug-rail.png'), fullPage: true });
+  await card.getByRole('button', { name: 'Lihat Bug' }).click();
+  await expect(page.getByText(bug!.title).first()).toBeVisible();
 });

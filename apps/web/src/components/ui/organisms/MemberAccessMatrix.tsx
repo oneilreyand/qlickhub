@@ -263,10 +263,14 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                       const membership = person.memberships.find(
                         (m) => m.workspaceId === workspace.id,
                       );
+                      // AUTH-018: an Admin cannot change another Admin, so the cell is not offered.
+                      const adminLocked =
+                        membership?.role === 'admin' && workspace.actorRole !== 'owner';
                       const readOnly =
                         workspace.archived ||
                         membership?.role === 'owner' ||
-                        person.userId === currentUserId;
+                        person.userId === currentUserId ||
+                        adminLocked;
                       if (membership) {
                         const label = cellLabel(membership.role, membership.specialties);
                         const expiryNote = membership.expired
@@ -288,7 +292,14 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
                         return (
                           <td key={workspace.id} className="px-3 py-3">
                             {readOnly ? (
-                              <span className="inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-semibold text-stone-700 dark:text-stone-300">
+                              <span
+                                title={
+                                  adminLocked
+                                    ? 'Hanya Owner Workspace yang bisa mengubah Admin'
+                                    : undefined
+                                }
+                                className="inline-flex min-h-[40px] items-center rounded-xl px-3 text-sm font-semibold text-stone-700 dark:text-stone-300"
+                              >
                                 <span>
                                   {label}
                                   {expiryTag}
@@ -340,7 +351,10 @@ export const MemberAccessMatrix: React.FC<MemberAccessMatrixProps> = ({
         )}
         <p className="border-t border-stone-100 px-5 py-3 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400">
           Ubah peran langsung dari sel. Setiap perubahan tersimpan per workspace dan tercatat di log
-          aktivitas keanggotaan. Peran Owner dan aksesmu sendiri tidak bisa diubah di sini.
+          aktivitas keanggotaan. Peran Owner dan aksesmu sendiri tidak bisa diubah di sini
+          {overview.workspaces.some((workspace) => workspace.actorRole !== 'owner')
+            ? '; Admin hanya bisa diubah oleh Owner Workspace.'
+            : '.'}
         </p>
       </div>
     </section>

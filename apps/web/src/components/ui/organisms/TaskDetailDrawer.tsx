@@ -69,6 +69,7 @@ import {
   FeatureSpecPlanRail,
   FeaturePrdRail,
   FeatureTaskSummary,
+  FeatureBugRail,
   FeatureTaskRail,
   TaskDetailOverviewTab,
   TaskDetailProductBriefTab,
@@ -1688,11 +1689,17 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                     }
                     rail={
                       isSubtask ? undefined : (
-                        <FeatureTaskRail
-                          trace={traceForPage}
-                          specApplied={featureSpec?.status === 'applied'}
-                          canEdit={canPlan}
-                        />
+                        <>
+                          <FeatureTaskRail
+                            trace={traceForPage}
+                            specApplied={featureSpec?.status === 'applied'}
+                            canEdit={canPlan}
+                          />
+                          <FeatureBugRail
+                            state={bugInitialState}
+                            onOpenBugs={() => handleTabChange('bugs')}
+                          />
+                        </>
                       )
                     }
                   />
