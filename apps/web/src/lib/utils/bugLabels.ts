@@ -63,3 +63,19 @@ export const TICKET_CHANNEL_LABELS: Record<TicketChannel, string> = {
   in_app: 'Aplikasi',
   other: 'Lainnya',
 };
+
+/** Bugs still needing work on a Feature: not verified and not rejected (FEATURE-BUG-SIGNALS). */
+export function summarizeFeatureBugs(bugs: Array<{ status: BugStatus; severity: BugSeverity }>): {
+  total: number;
+  active: number;
+  criticalHighActive: number;
+} {
+  const active = bugs.filter((bug) => bug.status !== 'verified' && bug.status !== 'rejected');
+  return {
+    total: bugs.length,
+    active: active.length,
+    criticalHighActive: active.filter(
+      (bug) => bug.severity === 'critical' || bug.severity === 'high',
+    ).length,
+  };
+}

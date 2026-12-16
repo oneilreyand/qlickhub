@@ -68,12 +68,15 @@ test('Admin sees another Admin read-only and no Admin role; Owner keeps it', asy
   page,
 }, testInfo) => {
   await login(page, people.admin.email);
-  await cell(page, people.admin2.name).click({ timeout: 30_000 });
-  await expect(page.getByText('Hanya Owner yang bisa mengubah Admin')).toBeVisible();
-  await expect(page.getByRole('dialog').getByLabel('Peran', { exact: true })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Keluarkan dari workspace' })).toHaveCount(0);
+  // The other Admin's cell is read-only for an Admin (AUTH-018), with the reason as a tooltip.
+  await expect(cell(page, people.qa.name)).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page.getByRole('button', { name: new RegExp(`^Ubah akses ${people.admin2.name} di `) }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByTitle('Hanya Owner Workspace yang bisa mengubah Admin').first(),
+  ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('admin-sees-admin.png') });
-  await page.keyboard.press('Escape');
 
   await cell(page, people.qa.name).click();
   const options = await page

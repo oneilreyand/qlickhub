@@ -6,6 +6,7 @@ import {
   FeaturePrdSummary,
   FeatureTaskRail,
   FeatureTaskSummary,
+  FeatureBugRail,
 } from '../FeatureStagePanels';
 
 const id = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -279,6 +280,63 @@ describe('FeatureTaskSummary', () => {
     expect(screen.getByRole('button', { name: 'Lihat semua' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Lihat detail' }));
     expect(onEditTask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('FeatureBugRail (FEATURE-BUG-SIGNALS)', () => {
+  const bug = (status: string, severity: string) => ({ status, severity }) as never;
+
+  it('counts unfinished Bugs and flags critical/high ones', () => {
+    const onOpenBugs = vi.fn();
+    render(
+      <FeatureBugRail
+        state={{
+          bugs: [
+            bug('open', 'critical'),
+            bug('resolved', 'high'),
+            bug('in_progress', 'low'),
+            bug('verified', 'critical'),
+            bug('rejected', 'high'),
+          ],
+          error: null,
+          permissionDenied: false,
+        }}
+        onOpenBugs={onOpenBugs}
+      />,
+    );
+    expect(screen.getByText('3 Bug belum selesai')).toBeInTheDocument();
+    expect(screen.getByText('2 kritis/tinggi — menahan rilis')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat Bug' }));
+    expect(onOpenBugs).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when every Bug is done, when there are none, and while loading', () => {
+    const { rerender } = render(
+      <FeatureBugRail
+        state={{ bugs: [bug('verified', 'high')], error: null, permissionDenied: false }}
+        onOpenBugs={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Semua Bug sudah selesai.')).toBeInTheDocument();
+    rerender(
+      <FeatureBugRail
+        state={{ bugs: [], error: null, permissionDenied: false }}
+        onOpenBugs={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Belum ada Bug.')).toBeInTheDocument();
+    rerender(<FeatureBugRail onOpenBugs={vi.fn()} />);
+    expect(screen.getByText('Memuat Bug…')).toBeInTheDocument();
+  });
+
+  it('shows nothing when Bugs are not readable', () => {
+    const { container } = render(
+      <FeatureBugRail
+        state={{ bugs: [], error: null, permissionDenied: true }}
+        onOpenBugs={vi.fn()}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });
 

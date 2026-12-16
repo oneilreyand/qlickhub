@@ -12,6 +12,8 @@ import {
   getAreaLabel,
   getInitials,
 } from '../../../../lib/utils/featureDisplay';
+import type { BugSeverity, BugStatus } from '@qlick/contracts';
+import { summarizeFeatureBugs } from '../../../../lib/utils/bugLabels';
 
 const cardClass =
   'rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]';
@@ -633,6 +635,56 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
         </section>
       )}
     </>
+  );
+};
+
+export interface FeatureBugRailProps {
+  /** Undefined while loading. */
+  state?: {
+    bugs: Array<{ status: BugStatus; severity: BugSeverity }>;
+    error: string | null;
+    permissionDenied: boolean;
+  };
+  onOpenBugs: () => void;
+}
+
+/**
+ * FEATURE-BUG-SIGNALS: Bug yang belum selesai pada Feature ini, terlihat di tahap Task tanpa membuka
+ * tab Bug. "Belum selesai" = bukan terverifikasi dan bukan ditolak.
+ */
+export const FeatureBugRail: React.FC<FeatureBugRailProps> = ({ state, onOpenBugs }) => {
+  if (state?.permissionDenied) return null;
+  const summary = state ? summarizeFeatureBugs(state.bugs) : null;
+  return (
+    <RailCard title="Bug Feature">
+      {!state ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">Memuat Bug…</p>
+      ) : state.error ? (
+        <p className="text-sm text-rose-700 dark:text-rose-300">{state.error}</p>
+      ) : summary && summary.active > 0 ? (
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+            {summary.active} Bug belum selesai
+          </p>
+          {summary.criticalHighActive > 0 ? (
+            <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+              {summary.criticalHighActive} kritis/tinggi — menahan rilis
+            </p>
+          ) : (
+            <p className="text-sm text-stone-500 dark:text-stone-400">
+              Tidak ada yang kritis/tinggi.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-[#3F6212] dark:text-[#B1E743]">
+          {summary && summary.total > 0 ? 'Semua Bug sudah selesai.' : 'Belum ada Bug.'}
+        </p>
+      )}
+      <Button className="mt-3" variant="outline" size="sm" onClick={onOpenBugs}>
+        Lihat Bug
+      </Button>
+    </RailCard>
   );
 };
 
