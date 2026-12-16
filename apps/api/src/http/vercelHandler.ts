@@ -5,6 +5,7 @@ export const REWRITE_PREFIXES = [
   '/v1/',
   '/oauth/',
   '/.well-known/oauth-authorization-server/',
+  '/.well-known/oauth-protected-resource/',
 ] as const;
 
 export const createVercelHandler = () => {

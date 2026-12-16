@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P1B",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/package.json",
+    "apps/api/src/app.ts",
+    "apps/api/src/http/vercelHandler.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpOAuthPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bUnit.test.ts",
+    "apps/api/src/modules/mcp/mcpAuthServer.ts",
+    "apps/api/src/modules/mcp/mcpRoutes.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "apps/api/src/modules/mcp/mcpTokenVerifier.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-01B.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P1B_READ_2026-12-16.md",
+    "package-lock.json",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P1B.json",
+    "vercel.json"
+  ],
+  "scopes": ["dataAccess", "performance"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "npm --prefix apps/api run test:integration: 834 passed, 0 failed, 0 skipped across 172 suites against disposable PostgreSQL (includes mcpP1bToolsPostgresIntegration 4/4 verifying live role downgrade, offboarding, expired/archived Workspace scoping, K4 tools/list, and token revocation)",
+        "npm run migrations:prod:check: Production is up to date (20261215000108-create-mcp-oauth-store.cjs), 0 new migrations in P1b"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "npm run build: @qlick/contracts, @qlick/api, and @qlick/web (vite build, 1877 modules) exited 0",
+        "npm --prefix packages/contracts run test: 111/111 passed across 28 suites; npm --prefix apps/web run test: 178/178 files, 1031/1031 tests passed; npm run quality:test: 19/19 passed",
+        "Stateless per-request createMcpHandler(..., { legacy: 'stateless', responseMode: 'json' }) protected by distributed Postgres mcpApiRateLimiter (429 verified in mcpP1bUnit 4/4)"
+      ]
+    }
+  }
+}

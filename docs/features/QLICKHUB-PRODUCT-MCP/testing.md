@@ -4,26 +4,26 @@
 **Gerbang:** G5 — verifier independen
 **Applicable Policy IDs:** AI-003, AI-004, AI-008, AI-010, TEST-001, DOC-005, AUTH-011
 
-| AC     | Phase | Bukti direncanakan                                                | Tercapai    |
-| ------ | ----- | ----------------------------------------------------------------- | ----------- |
-| AC-1.1 | P1    | E3 token expiry/revoke/audience + E4 login                        | Belum diuji |
-| AC-1.2 | P1    | E3 dua Workspace, nonmember, role downgrade, Planner vs Dev/QA    | Belum diuji |
-| AC-2.1 | P2    | E2 field errors + E3 no domain write                              | Belum diuji |
-| AC-3.1 | P3    | E3 full hierarchy read-back + E4 link/UI                          | Belum diuji |
-| AC-3.2 | P3    | E3 concurrent retry, key conflict, response loss setelah commit   | Belum diuji |
-| AC-3.3 | P3    | E3 injected transactional failure, 0 partial records              | Belum diuji |
-| AC-3.4 | P3    | E3 audit actor/channel, inspeksi log secret-free                  | Belum diuji |
-| AC-4.1 | P4    | E4 login, preview, explicit publish di setiap client              | Belum diuji |
-| AC-5.1 | P6    | E3 spesialisasi cocok/tidak, tanpa poin (K9 = a)                  | Belum diuji |
-| AC-5.2 | P6    | E3 hasil = assignment-preview, tidak memblokir, redaksi AUTH-011  | Belum diuji |
-| AC-6.1 | P7    | E3 Dev/QA task terkait vs tidak terkait (403 tanpa isi)           | Belum diuji |
-| AC-6.2 | P7    | E3 antrean = my-work-queue per Workspace                          | Belum diuji |
-| AC-7.1 | P7    | E3 Owner/Admin vs PO/Dev/QA pada endpoint Leader                  | Belum diuji |
-| AC-8.1 | P8a   | E3 transisi status Dev, assignee, 409 claim, audit; E4 client     | Belum diuji |
-| AC-8.2 | P8b   | E3 aturan QA executor/reviewer, run/hasil, audit; E4 client       | Belum diuji |
-| AC-8.3 | P8a/b | E3 setiap tool write: role/assignee salah → error REST, 0 mutasi  | Belum diuji |
-| AC-9.1 | P7    | E2 snapshot katalog + E3 tools/list tanpa tool K6 untuk tiap role | Belum diuji |
-| AC-9.2 | P7    | E3 user multi-role lintas Workspace; E4 tools/list_changed        | Belum diuji |
+| AC     | Phase | Bukti direncanakan                                                        | Tercapai                  |
+| ------ | ----- | ------------------------------------------------------------------------- | ------------------------- |
+| AC-1.1 | P1b   | E3 token/scope/revocation + PG session check (sisa E4 login klien)        | E3 lulus (`P1b`); sisa E4 |
+| AC-1.2 | P1b   | E3 dua Workspace, nonmember, expired, role downgrade live, Planner vs Dev | E3 lulus (`P1b`); sisa E4 |
+| AC-2.1 | P2    | E2 field errors + E3 no domain write                                      | Belum diuji               |
+| AC-3.1 | P3    | E3 full hierarchy read-back + E4 link/UI                                  | Belum diuji               |
+| AC-3.2 | P3    | E3 concurrent retry, key conflict, response loss setelah commit           | Belum diuji               |
+| AC-3.3 | P3    | E3 injected transactional failure, 0 partial records                      | Belum diuji               |
+| AC-3.4 | P3    | E3 audit actor/channel, inspeksi log secret-free                          | Belum diuji               |
+| AC-4.1 | P4    | E4 login, preview, explicit publish di setiap client                      | Belum diuji               |
+| AC-5.1 | P6    | E3 spesialisasi cocok/tidak, tanpa poin (K9 = a)                          | Belum diuji               |
+| AC-5.2 | P6    | E3 hasil = assignment-preview, tidak memblokir, redaksi AUTH-011          | Belum diuji               |
+| AC-6.1 | P7    | E3 Dev/QA task terkait vs tidak terkait (403 tanpa isi)                   | Belum diuji               |
+| AC-6.2 | P7    | E3 antrean = my-work-queue per Workspace                                  | Belum diuji               |
+| AC-7.1 | P7    | E3 Owner/Admin vs PO/Dev/QA pada endpoint Leader                          | Belum diuji               |
+| AC-8.1 | P8a   | E3 transisi status Dev, assignee, 409 claim, audit; E4 client             | Belum diuji               |
+| AC-8.2 | P8b   | E3 aturan QA executor/reviewer, run/hasil, audit; E4 client               | Belum diuji               |
+| AC-8.3 | P8a/b | E3 setiap tool write: role/assignee salah → error REST, 0 mutasi          | Belum diuji               |
+| AC-9.1 | P7    | E2 snapshot katalog + E3 tools/list tanpa tool K6 untuk tiap role         | Belum diuji               |
+| AC-9.2 | P7    | E3 user multi-role lintas Workspace; E4 tools/list_changed                | Belum diuji               |
 
 Database/interface tests memakai disposable PostgreSQL dan canonical migrations; fixtures factory
 persisten. Tidak mock Sequelize, auth policy, atau internal interfaces. Mock hanya seam eksternal.
@@ -57,7 +57,8 @@ mengulang E2/E3/E4 pada tahap G5:
       Claude Code CLI, Codex CLI (`OAuth`), dan Playwright Chrome (`owner` & `dev.be`, p50 `157–159 ms`).
 - [x] **Rate limiter PostgreSQL terdistribusi (`P1a`, `/oauth` & `/mcp` siap):** `createMcpRateLimiter` memakai `PostgresRateLimiter` + `DistributedRateLimitStore` (`consume_link_preview_rate_limit`), diuji `429` lintas 2 pool `Sequelize` independen pada PostgreSQL disposable.
 - [x] **Migrasi resmi `P1a` ber-RLS & cleanup `expires_at`:** migrasi kanonikal additive `20261215000108-create-mcp-oauth-store.cjs` (`ENABLE ROW LEVEL SECURITY` / `DATA-007`, tanpa `DROP mcp_spike_oidc_store` sesuai Opsi 1) serta cleanup `expires_at` opurtunistik + `purgeExpired()` lolos `db:verify:clean-migrations`, `undo -> migrate`, dan `dataApiLockdownMigration.test`.
-- [ ] **Resource server `/mcp` & UAT client resmi (`P1b`–`P4/P5`):** endpoint `/mcp`, RFC 9728, penolakan Workspace archived di service layer (v3), prompt injection test (v3), serta verifikasi `Claude Web/Desktop`, Tier B (`OpenCode`, `Gemini CLI`), dan `tools/list_changed`.
+- [x] **Resource server `/mcp` & 4 tool read v1 (`P1b`):** endpoint stateless `/mcp` (negosiasi 2025 `legacy` & `2026-07-28`), metadata RFC 9728 (`/.well-known/oauth-protected-resource{/mcp}`), challenge RFC 6750 (`401 invalid_token` / `403 insufficient_scope`), rate limit `429` (`mcpApiRateLimiter`), serta 4 tool read (`get_my_profile`, `list_my_workspaces`, `get_my_work_queue`, `list_my_planner_workspaces` terfilter `K4`) lulus E2 unit (`mcpP1bUnit` 4/4) dan E3 PostgreSQL integration (`mcpP1bToolsPostgresIntegration` 4/4; total `24/24` MCP tests dalam `test:integration` `834/834` di `172` suite: pencabutan token, downgrade role live, offboarding, membership kedaluwarsa, tanpa menambah web `AuthSessionModel`).
+- [ ] **Verifikasi lanjutan (`P2`–`P4/P5`):** penolakan `get_my_work_queue` pada Workspace archived di service layer (v3), prompt injection test (v3), tool grooming/publish & write Dev/QA (`P2`/`P3`/`P6`), serta UAT login client nyata (`Claude Web/Desktop`, `Codex`, `Antigravity`, `OpenCode`, `Gemini CLI`) dan `tools/list_changed`.
 
 Bukti resmi `main` belum dimulai karena implementasi Production menunggu persetujuan G3 & Build.
 Pemeriksaan dokumentasi tercatat di

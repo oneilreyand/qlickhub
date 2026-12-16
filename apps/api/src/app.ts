@@ -36,6 +36,7 @@ import { rejectArchivedWorkspaceMutation } from './http/middleware/workspaceArch
 import { configureProxyTrust } from './http/middleware/proxyTrust.js';
 import { initMcpOAuthRuntime } from './modules/mcp/mcpAuthServer.js';
 import { mcpOAuthRoutes } from './modules/mcp/mcpOAuthRoutes.js';
+import { mcpRoutes } from './modules/mcp/mcpRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -53,6 +54,8 @@ export const createApp = () => {
   // ADR-040: scheduler routes authenticate with CRON_SECRET and have no browser origin, so they
   // are mounted before the origin check. Every other state-changing route stays behind it.
   app.use('/v1', cronRoutes);
+  // ADR-051: MCP clients authenticate via OAuth 2.1 Bearer tokens, not browser cookies/Origin.
+  app.use('/', mcpRoutes);
   app.use(enforceTrustedOrigin);
 
   // Health Check Endpoint (Includes PostgreSQL DB Check)
