@@ -64,6 +64,16 @@ const envSchema = z.object({
   // ADR-040: shared secret the Supabase Cron job sends as `Authorization: Bearer <secret>`.
   // Unset disables the scheduled endpoint (503) without blocking startup.
   CRON_SECRET: z.string().min(32).optional(),
+  // ADR-051: backend-only MCP OAuth 2.1 configuration (default disabled until DB migration & secrets exist).
+  MCP_OAUTH_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  MCP_OAUTH_RESOURCE_URL: z.string().url().optional(),
+  MCP_OAUTH_ISSUER_URL: z.string().url().optional(),
+  MCP_OAUTH_COOKIE_SECRET: z.string().min(32).optional(),
+  MCP_OAUTH_SIGNING_JWK: z.string().min(1).optional(),
+  MCP_OAUTH_STORE: z.enum(['memory', 'postgres']).optional(),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
 });
@@ -130,6 +140,13 @@ export const parseEnvironment = (input: NodeJS.ProcessEnv = process.env) => {
     throw new Error(
       'A distributed LINK_PREVIEW_RATE_LIMIT_STORE (postgres or upstash) is required in production and Vercel Preview.',
     );
+  }
+  if (
+    values.MCP_OAUTH_ENABLED &&
+    requiresDistributedLinkPreviewLimit &&
+    values.MCP_OAUTH_STORE === 'memory'
+  ) {
+    throw new Error('MCP_OAUTH_STORE=postgres is required in production and Vercel Preview.');
   }
 
   if (linkPreviewRateLimitStore === 'upstash') {

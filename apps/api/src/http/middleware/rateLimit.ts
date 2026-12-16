@@ -209,3 +209,103 @@ export function createLinkPreviewRateLimiter(
  * Allows 30 requests per minute per authenticated user (or IP fallback).
  */
 export const linkPreviewRateLimiter = createLinkPreviewRateLimiter();
+
+export type McpRateLimiterIdentifier =
+  'mcp-oauth-login' | 'mcp-oauth-register' | 'mcp-oauth-endpoint' | 'mcp-api';
+
+export interface McpRateLimiterOptions {
+  identifier: McpRateLimiterIdentifier;
+  windowMs: number;
+  limit: number;
+  skipSuccessfulRequests?: boolean;
+  /** Override enforcement check (defaults to NODE_ENV=production or VERCEL_ENV=preview/production). */
+  enforce?: boolean;
+  environment?: 'development' | 'production' | 'test';
+  vercelEnv?: string;
+  store?: 'memory' | 'postgres';
+  distributedLimiter?: DistributedRateLimiter;
+  identifierSecret?: string;
+  onStoreFailure?: () => void;
+}
+
+/**
+ * Distributed PostgreSQL rate limiter for MCP & OAuth endpoints (ADR-051).
+ * Reuses `PostgresRateLimiter` + `DistributedRateLimitStore` in Preview and Production so limits
+ * share counters across serverless instances; stays active in Vercel Preview even if NODE_ENV !== 'production'.
+ */
+export function createMcpRateLimiter(options: McpRateLimiterOptions): RequestHandler {
+  const environment = options.environment ?? env.NODE_ENV;
+  const vercelEnv = options.vercelEnv ?? env.VERCEL_ENV;
+  const enforced =
+    options.enforce ??
+    (environment === 'production' || vercelEnv === 'preview' || vercelEnv === 'production');
+  const storeType = options.store ?? (enforced ? 'postgres' : 'memory');
+  const identifierSecret = options.identifierSecret ?? env.RATE_LIMIT_KEY_SECRET;
+
+  if (storeType === 'postgres' && !identifierSecret) {
+    throw new Error('RATE_LIMIT_KEY_SECRET is required for the distributed MCP rate limiter.');
+  }
+
+  const distributedLimiter =
+    storeType === 'postgres'
+      ? (options.distributedLimiter ??
+        new PostgresRateLimiter(sequelize, {
+          limit: options.limit,
+          windowMs: options.windowMs,
+        }))
+      : undefined;
+
+  return rateLimit({
+    windowMs: options.windowMs,
+    limit: options.limit,
+    skip: () => !enforced,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    identifier: options.identifier,
+    skipSuccessfulRequests: options.skipSuccessfulRequests ?? false,
+    keyGenerator: (req) => {
+      const rawIdentifier = `${options.identifier}:${ipKeyGenerator(req.ip || 'unknown')}`;
+      return storeType === 'postgres'
+        ? opaqueRateLimitKey(rawIdentifier, identifierSecret!)
+        : rawIdentifier;
+    },
+    ...(distributedLimiter
+      ? {
+          store: new DistributedRateLimitStore(distributedLimiter, {
+            onProviderFailure:
+              options.onStoreFailure ??
+              (() => {
+                console.warn(
+                  `[RateLimit] Distributed ${options.identifier} store unavailable; using local fallback.`,
+                );
+              }),
+          }),
+        }
+      : {}),
+    message: rateLimitMessage,
+  }) as unknown as RequestHandler;
+}
+
+export const oauthLoginRateLimiter = createMcpRateLimiter({
+  identifier: 'mcp-oauth-login',
+  windowMs: 5 * 60 * 1000,
+  limit: 10,
+});
+
+export const oauthRegisterRateLimiter = createMcpRateLimiter({
+  identifier: 'mcp-oauth-register',
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+});
+
+export const oauthEndpointRateLimiter = createMcpRateLimiter({
+  identifier: 'mcp-oauth-endpoint',
+  windowMs: 5 * 60 * 1000,
+  limit: 60,
+});
+
+export const mcpApiRateLimiter = createMcpRateLimiter({
+  identifier: 'mcp-api',
+  windowMs: 5 * 60 * 1000,
+  limit: 120,
+});

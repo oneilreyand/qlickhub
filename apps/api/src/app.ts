@@ -34,6 +34,8 @@ import { apiRateLimiter } from './http/middleware/rateLimit.js';
 import { assignRequestId, logServerError } from './http/errorLog.js';
 import { rejectArchivedWorkspaceMutation } from './http/middleware/workspaceArchive.js';
 import { configureProxyTrust } from './http/middleware/proxyTrust.js';
+import { initMcpOAuthRuntime } from './modules/mcp/mcpAuthServer.js';
+import { mcpOAuthRoutes } from './modules/mcp/mcpOAuthRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -43,6 +45,10 @@ export const createApp = () => {
   app.use(assignRequestId);
   app.use(helmet({ referrerPolicy: { policy: 'no-referrer' } }));
   app.use(cors(corsOptions));
+  // ADR-051: Mount OAuth 2.1 routes before express.json and enforceTrustedOrigin because
+  // oidc-provider parses its own token/DCR bodies and interaction POSTs verify HMAC CSRF + Origin.
+  initMcpOAuthRuntime(app);
+  app.use('/', mcpOAuthRoutes);
   app.use(express.json({ limit: '100kb' }));
   // ADR-040: scheduler routes authenticate with CRON_SECRET and have no browser origin, so they
   // are mounted before the origin check. Every other state-changing route stays behind it.

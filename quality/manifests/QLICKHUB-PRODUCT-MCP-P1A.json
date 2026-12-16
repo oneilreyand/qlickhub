@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P1A",
+  "changedFiles": [
+    ".env.example",
+    ".env.production.example",
+    "TODO.md",
+    "apps/api/package.json",
+    "apps/api/src/app.ts",
+    "apps/api/src/config/env.ts",
+    "apps/api/src/db/migrations/20261215000108-create-mcp-oauth-store.cjs",
+    "apps/api/src/http/middleware/rateLimit.ts",
+    "apps/api/src/http/vercelHandler.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpOAuthPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpOAuthUnit.test.ts",
+    "apps/api/src/modules/mcp/mcpAuthServer.ts",
+    "apps/api/src/modules/mcp/mcpInteractionViews.ts",
+    "apps/api/src/modules/mcp/mcpOAuthConfig.ts",
+    "apps/api/src/modules/mcp/mcpOAuthRoutes.ts",
+    "apps/api/src/modules/mcp/mcpOidcPostgresAdapter.ts",
+    "apps/api/src/modules/mcp/oidc-provider.d.ts",
+    "docs/DEPLOYMENT_AND_ENVIRONMENTS.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-01.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P1A_OAUTH_2026-12-15.md",
+    "package-lock.json",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P1A.json",
+    "vercel.json"
+  ],
+  "scopes": ["dataAccess", "performance"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "npm --prefix apps/api run db:verify:clean-migrations: Clean migration verified on disposable database qa_management_phase0_verify_69820 (exit 0)",
+        "sequelize-cli db:migrate:undo && db:migrate on 20261215000108-create-mcp-oauth-store.cjs: reverted 0.011s, migrated 0.028s",
+        "npm --prefix apps/api run test:integration: 826 passed, 0 failed, 0 skipped across 170 suites against disposable PostgreSQL (includes dataApiLockdownMigration, postgresRateLimitIntegration, mcpOAuthPostgresIntegration 6/6, mcpOAuthUnit 10/10)"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "npm run build: packages/contracts, apps/api (tsc), and apps/web (tsc + vite build, 1878 modules) exited 0",
+        "McpOidcPostgresAdapter bounds expired cleanup with indexed LIMIT 50 FOR UPDATE SKIP LOCKED on idx_mcp_oauth_store_expires",
+        "npm --prefix packages/contracts run test: 111/111 passed across 28 suites; npm --prefix apps/web run test: 179/179 files, 1033/1033 tests passed"
+      ]
+    }
+  }
+}

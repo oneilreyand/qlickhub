@@ -97,6 +97,14 @@ atau akun layanan Production untuk Preview.
   migrasi kanonikal 65 diterapkan. Tidak memerlukan URL/token Redis. Semua variabel backend-only.
   Untuk kompatibilitas, pilihan eksplisit `upstash` masih memerlukan `UPSTASH_REDIS_REST_URL`
   dan `UPSTASH_REDIS_REST_TOKEN` (atau alias Marketplace `KV_REST_API_URL`/`KV_REST_API_TOKEN`).
+- MCP OAuth 2.1 (`ADR-051`, `QLICKHUB-PRODUCT-MCP` P1a): `MCP_OAUTH_ENABLED` (default `false`
+  sampai migrasi `20261215000108-create-mcp-oauth-store.cjs` diterapkan dan secret terisi),
+  `MCP_OAUTH_STORE` (`postgres` wajib di Preview dan Production), `MCP_OAUTH_COOKIE_SECRET` (minimal
+  32 karakter, wajib saat store `postgres`), `MCP_OAUTH_SIGNING_JWK` (private EC P-256 JWK JSON,
+  wajib saat store `postgres`), serta opsional `MCP_OAUTH_RESOURCE_URL` dan
+  `MCP_OAUTH_ISSUER_URL`. Rate limit `/oauth` dan `/mcp` memakai store PostgreSQL terdistribusi
+  dengan `RATE_LIMIT_KEY_SECRET`. Semua variabel ini **backend-only** dan tidak boleh memakai
+  prefix `VITE_*`.
 
 Untuk Vercel serverless, `DATABASE_URL` harus memakai Supabase Transaction Pooler dan
 `DATABASE_POOL_MAX=1`. `DATABASE_SSL=true` wajib di Production. Gunakan origin HTTPS eksplisit
