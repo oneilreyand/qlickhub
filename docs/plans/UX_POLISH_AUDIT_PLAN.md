@@ -113,5 +113,5 @@ Total rencana tidak dikerjakan sekaligus; tiap phase ≤ 4/16 (Cepat) kecuali UX
 
 1. ~~Owner memutuskan D1–D4~~ — diputuskan 2026-12-15 sesuai rekomendasi. UXP-9 dikerjakan (D1 = kunci) lewat Feature folder jalur Standar.
 2. UXP-0 selesai 2026-12-15 (hasil di §1).
-3. Status phase (2026-12-16, diperbarui sore): UXP-1 s.d. UXP-9 Selesai dan di `main` (#179–#181, #183–#185, #188, #189, #191, #192; UXP-9 = Feature folder `OWNER-ONLY-ADMIN-ROLE`, ADR-053, AUTH-018, Tier 2). Lanjutan di `main`: kartu Bug Feature dan sel Admin baca saja (#195), onboarding peran Workspace aktif (#198). Sisa: cek Production #198 dan G6 `OWNER-ONLY-ADMIN-ROLE`.
+3. Status phase (2026-12-16, diperbarui sore): UXP-1 s.d. UXP-9 Selesai dan di `main` (#179–#181, #183–#185, #188, #189, #191, #192; UXP-9 = Feature folder `OWNER-ONLY-ADMIN-ROLE`, ADR-053, AUTH-018, Tier 2). Lanjutan di `main`: kartu Bug Feature dan sel Admin baca saja (#195), onboarding peran Workspace aktif (#198). #198 terbukti di Production 2026-12-16 (`docs/reports/PRODUCTION_SMOKE_ROLES_2026-12-16.md`). Sisa: G6 `OWNER-ONLY-ADMIN-ROLE`.
 4. Setiap phase dibuat dengan `npm run sdlc:new -- quick <ID>`, dikerjakan di worktree terpisah, di-push sebagai PR Tier 1 tanpa merge oleh agent.
