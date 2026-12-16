@@ -18,7 +18,19 @@
       "destination": "/api"
     },
     {
+      "source": "/mcp",
+      "destination": "/api"
+    },
+    {
       "source": "/oauth/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/:path*",
       "destination": "/api"
     },
     {

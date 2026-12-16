@@ -57,6 +57,12 @@ export interface McpTokenVerifier {
   verifyAccessToken(token: string): Promise<VerifiedMcpAccessToken>;
 }
 
+export interface McpResourceRuntime {
+  resourceUrl: URL;
+  issuerUrl: URL;
+  verifier: McpTokenVerifier;
+}
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
 function withoutLoopbackPort(value: string): string | undefined {
@@ -302,6 +308,7 @@ export function initMcpOAuthRuntime(
   const config = readMcpOAuthConfig(source);
   if (!config.enabled) {
     app.locals.mcpAuthServer = undefined;
+    app.locals.mcpResourceRuntime = undefined;
     return false;
   }
   const created = createMcpAuthServer({
@@ -312,5 +319,10 @@ export function initMcpOAuthRuntime(
     store: config.store,
   });
   app.locals.mcpAuthServer = created.runtime;
+  app.locals.mcpResourceRuntime = {
+    resourceUrl: config.resourceUrl,
+    issuerUrl: config.issuerUrl,
+    verifier: created.verifier,
+  } satisfies McpResourceRuntime;
   return true;
 }

@@ -62,6 +62,8 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
   const saved = { ...process.env };
   const password = 'P1a-OAuth-Password!';
   const createdRateLimitKeys: string[] = [];
+  const createdClientIds: string[] = [];
+  const createdUids: string[] = [];
 
   before(async () => {
     const target = new URL(env.DATABASE_URL);
@@ -127,7 +129,23 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
     if (server?.listening) {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-    await sequelize.query(`DELETE FROM public.mcp_oauth_store`, { logging: false });
+    if (user || createdClientIds.length > 0 || createdUids.length > 0) {
+      await sequelize.query(
+        `DELETE FROM public.mcp_oauth_store
+         WHERE id = ANY($1::text[])
+            OR payload->>'clientId' = ANY($1::text[])
+            OR payload->>'accountId' = $2
+            OR grant_id IN (
+              SELECT id FROM public.mcp_oauth_store
+              WHERE model = 'Grant' AND payload->>'accountId' = $2
+            )
+            OR uid = ANY($3::text[])
+            OR id LIKE 'live-%'
+            OR id LIKE 'trigger-%'
+            OR id LIKE 'expired%'`,
+        { bind: [createdClientIds, user?.id ?? '', createdUids], logging: false },
+      );
+    }
     if (createdRateLimitKeys.length > 0) {
       await sequelize.query(
         'DELETE FROM public.link_preview_rate_limit_buckets WHERE identifier = ANY($1::text[])',
@@ -165,7 +183,9 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
       }),
     });
     assert.equal(res.status, 201, await res.clone().text());
-    return ((await res.json()) as { client_id: string }).client_id;
+    const clientId = ((await res.json()) as { client_id: string }).client_id;
+    createdClientIds.push(clientId);
+    return clientId;
   }
 
   async function authorize(
@@ -192,6 +212,7 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
       if (location.startsWith('http://127.0.0.1:51234/')) return new URL(location);
       const match = /\/oauth\/interaction\/([^/?]+)$/.exec(new URL(location, baseUrl).pathname);
       if (match) {
+        createdUids.push(match[1]);
         const pageRes = await go(jar, location);
         const page = await pageRes.text();
         const csrf = extractCsrf(page);

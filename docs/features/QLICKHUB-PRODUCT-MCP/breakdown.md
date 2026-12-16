@@ -114,6 +114,8 @@ buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
 2026-12-15: Owner menyetujui **G3 Breakdown** (`P1a`–`P6`) dan **Approval Window slice `P1a`** (`setuju G3 P1a` + **Opsi 1**: buat tabel resmi `mcp_oauth_store` secara additive dengan RLS aktif tanpa `DROP TABLE mcp_spike_oidc_store`), termasuk penambahan dependensi `oidc-provider`, rate limiter PostgreSQL terdistribusi, server OAuth `/oauth` + discovery `.well-known`, dan pembersihan worktree merged `.worktrees/wt-mcp-g2-docs`. Lihat [phases/PHASE-01.md](phases/PHASE-01.md).
 
+2026-12-16: Owner menyetujui **Approval Window slice `P1b`** (`setuju`): penambahan `@modelcontextprotocol/server`, `@modelcontextprotocol/node`, dan `@modelcontextprotocol/client` (dev), router `/mcp` stateless + `/.well-known/oauth-protected-resource{/mcp}`, `vercel.json`/`vercelHandler.ts`, dan 4 tool read-only (`get_my_profile`, `list_my_workspaces`, `get_my_work_queue`, `list_my_planner_workspaces` terfilter `K4`) tetap di balik flag default `MCP_OAUTH_ENABLED=false` tanpa migrasi DB baru. Lihat [phases/PHASE-01B.md](phases/PHASE-01B.md).
+
 ## Decision Snapshot dan stop conditions
 
 Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (G1/G2

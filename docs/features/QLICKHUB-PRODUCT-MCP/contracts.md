@@ -25,31 +25,32 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 
 ### Bersama (semua role)
 
-| Tool                                    | Sifat | Rilis | Endpoint / service                                                         |
-| --------------------------------------- | ----- | ----- | -------------------------------------------------------------------------- |
-| get_my_profile                          | Read  | v1    | Identitas dari credential tervalidasi; bukan userId dari agent             |
-| list_my_workspaces                      | Read  | v1    | Workspace dari membership aktif                                            |
-| get_my_work_queue                       | Read  | v2    | `GET /my-work-queue` (role planner/developer/qa)                           |
-| get_my_work_report                      | Read  | v2    | `GET /v1/me/work-report` (lintas Workspace, milik user sendiri)            |
-| get_feature, list_subtasks, get_subtask | Read  | v2    | `GET /tasks/:taskId`, `GET /tasks/:taskId/subtasks` + ADR-043              |
-| get_task_activity, list_task_relations  | Read  | v2    | `GET /tasks/:taskId/activity`, `/relations` (requireTaskReadAccess)        |
-| get_requirements_with_ac                | Read  | v2    | `GET /tasks/:taskId/requirements`, `/requirements/:id/acceptance-criteria` |
-| list_comments                           | Read  | v2    | `GET /tasks/:taskId/comments`                                              |
-| add_comment                             | Write | v3    | `POST /tasks/:taskId/comments`                                             |
-| list_blockers                           | Read  | v2    | `GET /tasks/:taskId/blockers` (ADR-045)                                    |
-| open_blocker, resolve_blocker           | Write | v3    | `POST /tasks/:taskId/blockers`, `/blockers/:id/resolve`                    |
+| Tool                                    | Sifat | Rilis    | Endpoint / service                                                         |
+| --------------------------------------- | ----- | -------- | -------------------------------------------------------------------------- |
+| get_my_profile                          | Read  | v1       | Identitas dari credential tervalidasi; bukan userId dari agent             |
+| list_my_workspaces                      | Read  | v1       | Workspace dari membership aktif                                            |
+| get_my_work_queue                       | Read  | v1 (P1b) | `workQueueService.getRoleAwareQueue` (role planner/developer/qa)           |
+| get_my_work_report                      | Read  | v2       | `GET /v1/me/work-report` (lintas Workspace, milik user sendiri)            |
+| get_feature, list_subtasks, get_subtask | Read  | v2       | `GET /tasks/:taskId`, `GET /tasks/:taskId/subtasks` + ADR-043              |
+| get_task_activity, list_task_relations  | Read  | v2       | `GET /tasks/:taskId/activity`, `/relations` (requireTaskReadAccess)        |
+| get_requirements_with_ac                | Read  | v2       | `GET /tasks/:taskId/requirements`, `/requirements/:id/acceptance-criteria` |
+| list_comments                           | Read  | v2       | `GET /tasks/:taskId/comments`                                              |
+| add_comment                             | Write | v3       | `POST /tasks/:taskId/comments`                                             |
+| list_blockers                           | Read  | v2       | `GET /tasks/:taskId/blockers` (ADR-045)                                    |
+| open_blocker, resolve_blocker           | Write | v3       | `POST /tasks/:taskId/blockers`, `/blockers/:id/resolve`                    |
 
 ### Owner / Admin / PO (Planner)
 
-| Tool                              | Sifat       | Rilis | Endpoint / service                                                                                              |
-| --------------------------------- | ----------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| list_feature_folders              | Read        | v1    | Folder valid pada Workspace yang diizinkan                                                                      |
-| get_feature_spec                  | Read        | v1    | `GET /feature-specs/:specId`                                                                                    |
-| find_available_assignees          | Read        | v1    | Spesialisasi member (`developerSupportsDeliveryArea`) + `GET /capacity/timeline`; tanpa poin/kapasitas (K9 = a) |
-| check_assignment_conflict         | Read        | v1    | `POST /capacity/assignment-preview` (FLOW-007, redaksi AUTH-011)                                                |
-| preview_groomed_feature           | Read domain | v1    | Validasi field wajib + cek bentrok tiap subtask `assigned`; tanpa write domain                                  |
-| publish_feature                   | Write       | v1    | Payload final + Workspace/Folder + key → receipt dan link Feature                                               |
-| release_subtask, reassign_subtask | Write       | v3    | `POST /tasks/:taskId/release`, `/reassign` (ADR-038)                                                            |
+| Tool                              | Sifat       | Rilis    | Endpoint / service                                                                                              |
+| --------------------------------- | ----------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| list_my_planner_workspaces        | Read        | v1 (P1b) | Workspace aktif non-arsip dengan membership `owner`/`admin`/`po` (`workspaceService.getUserWorkspaces`, `K4`)   |
+| list_feature_folders              | Read        | v1       | Folder valid pada Workspace yang diizinkan                                                                      |
+| get_feature_spec                  | Read        | v1       | `GET /feature-specs/:specId`                                                                                    |
+| find_available_assignees          | Read        | v1       | Spesialisasi member (`developerSupportsDeliveryArea`) + `GET /capacity/timeline`; tanpa poin/kapasitas (K9 = a) |
+| check_assignment_conflict         | Read        | v1       | `POST /capacity/assignment-preview` (FLOW-007, redaksi AUTH-011)                                                |
+| preview_groomed_feature           | Read domain | v1       | Validasi field wajib + cek bentrok tiap subtask `assigned`; tanpa write domain                                  |
+| publish_feature                   | Write       | v1       | Payload final + Workspace/Folder + key → receipt dan link Feature                                               |
+| release_subtask, reassign_subtask | Write       | v3       | `POST /tasks/:taskId/release`, `/reassign` (ADR-038)                                                            |
 
 ### Developer
 
@@ -136,3 +137,20 @@ persisted grant/session/token disimpan di `mcp_oauth_store` (`ENABLE ROW LEVEL S
 - `POST /oauth/interaction/:uid/abort` — pembatalan interaksi (`access_denied`).
 - Sub-router OIDC `provider.callback()` di `/oauth` (`/oauth/reg`, `/oauth/auth`, `/oauth/token`,
   `/oauth/token/revocation`, `/oauth/jwks`, `/oauth/.well-known/openid-configuration`).
+
+## Endpoint MCP & Metadata Protected Resource (`P1b`)
+
+Di-mount pada root Express API (`apps/api/src/modules/mcp/mcpRoutes.ts`) sebelum middleware
+`enforceTrustedOrigin` dan dilindungi oleh rate limiter PostgreSQL terdistribusi `mcpApiRateLimiter`,
+verifikasi bearer token OAuth 2.1 (`verifyBearerToken` dengan audience `MCP_OAUTH_RESOURCE_URL` & scope
+wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
+
+- `GET /.well-known/oauth-protected-resource/mcp` dan `GET /.well-known/oauth-protected-resource` —
+  metadata Protected Resource RFC 9728 (`resource`, `authorization_servers`, `scopes_supported: ["mcp"]`,
+  `bearer_methods_supported: ["header"]`, `resource_name: "Qlick Hub"`). Proxy Vercel juga mengekspos
+  prefix `/.well-known/oauth-protected-resource/:path*`.
+- `ALL /mcp` (`POST /mcp`, `GET /mcp`, `DELETE /mcp`) — Resource Server Streamable HTTP stateless
+  (`@modelcontextprotocol/server` + `@modelcontextprotocol/node`) mendukung negosiasi protokol 2025
+  (`legacy: 'stateless'`) maupun `2026-07-28`; mendaftarkan `get_my_profile`, `list_my_workspaces`,
+  `get_my_work_queue`, dan (terfilter `K4` untuk role `owner`/`admin`/`po` aktif non-arsip)
+  `list_my_planner_workspaces`.
