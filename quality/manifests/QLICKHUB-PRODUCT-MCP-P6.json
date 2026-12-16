@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P6",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP6AssignPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP6Unit.test.ts",
+    "apps/api/src/modules/mcp/mcpGroomingService.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-06.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P6_ASSIGN_2026-12-16.md",
+    "packages/contracts/src/mcpGrooming.test.ts",
+    "packages/contracts/src/mcpGrooming.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P6.json"
+  ],
+  "scopes": ["dataAccess", "performance"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "npm --prefix apps/api run test:integration on clean disposable migrated DB: 854 passed, 0 failed, 0 skipped across 179 suites (includes 40/40 MCP tests with AC-5.1 specialty/conflict filtering without points or timeOff, AC-5.2 REST assignment-preview parity, AUTH-011 cross-workspace redaction, and non-member/support/expired guardrails)",
+        "npm run migrations:prod:check: Production is up to date (20261215000108-create-mcp-oauth-store.cjs), 0 new migrations in P6"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "npm run build: @qlick/contracts, @qlick/api, and @qlick/web (vite build, 1878 modules) exited 0",
+        "npm --prefix packages/contracts run test: 117/117 passed across 29 suites; npm --prefix apps/web run test: 180/180 files, 1040/1040 tests passed; npm run quality:test: 19/19 passed",
+        "findAvailableAssignees and checkAssignmentConflict reuse capacityService timeline and conflict queries without parallel point/capacity lookups"
+      ]
+    }
+  }
+}

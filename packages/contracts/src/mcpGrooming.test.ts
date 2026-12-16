@@ -3,9 +3,14 @@ import { describe, test } from 'node:test';
 import {
   canonicalPublishPayloadString,
   evaluateGroomedFeatureDraft,
+  McpCheckAssignmentConflictInputSchema,
+  McpCheckAssignmentConflictResultSchema,
+  McpFindAvailableAssigneesInputSchema,
+  McpFindAvailableAssigneesResultSchema,
   McpGroomedFeaturePreviewInputSchema,
   McpGroomedFeaturePreviewResultSchema,
   McpPublishFeatureInputSchema,
+  memberSupportsDeliveryArea,
 } from './mcpGrooming.js';
 
 const workspaceId = '00000000-0000-4000-8000-000000000001';
@@ -190,5 +195,84 @@ describe('MCP P2 grooming preview contracts (AC-2.1)', () => {
       tasks: validDraft.tasks,
     });
     assert.equal(a, b);
+  });
+
+  test('P6 assignment helper and schemas enforce specialty matching, schedule pair order, and strict K9=a output', () => {
+    assert.equal(memberSupportsDeliveryArea('qa', [], 'qa'), true);
+    assert.equal(memberSupportsDeliveryArea('dev', ['fullstack'], 'qa'), false);
+    assert.equal(memberSupportsDeliveryArea('dev', ['fullstack'], 'backend'), true);
+    assert.equal(memberSupportsDeliveryArea('dev', ['frontend'], 'backend'), false);
+    assert.equal(memberSupportsDeliveryArea('dev', [], 'mobile'), true);
+    assert.equal(memberSupportsDeliveryArea('po', [], 'backend'), false);
+
+    const assignInput = McpFindAvailableAssigneesInputSchema.parse({
+      workspaceId,
+      deliveryArea: 'backend',
+      startDate: '2026-12-01',
+      dueDate: '2026-12-10',
+    });
+    assert.equal(assignInput.includeCrossWorkspaceConflicts, true);
+
+    assert.throws(() =>
+      McpFindAvailableAssigneesInputSchema.parse({
+        workspaceId,
+        deliveryArea: 'backend',
+        startDate: '2026-12-01',
+      }),
+    );
+    assert.throws(() =>
+      McpCheckAssignmentConflictInputSchema.parse({
+        workspaceId,
+        assigneeId,
+        startDate: '2026-12-12',
+        dueDate: '2026-12-10',
+      }),
+    );
+
+    // K9=a strict output rejects unexpected capacity/point/timeOff leakage keys.
+    assert.throws(() =>
+      McpFindAvailableAssigneesResultSchema.parse({
+        readOnly: true,
+        workspaceId,
+        deliveryArea: 'backend',
+        startDate: null,
+        dueDate: null,
+        scope: 'all',
+        totalCandidates: 1,
+        candidates: [
+          {
+            userId: assigneeId,
+            name: 'Dev One',
+            email: 'dev@example.com',
+            role: 'dev',
+            specialties: ['backend'],
+            hasUnclassifiedSpecialty: false,
+            hasConflict: false,
+            conflictCount: 0,
+            conflicts: [],
+            unscheduledActiveCount: 0,
+            outsideWindowSubtaskCount: 0,
+            advisoryNote: 'Tersedia.',
+            weeklyPoints: 15,
+          },
+        ],
+      }),
+    );
+
+    const conflictResult = McpCheckAssignmentConflictResultSchema.parse({
+      readOnly: true,
+      workspaceId,
+      advisoryOnly: true,
+      assigneeId,
+      startDate: '2026-12-01',
+      dueDate: '2026-12-10',
+      hasConflict: false,
+      conflictCount: 0,
+      conflicts: [],
+      unscheduledActiveCount: 0,
+      unscheduledSubtasks: [],
+      advisoryMessage: 'Tidak ada bentrokan jadwal untuk periode ini.',
+    });
+    assert.equal(conflictResult.advisoryOnly, true);
   });
 });
