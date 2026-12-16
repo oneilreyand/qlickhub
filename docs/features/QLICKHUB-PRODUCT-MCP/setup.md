@@ -1,94 +1,96 @@
-# Qlick Hub MCP — Panduan setup yang direncanakan
+# Qlick Hub MCP — Panduan Koneksi Production (`v1` Planner)
 
-**Status:** Draft — endpoint belum tersedia; langkah belum diuji terhadap Qlick Hub
-**Last reviewed:** 2026-12-15
+**Status:** Aktif untuk pilot UAT (`https://qlickhub.vercel.app/mcp`; `MCP_OAUTH_ENABLED=true` pada `P4/P5`)
+**Last reviewed:** 2026-12-16
 
-Semua anggota memakai akun Qlick Hub sendiri. URL berikut placeholder, bukan layanan live:
-https://YOUR-QLICKHUB-API/mcp. Host final dan kompatibilitas OAuth diputuskan sebelum staging.
+Semua anggota tim terhubung ke Qlick Hub dari client MCP pilihannya menggunakan akun Qlick Hub
+masing-masing lewat OAuth 2.1 (`PKCE S256` + CIMD / DCR). Hak akses setiap tool selalu mengikuti
+membership Workspace akun tersebut (`K4`), bukan identitas agent atau device.
 
-## Codex
+- **Endpoint MCP Production:** `https://qlickhub.vercel.app/mcp`
+- **Authorization Server OAuth 2.1:** `https://qlickhub.vercel.app/oauth`
+- **Scope wajib:** `mcp`
 
-Tambah server Streamable HTTP di Settings → MCP servers, masukkan URL, lalu Authenticate.
-Alternatif CLI setelah server tersedia:
+## Client Tier A (teruji alur OAuth CIMD & streamable HTTP)
 
-```sh
-codex mcp add qlickhub --url https://YOUR-QLICKHUB-API/mcp
-codex mcp login qlickhub
-```
+### Antigravity Desktop / IDE
 
-[Dokumentasi resmi Codex](https://learn.chatgpt.com/docs/extend/mcp).
-
-## Claude
-
-Claude Web/Desktop: tambah custom connector lewat Customize → Connectors dan masukkan URL.
-Pada Team/Enterprise, admin organisasi menambahkan connector dahulu, setiap user kemudian Connect
-dan login sendiri. Remote connector menghubungi server dari cloud Anthropic; endpoint harus
-dapat dijangkau dari sana. Nama menu dapat berubah; periksa panduan vendor saat UAT.
-
-Claude Code mempunyai konfigurasi MCP tersendiri; onboarding Code belum diverifikasi di rencana
-ini dan tidak boleh dianggap otomatis mengikuti pengaturan Claude Web/Desktop.
-
-[Panduan resmi Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
-
-## Antigravity IDE / CLI
-
-IDE: menu agent … → MCP Servers → Manage MCP Servers → View raw config.
-Gabungkan entri berikut ke mcpServers; jangan menimpa konfigurasi server yang sudah ada:
+Menu agent (`…`) → **MCP Servers** → **Manage MCP Servers** → **View raw config**, lalu gabungkan entri
+berikut ke dalam `mcpServers` tanpa menimpa server lain yang sudah ada:
 
 ```json
 {
   "mcpServers": {
     "qlickhub": {
-      "url": "https://YOUR-QLICKHUB-API/mcp"
+      "url": "https://qlickhub.vercel.app/mcp"
     }
   }
 }
 ```
 
-Gunakan key `url` untuk transport Streamable HTTP; `serverUrl` hanya diterima sebagai _legacy key_
-pada dokumentasi customization bawaan Antigravity. Panduan kustomisasi bawaan Antigravity
-mencantumkan `~/.gemini/config/mcp_config.json` (global) dan `plugins/<plugin_name>/mcp_config.json`
-(plugin). Dukungan `.agents/mcp_config.json` sebagai Workspace config belum terkonfirmasi di panduan
-bawaan tersebut dan **wajib diverifikasi** pada versi Antigravity IDE/App saat pilot UAT. OAuth DCR
-dapat menangani registrasi otomatis; bila tidak tersedia, pre-registered client perlu dikonfigurasi
-sesuai callback vendor. Authenticate lewat pengaturan client dan selesaikan login browser; ikuti
-prompt kode jika muncul. Antigravity App menyediakan Settings → Customizations untuk pengelolaan
-MCP; jalur custom server per versi harus diverifikasi pada pilot, jangan menyimpulkan bahwa tombol
-Store memasang Qlick Hub.
+- Gunakan key `url` untuk transport Streamable HTTP (`serverUrl` hanya legacy key).
+- Pada dokumentasi kustomisasi Antigravity, file config global berada di `~/.gemini/config/mcp_config.json`
+  (atau `plugins/<plugin_name>/mcp_config.json`). Dukungan file workspace lokal `.agents/mcp_config.json`
+  tergantung versi Antigravity; gunakan menu **Manage MCP Servers** di UI untuk memastikannya terbaca.
+- Setelah menyimpan config, klik **Authenticate / Connect** dan selesaikan login akun Qlick Hub + consent di browser.
 
-[Dokumentasi resmi Antigravity](https://antigravity.google/docs/mcp).
+[Dokumentasi resmi Antigravity MCP](https://antigravity.google/docs/mcp).
 
-## Client Tier B: OpenCode dan Gemini CLI (belum diuji)
+### Claude (Web / Desktop) dan Claude Code CLI
 
-Keduanya mendukung server MCP remote menurut dokumentasi vendor. Sintaks konfigurasi, alur OAuth,
-dan dukungan prompts/tools/list_changed belum diverifikasi terhadap Qlick Hub; jangan anggap
-kompatibel sebelum hasil UAT tercatat di testing.md.
+- **Claude Web / Desktop:** Buka **Customize → Connectors** → tambah custom connector dengan URL
+  `https://qlickhub.vercel.app/mcp`, lalu klik **Connect** dan login dengan akun Qlick Hub Anda.
+  _(Pada paket Team/Enterprise, admin organisasi menambahkan connector lebih dulu lalu tiap anggota Connect masing-masing.)_
+- **Claude Code CLI:**
 
-- OpenCode: tambahkan server remote ke konfigurasi MCP OpenCode, lalu jalankan alur autentikasi
-  yang disediakan. [Dokumentasi resmi OpenCode](https://opencode.ai/docs/mcp-servers).
-- Gemini CLI: tambahkan server HTTP ke pengaturan MCP Gemini CLI, lalu autentikasi lewat perintah
-  MCP di CLI. [Dokumentasi resmi Gemini CLI](https://geminicli.com/docs/tools/mcp-server/).
-
-Client MCP lain dapat dicoba dengan URL yang sama; hasilnya dicatat sebagai Tier B.
-
-## Instruksi per role
-
-Instruksi perilaku per role (grooming, kerjakan subtask, uji AC) direncanakan sebagai MCP prompts
-dari server (K8), sehingga isinya sama di semua client dan tidak disalin ke file instruksi per
-client. Bila client belum mendukung prompts, gunakan instruksi bersama di bawah untuk grooming.
-
-## Instruksi grooming bersama
-
-```text
-Bantu grooming Feature sampai Plan, PRD, Requirement, AC, dan Subtask lengkap.
-Gunakan Workspace dan Folder dari Qlick Hub, tampilkan preview dan ringkasan final.
-Jangan publish sebelum saya memberi perintah eksplisit “publish ke Qlick Hub”.
-Jika publish timeout, periksa hasil atau ulangi dengan idempotency key yang sama.
+```sh
+claude mcp add --transport http qlickhub https://qlickhub.vercel.app/mcp
 ```
 
-Setelah terhubung, uji identitas dan Workspace dahulu. Login OAuth adalah grant koneksi;
-konfirmasi publish tetap di agent, tanpa approval code/link tambahan Qlick Hub.
-Client mungkin tetap meminta izin pemanggilan tool sesuai pengaturannya.
-Jangan menaruh password, access/refresh token, atau secret di prompt/repository.
-Hasil uji login/preview/publish per client dicatat di testing.md, saat ini belum ada.
-Setiap anggota memakai akun sendiri; tool yang tampil mengikuti role-nya (lihat authorization.md).
+Lalu jalankan login interaktif (`/mcp` → pilih `qlickhub` → Authenticate lewat browser).
+
+[Panduan resmi Claude Custom Connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+### Codex CLI / Desktop
+
+```sh
+codex mcp add qlickhub --url https://qlickhub.vercel.app/mcp
+codex mcp login qlickhub
+```
+
+Untuk Codex App / IDE, tambahkan server Streamable HTTP pada **Settings → MCP servers** dengan URL
+`https://qlickhub.vercel.app/mcp`, lalu klik **Authenticate**.
+
+[Dokumentasi resmi Codex MCP](https://learn.chatgpt.com/docs/extend/mcp).
+
+## Client Tier B: OpenCode dan Gemini CLI (belum diuji di Qlick Hub)
+
+Kedua client berikut mendokumentasikan dukungan remote MCP HTTP/OAuth pada dokumentasi vendornya,
+tetapi belum diverifikasi end-to-end terhadap Qlick Hub sehingga tidak diklaim teruji pada rilis v1:
+
+- OpenCode: tambahkan `https://qlickhub.vercel.app/mcp` pada konfigurasi MCP remote ([dokumentasi resmi OpenCode](https://opencode.ai/docs/mcp-servers)).
+- Gemini CLI: tambahkan `https://qlickhub.vercel.app/mcp` pada pengaturan MCP server ([dokumentasi resmi Gemini CLI](https://geminicli.com/docs/tools/mcp-server/)).
+
+Hasil uji nyata di client mana pun dicatat di [testing.md](testing.md) dan [release.md](release.md).
+
+## Katalog Tool v1 & Instruksi Grooming Bersama
+
+Saat login sebagai **Owner / Admin / PO** di minimal satu Workspace aktif non-arsip, client menerima **10 tool**:
+`get_my_profile`, `list_my_workspaces`, `get_my_work_queue`, `list_my_planner_workspaces`,
+`list_feature_folders`, `get_feature_spec`, `find_available_assignees`, `check_assignment_conflict`,
+`preview_groomed_feature`, dan `publish_feature`. Anggota **Developer / QA** hanya menerima **3 tool read bersama** (`K4`).
+
+Template prompt instruksi bersama untuk client yang belum memakai MCP prompts:
+
+```text
+Bantu grooming Feature di Qlick Hub sampai Plan, PRD, Requirement, AC, dan Subtask lengkap.
+Ambil daftar Workspace & Folder dari tool Qlick Hub, cek kandidat & bentrok assignee (find_available_assignees / check_assignment_conflict), lalu jalankan preview_groomed_feature dan tampilkan ringkasan final.
+Jangan panggil publish_feature sebelum saya memberi perintah eksplisit "publish ke Qlick Hub".
+Jika publish timeout, periksa Feature di Workspace atau ulangi panggilan menggunakan idempotencyKey yang sama persis.
+```
+
+## Batas Keamanan & Pemulihan
+
+- Login OAuth hanyalah grant koneksi pribadi (token access/refresh di-hash di database dan tidak memakai slot web session Qlick Hub). Jangan pernah menaruh password, token, atau secret di prompt maupun repositori.
+- `publish_feature` bersifat atomik dan membutuhkan konfirmasi eksplisit di percakapan client (`K3 = a`). UI dan API REST normal tetap berjalan terpisah.
+- **Pemulihan darurat:** Set `MCP_OAUTH_ENABLED=false` pada environment Production Vercel lalu redeploy jika endpoint `/mcp` perlu dinonaktifkan segera; seluruh Feature/Task yang sudah terbit tetap aman dan tersimpan di database.
