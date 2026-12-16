@@ -1,0 +1,422 @@
+import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
+import {
+  LEADER_PIPELINE_WEEKS,
+  WORK_PUNCTUALITIES,
+  type McpRoleCapabilities,
+} from '@qlick/contracts';
+import {
+  getDeveloperReadinessMcp,
+  getFeatureMcp,
+  getLeaderDigestMcp,
+  getLeaderPipelineMcp,
+  getLeaderQualityMcp,
+  getLeaderTimelineMcp,
+  getMyWorkReportMcp,
+  getQaWorkflowSummaryMcp,
+  getRequirementsWithAcMcp,
+  getSubtaskMcp,
+  getTaskActivityMcp,
+  getTestCaseMcp,
+  listBlockersMcp,
+  listCommentsMcp,
+  listSubtasksMcp,
+  listTaskRelationsMcp,
+  listTestCasesMcp,
+  listTestRunsMcp,
+} from './mcpReadService.js';
+
+const READ_ONLY = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+
+type JsonSchema = Record<string, unknown>;
+type GuardedRunner = (run: () => Promise<unknown>) => Promise<CallToolResult>;
+
+interface ReadToolSpec {
+  name: string;
+  title: string;
+  description: string;
+  schema: JsonSchema;
+  run: (userId: string, args: Record<string, unknown>) => Promise<unknown>;
+}
+
+const UUID_PROP = (description: string) => ({
+  type: 'string',
+  format: 'uuid',
+  description,
+});
+
+const WORKSPACE_AND_TASK_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {
+    workspaceId: UUID_PROP('Target Workspace id'),
+    taskId: UUID_PROP('Feature or Subtask id'),
+  },
+  required: ['workspaceId', 'taskId'],
+  additionalProperties: false,
+};
+
+const WORKSPACE_IDS_PROP: JsonSchema = {
+  type: 'array',
+  items: { type: 'string', format: 'uuid' },
+  description: 'Optional led Workspace ids (defaults to all active Workspaces you lead)',
+};
+
+const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'get_my_work_report',
+    title: 'My work report',
+    description:
+      'Return the signed-in user personal work report (punctuality, time fairness, load, and redacted cross-Workspace conflicts) across active Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        from: { type: 'string', description: 'Start date (YYYY-MM-DD)' },
+        to: { type: 'string', description: 'End date (YYYY-MM-DD, max 92 days from from)' },
+        workspaceId: UUID_PROP('Optional Workspace id filter'),
+        punctuality: {
+          type: 'string',
+          enum: [...WORK_PUNCTUALITIES],
+          description: 'Optional punctuality classification filter',
+        },
+      },
+      required: ['from', 'to'],
+      additionalProperties: false,
+    },
+    run: getMyWorkReportMcp,
+  },
+  {
+    name: 'get_feature',
+    title: 'Get Feature',
+    description:
+      'Read one root Feature in a Workspace (enforces ADR-043 task read access for Developer/QA).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureId: UUID_PROP('Root Feature id'),
+      },
+      required: ['workspaceId', 'featureId'],
+      additionalProperties: false,
+    },
+    run: getFeatureMcp,
+  },
+  {
+    name: 'list_subtasks',
+    title: 'List Feature Subtasks',
+    description:
+      'List paginated direct Subtasks of one root Feature (enforces ADR-043 task read access for Developer/QA).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureId: UUID_PROP('Root Feature id'),
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 50)' },
+      },
+      required: ['workspaceId', 'featureId'],
+      additionalProperties: false,
+    },
+    run: listSubtasksMcp,
+  },
+  {
+    name: 'get_subtask',
+    title: 'Get Subtask',
+    description:
+      'Read one Subtask in a Workspace (enforces ADR-043 task read access for Developer/QA).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        subtaskId: UUID_PROP('Subtask id'),
+      },
+      required: ['workspaceId', 'subtaskId'],
+      additionalProperties: false,
+    },
+    run: getSubtaskMcp,
+  },
+  {
+    name: 'get_task_activity',
+    title: 'Get Task Activity',
+    description:
+      'List paginated audit activity for one Feature or Subtask (enforces ADR-043 task read access).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Subtask id'),
+        aggregateSubtasks: {
+          type: 'boolean',
+          description:
+            'Include direct Subtasks activity when taskId is a root Feature (default true)',
+        },
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 50)' },
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: getTaskActivityMcp,
+  },
+  {
+    name: 'list_task_relations',
+    title: 'List Task Relations',
+    description:
+      'List outgoing and incoming relations for one Task (enforces ADR-043 and AUTH-011 cross-Workspace redaction).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: listTaskRelationsMcp,
+  },
+  {
+    name: 'get_requirements_with_ac',
+    title: 'Get Task Requirements & Acceptance Criteria',
+    description:
+      'List Requirements linked to a Feature or Subtask along with their Acceptance Criteria (enforces ADR-043).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: getRequirementsWithAcMcp,
+  },
+  {
+    name: 'list_comments',
+    title: 'List Task Comments',
+    description:
+      'List paginated Discussion comments and replies on a Feature or Subtask (enforces ADR-043).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Subtask id'),
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 50)' },
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: listCommentsMcp,
+  },
+  {
+    name: 'list_blockers',
+    title: 'List Task Blockers',
+    description:
+      'List blockers recorded on a Feature or Subtask (ADR-045; enforces ADR-043 task read access).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: listBlockersMcp,
+  },
+];
+
+const DEVELOPER_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'get_developer_readiness',
+    title: 'Get Developer Readiness for QA Subtask',
+    description:
+      'Return whether Developer subtasks implementing the QA subtask Requirements are in review or done (ADR-041).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('QA Subtask id'),
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: getDeveloperReadinessMcp,
+  },
+];
+
+const QA_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'get_qa_workflow_summary',
+    title: 'Get QA Workflow Summary',
+    description:
+      'Return active QA Test Cycle, gate blockers, baseline status, and next action for an assigned QA Subtask.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Assigned QA Subtask id'),
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: getQaWorkflowSummaryMcp,
+  },
+  {
+    name: 'list_test_cases',
+    title: 'List Workspace Test Cases',
+    description:
+      'List native/imported Test Cases in a Workspace with optional status/requirement/search filters.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        status: {
+          type: 'string',
+          enum: ['draft', 'in_review', 'active', 'archived'],
+          description: 'Optional lifecycle status filter',
+        },
+        requirementId: UUID_PROP('Optional Requirement id filter'),
+        search: { type: 'string', maxLength: 200, description: 'Optional title/reference search' },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listTestCasesMcp,
+  },
+  {
+    name: 'get_test_case',
+    title: 'Get Test Case',
+    description: 'Read one Test Case definition and its linked Requirements in a Workspace.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Test Case id'),
+      },
+      required: ['workspaceId', 'testCaseId'],
+      additionalProperties: false,
+    },
+    run: getTestCaseMcp,
+  },
+  {
+    name: 'list_test_runs',
+    title: 'List Test Case Runs',
+    description: 'List execution Test Runs and immutable Test Results for one Test Case.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Test Case id'),
+      },
+      required: ['workspaceId', 'testCaseId'],
+      additionalProperties: false,
+    },
+    run: listTestRunsMcp,
+  },
+];
+
+const LEADER_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'get_leader_pipeline',
+    title: 'Get Leader SDLC Pipeline',
+    description:
+      'Return SDLC pipeline stages, Feature health reasons, open blockers, and team effort load for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        week: {
+          type: 'string',
+          enum: [...LEADER_PIPELINE_WEEKS],
+          description: 'Week offset for team load calculation (default current)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderPipelineMcp,
+  },
+  {
+    name: 'get_leader_timeline',
+    title: 'Get Leader Team Timeline',
+    description:
+      'Return active member subtask timeline, capacity status, and schedule conflicts for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        startDate: { type: 'string', description: 'Optional start date (YYYY-MM-DD)' },
+        endDate: { type: 'string', description: 'Optional end date (YYYY-MM-DD)' },
+        specialty: {
+          type: 'string',
+          enum: ['all', 'frontend', 'backend', 'mobile', 'fullstack', 'qa'],
+          description: 'Optional member specialty filter',
+        },
+        assigneeId: UUID_PROP('Optional member user id filter'),
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderTimelineMcp,
+  },
+  {
+    name: 'get_leader_quality',
+    title: 'Get Leader Quality Metrics',
+    description:
+      'Return staging vs production bug counts, defect escape rate, and reopen rates for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        timeframe: {
+          type: 'string',
+          enum: ['week', 'month', 'quarter', 'all'],
+          description: 'Rolling bug timeframe (default month)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderQualityMcp,
+  },
+  {
+    name: 'get_leader_digest',
+    title: 'Get Leader Report Digest',
+    description:
+      'Return the weekly or monthly leadership summary digest across Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        type: {
+          type: 'string',
+          enum: ['weekly', 'monthly'],
+          description: 'Digest cadence (default weekly)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderDigestMcp,
+  },
+];
+
+function registerGroup(
+  server: McpServer,
+  userId: string,
+  guarded: GuardedRunner,
+  tools: readonly ReadToolSpec[],
+): void {
+  for (const tool of tools) {
+    server.registerTool(
+      tool.name,
+      {
+        title: tool.title,
+        description: tool.description,
+        inputSchema: fromJsonSchema<Record<string, unknown>>(tool.schema),
+        annotations: READ_ONLY,
+      },
+      (args) => guarded(() => tool.run(userId, args)),
+    );
+  }
+}
+
+/**
+ * Registers P7 (`v2`) read-only tools according to K4 role filtering (`AC-6.1`–`AC-9.2`).
+ * Never exposes `K6` governance, sign-off, release, delete, membership, or deployment tools.
+ */
+export function registerMcpV2ReadTools(
+  server: McpServer,
+  userId: string,
+  capabilities: McpRoleCapabilities,
+  guarded: GuardedRunner,
+): void {
+  if (!capabilities.hasOnlySupportMembership) {
+    registerGroup(server, userId, guarded, SHARED_READ_TOOLS);
+  }
+  if (capabilities.isDeveloper) {
+    registerGroup(server, userId, guarded, DEVELOPER_READ_TOOLS);
+  }
+  if (capabilities.isQa) {
+    registerGroup(server, userId, guarded, QA_READ_TOOLS);
+  }
+  if (capabilities.isLeader) {
+    registerGroup(server, userId, guarded, LEADER_READ_TOOLS);
+  }
+}

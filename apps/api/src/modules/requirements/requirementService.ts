@@ -28,6 +28,7 @@ import {
   CreateAcceptanceCriterionInput,
   UpdateAcceptanceCriterionInput,
   TaskRequirementLink,
+  McpTaskRequirementWithAc,
   BulkCorrectTaskRequirementsInput,
   BulkCorrectTaskRequirementsResponse,
 } from '@qlick/contracts';
@@ -459,6 +460,41 @@ export class RequirementService {
     });
 
     return links.map(formatLink);
+  }
+
+  /**
+   * Lists task-linked Requirements together with their Acceptance Criteria in one batched read
+   * (used by MCP P7 `get_requirements_with_ac` after `assertTaskAccessForActor`).
+   */
+  async listTaskRequirementsWithCriteria(
+    workspaceId: string,
+    taskId: string,
+    actorId: string,
+  ): Promise<McpTaskRequirementWithAc[]> {
+    const links = await this.listTaskRequirementLinks(workspaceId, taskId, actorId);
+    const requirementIds = [...new Set(links.map((link) => link.requirementId))];
+    if (requirementIds.length === 0) return [];
+
+    const criteria = await AcceptanceCriterionModel.findAll({
+      where: { workspaceId, requirementId: { [Op.in]: requirementIds } },
+      order: [['sequence', 'ASC']],
+    });
+    const criteriaByReq = new Map<string, AcceptanceCriterion[]>();
+    for (const row of criteria) {
+      const formatted = formatAcceptanceCriterion(row);
+      const list = criteriaByReq.get(formatted.requirementId) ?? [];
+      list.push(formatted);
+      criteriaByReq.set(formatted.requirementId, list);
+    }
+
+    return links.map((link) => ({
+      linkId: link.id,
+      requirementId: link.requirementId,
+      linkedBy: link.linkedBy,
+      linkedAt: link.createdAt,
+      requirement: link.requirement ?? null,
+      acceptanceCriteria: criteriaByReq.get(link.requirementId) ?? [],
+    }));
   }
 
   async linkRequirementToTask(
