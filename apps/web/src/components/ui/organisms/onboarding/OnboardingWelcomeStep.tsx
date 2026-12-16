@@ -6,6 +6,8 @@ import { User } from '../../../../lib/api/authService';
 
 interface OnboardingWelcomeStepProps {
   user: User;
+  /** Role in the active Workspace; falls back to the account role. */
+  role?: string;
 }
 
 export const getRoleMeta = (role: string = '') => {
@@ -65,8 +67,8 @@ export const getRoleMeta = (role: string = '') => {
   }
 };
 
-export const OnboardingWelcomeStep: React.FC<OnboardingWelcomeStepProps> = ({ user }) => {
-  const roleMeta = getRoleMeta(user.role);
+export const OnboardingWelcomeStep: React.FC<OnboardingWelcomeStepProps> = ({ user, role }) => {
+  const roleMeta = getRoleMeta(role || user.role);
   const RoleIcon = roleMeta.icon;
   const userInitial = user.name ? user.name[0].toUpperCase() : user.email[0].toUpperCase();
 

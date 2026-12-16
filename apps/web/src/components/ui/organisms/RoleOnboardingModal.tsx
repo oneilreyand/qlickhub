@@ -14,6 +14,7 @@ import {
   setShowOnboardingModal,
   selectCurrentUser,
 } from '../../../store/authSlice';
+import { selectActiveWorkspaceRole } from '../../../store/workspaceSlice';
 import { enqueueSnackbar } from '../../../store/uiSlice';
 import { setOnboardingDismissed } from '../../../lib/storage/browserStorage';
 import { User } from '../../../lib/api/authService';
@@ -33,6 +34,9 @@ export const RoleOnboardingModal: React.FC<RoleOnboardingModalProps> = ({
   const navigate = useNavigate();
   const reduxUser = useAppSelector(selectCurrentUser);
   const user = userOverride || reduxUser;
+  // ONBOARDING-WORKSPACE-ROLE: guide the person by their role in the active Workspace (what the API
+  // authorises); the account role only applies before they belong to any Workspace.
+  const workspaceRole = useAppSelector(selectActiveWorkspaceRole);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -45,6 +49,7 @@ export const RoleOnboardingModal: React.FC<RoleOnboardingModalProps> = ({
   }, [isOpen]);
 
   if (!isOpen || !user) return null;
+  const role = workspaceRole || user.role;
 
   const handleNext = () => {
     if (currentStep < ONBOARDING_STEPS.length) {
@@ -106,7 +111,10 @@ export const RoleOnboardingModal: React.FC<RoleOnboardingModalProps> = ({
               Q
             </div>
             <div>
-              <h2 id="onboarding-modal-title" className="text-sm font-bold text-stone-900 dark:text-white">
+              <h2
+                id="onboarding-modal-title"
+                className="text-sm font-bold text-stone-900 dark:text-white"
+              >
                 Onboarding Panduan Peran Tim
               </h2>
               <p className="text-[11px] text-stone-400 dark:text-stone-500 font-medium">
@@ -145,12 +153,12 @@ export const RoleOnboardingModal: React.FC<RoleOnboardingModalProps> = ({
 
         {/* Dynamic Step Content (Scrollable Area) */}
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 scrollbar-thin">
-          {currentStep === 1 && <OnboardingWelcomeStep user={user} />}
-          {currentStep === 2 && <OnboardingRoleWorkflowStep role={user.role} />}
-          {currentStep === 3 && <OnboardingWorkspaceStep role={user.role} />}
+          {currentStep === 1 && <OnboardingWelcomeStep user={user} role={role} />}
+          {currentStep === 2 && <OnboardingRoleWorkflowStep role={role} />}
+          {currentStep === 3 && <OnboardingWorkspaceStep role={role} />}
           {currentStep === 4 && (
             <OnboardingQuickLaunchStep
-              role={user.role}
+              role={role}
               onLaunchDestination={(dest) => handleCompleteAndNavigate(dest)}
             />
           )}
