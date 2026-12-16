@@ -287,9 +287,9 @@ test.beforeAll(async () => {
   });
 });
 
-test.afterAll(async () => {
-  await sequelize.close();
-});
+// No sequelize.close() here: every spec shares one worker (workers: 1), and closing the shared
+// pool in afterAll broke the next file that seeds through it (qa-run-conflict-message). Worker-scoped
+// fixtures in subtask-assignee-sync, subtask-feature-schedule and user-tickets close it at worker end.
 
 test('QA non-assignee cannot receive the assignee task', async ({ page }) => {
   await login(page, users.qaObserver.email);
