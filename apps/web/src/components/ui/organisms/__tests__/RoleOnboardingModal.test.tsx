@@ -35,7 +35,9 @@ const rootReducer = combineReducers({
   ui: uiReducer,
 });
 
-const createTestStore = (initialUser?: User) => {
+// The Workspace role follows the user unless a test sets it (the modal reads the Workspace role).
+const createTestStore = (initialUser?: User, workspaceRole?: string | null) => {
+  const role = workspaceRole === undefined ? (initialUser?.role ?? 'po') : workspaceRole;
   return configureStore({
     reducer: rootReducer,
     preloadedState: {
@@ -61,8 +63,8 @@ const createTestStore = (initialUser?: User) => {
             name: 'Core Platform Engineering',
             description: 'Main production workspace',
             ownerId: 'u-1',
-            role: 'po',
-            myRole: 'po',
+            role: role ?? undefined,
+            myRole: role ?? undefined,
             createdAt: '2026-08-19T00:00:00.000Z',
             updatedAt: '2026-08-19T00:00:00.000Z',
           },
@@ -195,6 +197,43 @@ describe('RoleOnboardingModal Organism', () => {
     expect(screen.getByText('Catatan Review & Laporan Bug')).toBeInTheDocument();
     expect(screen.getByText('QA Testing Desk & Test Runs')).toBeInTheDocument();
     expect(screen.getByText('Traceability & QA Sign-off')).toBeInTheDocument();
+  });
+
+  it('uses the role in the active Workspace, not the account role (ONBOARDING-WORKSPACE-ROLE)', () => {
+    const user: User = {
+      id: 'admin-1',
+      email: 'rina@company.com',
+      name: 'Rina Admin',
+      role: 'qa',
+      onboardingCompletedAt: null,
+    };
+    render(
+      <Provider store={createTestStore(user, 'admin')}>
+        <MemoryRouter>
+          <RoleOnboardingModal isOpen onClose={vi.fn()} userOverride={user} />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(screen.getByText('Workspace Owner & Admin')).toBeInTheDocument();
+    expect(screen.queryByText('Quality Assurance (QA Engineer)')).not.toBeInTheDocument();
+  });
+
+  it('falls back to the account role when there is no Workspace role', () => {
+    const user: User = {
+      id: 'qa-2',
+      email: 'sari.qa@company.com',
+      name: 'Sari QA',
+      role: 'qa',
+      onboardingCompletedAt: null,
+    };
+    render(
+      <Provider store={createTestStore(user, null)}>
+        <MemoryRouter>
+          <RoleOnboardingModal isOpen onClose={vi.fn()} userOverride={user} />
+        </MemoryRouter>
+      </Provider>,
+    );
+    expect(screen.getByText('Quality Assurance (QA Engineer)')).toBeInTheDocument();
   });
 
   it('allows navigating back from Step 2 to Step 1', () => {
