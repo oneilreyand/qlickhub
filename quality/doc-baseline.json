@@ -313,11 +313,6 @@
     },
     {
       "rule": "DS-R03",
-      "key": "todo:AI-TASK-GENERATOR-MODAL",
-      "file": "TODO.md"
-    },
-    {
-      "rule": "DS-R03",
       "key": "todo:AUTONOMOUS-AGENT-OPERATIONS",
       "file": "TODO.md"
     },
