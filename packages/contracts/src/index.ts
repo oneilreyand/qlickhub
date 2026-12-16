@@ -21,6 +21,7 @@ export * from './featureSpecPrdAi.js';
 export * from './featureSpecTasksAi.js';
 export * from './mcpGrooming.js';
 export * from './mcpRead.js';
+export * from './mcpWrite.js';
 export * from './requirementFinding.js';
 export * from './workQueue.js';
 export * from './problemDetail.js';

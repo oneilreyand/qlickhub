@@ -82,6 +82,7 @@ async function recordAssignment(
   channel: AssignmentChannel,
   fromAssigneeId: string | null,
   transaction: Transaction,
+  auditMetadata?: Record<string, unknown>,
 ): Promise<void> {
   await logActivity(
     task.workspaceId,
@@ -96,6 +97,7 @@ async function recordAssignment(
       status: task.status,
       deliveryArea: task.deliveryArea,
       parentTaskId: task.parentTaskId,
+      ...(auditMetadata ?? {}),
     },
     transaction,
   );
@@ -107,6 +109,7 @@ export async function claimTaskImpl(
   workspaceId: string,
   taskId: string,
   input: TaskAssignmentMutation,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
   return sequelize.transaction(async (transaction) => {
     const membership = await getActorMembership(workspaceId, actorId, transaction);
@@ -136,7 +139,7 @@ export async function claimTaskImpl(
     task.assigneeId = actorId;
     task.assignmentMode = 'assigned';
     await task.save({ transaction });
-    await recordAssignment(task, actorId, 'claim', null, transaction);
+    await recordAssignment(task, actorId, 'claim', null, transaction, options?.auditMetadata);
     return (
       await attachFeatureScheduleConstraints(workspaceId, [formatTask(task)], transaction)
     )[0];
@@ -149,6 +152,7 @@ export async function releaseTaskImpl(
   workspaceId: string,
   taskId: string,
   input: TaskAssignmentMutation,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
   return sequelize.transaction(async (transaction) => {
     const membership = await getActorMembership(workspaceId, actorId, transaction);
@@ -167,7 +171,14 @@ export async function releaseTaskImpl(
     task.assigneeId = null;
     task.assignmentMode = 'open';
     await task.save({ transaction });
-    await recordAssignment(task, actorId, 'release', fromAssigneeId, transaction);
+    await recordAssignment(
+      task,
+      actorId,
+      'release',
+      fromAssigneeId,
+      transaction,
+      options?.auditMetadata,
+    );
     return (
       await attachFeatureScheduleConstraints(workspaceId, [formatTask(task)], transaction)
     )[0];
@@ -180,6 +191,7 @@ export async function reassignTaskImpl(
   workspaceId: string,
   taskId: string,
   input: ReassignTaskInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
   const result = await sequelize.transaction(async (transaction) => {
     const membership = await getActorMembership(workspaceId, actorId, transaction);
@@ -205,7 +217,14 @@ export async function reassignTaskImpl(
     task.assigneeId = input.assigneeId;
     task.assignmentMode = 'assigned';
     await task.save({ transaction });
-    await recordAssignment(task, actorId, 'reassign', fromAssigneeId, transaction);
+    await recordAssignment(
+      task,
+      actorId,
+      'reassign',
+      fromAssigneeId,
+      transaction,
+      options?.auditMetadata,
+    );
     return {
       formatted: (
         await attachFeatureScheduleConstraints(workspaceId, [formatTask(task)], transaction)

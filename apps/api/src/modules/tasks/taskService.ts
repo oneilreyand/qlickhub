@@ -111,8 +111,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: UpdateTaskInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return updateTaskImpl(actorId, workspaceId, taskId, input);
+    return updateTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 
   /** E2E-SDLC-FLOW P7 (AC-15): approve tested Developer subtasks and complete the QA subtask atomically. */
@@ -155,8 +156,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: TaskAssignmentMutation,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return claimTaskImpl(actorId, workspaceId, taskId, input);
+    return claimTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 
   /** ADR-038: Planner returns an assigned subtask to the open queue; status is preserved. */
@@ -165,8 +167,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: TaskAssignmentMutation,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return releaseTaskImpl(actorId, workspaceId, taskId, input);
+    return releaseTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 
   /** ADR-038: Planner assigns or moves a subtask to a matching member; status is preserved. */
@@ -175,8 +178,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: ReassignTaskInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return reassignTaskImpl(actorId, workspaceId, taskId, input);
+    return reassignTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 }
 

@@ -18,6 +18,8 @@ import {
   publishGroomedFeature,
 } from './mcpGroomingService.js';
 import { registerMcpV2ReadTools } from './mcpReadToolRegistrations.js';
+import { assertWorkspaceActive } from './mcpGuards.js';
+import { registerMcpV3WriteTools } from './mcpWriteToolRegistrations.js';
 import { clientIdOf, principalOf } from './mcpTokenVerifier.js';
 
 const READ_ONLY = {
@@ -123,6 +125,7 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
         if (typeof workspaceId !== 'string' || !UUID_REGEX.test(workspaceId)) {
           throw new Error('BAD_REQUEST: workspaceId must be a valid UUID.');
         }
+        await assertWorkspaceActive(workspaceId, userId);
         return workQueueService.getRoleAwareQueue(workspaceId, userId);
       }),
   );
@@ -137,6 +140,7 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
     })),
   );
   registerMcpV2ReadTools(server, userId, capabilities, guarded);
+  registerMcpV3WriteTools(server, userId, clientIdOf(ctx.authInfo), capabilities, guarded);
 
   const plannerWorkspaces = userWorkspaces.filter((ws) => !ws.archivedAt && isPlanner(ws.myRole));
   if (plannerWorkspaces.length > 0) {

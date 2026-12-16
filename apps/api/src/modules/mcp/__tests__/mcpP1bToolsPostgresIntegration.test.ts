@@ -355,12 +355,14 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 23 P1b+P2+P3+P6+P7 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 31 P1b+P2+P3+P6+P7+P8a tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
         const names = listed.tools.map((t) => t.name).sort();
         assert.deepEqual(names, [
+          'add_bug_evidence_link',
+          'add_comment',
           'check_assignment_conflict',
           'find_available_assignees',
           'get_feature',
@@ -382,8 +384,14 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'list_my_workspaces',
           'list_subtasks',
           'list_task_relations',
+          'mark_acceptance_check',
+          'open_blocker',
           'preview_groomed_feature',
           'publish_feature',
+          'reassign_subtask',
+          'release_subtask',
+          'resolve_blocker',
+          'update_subtask_status',
         ]);
 
         const profile = parseToolJson<{ id: string; name: string; email: string }>(
@@ -444,6 +452,8 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     await withMcpClient(devAccessToken, 'legacy', async (client) => {
       const names = (await client.listTools()).tools.map((t) => t.name).sort();
       assert.deepEqual(names, [
+        'add_comment',
+        'claim_subtask',
         'get_developer_readiness',
         'get_feature',
         'get_my_profile',
@@ -457,6 +467,12 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'list_my_workspaces',
         'list_subtasks',
         'list_task_relations',
+        'mark_acceptance_check',
+        'open_blocker',
+        'record_bug_resolution',
+        'resolve_blocker',
+        'submit_readiness_review',
+        'update_subtask_status',
       ]);
 
       const workspaces = parseToolJson<Array<{ id: string; name: string; role: string }>>(

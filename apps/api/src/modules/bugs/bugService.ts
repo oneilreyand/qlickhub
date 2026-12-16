@@ -582,6 +582,7 @@ export class BugService {
   async createResolutionEvent(
     actorId: string,
     input: CreateBugResolutionEventInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugResolutionEvent> {
     const normalizedEvidence = (input.evidenceLinks || []).map((evidence) => ({
       input: evidence,
@@ -667,6 +668,7 @@ export class BugService {
               kind: 'resolution',
               url: evidenceInput.url,
               provider: normalized.provider,
+              ...(options?.auditMetadata ?? {}),
             },
           },
           { transaction },
@@ -692,6 +694,7 @@ export class BugService {
           metadata: {
             resolutionEventId: event.id,
             candidateFingerprint: input.candidateFingerprint,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },
@@ -2015,6 +2018,7 @@ export class BugService {
     bugId: string,
     input: CreateBugEvidenceLinkInput,
     kind: 'triage' | 'resolution' = 'triage',
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugEvidenceLink> {
     const membership = await requireActiveMember(workspaceId, actorId);
     const bug = await BugModel.findOne({ where: { id: bugId, workspaceId } });
@@ -2072,6 +2076,7 @@ export class BugService {
               kind,
               url: input.url,
               provider: normalized.provider,
+              ...(options?.auditMetadata ?? {}),
             },
           },
           { transaction },

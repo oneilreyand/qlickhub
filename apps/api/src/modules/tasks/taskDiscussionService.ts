@@ -174,6 +174,7 @@ export class TaskDiscussionService {
     workspaceId: string,
     taskId: string,
     input: CreateTaskCommentInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TaskComment> {
     const commentResult = await sequelize.transaction(async (transaction) => {
       await requireActiveMember(workspaceId, actorId, transaction);
@@ -250,6 +251,24 @@ export class TaskDiscussionService {
             userId: uId,
             workspaceId,
           })),
+          { transaction },
+        );
+      }
+
+      if (options?.auditMetadata) {
+        await TaskActivityModel.create(
+          {
+            workspaceId,
+            taskId,
+            actorId,
+            action: `${task.parentTaskId ? 'subtask' : 'task'}.comment_added`,
+            metadataJson: {
+              commentId: comment.id,
+              parentCommentId: comment.parentCommentId || null,
+              handoffKind: comment.handoffKind || null,
+              ...options.auditMetadata,
+            },
+          },
           { transaction },
         );
       }

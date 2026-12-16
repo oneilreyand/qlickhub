@@ -36,37 +36,20 @@ import {
   type TaskListResponse,
   type TestCase,
 } from '@qlick/contracts';
-import { TaskModel, WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
+import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
 import { requirementService } from '../requirements/requirementService.js';
-import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
 import { listTaskBlockers } from '../tasks/internal/taskBlockers.js';
 import { listTaskRelations } from '../tasks/internal/taskRelations.js';
 import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
 import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { assertTaskReadable } from './mcpGuards.js';
 import { parseOrBadRequest } from './mcpValidation.js';
-
-/**
- * Shared ADR-043 / AUTH-013 task-read guard mirroring `requireTaskReadAccess` middleware so
- * task-scoped MCP read tools enforce identical access rules as REST endpoints.
- */
-async function assertTaskReadable(workspaceId: string, taskId: string, actorId: string) {
-  const membership = await requireActiveMember(workspaceId, actorId);
-  const task = await TaskModel.findOne({
-    where: { id: taskId, workspaceId },
-    attributes: ['id', 'parentTaskId', 'assigneeId', 'reporterId'],
-  });
-  if (!task) {
-    throw new Error('NOT_FOUND: Task not found in this workspace.');
-  }
-  await assertTaskAccessForActor(workspaceId, task, actorId, membership.role);
-  return { membership, task };
-}
 
 /**
  * Resolves and enforces active non-archived `owner` / `admin` Workspaces for Leader tools

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P8A",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/bugs/bugService.ts",
+    "apps/api/src/modules/featureReadiness/featureReadinessService.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP7ReadPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP8aUnit.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP8aWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpGuards.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "apps/api/src/modules/mcp/mcpWriteService.ts",
+    "apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts",
+    "apps/api/src/modules/tasks/internal/taskAssignment.ts",
+    "apps/api/src/modules/tasks/internal/taskBlockers.ts",
+    "apps/api/src/modules/tasks/internal/taskLifecycle.ts",
+    "apps/api/src/modules/tasks/taskAcceptanceCheckService.ts",
+    "apps/api/src/modules/tasks/taskDiscussionService.ts",
+    "apps/api/src/modules/tasks/taskService.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-08A.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P8A_WRITE_2026-12-16.md",
+    "packages/contracts/package.json",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpWrite.test.ts",
+    "packages/contracts/src/mcpWrite.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P8A.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P8A_WRITE_2026-12-16.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP8aWritePostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

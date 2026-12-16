@@ -62,7 +62,7 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 | mark_acceptance_check   | Write | v3    | `PUT /tasks/:taskId/acceptance-checks/:criterionId` (hanya penanggung jawab subtask)                   |
 | submit_readiness_review | Write | v3    | `POST /features/:featureTaskId/readiness/reviews`                                                      |
 | record_bug_resolution   | Write | v3    | `POST /bugs/:bugId/resolution-events` (Bug yang di-assign ke Developer)                                |
-| add_bug_evidence_link   | Write | v3    | `POST /bugs/:bugId/evidence-links`                                                                     |
+| add_bug_evidence_link   | Write | v3    | `POST /bugs/:bugId/evidence-links` (triage: Owner/Admin/QA; resolusi Dev via `record_bug_resolution`)  |
 | report_own_bug          | Write | —     | **Butuh backend baru.** Create Bug saat ini Owner/Admin/QA; mengikuti BUG-INTAKE-SLA                   |
 
 ### QA
@@ -175,4 +175,15 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   `assertTaskReadable` `ADR-043` + redaksi `AUTH-011`), 1 tool Developer (`dev`: `get_developer_readiness`), 4 tool QA
   (`qa`: `get_qa_workflow_summary`, `list_test_cases`, `get_test_case`, `list_test_runs`), serta 4 tool Leader
   (`owner`/`admin` Workspace non-arsip dengan guard `requireLeaderScope` fail-closed `FORBIDDEN:`: `get_leader_pipeline`,
-  `get_leader_timeline`, `get_leader_quality`, `get_leader_digest`).
+  `get_leader_timeline`, `get_leader_quality`, `get_leader_digest`), serta pada `P8a`
+  (`v3` write Shared, Planner assignment, & Developer + hardening `get_my_work_queue` arsip, `0` migrasi):
+  kontrak kanonis [mcpWrite.ts](../../../packages/contracts/src/mcpWrite.ts) + `MCP_P8A_TOOL_VISIBILITY`,
+  guard bersama [mcpGuards.ts](../../../apps/api/src/modules/mcp/mcpGuards.ts) (`assertWorkspaceActive`
+  menolak `CONFLICT:` pada Workspace arsip, `assertTaskReadable`, dan `buildMcpAuditMetadata`),
+  service [mcpWriteService.ts](../../../apps/api/src/modules/mcp/mcpWriteService.ts), serta registrasi
+  terfilter `K4` [mcpWriteToolRegistrations.ts](../../../apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts)
+  untuk `11` tool mutasi (`readOnlyHint: false`, `destructiveHint: false`, audit atomik `{ actorType: 'agent', via: 'mcp', clientId }`):
+  `add_comment`, `open_blocker`, `resolve_blocker`, `update_subtask_status`, `release_subtask`,
+  `reassign_subtask`, `claim_subtask`, `submit_readiness_review`, `mark_acceptance_check`,
+  `record_bug_resolution`, dan `add_bug_evidence_link` (`triage` oleh `owner`/`admin`/`qa`, sementara
+  evidence resolusi Dev melewati `record_bug_resolution.evidenceLinks`).

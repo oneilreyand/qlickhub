@@ -7,8 +7,9 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
-import type {
-  LeaderPipelineSummary,
+import {
+  MCP_P8A_TOOL_VISIBILITY,
+  type LeaderPipelineSummary,
   LeaderQualityMetricsResponse,
   LeaderReportDigestResponse,
   LeaderTimelineResponse,
@@ -823,6 +824,9 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
     await sequelize.close();
   });
 
+  const P8A_WRITE_TOOL_NAMES = new Set(MCP_P8A_TOOL_VISIBILITY.map((tool) => tool.name));
+  const MUTATING_TOOL_NAMES = new Set(['publish_feature', ...P8A_WRITE_TOOL_NAMES]);
+
   test('K4 role-filtered tools/list exposes exact active role unions, marks v2 readOnly, and never exposes K6 tools (AC-9.1, AC-9.2)', async () => {
     const inspectTools = async (token: string) =>
       withMcpClient(token, async (client) => {
@@ -834,7 +838,13 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
               `forbidden K6 tool ${tool.name} must never be exposed`,
             );
           }
-          if (tool.name !== 'publish_feature') {
+          if (MUTATING_TOOL_NAMES.has(tool.name)) {
+            assert.equal(
+              tool.annotations?.readOnlyHint,
+              false,
+              `${tool.name} must declare readOnlyHint: false`,
+            );
+          } else {
             assert.equal(
               tool.annotations?.readOnlyHint,
               true,
