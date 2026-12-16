@@ -1,0 +1,364 @@
+import { Op } from 'sequelize';
+import {
+  McpGetDeveloperReadinessInputSchema,
+  McpGetFeatureInputSchema,
+  McpGetLeaderDigestInputSchema,
+  McpGetLeaderPipelineInputSchema,
+  McpGetLeaderQualityInputSchema,
+  McpGetLeaderTimelineInputSchema,
+  McpGetMyWorkReportInputSchema,
+  McpGetQaWorkflowSummaryInputSchema,
+  McpGetRequirementsWithAcInputSchema,
+  McpGetSubtaskInputSchema,
+  McpGetTaskActivityInputSchema,
+  McpGetTestCaseInputSchema,
+  McpListBlockersInputSchema,
+  McpListCommentsInputSchema,
+  McpListSubtasksInputSchema,
+  McpListTaskRelationsInputSchema,
+  McpListTestCasesInputSchema,
+  McpListTestRunsInputSchema,
+  type LeaderPipelineSummary,
+  type LeaderQualityMetricsResponse,
+  type LeaderReportDigestResponse,
+  type LeaderTimelineResponse,
+  type McpGetDeveloperReadinessResult,
+  type McpGetRequirementsWithAcResult,
+  type McpListBlockersResult,
+  type McpListTaskRelationsResult,
+  type McpListTestCasesResult,
+  type McpListTestRunsResult,
+  type MyWorkReport,
+  type QaWorkflowSummary,
+  type Task,
+  type TaskActivityListResponse,
+  type TaskCommentListResponse,
+  type TaskListResponse,
+  type TestCase,
+} from '@qlick/contracts';
+import { TaskModel, WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
+import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
+import { leaderService } from '../leader/leaderService.js';
+import { getMyWorkReport } from '../myWork/workReport.js';
+import { requirementService } from '../requirements/requirementService.js';
+import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
+import { listTaskBlockers } from '../tasks/internal/taskBlockers.js';
+import { listTaskRelations } from '../tasks/internal/taskRelations.js';
+import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
+import { taskService } from '../tasks/taskService.js';
+import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
+import { testManagementService } from '../testManagement/testManagementService.js';
+import { parseOrBadRequest } from './mcpValidation.js';
+
+/**
+ * Shared ADR-043 / AUTH-013 task-read guard mirroring `requireTaskReadAccess` middleware so
+ * task-scoped MCP read tools enforce identical access rules as REST endpoints.
+ */
+async function assertTaskReadable(workspaceId: string, taskId: string, actorId: string) {
+  const membership = await requireActiveMember(workspaceId, actorId);
+  const task = await TaskModel.findOne({
+    where: { id: taskId, workspaceId },
+    attributes: ['id', 'parentTaskId', 'assigneeId', 'reporterId'],
+  });
+  if (!task) {
+    throw new Error('NOT_FOUND: Task not found in this workspace.');
+  }
+  await assertTaskAccessForActor(workspaceId, task, actorId, membership.role);
+  return { membership, task };
+}
+
+/**
+ * Resolves and enforces active non-archived `owner` / `admin` Workspaces for Leader tools
+ * (`AC-7.1`). Non-leaders and cross-Workspace targets are always rejected with `FORBIDDEN:`.
+ */
+async function requireLeaderScope(
+  actorId: string,
+  requestedWorkspaceIds?: readonly string[],
+): Promise<string[]> {
+  const rows = await WorkspaceMemberModel.findAll({
+    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    include: [
+      {
+        model: WorkspaceModel,
+        as: 'workspace',
+        where: { archivedAt: null },
+        attributes: ['id'],
+        required: true,
+      },
+    ],
+    attributes: ['workspaceId'],
+  });
+
+  const ledIds = new Set(rows.map((row) => row.workspaceId));
+  if (ledIds.size === 0) {
+    throw new Error('FORBIDDEN: Leader Hub hanya untuk Owner atau Admin sebuah Workspace.');
+  }
+
+  if (requestedWorkspaceIds && requestedWorkspaceIds.length > 0) {
+    const unauthorized = requestedWorkspaceIds.filter((id) => !ledIds.has(id));
+    if (unauthorized.length > 0) {
+      throw new Error(
+        'FORBIDDEN: Anda bukan Owner atau Admin di salah satu Workspace yang diminta.',
+      );
+    }
+    return [...new Set(requestedWorkspaceIds)];
+  }
+
+  return [...ledIds];
+}
+
+// ---------------------------------------------------------------------------
+// Shared tools (all non-support roles)
+// ---------------------------------------------------------------------------
+
+export async function getMyWorkReportMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<MyWorkReport> {
+  const input = parseOrBadRequest(McpGetMyWorkReportInputSchema, rawInput);
+  if (input.workspaceId) {
+    await requireActiveMember(input.workspaceId, actorId);
+  }
+  return getMyWorkReport(actorId, input);
+}
+
+export async function getFeatureMcp(actorId: string, rawInput: unknown): Promise<Task> {
+  const input = parseOrBadRequest(McpGetFeatureInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  const task = await taskService.getTask(
+    input.workspaceId,
+    input.featureId,
+    actorId,
+    membership.role,
+  );
+  if (task.parentTaskId) {
+    throw new Error('BAD_REQUEST: Task is a subtask; use get_subtask.');
+  }
+  return task;
+}
+
+export async function listSubtasksMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TaskListResponse> {
+  const input = parseOrBadRequest(McpListSubtasksInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  const parent = await taskService.getTask(
+    input.workspaceId,
+    input.featureId,
+    actorId,
+    membership.role,
+  );
+  if (parent.parentTaskId) {
+    throw new Error('BAD_REQUEST: Task is a subtask; pass a root Feature id.');
+  }
+  return taskService.listSubtasks(
+    input.workspaceId,
+    input.featureId,
+    input.page,
+    input.limit,
+    actorId,
+    membership.role,
+  );
+}
+
+export async function getSubtaskMcp(actorId: string, rawInput: unknown): Promise<Task> {
+  const input = parseOrBadRequest(McpGetSubtaskInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  const task = await taskService.getTask(
+    input.workspaceId,
+    input.subtaskId,
+    actorId,
+    membership.role,
+  );
+  if (!task.parentTaskId) {
+    throw new Error('BAD_REQUEST: Task is a root Feature; use get_feature.');
+  }
+  return task;
+}
+
+export async function getTaskActivityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TaskActivityListResponse> {
+  const input = parseOrBadRequest(McpGetTaskActivityInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return taskService.listTaskActivity(actorId, input.workspaceId, input.taskId, {
+    workspaceId: input.workspaceId,
+    taskId: input.taskId,
+    aggregateSubtasks: input.aggregateSubtasks,
+    page: input.page,
+    limit: input.limit,
+  });
+}
+
+export async function listTaskRelationsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListTaskRelationsResult> {
+  const input = parseOrBadRequest(McpListTaskRelationsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const relations = await listTaskRelations(input.workspaceId, input.taskId, actorId);
+  return { workspaceId: input.workspaceId, taskId: input.taskId, relations };
+}
+
+export async function getRequirementsWithAcMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpGetRequirementsWithAcResult> {
+  const input = parseOrBadRequest(McpGetRequirementsWithAcInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const requirements = await requirementService.listTaskRequirementsWithCriteria(
+    input.workspaceId,
+    input.taskId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, taskId: input.taskId, requirements };
+}
+
+export async function listCommentsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TaskCommentListResponse> {
+  const input = parseOrBadRequest(McpListCommentsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return taskDiscussionService.listTaskComments(actorId, input.workspaceId, input.taskId, {
+    workspaceId: input.workspaceId,
+    taskId: input.taskId,
+    page: input.page,
+    limit: input.limit,
+  });
+}
+
+export async function listBlockersMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListBlockersResult> {
+  const input = parseOrBadRequest(McpListBlockersInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const blockers = await listTaskBlockers(input.workspaceId, input.taskId);
+  return { workspaceId: input.workspaceId, taskId: input.taskId, blockers };
+}
+
+// ---------------------------------------------------------------------------
+// Developer tools
+// ---------------------------------------------------------------------------
+
+export async function getDeveloperReadinessMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpGetDeveloperReadinessResult> {
+  const input = parseOrBadRequest(McpGetDeveloperReadinessInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  const task = await taskService.getTask(input.workspaceId, input.taskId, actorId, membership.role);
+  if (!task.parentTaskId || task.deliveryArea !== 'qa') {
+    throw new Error('BAD_REQUEST: Developer readiness is only available for a QA subtask.');
+  }
+  const readiness = await developerReadinessForOne(input.workspaceId, {
+    id: task.id,
+    parentTaskId: task.parentTaskId,
+  });
+  return {
+    workspaceId: input.workspaceId,
+    taskId: task.id,
+    featureId: task.parentTaskId,
+    readiness,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// QA tools
+// ---------------------------------------------------------------------------
+
+export async function getQaWorkflowSummaryMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<QaWorkflowSummary> {
+  const input = parseOrBadRequest(McpGetQaWorkflowSummaryInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return testManagementService.getQaWorkflowSummary(input.workspaceId, input.taskId, actorId);
+}
+
+export async function listTestCasesMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListTestCasesResult> {
+  const input = parseOrBadRequest(McpListTestCasesInputSchema, rawInput);
+  const testCases = await testManagementService.listTestCases(input.workspaceId, actorId, {
+    status: input.status,
+    requirementId: input.requirementId,
+    search: input.search,
+  });
+  return { workspaceId: input.workspaceId, testCases };
+}
+
+export async function getTestCaseMcp(actorId: string, rawInput: unknown): Promise<TestCase> {
+  const input = parseOrBadRequest(McpGetTestCaseInputSchema, rawInput);
+  return testManagementService.getTestCase(input.workspaceId, input.testCaseId, actorId);
+}
+
+export async function listTestRunsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListTestRunsResult> {
+  const input = parseOrBadRequest(McpListTestRunsInputSchema, rawInput);
+  const testRuns = await testManagementService.listTestRuns(
+    input.workspaceId,
+    input.testCaseId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, testCaseId: input.testCaseId, testRuns };
+}
+
+// ---------------------------------------------------------------------------
+// Leader tools (Owner / Admin)
+// ---------------------------------------------------------------------------
+
+export async function getLeaderPipelineMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderPipelineSummary> {
+  const input = parseOrBadRequest(McpGetLeaderPipelineInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderPipelineSummary(actorId, workspaceIds, new Date(), input.week);
+}
+
+export async function getLeaderTimelineMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderTimelineResponse> {
+  const input = parseOrBadRequest(McpGetLeaderTimelineInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return leaderService.getLeaderTimeline(actorId, {
+    workspaceIds,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    specialty: input.specialty,
+    assigneeId: input.assigneeId,
+  });
+}
+
+export async function getLeaderQualityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderQualityMetricsResponse> {
+  const input = parseOrBadRequest(McpGetLeaderQualityInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return leaderService.getLeaderQualityMetrics(actorId, {
+    workspaceIds,
+    timeframe: input.timeframe,
+  });
+}
+
+export async function getLeaderDigestMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderReportDigestResponse> {
+  const input = parseOrBadRequest(McpGetLeaderDigestInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return leaderService.getLeaderReportDigest(actorId, {
+    workspaceIds,
+    type: input.type,
+  });
+}

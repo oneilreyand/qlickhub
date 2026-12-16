@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P7",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP7ReadPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP7Unit.test.ts",
+    "apps/api/src/modules/mcp/mcpGroomingService.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpReadToolRegistrations.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "apps/api/src/modules/mcp/mcpValidation.ts",
+    "apps/api/src/modules/requirements/requirementService.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-07.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P7_READ_2026-12-16.md",
+    "packages/contracts/package.json",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpRead.ts",
+    "packages/contracts/src/mcpRead.test.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P7.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P7_READ_2026-12-16.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP7ReadPostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

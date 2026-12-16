@@ -30,24 +30,7 @@ import { isPlanner } from '../../policies/shared.js';
 import { capacityService } from '../capacity/capacityService.js';
 import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { folderService } from '../folders/folderService.js';
-
-function parseOrBadRequest<T>(
-  schema: {
-    safeParse(input: unknown):
-      | { success: true; data: T }
-      | {
-          success: false;
-          error: { issues: Array<{ path: Array<string | number>; message: string }> };
-        };
-  },
-  rawInput: unknown,
-): T {
-  const parsed = schema.safeParse(rawInput);
-  if (parsed.success) return parsed.data;
-  const issue = parsed.error.issues[0];
-  const path = issue?.path?.length ? `${issue.path.join('.')}: ` : '';
-  throw new Error(`BAD_REQUEST: ${path}${issue?.message ?? 'Invalid input.'}`);
-}
+import { parseOrBadRequest } from './mcpValidation.js';
 
 export async function requirePlannerMember(workspaceId: string, actorId: string) {
   const membership = await requireActiveMember(workspaceId, actorId);

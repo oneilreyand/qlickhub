@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 10 P1b+P2+P3+P6 tools, reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 23 P1b+P2+P3+P6+P7 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -363,12 +363,25 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         assert.deepEqual(names, [
           'check_assignment_conflict',
           'find_available_assignees',
+          'get_feature',
           'get_feature_spec',
+          'get_leader_digest',
+          'get_leader_pipeline',
+          'get_leader_quality',
+          'get_leader_timeline',
           'get_my_profile',
           'get_my_work_queue',
+          'get_my_work_report',
+          'get_requirements_with_ac',
+          'get_subtask',
+          'get_task_activity',
+          'list_blockers',
+          'list_comments',
           'list_feature_folders',
           'list_my_planner_workspaces',
           'list_my_workspaces',
+          'list_subtasks',
+          'list_task_relations',
           'preview_groomed_feature',
           'publish_feature',
         ]);
@@ -427,10 +440,24 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     }
   });
 
-  test('dev sees K4-filtered tools, excludes other/expired workspaces, and refuses nonmember workspace access cleanly', async () => {
+  test('dev sees K4-filtered tools (shared + developer readiness), excludes other/expired workspaces, and refuses nonmember workspace access cleanly', async () => {
     await withMcpClient(devAccessToken, 'legacy', async (client) => {
       const names = (await client.listTools()).tools.map((t) => t.name).sort();
-      assert.deepEqual(names, ['get_my_profile', 'get_my_work_queue', 'list_my_workspaces']);
+      assert.deepEqual(names, [
+        'get_developer_readiness',
+        'get_feature',
+        'get_my_profile',
+        'get_my_work_queue',
+        'get_my_work_report',
+        'get_requirements_with_ac',
+        'get_subtask',
+        'get_task_activity',
+        'list_blockers',
+        'list_comments',
+        'list_my_workspaces',
+        'list_subtasks',
+        'list_task_relations',
+      ]);
 
       const workspaces = parseToolJson<Array<{ id: string; name: string; role: string }>>(
         (await client.callTool({ name: 'list_my_workspaces', arguments: {} })) as never,

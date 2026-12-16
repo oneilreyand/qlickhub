@@ -165,4 +165,14 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   (`McpFindAvailableAssigneesInputSchema`/`ResultSchema` menyaring role `dev`/`qa` + `memberSupportsDeliveryArea`
   serta menyembunyikan ID/Workspace bentrok lintas Workspace `AUTH-011` dan bebas poin/cuti `K9 = a`) dan
   `check_assignment_conflict` (`McpCheckAssignmentConflictInputSchema`/`ResultSchema` memverifikasi
-  member aktif non-`support` lalu memanggil `capacityService.previewAssignmentConflict`; `0` migrasi).
+  member aktif non-`support` lalu memanggil `capacityService.previewAssignmentConflict`; `0` migrasi), serta pada `P7`
+  (`v2` read-only, `0` migrasi): kontrak kanonis [mcpRead.ts](../../../packages/contracts/src/mcpRead.ts), validasi bersama
+  [mcpValidation.ts](../../../apps/api/src/modules/mcp/mcpValidation.ts), service [mcpReadService.ts](../../../apps/api/src/modules/mcp/mcpReadService.ts),
+  dan registrasi terfilter `K4` [mcpReadToolRegistrations.ts](../../../apps/api/src/modules/mcp/mcpReadToolRegistrations.ts)
+  untuk 18 tool read-only (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`):
+  9 tool Shared (`owner`/`admin`/`po`/`dev`/`qa` aktif non-`support`: `get_my_work_report`, `get_feature`, `list_subtasks`,
+  `get_subtask`, `get_task_activity`, `list_task_relations`, `get_requirements_with_ac`, `list_comments`, `list_blockers` dengan guard
+  `assertTaskReadable` `ADR-043` + redaksi `AUTH-011`), 1 tool Developer (`dev`: `get_developer_readiness`), 4 tool QA
+  (`qa`: `get_qa_workflow_summary`, `list_test_cases`, `get_test_case`, `list_test_runs`), serta 4 tool Leader
+  (`owner`/`admin` Workspace non-arsip dengan guard `requireLeaderScope` fail-closed `FORBIDDEN:`: `get_leader_pipeline`,
+  `get_leader_timeline`, `get_leader_quality`, `get_leader_digest`).

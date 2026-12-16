@@ -16,14 +16,14 @@
 | AC-4.1 | P4    | E4 login, preview, explicit publish di setiap client                      | Belum diuji               |
 | AC-5.1 | P6    | E3 spesialisasi cocok/tidak, tanpa poin (K9 = a)                          | E2 + E3 lulus (`P6`)      |
 | AC-5.2 | P6    | E3 hasil = assignment-preview, tidak memblokir, redaksi AUTH-011          | E3 lulus (`P6`)           |
-| AC-6.1 | P7    | E3 Dev/QA task terkait vs tidak terkait (403 tanpa isi)                   | Belum diuji               |
-| AC-6.2 | P7    | E3 antrean = my-work-queue per Workspace                                  | Belum diuji               |
-| AC-7.1 | P7    | E3 Owner/Admin vs PO/Dev/QA pada endpoint Leader                          | Belum diuji               |
+| AC-6.1 | P7    | E3 Dev/QA task terkait vs tidak terkait (403 tanpa isi)                   | E3 lulus (`P7`)           |
+| AC-6.2 | P7    | E3 antrean = my-work-queue per Workspace                                  | E3 lulus (`P7`)           |
+| AC-7.1 | P7    | E3 Owner/Admin vs PO/Dev/QA pada endpoint Leader                          | E3 lulus (`P7`)           |
 | AC-8.1 | P8a   | E3 transisi status Dev, assignee, 409 claim, audit; E4 client             | Belum diuji               |
 | AC-8.2 | P8b   | E3 aturan QA executor/reviewer, run/hasil, audit; E4 client               | Belum diuji               |
 | AC-8.3 | P8a/b | E3 setiap tool write: role/assignee salah → error REST, 0 mutasi          | Belum diuji               |
-| AC-9.1 | P7    | E2 snapshot katalog + E3 tools/list tanpa tool K6 untuk tiap role         | Belum diuji               |
-| AC-9.2 | P7    | E3 user multi-role lintas Workspace; E4 tools/list_changed                | Belum diuji               |
+| AC-9.1 | P7    | E2 snapshot katalog + E3 tools/list tanpa tool K6 untuk tiap role         | E2 + E3 lulus (`P7`)      |
+| AC-9.2 | P7    | E3 user multi-role lintas Workspace; E4 tools/list_changed                | E3 lulus (`P7`); sisa E4  |
 
 Database/interface tests memakai disposable PostgreSQL dan canonical migrations; fixtures factory
 persisten. Tidak mock Sequelize, auth policy, atau internal interfaces. Mock hanya seam eksternal.
@@ -62,7 +62,8 @@ mengulang E2/E3/E4 pada tahap G5:
 - [x] **Publish atomik, idempotency receipt, rollback, & audit (`P3`, `AC-3.1`–`AC-3.4`):** kontrak `McpPublishFeatureInputSchema`/`ResultSchema` + `canonicalPublishPayloadString` (`@qlick/contracts`), `featureSpecService.publishFromGroomed` (`feature_specs.apply_fingerprint` terprefix `mcp_publish_v1` + `snapshot.publishPayloadDigest`, `actorType: 'agent', via: 'mcp'`, `0` migrasi), dan tool `publish_feature` (`readOnlyHint: false, idempotentHint: true`) lulus E2 unit (`mcpP3Unit`) & E3 PostgreSQL integration (`mcpP3PublishPostgresIntegration`, replay/Promise.all race/CONFLICT/mid-TX mismatch/injected abort/arsip/K4/hybrid FORBIDDEN).
 - [x] **Bantuan assign Planner & cek bentrok (`P6`, `AC-5.1`, `AC-5.2`, `K9 = a`, `AUTH-011`):** kontrak `McpFindAvailableAssignees*`/`McpCheckAssignmentConflict*` + helper `memberSupportsDeliveryArea` (`@qlick/contracts`), `find_available_assignees` (filter `dev`/`qa` + spesialisasi + flag legacy tak terklasifikasi, tanpa poin/cuti `K9 = a`, membuang ID/Workspace pada item teredaksi `AUTH-011`), dan `check_assignment_conflict` (cegah enumerasi non-member/`support`/expired lalu memanggil `capacityService.previewAssignmentConflict`, identik dengan `POST /capacity/assignment-preview` dan tetap mengizinkan `publish_feature` `FLOW-007`) lulus E2 unit (`mcpP6Unit`) & E3 PostgreSQL integration (`mcpP6AssignPostgresIntegration` + `mcpP1bToolsPostgresIntegration` 10 tools Planner).
 - [x] **Aktivasi & smoke endpoint Production (`P4/P5` Opsi A, `https://qlickhub.vercel.app`):** deployment Production `main` (`14d90b20`, redeploy `dpl_8sFtgD9p4KyvmxfNh1HmGGVFPciK` -> `https://qlickhub-fg0lv9v4c-oneilreyands-projects.vercel.app`) lulus `/v1/health` (`200`, `92` migrasi), RFC 9728 `/.well-known/oauth-protected-resource{/mcp}` (`200`), RFC 8414 `/.well-known/oauth-authorization-server/oauth` (`200`, `S256` & `client_id_metadata_document_supported`), `/oauth/jwks` (`200`, EC P-256 public key tanpa field privat `d`), `POST /mcp` tanpa token (`401 Bearer`, header `ratelimit: "mcp-api"`), serta redirect CIMD `303` -> `/oauth/interaction/...` (`200`, `Secure; HttpOnly; SameSite=Lax`, `Referrer-Policy: same-origin`, `_csrf`, & `client_id`) untuk **Antigravity**, **Claude Code**, dan **Codex**.
-- [ ] **Verifikasi lanjutan (`P4/P5` E4 UAT, v2/v3):** UAT login penuh & `publish_feature` + UI read-back client Tier A nyata (`Antigravity`, `Claude Web/Desktop/Code`, `Codex`) terhadap Production, lalu `get_my_work_queue` pada Workspace archived di service layer (v3), prompt injection test (v3), tool v2/v3, serta `tools/list_changed`.
+- [x] **18 tool read-only `v2` lintas role & filter `tools/list` (`P7`, `AC-6.1`, `AC-6.2`, `AC-7.1`, `AC-9.1`, `AC-9.2`):** kontrak & matriks `K4` (`packages/contracts/src/mcpRead.ts`), `assertTaskReadable` (`ADR-043`), `requireLeaderScope` fail-closed `FORBIDDEN:`, penolakan `support`-only di call boundary, serta redaksi `AUTH-011` lulus E2 unit (`mcpRead.test.ts`, `mcpP7Unit.test.ts`) dan E3 PostgreSQL integration (`mcpP7ReadPostgresIntegration.test.ts`, plus `mcpP1bToolsPostgresIntegration.test.ts` yang memverifikasi 23 tool `owner` & 13 tool `dev` tanpa tool `K6`).
+- [ ] **Verifikasi lanjutan (`P4/P5` E4 UAT, v3 `P8a`/`P8b`):** UAT login penuh & `publish_feature` + UI read-back client Tier A nyata (`Antigravity`, `Claude Web/Desktop/Code`, `Codex`) terhadap Production, lalu `tools/list_changed` E4 nyata, `get_my_work_queue` pada Workspace archived di service layer (`v3`), prompt injection test (`v3`), serta tool write `P8a`/`P8b`.
 
 Hasil resmi E2–E3 `main` tercatat di
 [laporan v1](../../reports/QLICKHUB_PRODUCT_MCP_DOCS_2026-11-03.md),
@@ -74,6 +75,7 @@ Hasil resmi E2–E3 `main` tercatat di
 [laporan P1b](../../reports/QLICKHUB_MCP_P1B_READ_2026-12-16.md),
 [laporan P2](../../reports/QLICKHUB_MCP_P2_PREVIEW_2026-12-16.md),
 [laporan P3](../../reports/QLICKHUB_MCP_P3_PUBLISH_2026-12-16.md),
-[laporan P6](../../reports/QLICKHUB_MCP_P6_ASSIGN_2026-12-16.md), dan
-[laporan P4/P5](../../reports/QLICKHUB_MCP_P4_P5_ENABLEMENT_2026-12-16.md).
+[laporan P6](../../reports/QLICKHUB_MCP_P6_ASSIGN_2026-12-16.md),
+[laporan P4/P5](../../reports/QLICKHUB_MCP_P4_P5_ENABLEMENT_2026-12-16.md), dan
+[laporan P7](../../reports/QLICKHUB_MCP_P7_READ_2026-12-16.md).
 Gerbang `G5` dan `G6` tetap terbuka sampai E4 UAT client Tier A pada Production dicatat.

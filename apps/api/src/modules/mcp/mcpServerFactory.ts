@@ -4,6 +4,7 @@ import {
   type CallToolResult,
   type McpRequestContext,
 } from '@modelcontextprotocol/server';
+import { deriveMcpRoleCapabilities } from '@qlick/contracts';
 import { UserModel } from '../../db/models/user.js';
 import { isPlanner } from '../../policies/shared.js';
 import { workspaceService } from '../workspaces/workspaceService.js';
@@ -16,6 +17,7 @@ import {
   previewGroomedFeature,
   publishGroomedFeature,
 } from './mcpGroomingService.js';
+import { registerMcpV2ReadTools } from './mcpReadToolRegistrations.js';
 import { clientIdOf, principalOf } from './mcpTokenVerifier.js';
 
 const READ_ONLY = {
@@ -125,11 +127,18 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
       }),
   );
 
-  // K4 role-filtered tools/list: visible only when the principal holds a planner role (owner/admin/po)
-  // in at least one non-archived Workspace.
-  const plannerWorkspaces = (await workspaceService.getUserWorkspaces(userId)).filter(
-    (ws) => !ws.archivedAt && isPlanner(ws.myRole),
+  // K4 role-filtered tools/list: visible only according to the principal's active non-archived
+  // Workspace memberships (`P1b`, `P2`, `P3`, `P6`, `P7`).
+  const userWorkspaces = await workspaceService.getUserWorkspaces(userId);
+  const capabilities = deriveMcpRoleCapabilities(
+    userWorkspaces.map((ws) => ({
+      role: ws.myRole,
+      archived: Boolean(ws.archivedAt),
+    })),
   );
+  registerMcpV2ReadTools(server, userId, capabilities, guarded);
+
+  const plannerWorkspaces = userWorkspaces.filter((ws) => !ws.archivedAt && isPlanner(ws.myRole));
   if (plannerWorkspaces.length > 0) {
     server.registerTool(
       'list_my_planner_workspaces',
