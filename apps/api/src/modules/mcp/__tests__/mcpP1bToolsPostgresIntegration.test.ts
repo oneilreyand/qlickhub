@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 31 P1b+P2+P3+P6+P7+P8a tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 34 P1b+P2+P3+P6+P7+P8a+P8b tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -364,6 +364,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'add_bug_evidence_link',
           'add_comment',
           'check_assignment_conflict',
+          'create_bug',
           'find_available_assignees',
           'get_feature',
           'get_feature_spec',
@@ -390,7 +391,9 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'publish_feature',
           'reassign_subtask',
           'release_subtask',
+          'reopen_bug',
           'resolve_blocker',
+          'triage_bug',
           'update_subtask_status',
         ]);
 
@@ -454,6 +457,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
       assert.deepEqual(names, [
         'add_comment',
         'claim_subtask',
+        'create_bug',
         'get_developer_readiness',
         'get_feature',
         'get_my_profile',

@@ -746,7 +746,11 @@ export class BugService {
     return result;
   }
 
-  async createRetestRun(actorId: string, input: CreateBugRetestRunInput): Promise<BugRetestRun> {
+  async createRetestRun(
+    actorId: string,
+    input: CreateBugRetestRunInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<BugRetestRun> {
     let pendingResolutionEventId: string | null = null;
     try {
       return await sequelize.transaction(async (transaction) => {
@@ -954,6 +958,7 @@ export class BugService {
               bugId: bug.id,
               resolutionEventId: resolution.id,
               contextualRetest: true,
+              ...(options?.auditMetadata ?? {}),
             },
           },
           { transaction },
@@ -1001,9 +1006,10 @@ export class BugService {
   async createRetestAttempt(
     actorId: string,
     input: CreateBugRetestAttemptInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugRetestAttempt> {
     const result = await sequelize.transaction((transaction) =>
-      this.applyRetestAttempt(actorId, input, transaction),
+      this.applyRetestAttempt(actorId, input, transaction, options),
     );
     void reliableNotificationOutboxService.dispatchDue(50);
     return result;
@@ -1017,6 +1023,7 @@ export class BugService {
     actorId: string,
     input: CreateBugRetestAttemptInput,
     transaction: Transaction,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugRetestAttempt> {
     const member = await requireActiveMember(input.workspaceId, actorId, transaction);
     if (member.role !== 'qa') {
@@ -1153,6 +1160,7 @@ export class BugService {
           retestAttemptId: attempt.id,
           testResultId: result.id,
           resolutionEventId: resolution.id,
+          ...(options?.auditMetadata ?? {}),
         },
       },
       { transaction },
@@ -1402,9 +1410,13 @@ export class BugService {
     return { ...formatted, tickets: await ticketSummaryForBug(bug.id) };
   }
 
-  async createBug(actorId: string, input: CreateBugInput): Promise<BugWithContext> {
+  async createBug(
+    actorId: string,
+    input: CreateBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<BugWithContext> {
     const bug = await sequelize.transaction((transaction) =>
-      this.createBugRecord(actorId, input, transaction),
+      this.createBugRecord(actorId, input, transaction, options),
     );
 
     const result = await this.getBug(input.workspaceId, bug.id, actorId);
@@ -1421,6 +1433,7 @@ export class BugService {
     actorId: string,
     input: CreateBugInput,
     transaction: Transaction,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugModel> {
     const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
     // ADR-048: every Bug records its source. Legacy callers that omit it keep the old meaning.
@@ -1488,6 +1501,7 @@ export class BugService {
             source,
             environment: input.environment || 'staging',
             ...(input.releaseId ? { releaseId: input.releaseId } : {}),
+            ...(options?.auditMetadata ?? {}),
           },
         },
         ...(assigneeId
@@ -1497,7 +1511,7 @@ export class BugService {
                 bugId: created.id,
                 actorId,
                 action: 'bug_assigned' as const,
-                metadata: { assigneeId },
+                metadata: { assigneeId, ...(options?.auditMetadata ?? {}) },
               },
             ]
           : []),
@@ -1641,6 +1655,7 @@ export class BugService {
     workspaceId: string,
     bugId: string,
     input: TriageBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugWithContext> {
     await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(workspaceId, actorId, transaction);
@@ -1750,7 +1765,10 @@ export class BugService {
           action: 'bug_triaged',
           fromStatus: 'needs_triage',
           toStatus,
-          metadata,
+          metadata: {
+            ...metadata,
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -1775,7 +1793,11 @@ export class BugService {
     return this.getBug(workspaceId, bugId, actorId);
   }
 
-  async reopenBug(actorId: string, input: ReopenBugInput): Promise<BugWithContext> {
+  async reopenBug(
+    actorId: string,
+    input: ReopenBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<BugWithContext> {
     await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
       assertCanReopenVerifiedBug(membership.role);
@@ -1806,6 +1828,7 @@ export class BugService {
             reason: input.reason.trim(),
             kind: 'reopened_after_verification',
             resolutionEventId: latestResolution?.id ?? null,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },

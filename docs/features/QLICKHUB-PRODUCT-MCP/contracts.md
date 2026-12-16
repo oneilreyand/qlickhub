@@ -54,29 +54,33 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 
 ### Developer
 
-| Tool                    | Sifat | Rilis | Endpoint / service                                                                                     |
-| ----------------------- | ----- | ----- | ------------------------------------------------------------------------------------------------------ |
-| get_developer_readiness | Read  | v2    | `GET /tasks/:taskId/developer-readiness`                                                               |
-| claim_subtask           | Write | v3    | `POST /tasks/:taskId/claim` (spesialisasi cocok, 409 bila sudah di-claim)                              |
-| update_subtask_status   | Write | v3    | `PATCH /tasks/:taskId/status`; transisi Dev: todo→in_progress→in_review, changes_requested→in_progress |
-| mark_acceptance_check   | Write | v3    | `PUT /tasks/:taskId/acceptance-checks/:criterionId` (hanya penanggung jawab subtask)                   |
-| submit_readiness_review | Write | v3    | `POST /features/:featureTaskId/readiness/reviews`                                                      |
-| record_bug_resolution   | Write | v3    | `POST /bugs/:bugId/resolution-events` (Bug yang di-assign ke Developer)                                |
-| add_bug_evidence_link   | Write | v3    | `POST /bugs/:bugId/evidence-links` (triage: Owner/Admin/QA; resolusi Dev via `record_bug_resolution`)  |
-| report_own_bug          | Write | —     | **Butuh backend baru.** Create Bug saat ini Owner/Admin/QA; mengikuti BUG-INTAKE-SLA                   |
+| Tool                     | Sifat | Rilis | Endpoint / service                                                                                     |
+| ------------------------ | ----- | ----- | ------------------------------------------------------------------------------------------------------ |
+| get_developer_readiness  | Read  | v2    | `GET /tasks/:taskId/developer-readiness`                                                               |
+| claim_subtask            | Write | v3    | `POST /tasks/:taskId/claim` (spesialisasi cocok, 409 bila sudah di-claim)                              |
+| update_subtask_status    | Write | v3    | `PATCH /tasks/:taskId/status`; transisi Dev: todo→in_progress→in_review, changes_requested→in_progress |
+| mark_acceptance_check    | Write | v3    | `PUT /tasks/:taskId/acceptance-checks/:criterionId` (hanya penanggung jawab subtask)                   |
+| submit_readiness_review  | Write | v3    | `POST /features/:featureTaskId/readiness/reviews`                                                      |
+| record_bug_resolution    | Write | v3    | `POST /bugs/:bugId/resolution-events` (Bug yang di-assign ke Developer)                                |
+| add_bug_evidence_link    | Write | v3    | `POST /bugs/:bugId/evidence-links` (triage: Owner/Admin/QA; resolusi Dev via `record_bug_resolution`)  |
+| create_bug (dev_finding) | Write | v3    | `POST /bugs` (`source: 'dev_finding'`, tersimpan `needs_triage` + `AUTH-013`, BUG-SOURCES / ADR-048)   |
 
 ### QA
 
-| Tool                                           | Sifat | Rilis | Endpoint / service                                           |
-| ---------------------------------------------- | ----- | ----- | ------------------------------------------------------------ |
-| get_qa_workflow_summary                        | Read  | v2    | `GET /tasks/:taskId/qa-workflow-summary`                     |
-| list_test_cases, get_test_case, list_test_runs | Read  | v2    | `GET /test-cases`, `/test-cases/:id`, `/test-cases/:id/runs` |
-| create_test_case                               | Write | v3    | `POST /test-cases`                                           |
-| start_test_run, record_test_result             | Write | v3    | `POST /test-cases/:id/runs`, `/runs/:runId/results`          |
-| add_test_evidence_link                         | Write | v3    | `POST /test-cases/:id/runs/:runId/evidence-links`            |
-| update_subtask_status                          | Write | v3    | `PATCH /tasks/:taskId/status` (aturan QA executor/reviewer)  |
-| create_bug, record_retest, reopen_bug          | Write | v3    | `POST /bugs`, `/bugs/:id/retest-runs`, `/bugs/:id/reopen`    |
-| submit_readiness_review                        | Write | v3    | `POST /features/:featureTaskId/readiness/reviews`            |
+| Tool                                              | Sifat | Rilis | Endpoint / service                                                                             |
+| ------------------------------------------------- | ----- | ----- | ---------------------------------------------------------------------------------------------- |
+| get_qa_workflow_summary                           | Read  | v2    | `GET /tasks/:taskId/qa-workflow-summary`                                                       |
+| list_test_cases, get_test_case, list_test_runs    | Read  | v2    | `GET /test-cases`, `/test-cases/:id`, `/test-cases/:id/runs`                                   |
+| get_task_test_executions, list_test_case_versions | Read  | P8b   | `GET /tasks/:taskId/test-executions`, `GET /test-cases/:id/versions` (`testCaseVersionId`)     |
+| create_qa_test_cycle                              | Write | v3    | `POST /qa-test-cycles` (membuat cycle aktif QA + `ensureAutoBaseline` bila perlu)              |
+| create_test_case                                  | Write | v3    | `POST /test-cases` (`draft`, atau `active` langsung dengan `qaSubtaskId`)                      |
+| start_test_run, record_test_result                | Write | v3    | `POST /test-cases/:id/runs`, `/runs/:runId/results` (menyegel Evidence Manifest + auto retest) |
+| add_test_evidence_link                            | Write | v3    | `POST /test-cases/:id/runs/:runId/evidence-links` (suplemen manifest append-only + `reason`)   |
+| update_subtask_status                             | Write | v3    | `PATCH /tasks/:taskId/status` (aturan QA executor/reviewer)                                    |
+| create_bug, triage_bug                            | Write | v3    | `POST /bugs`, `POST /bugs/:id/triage` (Owner/Admin/QA + `dev_finding` oleh Dev)                |
+| start_bug_retest_run, record_bug_retest           | Write | v3    | `POST /bugs/:id/retest-runs`, `POST /bugs/:id/retest-attempts`                                 |
+| reopen_bug                                        | Write | v3    | `POST /bugs/:id/reopen` (Owner/Admin/QA untuk Bug `verified`)                                  |
+| submit_readiness_review                           | Write | v3    | `POST /features/:featureTaskId/readiness/reviews`                                              |
 
 ### Leader (Owner / Admin)
 
@@ -186,4 +190,11 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   `add_comment`, `open_blocker`, `resolve_blocker`, `update_subtask_status`, `release_subtask`,
   `reassign_subtask`, `claim_subtask`, `submit_readiness_review`, `mark_acceptance_check`,
   `record_bug_resolution`, dan `add_bug_evidence_link` (`triage` oleh `owner`/`admin`/`qa`, sementara
-  evidence resolusi Dev melewati `record_bug_resolution.evidenceLinks`).
+  evidence resolusi Dev melewati `record_bug_resolution.evidenceLinks`), serta pada `P8b`
+  (`v3` write QA & Bug lifecycle + `2` read prasyarat QA, `0` migrasi): menambah `get_task_test_executions` dan
+  `list_test_case_versions` di [mcpRead.ts](../../../packages/contracts/src/mcpRead.ts) (`capabilities.isQa`), serta
+  `10` tool mutasi (`readOnlyHint: false`, `destructiveHint: false`, audit atomik `{ actorType: 'agent', via: 'mcp', clientId }`
+  di `test_case_activity` dan `bug_activities`) di `MCP_P8B_TOOL_VISIBILITY` ([mcpWrite.ts](../../../packages/contracts/src/mcpWrite.ts)):
+  `create_qa_test_cycle`, `create_test_case`, `start_test_run`, `record_test_result`, `add_test_evidence_link`,
+  `create_bug` (`owner`/`admin`/`qa`, plus `dev` khusus `source: 'dev_finding'`), `triage_bug`, `start_bug_retest_run`,
+  `record_bug_retest`, dan `reopen_bug`.

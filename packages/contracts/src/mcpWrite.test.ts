@@ -3,16 +3,28 @@ import { describe, test } from 'node:test';
 import {
   deriveMcpRoleCapabilities,
   MCP_P8A_TOOL_VISIBILITY,
+  MCP_P8B_TOOL_VISIBILITY,
+  MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddTestEvidenceLinkInputSchema,
   McpClaimSubtaskInputSchema,
+  McpCreateBugInputSchema,
+  McpCreateQaTestCycleInputSchema,
+  McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
   McpRecordBugResolutionInputSchema,
+  McpRecordBugRetestInputSchema,
+  McpRecordTestResultInputSchema,
   McpReleaseSubtaskInputSchema,
+  McpReopenBugInputSchema,
   McpResolveBlockerInputSchema,
+  McpStartBugRetestRunInputSchema,
+  McpStartTestRunInputSchema,
   McpSubmitReadinessReviewInputSchema,
+  McpTriageBugInputSchema,
   McpUpdateSubtaskStatusInputSchema,
 } from './index.js';
 
@@ -215,5 +227,159 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'resolve_blocker',
       'update_subtask_status',
     ]);
+  });
+
+  test('P8b QA & Bug schemas enforce strict inputs, HTTPS links, and triage branch rules', () => {
+    assert.equal(
+      McpCreateQaTestCycleInputSchema.parse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        qaSubtaskId: UUID_3,
+        candidateFingerprint: 'commit:600809f6',
+        build: '1.8.0',
+        environment: 'staging',
+      }).build,
+      '1.8.0',
+    );
+    assert.throws(() =>
+      McpCreateTestCaseInputSchema.parse({
+        workspaceId: UUID_1,
+        title: 'Verify webhook HMAC',
+        requirementIds: [UUID_2],
+        confirmed: true,
+      }),
+    );
+    assert.equal(
+      McpStartTestRunInputSchema.parse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        featureTaskId: UUID_2,
+        qaSubtaskId: UUID_3,
+        testCycleId: UUID_1,
+        testCaseVersionId: UUID_3,
+        candidateFingerprint: 'commit:600809f6',
+        build: '1.8.0',
+        environment: 'staging',
+      }).environment,
+      'staging',
+    );
+    assert.throws(() =>
+      McpRecordTestResultInputSchema.parse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testRunId: UUID_3,
+        status: 'passed',
+        evidenceLinks: [{ url: 'http://insecure.example.com/shot.png' }],
+      }),
+    );
+    assert.throws(() =>
+      McpRecordTestResultInputSchema.parse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testRunId: UUID_3,
+        status: 'passed',
+        confirmed: true,
+      }),
+    );
+    assert.throws(() =>
+      McpAddTestEvidenceLinkInputSchema.parse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testRunId: UUID_3,
+        url: 'https://loom.com/share/abc123',
+        reason: '   ',
+      }),
+    );
+    assert.equal(
+      McpCreateBugInputSchema.parse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        title: 'Duplicate retry fails',
+        reproductionDetails: 'Call publish twice.',
+        source: 'dev_finding',
+      }).severity,
+      'high',
+    );
+
+    assert.throws(() =>
+      McpTriageBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        outcome: 'accept',
+        severity: 'high',
+      }),
+    );
+    assert.throws(() =>
+      McpTriageBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        outcome: 'duplicate',
+      }),
+    );
+    assert.throws(() =>
+      McpTriageBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        outcome: 'not_a_bug',
+      }),
+    );
+    assert.equal(
+      McpTriageBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        outcome: 'accept',
+        severity: 'critical',
+        assigneeId: UUID_3,
+        requirementId: UUID_1,
+      }).outcome,
+      'accept',
+    );
+
+    assert.equal(
+      McpStartBugRetestRunInputSchema.parse({ workspaceId: UUID_1, bugId: UUID_2 }).bugId,
+      UUID_2,
+    );
+    assert.equal(
+      McpRecordBugRetestInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        testResultId: UUID_3,
+      }).testResultId,
+      UUID_3,
+    );
+    assert.throws(() =>
+      McpReopenBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        reason: '   ',
+      }),
+    );
+  });
+
+  test('K4 P8b visibility exposes QA workflow tools to QA and Bug triage/create per policy', () => {
+    const p8bNamesFor = (roles: Parameters<typeof deriveMcpRoleCapabilities>[0]) => {
+      const caps = deriveMcpRoleCapabilities(roles);
+      return MCP_P8B_TOOL_VISIBILITY.filter((t) => t.isVisible(caps))
+        .map((t) => t.name)
+        .sort();
+    };
+
+    assert.deepEqual(p8bNamesFor([{ role: 'support' }, { role: 'qa', archived: true }]), []);
+    assert.deepEqual(p8bNamesFor([{ role: 'po' }]), []);
+    assert.deepEqual(p8bNamesFor([{ role: 'dev' }]), ['create_bug']);
+    assert.deepEqual(p8bNamesFor([{ role: 'owner' }]), ['create_bug', 'reopen_bug', 'triage_bug']);
+    assert.deepEqual(p8bNamesFor([{ role: 'qa' }]), [
+      'add_test_evidence_link',
+      'create_bug',
+      'create_qa_test_cycle',
+      'create_test_case',
+      'record_bug_retest',
+      'record_test_result',
+      'reopen_bug',
+      'start_bug_retest_run',
+      'start_test_run',
+      'triage_bug',
+    ]);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 21);
   });
 });
