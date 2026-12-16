@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P2",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP2GroomingPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP2Unit.test.ts",
+    "apps/api/src/modules/mcp/mcpGroomingService.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-02.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P2_PREVIEW_2026-12-16.md",
+    "packages/contracts/package.json",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpGrooming.test.ts",
+    "packages/contracts/src/mcpGrooming.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P2.json"
+  ],
+  "scopes": ["dataAccess", "performance"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "npm --prefix apps/api run test:integration on clean disposable migrated DB: 844 passed, 0 failed, 0 skipped across 175 suites (includes dataApiLockdownMigration and mcpP2GroomingPostgresIntegration 3/3 verifying folder scoping, bounded versions, AUTH-011 conflict redaction, and 0 domain writes)",
+        "npm run migrations:prod:check: Production is up to date (20261215000108-create-mcp-oauth-store.cjs), 0 new migrations in P2"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "npm run build: @qlick/contracts, @qlick/api, and @qlick/web (vite build, 1878 modules) exited 0",
+        "npm --prefix packages/contracts run test: 115/115 passed across 29 suites; npm --prefix apps/web run test: 179/179 files, 1035/1035 tests passed; npm run quality:test: 19/19 passed",
+        "mcpGroomingService batches active assignee verification via single Op.in query and caches conflict lookups per (assigneeId, startDate, dueDate)"
+      ]
+    }
+  }
+}

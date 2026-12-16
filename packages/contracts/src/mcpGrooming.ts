@@ -1,0 +1,256 @@
+import { z } from 'zod';
+import { AssignmentConflictPreviewResponseSchema } from './capacity.js';
+import { DateStringSchema } from './dateFilter.js';
+import {
+  FeatureSpecPlanSchema,
+  FeatureSpecPrdSchema,
+  FeatureSpecTasksSchema,
+  type FeatureSpecPlan,
+  type FeatureSpecPrd,
+  type FeatureSpecSectionEvaluation,
+  type FeatureSpecTasks,
+  evaluateFeatureSpecSection,
+} from './featureSpec.js';
+import { getTaskScheduleValidationIssue } from './task.js';
+
+/**
+ * QLICKHUB-PRODUCT-MCP P2 (`AC-2.1`): canonical input, evaluation, and response contracts for
+ * read-only grooming preview and Planner folder/spec reads.
+ */
+
+export const McpListFeatureFoldersInputSchema = z.object({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+});
+export type McpListFeatureFoldersInput = z.infer<typeof McpListFeatureFoldersInputSchema>;
+
+export const McpGetFeatureSpecInputSchema = z.object({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  specId: z.string().uuid('specId must be a valid UUID.'),
+});
+export type McpGetFeatureSpecInput = z.infer<typeof McpGetFeatureSpecInputSchema>;
+
+export const McpGroomedFeaturePreviewInputSchema = z.object({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  folderId: z.string().uuid('folderId must be a valid UUID.').nullable().optional(),
+  plan: FeatureSpecPlanSchema.optional(),
+  prd: FeatureSpecPrdSchema.optional(),
+  tasks: FeatureSpecTasksSchema.optional(),
+});
+export type McpGroomedFeaturePreviewInput = z.infer<typeof McpGroomedFeaturePreviewInputSchema>;
+
+export const GroomingValidationIssueSchema = z.object({
+  path: z.string(),
+  message: z.string(),
+});
+export type GroomingValidationIssue = z.infer<typeof GroomingValidationIssueSchema>;
+
+export const FeatureSpecSectionCompletenessSummarySchema = z.object({
+  total: z.number().int().min(0),
+  missingFields: z.array(z.string()),
+  complete: z.boolean(),
+});
+
+export const GroomingSubtaskConflictSchema = z.object({
+  subtaskKey: z.string(),
+  subtaskTitle: z.string().nullable(),
+  assigneeId: z.string().uuid(),
+  preview: AssignmentConflictPreviewResponseSchema,
+});
+export type GroomingSubtaskConflict = z.infer<typeof GroomingSubtaskConflictSchema>;
+
+export const McpGroomedFeatureFolderSummarySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  valid: z.boolean(),
+  archived: z.boolean(),
+});
+
+export const McpGroomedFeaturePreviewSummarySchema = z.object({
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  workspaceArchived: z.boolean(),
+  folder: McpGroomedFeatureFolderSummarySchema.nullable(),
+  title: z.string().nullable(),
+  startDate: z.string().nullable(),
+  dueDate: z.string().nullable(),
+  requirementCount: z.number().int().min(0),
+  acceptanceCriteriaCount: z.number().int().min(0),
+  subtaskCount: z.number().int().min(0),
+  assignedSubtaskCount: z.number().int().min(0),
+  openSubtaskCount: z.number().int().min(0),
+});
+export type McpGroomedFeaturePreviewSummary = z.infer<typeof McpGroomedFeaturePreviewSummarySchema>;
+
+export const McpGroomedFeaturePreviewResultSchema = z.object({
+  readOnly: z.literal(true),
+  valid: z.boolean(),
+  readyToPublish: z.boolean(),
+  missingFields: z.array(z.string()),
+  validationErrors: z.array(GroomingValidationIssueSchema),
+  completeness: z.object({
+    plan: FeatureSpecSectionCompletenessSummarySchema,
+    prd: FeatureSpecSectionCompletenessSummarySchema,
+    tasks: FeatureSpecSectionCompletenessSummarySchema,
+  }),
+  summary: McpGroomedFeaturePreviewSummarySchema,
+  assignmentConflicts: z.array(GroomingSubtaskConflictSchema),
+});
+export type McpGroomedFeaturePreviewResult = z.infer<typeof McpGroomedFeaturePreviewResultSchema>;
+
+export interface EvaluatedGroomedFeatureDraft {
+  plan: FeatureSpecPlan;
+  prd: FeatureSpecPrd;
+  tasks: FeatureSpecTasks;
+  completeness: {
+    plan: FeatureSpecSectionEvaluation;
+    prd: FeatureSpecSectionEvaluation;
+    tasks: FeatureSpecSectionEvaluation;
+  };
+  missingFields: string[];
+  validationErrors: GroomingValidationIssue[];
+  counts: {
+    requirementCount: number;
+    acceptanceCriteriaCount: number;
+    subtaskCount: number;
+    assignedSubtaskCount: number;
+    openSubtaskCount: number;
+  };
+  validPlanSchedule: { startDate: string; dueDate: string } | null;
+}
+
+function validateOptionalDate(
+  value: string | null | undefined,
+  path: string,
+  issues: GroomingValidationIssue[],
+): string | null {
+  if (!value) return null;
+  const parsed = DateStringSchema.safeParse(value);
+  if (!parsed.success) {
+    issues.push({ path, message: parsed.error.issues[0]?.message ?? 'Invalid calendar date.' });
+    return null;
+  }
+  return parsed.data;
+}
+
+function collectDuplicateKeyIssues(
+  keys: string[],
+  prefix: string,
+  label: string,
+  issues: GroomingValidationIssue[],
+): void {
+  const seen = new Set<string>();
+  keys.forEach((key, index) => {
+    if (seen.has(key)) {
+      issues.push({ path: `${prefix}[${index}].key`, message: `Duplicate ${label} key "${key}".` });
+      return;
+    }
+    seen.add(key);
+  });
+}
+
+/**
+ * Pure domain validator shared between P2 preview and contract tests (`AC-2.1`, ADR-036).
+ * Reports all missing required fields and schedule/key consistency errors without throwing.
+ */
+export function evaluateGroomedFeatureDraft(draft: {
+  plan?: FeatureSpecPlan;
+  prd?: FeatureSpecPrd;
+  tasks?: FeatureSpecTasks;
+}): EvaluatedGroomedFeatureDraft {
+  const plan = draft.plan ?? {};
+  const prd = draft.prd ?? {};
+  const tasks = draft.tasks ?? {};
+
+  const planEval = evaluateFeatureSpecSection('plan', plan);
+  const prdEval = evaluateFeatureSpecSection('prd', prd);
+  const tasksEval = evaluateFeatureSpecSection('tasks', tasks, { prd });
+
+  const validationErrors: GroomingValidationIssue[] = [];
+
+  const planStart = validateOptionalDate(plan.startDate, 'plan.startDate', validationErrors);
+  const planDue = validateOptionalDate(plan.dueDate, 'plan.dueDate', validationErrors);
+  let validPlanSchedule: { startDate: string; dueDate: string } | null = null;
+  if (plan.startDate || plan.dueDate) {
+    const planIssue = getTaskScheduleValidationIssue(plan.startDate, plan.dueDate);
+    if (planIssue) {
+      validationErrors.push({ path: `plan.${planIssue.field}`, message: planIssue.message });
+    } else if (planStart && planDue) {
+      validPlanSchedule = { startDate: planStart, dueDate: planDue };
+    }
+  }
+
+  const requirements = prd.requirements ?? [];
+  collectDuplicateKeyIssues(
+    requirements.map((row) => row.key),
+    'prd.requirements',
+    'Requirement',
+    validationErrors,
+  );
+
+  const subtasks = tasks.subtasks ?? [];
+  collectDuplicateKeyIssues(
+    subtasks.map((row) => row.key),
+    'tasks.subtasks',
+    'Subtask',
+    validationErrors,
+  );
+
+  let assignedSubtaskCount = 0;
+  let openSubtaskCount = 0;
+
+  subtasks.forEach((subtask, index) => {
+    const base = `tasks.subtasks[${index}]`;
+    if (subtask.assignmentMode === 'assigned') assignedSubtaskCount += 1;
+    if (subtask.assignmentMode === 'open') {
+      openSubtaskCount += 1;
+      if (subtask.assigneeId) {
+        validationErrors.push({
+          path: `${base}.assigneeId`,
+          message: 'An open subtask cannot name an assignee.',
+        });
+      }
+    }
+
+    const subStart = validateOptionalDate(subtask.startDate, `${base}.startDate`, validationErrors);
+    const subDue = validateOptionalDate(subtask.dueDate, `${base}.dueDate`, validationErrors);
+    if (subtask.startDate || subtask.dueDate) {
+      const subIssue = getTaskScheduleValidationIssue(subtask.startDate, subtask.dueDate);
+      if (subIssue) {
+        validationErrors.push({ path: `${base}.${subIssue.field}`, message: subIssue.message });
+      } else if (validPlanSchedule && subStart && subDue) {
+        if (subStart < validPlanSchedule.startDate || subDue > validPlanSchedule.dueDate) {
+          validationErrors.push({
+            path: `${base}.dueDate`,
+            message: `Subtask schedule (${subStart}–${subDue}) must fit within Plan schedule (${validPlanSchedule.startDate}–${validPlanSchedule.dueDate}).`,
+          });
+        }
+      }
+    }
+  });
+
+  const acceptanceCriteriaCount = requirements.reduce(
+    (sum, requirement) => sum + (requirement.acceptanceCriteria?.length ?? 0),
+    0,
+  );
+
+  return {
+    plan,
+    prd,
+    tasks,
+    completeness: { plan: planEval, prd: prdEval, tasks: tasksEval },
+    missingFields: [
+      ...planEval.missingFields,
+      ...prdEval.missingFields,
+      ...tasksEval.missingFields,
+    ],
+    validationErrors,
+    counts: {
+      requirementCount: requirements.length,
+      acceptanceCriteriaCount,
+      subtaskCount: subtasks.length,
+      assignedSubtaskCount,
+      openSubtaskCount,
+    },
+    validPlanSchedule,
+  };
+}
