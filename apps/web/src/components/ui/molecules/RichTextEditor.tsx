@@ -26,7 +26,7 @@ import {
   BarChart3,
   Info,
 } from 'lucide-react';
-import { FormattedText } from '../atoms/FormattedText';
+import { FormattedText } from './FormattedText';
 
 export interface RichTextEditorProps {
   id?: string;

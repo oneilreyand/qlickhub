@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FormattedText, stripMarkdown } from '../FormattedText';
 
-describe('FormattedText Atom', () => {
+describe('FormattedText Molecule', () => {
   it('renders fallback when content is empty', () => {
     render(<FormattedText content="" />);
     expect(screen.getByText('Belum ada deskripsi.')).toBeInTheDocument();

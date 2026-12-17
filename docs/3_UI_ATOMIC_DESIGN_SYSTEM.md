@@ -16,12 +16,12 @@ graph BT
         Input["Input / Textarea / Select / Checkbox"]
         Badge["Badge / Avatar / Tooltip"]
         Feedback["LoadingSpinner / ProgressBar / Skeleton / Alert"]
-        Card["Card / Accordion / FormattedText"]
+        Card["Card / Accordion"]
     end
 
     subgraph MoleculesLayer["2. MOLECULES (Pola Interaksi Kombinasi)"]
         StatusBadges["TaskStatusBadge / BugStatusBadge / ReadinessSignal"]
-        FormControls["DateRangePicker / SearchInput / RichTextEditor"]
+        FormControls["DateRangePicker / SearchInput / RichTextEditor / FormattedText"]
         Overlays["Modal / Drawer / Snackbar / Lightbox"]
         CollabWidgets["SubtaskRoleTimeline / TaskCommentBox / Breadcrumb"]
     end
@@ -36,6 +36,7 @@ graph BT
     subgraph TemplatesLayer["4. TEMPLATES & LAYOUTS"]
         AppLayout["AppLayout (Header + Sidebar Navy + Main Content)"]
         WorkHubTemplate["TaskHubDashboardTemplate (3-Panel Grid)"]
+        AuthTemplate["AuthLayoutTemplate (Centered / Split Auth)"]
     end
 
     subgraph PagesLayer["5. PAGES & ROUTES"]
@@ -60,7 +61,7 @@ graph BT
     class AtomsLayer,Button,Input,Badge,Feedback,Card atom;
     class MoleculesLayer,StatusBadges,FormControls,Overlays,CollabWidgets molecule;
     class OrganismsLayer,WorkHubOrg,QAOrg,DesksOrg,SettingsOrg organism;
-    class TemplatesLayer,AppLayout,WorkHubTemplate template;
+    class TemplatesLayer,AppLayout,WorkHubTemplate,AuthTemplate template;
     class PagesLayer,WorkHubPage,MyTasksPage,ReportPage,SettingsPage,GalleryPage page;
 ```
 
@@ -257,6 +258,7 @@ backend; tidak menghitung tahap di React). Keduanya memakai atom/theme yang ada.
 | `FeatureStageStepper`      | `molecules/FeatureStageStepper.tsx`      | Stepper tahap Feature Plan · PRD · Task · Apply: tahap saat ini, tahap yang dilihat, dan tahap yang belum bisa dibuka.                      |
 | `QaWorkflowSummaryWidget`  | `molecules/QaWorkflowSummaryWidget.tsx`  | Widget 3-tile Traffic Light Quality Gate (Cakupan & Siklus Uji, Langkah Kerja Selanjutnya, Status Prasyarat Kesiapan).                      |
 | `QaExecutionFilterToolbar` | `molecules/QaExecutionFilterToolbar.tsx` | Toolbar filter eksekusi Test Case (Quick Progress Bar, Status Tabs Lulus/Gagal/Terblokir, Toggle Split/List View).                          |
+| `FormattedText`            | `molecules/FormattedText.tsx`            | Renderer Markdown aman dengan preview media (`MediaLightboxModal`), diagram Mermaid (`MermaidViewer`), dan chart metric (`PrdMetricChartViewer`). |
 
 ### 🟣 Organisms
 
@@ -304,6 +306,7 @@ dan `WorkQueueItem` bila audit reuse membuktikan belum ada. Baris katalog ditamb
 | :------------------------- | :--------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | `TaskHubDashboardTemplate` | `templates/TaskHubDashboardTemplate.tsx` | Kerangka tata letak 3-panel Work Hub (Header, Metrics, Date Presets, Folder Tree & Tasks).     |
 | `AppLayoutTemplate`        | `templates/AppLayoutTemplate.tsx`        | Shell aplikasi global (Sidebar Navy, Header Workspace, Breadcrumb, Floating Alerts & Drawers). |
+| `AuthLayoutTemplate`       | `templates/AuthLayoutTemplate.tsx`       | Kerangka halaman autentikasi (`/login`, `/forgot-password`, `/reset-password`) mode `split` atau `centered`. |
 
 ---
 

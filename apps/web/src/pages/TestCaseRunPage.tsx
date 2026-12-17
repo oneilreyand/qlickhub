@@ -11,6 +11,7 @@ import type {
 } from '@qlick/contracts';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { Button } from '../components/ui/atoms/Button';
+import { Card } from '../components/ui/atoms/Card';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
 import {
@@ -433,7 +434,7 @@ export const TestCaseRunPage: React.FC = () => {
   }
   if (!data) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 dark:border-stone-800 dark:bg-[#1C1A19]">
+      <Card className="mx-auto max-w-2xl space-y-4 p-6 shadow-none">
         <h1 className="text-lg font-bold text-stone-900 dark:text-stone-100">Pilih subtask uji</h1>
         {candidates && candidates.length > 1 ? (
           <>
@@ -462,7 +463,7 @@ export const TestCaseRunPage: React.FC = () => {
         <Button variant="outline" onClick={() => navigate('/my-tasks')}>
           Kembali ke Tugas Saya
         </Button>
-      </div>
+      </Card>
     );
   }
 

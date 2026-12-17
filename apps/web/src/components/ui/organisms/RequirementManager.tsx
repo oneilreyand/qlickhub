@@ -17,7 +17,7 @@ import { Textarea } from '../atoms/Textarea';
 import { Badge } from '../atoms/Badge';
 import { Skeleton } from '../atoms/Skeleton';
 import { Checkbox } from '../atoms/Checkbox';
-import { FormattedText } from '../atoms/FormattedText';
+import { FormattedText } from '../molecules/FormattedText';
 import { EmptyState } from '../molecules/EmptyState';
 import { Modal } from '../molecules/Modal';
 import { Alert } from '../atoms/Alert';

@@ -3,7 +3,7 @@ import React from 'react';
 import { Check, ChevronDown, Circle, FileText, Hand, LayoutList, Table2 } from 'lucide-react';
 import type { ParentTaskDeliveryTrace, ProductBrief, Requirement, Task } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
-import { FormattedText } from '../../atoms/FormattedText';
+import { FormattedText } from '../../molecules/FormattedText';
 import { RichTextEditor } from '../../molecules/RichTextEditor';
 import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
 import { FeatureReferencesAndMedia } from './FeatureReferencesAndMedia';

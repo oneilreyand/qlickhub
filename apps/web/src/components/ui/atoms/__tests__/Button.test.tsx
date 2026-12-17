@@ -8,4 +8,16 @@ describe('Button', () => {
 
     expect(screen.getByRole('button', { name: 'Aksi ringkas' })).toHaveClass('min-h-[44px]');
   });
+
+  it('supports inline link variant without inflating list row height', () => {
+    render(
+      <Button variant="link" size="sm">
+        Buka item
+      </Button>,
+    );
+
+    const btn = screen.getByRole('button', { name: 'Buka item' });
+    expect(btn).toHaveClass('hover:underline');
+    expect(btn).not.toHaveClass('min-h-[44px]');
+  });
 });

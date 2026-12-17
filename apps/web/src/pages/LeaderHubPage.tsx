@@ -11,6 +11,7 @@ import {
   LeaderSummaryTab,
 } from '../features/leader';
 import { Card } from '../components/ui/atoms/Card';
+import { LoadingSpinner } from '../components/ui/atoms/LoadingSpinner';
 import { LeaderHubHeader } from '../components/ui/organisms/leaderHub';
 
 type LeaderTab = 'summary' | 'timeline' | 'blockers' | 'quality' | 'digest';
@@ -77,8 +78,7 @@ export const LeaderHubPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center gap-3">
-        <div className="h-8 w-8 rounded-full border-2 border-stone-300 border-t-[#B1E743] animate-spin" />
-        <span className="text-xs text-stone-500">Memuat akses Leader Executive Hub...</span>
+        <LoadingSpinner size="lg" variant="brand" label="Memuat akses Leader Executive Hub..." />
       </div>
     );
   }
