@@ -89,6 +89,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
     reproductionDetails: 'Refund Rp 10.500 and open the receipt.',
     environment: 'development',
     severity: 'high',
+    scope: 'in_scope' as const,
     ...overrides,
   });
 
@@ -201,6 +202,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
       title: 'Staging receipt typo',
       reproductionDetails: 'Open the receipt.',
       severity: 'low',
+      scope: 'in_scope' as const,
     });
     assert.strictEqual(staging.status, 201, JSON.stringify(staging.json));
     const stagingBug = staging.json.bug as Record<string, unknown>;
@@ -214,6 +216,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
       title: 'Production refund fails',
       reproductionDetails: 'Refund any order in Production.',
       severity: 'critical',
+      scope: 'in_scope' as const,
     });
     assert.strictEqual(production.status, 201, JSON.stringify(production.json));
     const productionBug = production.json.bug as Record<string, unknown>;
@@ -228,6 +231,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
       environment: 'development',
       title: 'Dev server crash',
       reproductionDetails: 'Start the dev server.',
+      scope: 'out_of_scope' as const,
     });
     assert.strictEqual(development.status, 201, JSON.stringify(development.json));
 
@@ -280,6 +284,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
       title: 'Release regression',
       reproductionDetails: 'Open refunds after the release.',
       severity: 'high',
+      scope: 'in_scope' as const,
     };
     const ok = await api('POST', bugsPath(), cookies.qa, {
       ...base,
@@ -429,6 +434,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
       featureTaskId: feature.id,
       title: 'Constraint probe',
       severity: 'low' as const,
+      scope: 'in_scope' as const,
       reproductionDetails: 'n/a',
       createdBy: users.qa.id,
     };

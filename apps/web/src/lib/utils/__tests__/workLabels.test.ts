@@ -13,7 +13,10 @@ describe('workLabels (UXP-4b)', () => {
     expect(taskStatusLabel('in_progress')).toBe('Sedang Dikerjakan');
     expect(priorityLabel('urgent')).toBe('Mendesak');
     expect(deliveryAreaLabel('qa')).toBe('QA');
-    expect(bugSeverityLabel('critical')).toBe('Kritis');
+    expect(bugSeverityLabel('critical')).toBe('Critical');
+    expect(bugSeverityLabel('high')).toBe('Major');
+    expect(bugSeverityLabel('medium')).toBe('Minor');
+    expect(bugSeverityLabel('low')).toBe('Trivial');
     expect(workStatusLabel('bug', 'needs_triage')).toBe('Perlu Triase');
     expect(workStatusLabel('subtask', 'done')).toBe('Selesai');
   });

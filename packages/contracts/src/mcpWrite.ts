@@ -5,6 +5,7 @@ import {
   BugResolutionEventSchema,
   BugRetestAttemptSchema,
   BugRetestRunSchema,
+  BugScopeSchema,
   BugSeveritySchema,
   BugWithContextSchema,
   CreateBugRetestAttemptSchema,
@@ -33,6 +34,8 @@ import {
   TestCaseSchema,
   TestResultEvidenceLinkSchema,
   TestRunSchema,
+  UpdateTestCaseFieldsSchema,
+  hasTestCaseUpdateField,
 } from './testManagement.js';
 
 /**
@@ -231,6 +234,14 @@ export const McpCreateTestCaseInputSchema = CreateTestCaseSchema.strict();
 export type McpCreateTestCaseInput = z.infer<typeof McpCreateTestCaseInputSchema>;
 export const McpCreateTestCaseResultSchema = TestCaseSchema;
 
+/** QA-KPI-DATA KD-P1: same fields as `PATCH …/test-cases/:testCaseId`, including `criticalRisk`. */
+export const McpUpdateTestCaseInputSchema = UpdateTestCaseFieldsSchema.strict().refine(
+  hasTestCaseUpdateField,
+  { message: 'At least one Test Case field must be provided for update.' },
+);
+export type McpUpdateTestCaseInput = z.infer<typeof McpUpdateTestCaseInputSchema>;
+export const McpUpdateTestCaseResultSchema = TestCaseSchema;
+
 export const McpStartTestRunInputSchema = CreateTestRunSchema.strict();
 export type McpStartTestRunInput = z.infer<typeof McpStartTestRunInputSchema>;
 export const McpStartTestRunResultSchema = TestRunSchema;
@@ -262,6 +273,7 @@ export const McpTriageBugInputSchema = z
     bugId: z.string().uuid('bugId must be a valid UUID.'),
     outcome: z.enum(['accept', 'duplicate', 'not_a_bug']),
     severity: BugSeveritySchema.optional(),
+    scope: BugScopeSchema.optional(),
     assigneeId: z.string().uuid('assigneeId must be a valid UUID.').optional(),
     requirementId: z.string().uuid('requirementId must be a valid UUID.').nullable().optional(),
     duplicateOfBugId: z.string().uuid('duplicateOfBugId must be a valid UUID.').optional(),
@@ -275,6 +287,13 @@ export const McpTriageBugInputSchema = z
           code: z.ZodIssueCode.custom,
           path: ['severity'],
           message: 'severity is required when outcome is accept.',
+        });
+      }
+      if (!value.scope) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['scope'],
+          message: 'scope is required when outcome is accept.',
         });
       }
       if (!value.assigneeId) {
@@ -301,11 +320,12 @@ export const McpTriageBugInputSchema = z
       return;
     }
 
-    if (value.severity || value.assigneeId || value.requirementId !== undefined) {
+    if (value.severity || value.scope || value.assigneeId || value.requirementId !== undefined) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['outcome'],
-        message: 'severity, assigneeId, and requirementId are only allowed when outcome is accept.',
+        message:
+          'severity, scope, assigneeId, and requirementId are only allowed when outcome is accept.',
       });
     }
 
@@ -365,7 +385,52 @@ export const MCP_P8B_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'reopen_bug', isVisible: (c) => c.isQa || c.isLeader },
 ];
 
+/** QA-KPI-DATA (ADR-054) write tools for QA work data. */
+export const MCP_KPI_DATA_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (capabilities: McpRoleCapabilities) => boolean;
+}> = [{ name: 'update_test_case', isVisible: (c) => c.isQa }];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
+  ...MCP_KPI_DATA_TOOL_VISIBILITY,
 ] as const;
+
+/**
+ * AI-021 (ADR-054): agents never write KPI figures, Release Go/No-Go, PO approval, release dates or
+ * PRD date corrections. No MCP tool may accept an input field with one of these names; field names
+ * containing a KPI-figure word are rejected too. The API registry test applies this to every tool.
+ */
+export const MCP_AGENT_FORBIDDEN_INPUT_FIELDS = [
+  'kpi',
+  'kpiId',
+  'kpiValue',
+  'score',
+  'level',
+  'percentage',
+  'numerator',
+  'denominator',
+  'gate',
+  'gateOk',
+  'qaDecision',
+  'qaDecidedAt',
+  'poApproval',
+  'poApprovedAt',
+  'poApprovedBy',
+  'releasedAt',
+  'releaseDate',
+  'prdReceivedAt',
+  'prdReviewedAt',
+  'receivedAt',
+  'reviewedAt',
+] as const;
+const FORBIDDEN_FIELD_WORDS = /(kpi|score|numerator|denominator|gateok|percentage)/i;
+
+/** Returns the input field names that AI-021 forbids for agent tools. */
+export function findAgentForbiddenInputFields(fieldNames: readonly string[]): string[] {
+  const exact = new Set<string>(MCP_AGENT_FORBIDDEN_INPUT_FIELDS.map((name) => name.toLowerCase()));
+  return fieldNames.filter(
+    (name) => exact.has(name.toLowerCase()) || FORBIDDEN_FIELD_WORDS.test(name),
+  );
+}

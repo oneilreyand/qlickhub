@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, AUTH-013, RELEASE-002, RELEASE-005, AI-001, AI-021
 
-Status: Draft (menunggu G2). Akses baca mengikuti aturan yang ada (`AUTH-013` untuk data yang menempel pada
+Status: Disetujui G2 2026-12-17. Akses baca mengikuti aturan yang ada (`AUTH-013` untuk data yang menempel pada
 Feature). MCP memakai hak akun yang login (ADR-052).
 
 | Action                                     | Owner / Admin | PO                 | Developer          | QA                           | MCP (agent)          | Backend enforcement and evidence                   |

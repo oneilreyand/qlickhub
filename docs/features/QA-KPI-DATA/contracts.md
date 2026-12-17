@@ -2,7 +2,7 @@
 
 **Applicable Policy IDs:** DOC-005, QA-011, QA-012, RELEASE-005, AI-021
 
-Status: Draft (menunggu G2). Nama kolom bisa disesuaikan saat build bila inspeksi kode menemukan konflik;
+Status: Disetujui G2 2026-12-17. KD-P1 sesuai implementasi (migrasi `20261217000109`). Nama kolom bisa disesuaikan saat build bila inspeksi kode menemukan konflik;
 perubahan dicatat di phase.
 
 ## Data and relations
@@ -44,7 +44,8 @@ Contract `packages/contracts/src/testManagement.ts`, `bug.ts`, `release.ts` (bar
   (ada): + `criticalRisk`. `GET /v1/workspaces/:workspaceId/test-cases` (ada): query + `criticalRisk`.
 - `POST /v1/workspaces/:workspaceId/bugs` (ada): + `scope`. `POST /v1/workspaces/:workspaceId/bugs/:bugId/triage`
   (ada): `accept` + `scope`. `PATCH /v1/workspaces/:workspaceId/bugs/:bugId` (ada): + `scope`.
-  `GET /v1/workspaces/:workspaceId/bugs` dan `GET /v1/me/bugs` (ada): query + `scope`.
+  `GET /v1/workspaces/:workspaceId/bugs` dan `GET /v1/me/bugs` (ada): query + `scope` (`in_scope`, `out_of_scope`,
+  atau `unset` untuk bug tanpa scope). `POST /v1/workspaces/:workspaceId/tickets/:number/to-bug` (ada): + `scope` wajib.
 - `PUT /v1/workspaces/:workspaceId/bugs/:bugId/production-follow-up` (baru, KD-P2): `{ escapeCause,
 escapeCauseNote?, followUpTestCaseId?, affectedUserCount? }`. Retest yang membuat bug `verified` menolak
   (409) bila data ini belum lengkap untuk bug `production`/`user_ticket`.

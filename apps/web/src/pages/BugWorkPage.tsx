@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type {
   BugActivity,
   BugRetestHistory,
+  BugScope,
   BugWithContext,
   TriageBugInput,
 } from '@qlick/contracts';
@@ -161,6 +162,15 @@ export const BugWorkPage: React.FC = () => {
     }, 'Bug mulai dikerjakan').catch(() => undefined);
   };
 
+  // QA-012: QA/Owner/Admin set or change a Bug's release scope (older Bugs have none yet).
+  const handleSetScope = async (scope: BugScope) => {
+    if (!activeWorkspaceId || !bug) return;
+    await run(async () => {
+      await bugService.updateBug(activeWorkspaceId, bug.id, { scope });
+      reload();
+    }, 'Scope bug disimpan');
+  };
+
   const handleResolve = async (values: BugResolveValues) => {
     if (!activeWorkspaceId || !bug) return;
     const evidenceUrl = values.evidenceUrl.trim();
@@ -306,6 +316,10 @@ export const BugWorkPage: React.FC = () => {
   const canRetest =
     userRole === 'qa' && (!originQaAssigneeId || originQaAssigneeId === currentUserId);
   const canReopen = ['qa', 'owner', 'admin'].includes(userRole);
+  const canSetScope =
+    ['qa', 'owner', 'admin'].includes(userRole) &&
+    bug?.status !== 'needs_triage' &&
+    bug?.status !== 'rejected';
   const lastReopen = [...activity]
     .reverse()
     .find((entry) => entry.action === 'bug_reopened' && entry.fromStatus === 'verified');
@@ -357,6 +371,7 @@ export const BugWorkPage: React.FC = () => {
         onResolve={handleResolve}
         onStartRetest={handleStartRetest}
         onReopen={handleReopen}
+        onSetScope={canSetScope ? handleSetScope : undefined}
       />
     </div>
   );

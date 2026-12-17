@@ -44,6 +44,7 @@ function toEditorValues(testCase: TestCase, criterionIds: string[]): TestCaseEdi
     criterionIds,
     scenarioKind: testCase.scenarioKind ?? 'positive',
     priority: testCase.priority ?? 'medium',
+    criticalRisk: testCase.criticalRisk ?? false,
     preconditions: testCase.preconditions ?? '',
     testData: testCase.testData ?? '',
     steps: testCase.steps ?? [],

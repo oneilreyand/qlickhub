@@ -1155,6 +1155,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
           assigneeId: dev.id,
           title: '500 Server Error when submitting saved card payment',
           severity: 'high',
+          scope: 'in_scope' as const,
           reproductionDetails: '1. Open cart\n2. Click submit\n3. 500 error occurs',
         }),
       });

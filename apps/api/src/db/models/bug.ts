@@ -1,6 +1,7 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import type {
   BugEnvironment,
+  BugScope,
   BugSeverity,
   BugSource,
   BugStatus,
@@ -17,6 +18,7 @@ export interface BugAttributes {
   environment: BugEnvironment;
   assigneeId: string | null;
   source: BugSource;
+  scope?: BugScope | null;
   releaseId?: string | null;
   triageOutcome?: BugTriageOutcome | null;
   duplicateOfBugId?: string | null;
@@ -42,6 +44,7 @@ type BugCreationAttributes = Optional<
   | 'testResultId'
   | 'environment'
   | 'source'
+  | 'scope'
   | 'releaseId'
   | 'triageOutcome'
   | 'duplicateOfBugId'
@@ -64,6 +67,7 @@ export class BugModel extends Model<BugAttributes, BugCreationAttributes> implem
   declare environment: BugEnvironment;
   declare assigneeId: string | null;
   declare source: BugSource;
+  declare scope: BugScope | null;
   declare releaseId: string | null;
   declare triageOutcome: BugTriageOutcome | null;
   declare duplicateOfBugId: string | null;
@@ -97,6 +101,7 @@ BugModel.init(
     },
     assigneeId: { type: DataTypes.UUID, allowNull: true, field: 'assignee_id' },
     source: { type: DataTypes.STRING(32), allowNull: false, defaultValue: 'qa_test' },
+    scope: { type: DataTypes.STRING(16), allowNull: true },
     releaseId: { type: DataTypes.UUID, allowNull: true, field: 'release_id' },
     triageOutcome: { type: DataTypes.STRING(32), allowNull: true, field: 'triage_outcome' },
     duplicateOfBugId: { type: DataTypes.UUID, allowNull: true, field: 'duplicate_of_bug_id' },

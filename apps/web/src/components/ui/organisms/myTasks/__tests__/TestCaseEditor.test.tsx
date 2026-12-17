@@ -84,4 +84,17 @@ describe('TestCaseEditor', () => {
     setup();
     expect(screen.getByText('1 Test Case')).toBeInTheDocument();
   });
+
+  it('submits the critical-risk flag (QA-KPI-DATA AC-1.1)', () => {
+    const props = setup();
+    fireEvent.change(screen.getByLabelText('Judul'), { target: { value: 'Refund ditolak' } });
+    fireEvent.click(screen.getByRole('button', { name: /REQ-1 AC-1/ }));
+    fireEvent.change(screen.getByLabelText('Langkah 1'), { target: { value: 'Refund lebih' } });
+    fireEvent.click(screen.getByLabelText(/Risiko kritis/));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan Test Case' }));
+    expect(props.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ criticalRisk: true }),
+      false,
+    );
+  });
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   BugSeveritySchema,
+  type BugScope,
   type BugSeverity,
   type TicketDetail,
   type TicketToBugInput,
@@ -8,6 +9,7 @@ import {
 import { Alert } from '../atoms/Alert';
 import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
+import { BugScopeSelect } from '../molecules/BugScopeSelect';
 import { Modal } from '../molecules/Modal';
 import { BUG_SEVERITY_LABELS } from '../../../lib/utils/bugLabels';
 
@@ -46,6 +48,7 @@ export const TicketToBugModal: React.FC<TicketToBugModalProps> = ({
   const [target, setTarget] = useState(PRODUCTION_FIXES);
   const [severity, setSeverity] = useState<BugSeverity>(ticket.severity);
   const [assigneeId, setAssigneeId] = useState('');
+  const [scope, setScope] = useState<BugScope | ''>('');
   const [title, setTitle] = useState(ticket.title);
   const [showErrors, setShowErrors] = useState(false);
 
@@ -54,22 +57,25 @@ export const TicketToBugModal: React.FC<TicketToBugModalProps> = ({
     setTarget(PRODUCTION_FIXES);
     setSeverity(ticket.severity);
     setAssigneeId('');
+    setScope('');
     setTitle(ticket.title);
     setShowErrors(false);
   }, [isOpen, ticket.severity, ticket.title]);
 
   const missingAssignee = assigneeId === '';
   const missingTitle = title.trim() === '';
+  const missingScope = scope === '';
 
   const submit = () => {
     if (isSaving) return;
-    if (missingAssignee || missingTitle) {
+    if (missingAssignee || missingTitle || !scope) {
       setShowErrors(true);
       return;
     }
     onSubmit({
       ...(target === PRODUCTION_FIXES ? { useProductionFixes: true } : { featureTaskId: target }),
       severity,
+      scope,
       assigneeId,
       title: title.trim(),
     });
@@ -137,6 +143,12 @@ export const TicketToBugModal: React.FC<TicketToBugModalProps> = ({
             ))}
           </Select>
         </div>
+        <BugScopeSelect
+          id="ticket-to-bug-scope"
+          value={scope}
+          onChange={setScope}
+          error={showErrors && missingScope ? 'Pilih scope' : undefined}
+        />
         {error && (
           <Alert tone="error" title="Bug gagal dibuat">
             {error}

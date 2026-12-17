@@ -352,6 +352,7 @@ export class TicketService {
           assigneeId: input.assigneeId,
           title: input.title ?? ticket.title,
           severity: input.severity,
+          scope: input.scope,
           environment: 'production',
           source: 'user_ticket',
           reproductionDetails: input.reproductionDetails ?? ticket.description,

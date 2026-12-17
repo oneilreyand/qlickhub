@@ -3,7 +3,14 @@ import type { TestCaseEditorValues } from '../../components/ui/organisms/myTasks
 
 export type TestCaseDefinitionPatch = Pick<
   UpdateTestCaseInput,
-  'title' | 'scenarioKind' | 'priority' | 'preconditions' | 'testData' | 'steps' | 'expectedResult'
+  | 'title'
+  | 'scenarioKind'
+  | 'priority'
+  | 'criticalRisk'
+  | 'preconditions'
+  | 'testData'
+  | 'steps'
+  | 'expectedResult'
 >;
 
 /** Only the fields that changed, so an unchanged save does not create a revision. */
@@ -15,6 +22,7 @@ export function diffTestCaseDefinition(
   if (after.title !== before.title) patch.title = after.title;
   if (after.scenarioKind !== before.scenarioKind) patch.scenarioKind = after.scenarioKind;
   if (after.priority !== before.priority) patch.priority = after.priority;
+  if (after.criticalRisk !== before.criticalRisk) patch.criticalRisk = after.criticalRisk;
   if (after.preconditions !== before.preconditions.trim())
     patch.preconditions = after.preconditions || null;
   if (after.testData !== before.testData.trim()) patch.testData = after.testData || null;

@@ -11,6 +11,7 @@ import {
   BUG_ENVIRONMENT_LABELS,
   BUG_SEVERITY_LABELS,
   BUG_SOURCE_LABELS,
+  bugScopeLabel,
   formatBugAge,
 } from '../../../lib/utils/bugLabels';
 
@@ -114,6 +115,7 @@ export const BugHubList: React.FC<BugHubListProps> = ({
                     <BugStatusBadge status={bug.status} />
                     {showWorkspace && <span>{bug.workspace.name}</span>}
                     <span>{BUG_ENVIRONMENT_LABELS[bug.environment]}</span>
+                    <span>· {bugScopeLabel(bug.scope)}</span>
                   </span>
                 </span>
                 <span className="text-xs text-stone-700 dark:text-stone-300">

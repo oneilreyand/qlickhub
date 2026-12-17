@@ -23,14 +23,19 @@ describe('TicketToBugModal (USER-TICKETS AC-5.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buat bug' }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Pilih Developer', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByText('Pilih scope', { selector: 'p' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Developer'), {
       target: { value: '22222222-2222-4222-8222-222222222222' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Buat bug' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'in_scope' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buat bug' }));
     expect(onSubmit).toHaveBeenCalledWith({
       useProductionFixes: true,
       severity: 'high',
+      scope: 'in_scope',
       assigneeId: '22222222-2222-4222-8222-222222222222',
       title: 'Saldo tidak muncul',
     });
@@ -45,6 +50,7 @@ describe('TicketToBugModal (USER-TICKETS AC-5.1)', () => {
     fireEvent.change(screen.getByLabelText('Developer'), {
       target: { value: '22222222-2222-4222-8222-222222222222' },
     });
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'out_of_scope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Buat bug' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ featureTaskId: '11111111-1111-4111-8111-111111111111' }),

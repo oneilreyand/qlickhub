@@ -467,6 +467,7 @@ describe('RELEASE-DEADLOCK-A1: QA rejection and PO rejection with failing eviden
           assigneeId: dev.id,
           title: 'CSV export drops invoices',
           severity: 'low',
+          scope: 'in_scope' as const,
           reproductionDetails: 'Export with two invoices and count rows.',
         },
       },

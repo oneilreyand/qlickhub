@@ -105,6 +105,7 @@ test('QA triages the finding from the Bug Hub and it becomes fix work (BUG-SOURC
   const panel = page.locator('[aria-labelledby="bug-triage-title"]');
   await expect(panel.getByText(/Temuan Developer/)).toBeVisible();
   await panel.getByLabel('Severity akhir').selectOption('high');
+  await panel.getByLabel('Scope rilis').selectOption('in_scope');
   await panel.getByLabel('Developer').selectOption({ label: fixture.dev.name });
   await panel.getByLabel('Requirement').selectOption({
     label: `${fixture.requirement.code} · ${fixture.requirement.title}`,
@@ -122,6 +123,7 @@ test('QA triages the finding from the Bug Hub and it becomes fix work (BUG-SOURC
   const saved = (await response.json()).bugs.find((bug: { title: string }) => bug.title === title);
   expect(saved.status).toBe('open');
   expect(saved.severity).toBe('high');
+  expect(saved.scope).toBe('in_scope');
   expect(saved.assigneeId).toBe(fixture.dev.id);
   expect(saved.requirementId).toBe(fixture.requirement.id);
 });

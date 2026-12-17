@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   BugEnvironmentSchema,
+  BugScopeSchema,
   BugSeveritySchema,
   BugSourceSchema,
   BugStatusSchema,
@@ -16,9 +17,11 @@ import { BugHubList } from '../components/ui/organisms/BugHubList';
 import { bugService } from '../lib/api/bugService';
 import {
   BUG_ENVIRONMENT_LABELS,
+  BUG_SCOPE_LABELS,
   BUG_SEVERITY_LABELS,
   BUG_SOURCE_LABELS,
   BUG_STATUS_LABELS,
+  bugScopeLabel,
 } from '../lib/utils/bugLabels';
 import { getBugWorkPath } from '../lib/utils/taskRoutes';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -30,7 +33,14 @@ import { setActiveWorkspaceId } from '../store/workspaceSlice';
  * through the URL and opens the Bug in its own Workspace.
  */
 type Tab = 'triage' | 'all';
-const FILTER_KEYS = ['workspaceId', 'source', 'status', 'severity', 'environment'] as const;
+const FILTER_KEYS = [
+  'workspaceId',
+  'source',
+  'status',
+  'severity',
+  'scope',
+  'environment',
+] as const;
 
 export const BugHubPage: React.FC = () => {
   const navigate = useNavigate();
@@ -172,6 +182,19 @@ export const BugHubPage: React.FC = () => {
               {BUG_SEVERITY_LABELS[value]}
             </option>
           ))}
+        </Select>
+        <Select
+          label="Scope"
+          value={filters.scope}
+          onChange={(event) => update('scope', event.target.value)}
+        >
+          <option value="">Semua scope</option>
+          {BugScopeSchema.options.map((value) => (
+            <option key={value} value={value}>
+              {BUG_SCOPE_LABELS[value]}
+            </option>
+          ))}
+          <option value="unset">{bugScopeLabel(null)}</option>
         </Select>
         <Select
           label="Environment"

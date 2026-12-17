@@ -375,6 +375,7 @@ export const TestCaseRunPage: React.FC = () => {
       assigneeId: values.assigneeId,
       title: values.title,
       severity: values.severity,
+      scope: values.scope,
       reproductionDetails: values.reproductionDetails,
     });
     dispatch(enqueueSnackbar('Bug dikirim ke Developer', 'success'));

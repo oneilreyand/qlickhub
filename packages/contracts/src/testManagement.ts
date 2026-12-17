@@ -98,6 +98,8 @@ export const TestCaseSchema = z.object({
   expectedResult: z.string().nullable(),
   testData: z.string().nullable().optional(),
   scenarioKind: TestCaseScenarioKindSchema,
+  /** QA-KPI-DATA (QA-012): the Test Case covers a critical risk agreed for the Feature. */
+  criticalRisk: z.boolean().default(false),
   source: TestCaseSourceSchema,
   requirementIds: z.array(z.string().uuid()),
   createdBy: z.string().uuid(),
@@ -120,39 +122,51 @@ export const CreateTestCaseSchema = z.object({
   expectedResult: z.string().trim().max(10000).nullable().optional(),
   testData: z.string().trim().max(10000).nullable().optional(),
   scenarioKind: TestCaseScenarioKindSchema.default('positive'),
+  criticalRisk: z.boolean().default(false),
   source: TestCaseSourceSchema.default('native'),
   requirementIds: z.array(z.string().uuid()).min(1).max(100),
   qaSubtaskId: z.string().uuid().optional(),
 });
 export type CreateTestCaseInput = z.infer<typeof CreateTestCaseSchema>;
 
-export const UpdateTestCaseSchema = z
-  .object({
-    workspaceId: z.string().uuid(),
-    testCaseId: z.string().uuid(),
-    qaSubtaskId: z.string().uuid().optional(),
-    externalReference: z.string().trim().max(100).nullable().optional(),
-    title: NonBlankTextSchema.max(255).optional(),
-    description: z.string().trim().max(10000).nullable().optional(),
-    testType: CanonicalTestCaseTypeSchema.optional(),
-    priority: TestCasePrioritySchema.optional(),
-    status: TestCaseDefinitionStatusSchema.optional(),
-    preconditions: z.string().trim().max(10000).nullable().optional(),
-    steps: z.array(NonBlankTextSchema.max(2000)).max(100).optional(),
-    expectedResult: z.string().trim().max(10000).nullable().optional(),
-    testData: z.string().trim().max(10000).nullable().optional(),
-    scenarioKind: TestCaseScenarioKindSchema.optional(),
-    requirementIds: z.array(z.string().uuid()).min(1).max(100).optional(),
-  })
-  .refine(
-    (value) =>
-      Object.keys(value).some((key) => !['workspaceId', 'testCaseId', 'qaSubtaskId'].includes(key)),
-    { message: 'At least one Test Case field must be provided for update.' },
+/** Editable Test Case fields; MCP `update_test_case` uses the same shape (`.strict()`). */
+export const UpdateTestCaseFieldsSchema = z.object({
+  workspaceId: z.string().uuid(),
+  testCaseId: z.string().uuid(),
+  qaSubtaskId: z.string().uuid().optional(),
+  externalReference: z.string().trim().max(100).nullable().optional(),
+  title: NonBlankTextSchema.max(255).optional(),
+  description: z.string().trim().max(10000).nullable().optional(),
+  testType: CanonicalTestCaseTypeSchema.optional(),
+  priority: TestCasePrioritySchema.optional(),
+  status: TestCaseDefinitionStatusSchema.optional(),
+  preconditions: z.string().trim().max(10000).nullable().optional(),
+  steps: z.array(NonBlankTextSchema.max(2000)).max(100).optional(),
+  expectedResult: z.string().trim().max(10000).nullable().optional(),
+  testData: z.string().trim().max(10000).nullable().optional(),
+  scenarioKind: TestCaseScenarioKindSchema.optional(),
+  criticalRisk: z.boolean().optional(),
+  requirementIds: z.array(z.string().uuid()).min(1).max(100).optional(),
+});
+
+export function hasTestCaseUpdateField(value: Record<string, unknown>): boolean {
+  return Object.keys(value).some(
+    (key) => !['workspaceId', 'testCaseId', 'qaSubtaskId'].includes(key),
   );
+}
+
+export const UpdateTestCaseSchema = UpdateTestCaseFieldsSchema.refine(hasTestCaseUpdateField, {
+  message: 'At least one Test Case field must be provided for update.',
+});
 export type UpdateTestCaseInput = z.infer<typeof UpdateTestCaseSchema>;
 
 export const ListTestCasesQuerySchema = z.object({
   status: TestCaseDefinitionStatusSchema.optional(),
+  /** `true`/`false` from the query string filters on the critical-risk flag (QA-012). */
+  criticalRisk: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
   requirementId: z.string().uuid().optional(),
   search: z.string().optional(),
 });

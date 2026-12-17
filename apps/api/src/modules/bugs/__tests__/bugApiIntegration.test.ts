@@ -325,6 +325,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Checkout request returns 500',
         severity: 'critical',
+        scope: 'in_scope' as const,
         reproductionDetails: 'Open staging checkout, select a saved card, and submit payment.',
       }),
     });
@@ -433,6 +434,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Forbidden PO Bug',
         severity: 'high',
+        scope: 'in_scope' as const,
         reproductionDetails: 'This mutation must be rejected.',
       }),
     });
@@ -886,6 +888,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Checkout remains unavailable after remediation',
         severity: 'high',
+        scope: 'in_scope' as const,
         reproductionDetails: 'Retry checkout after the first repair candidate.',
       }),
     });
@@ -1077,6 +1080,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Contextual retest navigation',
         severity: 'high',
+        scope: 'in_scope' as const,
         reproductionDetails: 'Submit checkout from the persisted QA scope.',
       }),
     });
@@ -1211,6 +1215,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
       assigneeId: assignedDev.id,
       title: 'Verified then reproduced again',
       severity: 'high',
+      scope: 'in_scope' as const,
       status: 'verified',
       reproductionDetails: 'Checkout total is wrong again.',
       createdBy: reporterQa.id,
@@ -1277,6 +1282,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Passed result cannot originate a Bug',
         severity: 'low',
+        scope: 'in_scope' as const,
         reproductionDetails: 'A passed result is not a defect origin.',
       }),
     });
@@ -1292,6 +1298,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
         assigneeId: assignedDev.id,
         title: 'Cross Workspace Feature',
         severity: 'high',
+        scope: 'in_scope' as const,
         reproductionDetails: 'The linked Feature belongs to another Workspace.',
       }),
     });
@@ -1317,6 +1324,7 @@ describe('First-class Bug and queue HTTP API Integration Tests (AGY-4.1/4.2)', (
       assigneeId: dualDev.id,
       title: 'Database boundary check',
       severity: 'high' as const,
+      scope: 'in_scope' as const,
       reproductionDetails: 'Persisted cross-Workspace links must fail.',
       createdBy: qa.id,
     };

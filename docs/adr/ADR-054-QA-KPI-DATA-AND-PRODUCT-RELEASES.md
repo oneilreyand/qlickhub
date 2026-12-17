@@ -1,6 +1,6 @@
 # ADR-054 — QA KPI work data, product Releases, and no KPI figures from agents
 
-- **Status:** Proposed — G0/G1 QA-KPI-DATA disetujui Owner 2026-12-17; Accepted saat G2 disetujui
+- **Status:** Accepted — G2/G3 QA-KPI-DATA disetujui Owner 2026-12-17 ("Setuju, mulai KD-P1"); SSoT: `QA-012`, `RELEASE-005`, `AI-021`
 - **Date:** 2026-12-17
 - **Decision owner:** Owner (reyand); D1–D9 di [solution.md](../features/QA-KPI-DATA/solution.md)
 - **Feature:** [QA-KPI-DATA](../features/QA-KPI-DATA/README.md)

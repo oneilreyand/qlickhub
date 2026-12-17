@@ -1,5 +1,7 @@
+import { BUG_SEVERITY_KPI_LABELS } from '@qlick/contracts';
 import type {
   BugEnvironment,
+  BugScope,
   BugSeverity,
   BugSource,
   BugStatus,
@@ -21,12 +23,23 @@ export const BUG_SOURCE_LABELS: Record<BugSource, string> = {
   user_ticket: 'Tiket user',
 };
 
-export const BUG_SEVERITY_LABELS: Record<BugSeverity, string> = {
-  critical: 'Kritis',
-  high: 'Tinggi',
-  medium: 'Sedang',
-  low: 'Rendah',
+/** QA-KPI-DATA D1: KPI 2027 names (critical → Critical, high → Major, medium → Minor, low → Trivial). */
+export const BUG_SEVERITY_LABELS: Record<BugSeverity, string> = BUG_SEVERITY_KPI_LABELS;
+
+/** Severity choices in KPI order for every Bug form. */
+export const BUG_SEVERITY_OPTIONS: Array<{ value: BugSeverity; label: string }> = (
+  ['critical', 'high', 'medium', 'low'] as const
+).map((value) => ({ value, label: BUG_SEVERITY_LABELS[value] }));
+
+/** QA-012: release scope of a Bug; `null` (older Bugs, findings before triage) = not decided. */
+export const BUG_SCOPE_LABELS: Record<BugScope, string> = {
+  in_scope: 'In scope',
+  out_of_scope: 'Out of scope',
 };
+
+export function bugScopeLabel(scope: BugScope | null | undefined): string {
+  return scope ? BUG_SCOPE_LABELS[scope] : 'Belum ditentukan';
+}
 
 export const BUG_STATUS_LABELS: Record<BugStatus, string> = {
   needs_triage: 'Perlu Triase',

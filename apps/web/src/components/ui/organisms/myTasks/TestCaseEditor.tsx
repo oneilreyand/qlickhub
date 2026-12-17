@@ -8,6 +8,7 @@ import type {
 } from '@qlick/contracts';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
+import { Checkbox } from '../../atoms/Checkbox';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Textarea } from '../../atoms/Textarea';
@@ -28,6 +29,8 @@ export interface TestCaseEditorValues {
   criterionIds: string[];
   scenarioKind: TestCaseScenarioKind;
   priority: TestCasePriority;
+  /** QA-012: the Test Case covers a critical risk agreed for the Feature. */
+  criticalRisk: boolean;
   preconditions: string;
   testData: string;
   steps: string[];
@@ -76,6 +79,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     initialValues?.scenarioKind ?? 'positive',
   );
   const [priority, setPriority] = useState<TestCasePriority>(initialValues?.priority ?? 'medium');
+  const [criticalRisk, setCriticalRisk] = useState(initialValues?.criticalRisk ?? false);
   const [preconditions, setPreconditions] = useState(initialValues?.preconditions ?? '');
   const [testData, setTestData] = useState(initialValues?.testData ?? '');
   const [steps, setSteps] = useState<string[]>(
@@ -119,6 +123,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         criterionIds,
         scenarioKind,
         priority,
+        criticalRisk,
         preconditions: preconditions.trim(),
         testData: testData.trim(),
         steps: steps.map((step) => step.trim()).filter(Boolean),
@@ -285,6 +290,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                 <option value="low">Rendah</option>
               </Select>
             </div>
+            <Checkbox
+              id="tc-critical-risk"
+              label="Risiko kritis — Test Case ini menguji risiko kritis yang disepakati untuk Feature"
+              checked={criticalRisk}
+              onChange={(event) => setCriticalRisk(event.target.checked)}
+            />
           </section>
 
           <section aria-labelledby="tc-how" className={`${cardClass} space-y-4 p-5`}>
