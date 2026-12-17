@@ -45,5 +45,5 @@
 
 ## 5. Hasil
 
-- PR: Menunggu dibuat pada langkah finalisasi — Tier 1 — file Tier 2 yang cocok: tidak ada.
-- Lanjut ke [testing.md](../testing.md) untuk tahap 5.
+- PR #205 (`230e7354af1d44d0b337cdc50a682534df49fd32`, Tier 1) sudah **merged** pada 2026-12-16 (`verify`, `owner-gate`, `Vercel` `SUCCESS`; job `e2e` `49855511433` `FAILURE`: `107 passed, 1 skipped, 2 failed` pada `desktop-chromium` di `open-claim.spec.ts` & `subtask-assignee-sync.spec.ts` — ditangani di [PHASE-02.md](PHASE-02.md)).
+- Lanjut ke [PHASE-02.md](PHASE-02.md) dan [testing.md](../testing.md).

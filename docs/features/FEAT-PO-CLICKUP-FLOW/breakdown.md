@@ -15,13 +15,13 @@ flowchart LR
     P4 --> P5["Phase 5: Subtask Detail, Beranda & Inbox<br/>AC-5.1"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                                | AC                     | WRA  | Bergantung pada | Status      |
-| ----- | -------------------------------------------------------------------- | ---------------------- | ---- | --------------- | ----------- |
-| P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Berjalan    |
-| P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Belum mulai |
-| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Belum mulai |
-| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Belum mulai |
-| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai |
+| Phase | Tujuan (hasil yang bisa dilihat user)                                | AC                     | WRA  | Bergantung pada | Status            |
+| ----- | -------------------------------------------------------------------- | ---------------------- | ---- | --------------- | ----------------- |
+| P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Selesai (PR #205) |
+| P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Berjalan          |
+| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Belum mulai       |
+| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Belum mulai       |
+| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai       |
 
 ## 2. Task per phase
 
@@ -38,7 +38,11 @@ WRA Phase 1 (8 dimensi, 0–2): requirement 0 · lapisan 0 · data 0 · authoriz
 
 ### Phase 2 — Unified Tahap Task
 
-P2-BE-1: `N/A` (reuse subtask & trace API). P2-FE-1: Mini charts + unified subtask table + hero Gantt fokus jadwal (`AC-2.1`).
+- `P2-BE-1`: `N/A` (reuse subtask, delivery trace, & update task API existing).
+- `P2-FE-1`: [SubtaskProgressCharts](../../../apps/web/src/components/ui/molecules/SubtaskProgressCharts.tsx) (Donut status & Horizontal Bar area aktif), penyatuan `?tahap=task` (`FeatureRootTaskBar` + `SubtaskList` terpadu), tombol buka halaman subtask penuh, dan upgrade Hero Gantt fokus jadwal Feature + tab Handoff terpisah pada [SubtaskRoleTimeline](../../../apps/web/src/components/ui/molecules/SubtaskRoleTimeline.tsx) (`AC-2.1`).
+- `P2-QA-1`: Perbaikan akar timeout `desktop-chromium` pada `SubtaskSummaryRow` (`stopPropagation`) serta verifikasi Vitest, `theme:check`, `lint`, `typecheck`, `build:web`, dan Playwright E2E CI (`open-claim.spec.ts`, `subtask-assignee-sync.spec.ts`, `subtask-feature-schedule.spec.ts`, `read-only-affordance.spec.ts`).
+
+Lihat catatan build Phase 2 di [phases/PHASE-02.md](phases/PHASE-02.md).
 
 ### Phase 3 — ClickUp Doc Tahap Plan & Unified PRD
 

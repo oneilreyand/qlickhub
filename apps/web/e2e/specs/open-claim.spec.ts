@@ -114,10 +114,6 @@ test('QA claims open QA work; PO releases assigned work back to the open queue',
   await login(poPage, fixture.po.email);
   await poPage.goto(`/work/features/${fixture.feature.id}?tahap=task`);
   await poPage
-    .getByRole('region', { name: 'Subtask' })
-    .getByRole('button', { name: 'Kelola' })
-    .click();
-  await poPage
     .getByRole('button', { name: /API refund ditugaskan/ })
     .first()
     .click();

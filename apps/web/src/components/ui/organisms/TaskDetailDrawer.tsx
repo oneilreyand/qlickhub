@@ -72,6 +72,7 @@ import {
   FeatureSpecPlanPanel,
   FeatureSpecPlanRail,
   FeaturePrdRail,
+  FeatureRootTaskBar,
   FeatureTaskSummary,
   FeatureBugRail,
   FeatureTaskRail,
@@ -1542,6 +1543,53 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     ) : undefined
   ) : undefined;
 
+  const subtaskWorkspaceNode = (
+    <SubtaskList
+      subtasks={subtasks}
+      parentTask={task}
+      productBrief={productBrief}
+      trace={traceForPage}
+      workspaceId={activeWorkspaceId || ''}
+      currentUserId={currentUserId || undefined}
+      eligibleRequirements={featureEligibleRequirements}
+      members={members}
+      isLoading={isLoadingSubtasks}
+      error={subtasksError}
+      canPlan={canPlan && !task.parentTaskId}
+      canMutate={Boolean(
+        activeWorkspace && ['owner', 'admin', 'po', 'dev', 'qa'].includes(userWorkspaceRole),
+      )}
+      unreadCommentMap={unreadSubtaskCommentMap}
+      onClearSubtaskUnread={(subtaskId) => {
+        setUnreadSubtaskCommentMap((prev) => {
+          const updated = { ...prev };
+          delete updated[subtaskId];
+          return updated;
+        });
+      }}
+      onOpenCreateModal={() => {
+        setPlannedRequirementIds([]);
+        setIsSubtaskModalOpen(true);
+      }}
+      onOpenSubtaskPage={
+        layout === 'page' && onNavigateToTask
+          ? (subtaskId) => onNavigateToTask(subtaskId)
+          : undefined
+      }
+      onRetry={() => void loadSubtasks()}
+      onSubtaskUpdated={(updated) => {
+        setSubtasks((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+        void loadDeliveryTrace();
+        onDataChanged?.();
+      }}
+      onSubtaskDeleted={(subtaskId) => {
+        setSubtasks((prev) => prev.filter((item) => item.id !== subtaskId));
+        void loadActivity(1);
+        onDataChanged?.();
+      }}
+    />
+  );
+
   return (
     <>
       <DetailFrame
@@ -1834,22 +1882,13 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                 activeTab === 'task-summary' &&
                 (showFeatureSplitRail ? (
                   <div className="flex min-w-0 flex-col gap-4">
-                    <FeatureTaskSummary
+                    <FeatureRootTaskBar
                       task={task}
-                      subtasks={subtasks}
                       trace={traceForPage}
-                      members={members}
-                      isSubtask={isSubtask}
-                      canPlan={canPlan && !task.parentTaskId}
                       canEditDetails={canPlan || isSubtask}
                       onEditTask={() => handleTabChange('overview')}
-                      onOpenSubtask={(subtaskId) => onNavigateToTask?.(subtaskId)}
-                      onManageSubtasks={() => handleTabChange('subtasks')}
-                      onAddSubtask={() => {
-                        setPlannedRequirementIds([]);
-                        setIsSubtaskModalOpen(true);
-                      }}
                     />
+                    <section aria-label="Subtask">{subtaskWorkspaceNode}</section>
                   </div>
                 ) : (
                   <FeatureStageLayout
@@ -1992,47 +2031,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               )}
 
               {/* TAB 5: SUBTASKS */}
-              {activeTab === 'subtasks' && (
-                <SubtaskList
-                  subtasks={subtasks}
-                  parentTask={task}
-                  productBrief={productBrief}
-                  workspaceId={activeWorkspaceId || ''}
-                  currentUserId={currentUserId || undefined}
-                  eligibleRequirements={featureEligibleRequirements}
-                  members={members}
-                  isLoading={isLoadingSubtasks}
-                  error={subtasksError}
-                  canPlan={canPlan && !task.parentTaskId}
-                  canMutate={Boolean(
-                    activeWorkspace &&
-                    ['owner', 'admin', 'po', 'dev', 'qa'].includes(userWorkspaceRole),
-                  )}
-                  unreadCommentMap={unreadSubtaskCommentMap}
-                  onClearSubtaskUnread={(subtaskId) => {
-                    setUnreadSubtaskCommentMap((prev) => {
-                      const updated = { ...prev };
-                      delete updated[subtaskId];
-                      return updated;
-                    });
-                  }}
-                  onOpenCreateModal={() => {
-                    setPlannedRequirementIds([]);
-                    setIsSubtaskModalOpen(true);
-                  }}
-                  onRetry={() => void loadSubtasks()}
-                  onSubtaskUpdated={(updated) => {
-                    setSubtasks((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
-                    void loadDeliveryTrace();
-                    onDataChanged?.();
-                  }}
-                  onSubtaskDeleted={(subtaskId) => {
-                    setSubtasks((prev) => prev.filter((item) => item.id !== subtaskId));
-                    void loadActivity(1);
-                    onDataChanged?.();
-                  }}
-                />
-              )}
+              {activeTab === 'subtasks' && subtaskWorkspaceNode}
 
               {/* TAB 6: ACTIVITY AUDIT */}
               {activeTab === 'activity' && (

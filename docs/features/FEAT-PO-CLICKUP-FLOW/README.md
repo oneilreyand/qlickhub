@@ -2,24 +2,24 @@
 
 **Status:** Active
 **Owner:** Owner / Product Owner; pelaksana Gemini 4 Hydrogen
-**Last reviewed:** 2026-12-16
+**Last reviewed:** 2026-12-17
 **Applicable Policy IDs:** DOC-005, DOC-006, SDLC-001, SDLC-002, UI-001, UI-002, UI-003, UI-004, UI-005, AUTH-002, DOMAIN-005, FLOW-002, FLOW-004, FLOW-007, RELEASE-001, RELEASE-002, AI-007, AI-009, AI-020
 
-Baseline inspeksi: `600809f6` (`main`). Branch Phase 1: `feat/po-clickup-p1-feature-split`.
-Owner menyetujui G0–G3 dan Approval Window Phase 1 melalui pesan `ok jalakan phase 1` pada 2026-12-16.
+Baseline awal: `600809f6`; Phase 1 merged PR #205 (`230e7354`); branch Phase 2: `feat/po-clickup-p2-task-hub-gantt`.
+Owner menyetujui G0–G3 + Phase 1 (`ok jalakan phase 1`, 2026-12-16) dan Approval Window Phase 2 (`ok jalankan`, 2026-12-17).
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                                                 |
-| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ------------------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner / 2026-12-16       | Disetujui via pesan `ok jalakan phase 1`                |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner / 2026-12-16       | Opsi A (Split-View bertahap 5 phase) tanpa ubah policy  |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner / 2026-12-16       | Flow PO bergaya ClickUp di atas palet Stitch/Light-Dark |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui            | G3              | Owner / 2026-12-16       | Jalur Standar — 5 Phase (Phase 1 WRA 3/16)              |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui            | bagian G2       | Owner / 2026-12-16       | Tanpa perubahan API/DB/RBAC                             |
-| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Draft                | dalam window G3 | Owner / 2026-12-16       | Phase 1 kandidat teruji; Phase 2–5 belum mulai          |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft                | G5              | —                        | Menunggu verifikasi selesai                             |
-| 6 Release & Close | [release.md](release.md)                                                               | Menunggu persetujuan | G6              | —                        | Menunggu PR Tier 1 dan verifikasi environment target    |
+| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                                                                  |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ------------------------------------------------------------------------ |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner / 2026-12-16       | Disetujui via pesan `ok jalakan phase 1`                                 |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner / 2026-12-16       | Opsi A (Split-View bertahap 5 phase) tanpa ubah policy                   |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner / 2026-12-16       | Flow PO bergaya ClickUp di atas palet Stitch/Light-Dark                  |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui            | G3              | Owner / 2026-12-16       | Jalur Standar — 5 Phase (Phase 1 WRA 3/16)                               |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui            | bagian G2       | Owner / 2026-12-16       | Tanpa perubahan API/DB/RBAC                                              |
+| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md) · [phases/PHASE-02.md](phases/PHASE-02.md)    | Draft                | Approval Window | Owner / 2026-12-17       | Phase 1 merged PR #205; Phase 2 sedang dieksekusi; Phase 3–5 belum mulai |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft                | G5              | —                        | Menunggu verifikasi selesai                                              |
+| 6 Release & Close | [release.md](release.md)                                                               | Menunggu persetujuan | G6              | —                        | Menunggu PR Tier 1 dan verifikasi environment target                     |
 
 ## 1. Tujuan dan Pengguna
 

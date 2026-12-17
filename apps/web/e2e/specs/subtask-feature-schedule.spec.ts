@@ -131,10 +131,6 @@ for (const viewport of [
         path: testInfo.outputPath(`legacy-${viewport.width}-${theme}.png`),
         fullPage: true,
       });
-      await page
-        .getByRole('region', { name: 'Subtask', exact: true })
-        .getByRole('button', { name: 'Kelola', exact: true })
-        .click();
       await page.getByRole('button', { name: /F1 legacy child fixture/ }).click();
       await page.getByRole('tab', { name: /Detail/ }).click();
       const released = page.waitForResponse(

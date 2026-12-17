@@ -23,6 +23,7 @@ import { calculateSubtaskScheduleHealth } from '../../../lib/utils/scheduleHealt
 export interface SubtaskSummaryRowProps {
   subtask: Task;
   assigneeName?: string;
+  requirementCodes?: string[];
   commentCount?: number;
   hasUnreadComment?: boolean;
   unreadCommentCount?: number;
@@ -33,6 +34,7 @@ export interface SubtaskSummaryRowProps {
 export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
   subtask,
   assigneeName,
+  requirementCodes = [],
   commentCount = 0,
   hasUnreadComment = false,
   unreadCommentCount = 0,
@@ -116,6 +118,19 @@ export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
 
         <FeatureScheduleConstraintBadge constraint={subtask.featureScheduleConstraint} />
 
+        {requirementCodes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1 shrink-0">
+            {requirementCodes.map((code) => (
+              <span
+                key={code}
+                className="rounded-md bg-[#F1F9DC] px-1.5 py-0.5 text-[11px] font-bold text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]"
+              >
+                {code}
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Schedule Health Badge */}
         <TaskScheduleHealthBadge
           status={scheduleHealth.status}
@@ -179,11 +194,8 @@ export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
         </div>
       </div>
 
-      {/* Right side: Assignee & Static Status Badge */}
-      <div
-        className="flex items-center gap-2 shrink-0 self-end sm:self-center"
-        onClick={(e) => e.stopPropagation()}
-      >
+      {/* Right side: Assignee & Static Status Badge (clicks bubble to AccordionTrigger) */}
+      <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
         {/* Assignee Avatar / Name */}
         <div
           className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-100/80 dark:bg-stone-800/70 text-xs text-stone-700 dark:text-stone-300"

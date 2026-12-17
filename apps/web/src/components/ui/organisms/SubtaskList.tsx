@@ -10,6 +10,7 @@ import {
   LayoutList,
   Smartphone,
   Cpu,
+  GitBranch,
 } from 'lucide-react';
 import type {
   Task,
@@ -17,15 +18,16 @@ import type {
   ProductBrief,
   DeveloperSpecialty,
   Requirement,
+  ParentTaskDeliveryTrace,
 } from '@qlick/contracts';
 import { Accordion } from '../atoms/Accordion';
 import { SubtaskAccordionItem } from './SubtaskAccordionItem';
 import { SubtaskRoleTimeline } from '../molecules/SubtaskRoleTimeline';
+import { SubtaskProgressCharts } from '../molecules/SubtaskProgressCharts';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Skeleton } from '../atoms/Skeleton';
 import { Alert } from '../atoms/Alert';
-import { ProgressBar } from '../atoms/ProgressBar';
 
 export const EMPTY_SUBTASKS_ILLUSTRATION_URL =
   'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png';
@@ -36,6 +38,7 @@ export interface SubtaskListProps {
   workspaceId: string;
   parentTask?: Task | null;
   productBrief?: ProductBrief | null;
+  trace?: ParentTaskDeliveryTrace | null;
   currentUserId?: string;
   eligibleRequirements?: Requirement[];
   members?: Array<{
@@ -51,6 +54,7 @@ export interface SubtaskListProps {
   unreadCommentMap?: Record<string, number>;
   onClearSubtaskUnread?: (subtaskId: string) => void;
   onOpenCreateModal?: () => void;
+  onOpenSubtaskPage?: (subtaskId: string) => void;
   onRetry?: () => void;
   onSubtaskUpdated?: (updated: Task) => void;
   onSubtaskDeleted?: (subtaskId: string) => void;
@@ -61,6 +65,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
   workspaceId,
   parentTask = null,
   productBrief = null,
+  trace = null,
   currentUserId,
   eligibleRequirements,
   members = [],
@@ -71,11 +76,12 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
   unreadCommentMap,
   onClearSubtaskUnread,
   onOpenCreateModal,
+  onOpenSubtaskPage,
   onRetry,
   onSubtaskUpdated,
   onSubtaskDeleted,
 }) => {
-  const [viewMode, setViewMode] = useState<'accordion' | 'timeline'>('accordion');
+  const [viewMode, setViewMode] = useState<'table' | 'timeline' | 'handoff'>('table');
   const [selectedArea, setSelectedArea] = useState<DeliveryArea | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
@@ -133,6 +139,75 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
     };
   }, [subtasks]);
 
+  // Requirement codes map per subtask from delivery trace
+  const requirementCodesBySubtaskId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const node of trace?.requirements ?? []) {
+      for (const item of node.implementingSubtasks) {
+        const list = map.get(item.id) ?? [];
+        if (!list.includes(node.requirement.code)) {
+          list.push(node.requirement.code);
+          map.set(item.id, list);
+        }
+      }
+    }
+    return map;
+  }, [trace]);
+
+  const activeAreaFilters = useMemo(
+    () =>
+      [
+        {
+          id: 'frontend' as const,
+          label: `FE (${metrics.feTotal})`,
+          count: metrics.feTotal,
+          icon: <Code2 className="h-3 w-3" aria-hidden="true" />,
+          activeClass: 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 shadow-xs',
+          hoverClass:
+            'text-stone-600 dark:text-stone-400 hover:text-sky-700 dark:hover:text-sky-300',
+        },
+        {
+          id: 'backend' as const,
+          label: `BE (${metrics.beTotal})`,
+          count: metrics.beTotal,
+          icon: <Layers className="h-3 w-3" aria-hidden="true" />,
+          activeClass:
+            'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 shadow-xs',
+          hoverClass:
+            'text-stone-600 dark:text-stone-400 hover:text-amber-700 dark:hover:text-amber-300',
+        },
+        {
+          id: 'mobile' as const,
+          label: `MOB (${metrics.mobileTotal})`,
+          count: metrics.mobileTotal,
+          icon: <Smartphone className="h-3 w-3" aria-hidden="true" />,
+          activeClass: 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs',
+          hoverClass:
+            'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
+        },
+        {
+          id: 'fullstack' as const,
+          label: `FS (${metrics.fullstackTotal})`,
+          count: metrics.fullstackTotal,
+          icon: <Cpu className="h-3 w-3" aria-hidden="true" />,
+          activeClass: 'bg-[#B1E743]/30 text-[#141413] dark:text-[#B1E743] shadow-xs',
+          hoverClass:
+            'text-stone-600 dark:text-stone-400 hover:text-[#141413] dark:hover:text-[#B1E743]',
+        },
+        {
+          id: 'qa' as const,
+          label: `QA (${metrics.qaTotal})`,
+          count: metrics.qaTotal,
+          icon: <Bug className="h-3 w-3" aria-hidden="true" />,
+          activeClass:
+            'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 shadow-xs',
+          hoverClass:
+            'text-stone-600 dark:text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+        },
+      ].filter((chip) => chip.count > 0 || selectedArea === chip.id),
+    [metrics, selectedArea],
+  );
+
   // Filtered Subtasks
   const filteredSubtasks = useMemo(() => {
     return subtasks.filter((st) => {
@@ -182,12 +257,24 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Header & Metrics Bar */}
-      <div className="rounded-2xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 p-3.5 shadow-xs space-y-3">
+      {/* 1. Mini Analytics Row (Donut Progress + Area Workload Bars) */}
+      {subtasks.length > 0 && (
+        <SubtaskProgressCharts
+          subtasks={subtasks}
+          selectedArea={selectedArea}
+          onSelectArea={(area) => {
+            setSelectedArea(area);
+            if (viewMode !== 'table') setViewMode('table');
+          }}
+        />
+      )}
+
+      {/* 2. Unified ClickUp Toolbar */}
+      <div className="rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs space-y-3 dark:border-stone-800 dark:bg-[#1C1A19]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-              <ListTodo className="h-4 w-4 text-stone-700 dark:text-[#B1E743]" />
+              <ListTodo className="h-4 w-4 text-stone-700 dark:text-[#B1E743]" aria-hidden="true" />
               <span>Subtask Langsung ({subtasks.length})</span>
             </span>
             <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
@@ -196,39 +283,64 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {/* View Mode Switcher (Accordion vs Role & Handoff Timeline) */}
-            <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800/80 p-0.5 rounded-lg border border-stone-200/80 dark:border-stone-700/80">
+            {/* View Mode Switcher (Tabel | Timeline | Handoff) */}
+            <div
+              role="tablist"
+              aria-label="Mode tampilan subtask"
+              className="flex items-center gap-1 bg-stone-100 dark:bg-stone-800/80 p-0.5 rounded-xl border border-stone-200/80 dark:border-stone-700/80"
+            >
               <button
                 type="button"
-                onClick={() => setViewMode('accordion')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
-                  viewMode === 'accordion'
+                role="tab"
+                aria-selected={viewMode === 'table'}
+                onClick={() => setViewMode('table')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  viewMode === 'table'
                     ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
-                title="Lihat Subtask sebagai kartu yang dapat dibuka"
+                title="Lihat daftar Subtask dalam tabel ringkas yang bisa di-expand"
               >
-                <LayoutList className="h-3.5 w-3.5" />
-                <span>Accordion</span>
+                <LayoutList className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Tabel</span>
               </button>
 
               <button
                 type="button"
+                role="tab"
+                aria-selected={viewMode === 'timeline'}
                 onClick={() => setViewMode('timeline')}
-                aria-label="Timeline Peran & Handoff"
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all ${
+                aria-label="Timeline jadwal subtask"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
                   viewMode === 'timeline'
                     ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
-                title="Lihat handoff peran, tumpang tindih, dan kondisi jadwal Feature ini"
+                title="Lihat Gantt kalender jadwal Subtask"
               >
-                <Clock className="h-3.5 w-3.5" />
-                <span>Peran &amp; Handoff</span>
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Timeline</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'handoff'}
+                onClick={() => setViewMode('handoff')}
+                aria-label="Alur Handoff Antarperan"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  viewMode === 'handoff'
+                    ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                }`}
+                title="Lihat alur handoff PO -> BE -> FE -> QA dan hambatan jadwal"
+              >
+                <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Handoff</span>
               </button>
             </div>
 
-            {viewMode === 'accordion' && filteredSubtasks.length > 0 && (
+            {viewMode === 'table' && filteredSubtasks.length > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -250,79 +362,60 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
                 onClick={onOpenCreateModal}
                 className="h-7 text-xs px-3"
               >
-                Plan Subtask
+                + Subtask
               </Button>
             )}
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <ProgressBar value={metrics.percent} max={100} size="sm" />
-
-        {/* Delivery Area Cards Summary */}
-        <div className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-5">
-          {/* Frontend */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-900/60 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Code2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400 shrink-0" />
-              <span className="font-bold text-sky-950 dark:text-sky-200 truncate">Frontend</span>
+        {/* Single-row Filter & Search inside Toolbar (Tabel mode) */}
+        {viewMode === 'table' && subtasks.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-1 border-t border-stone-100 dark:border-stone-800/80">
+            <div className="flex flex-wrap items-center gap-1 bg-stone-100 dark:bg-stone-800/60 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => setSelectedArea('all')}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
+                  selectedArea === 'all'
+                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
+                }`}
+              >
+                All ({subtasks.length})
+              </button>
+              {activeAreaFilters.map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setSelectedArea(chip.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
+                    selectedArea === chip.id ? chip.activeClass : chip.hoverClass
+                  }`}
+                >
+                  {chip.icon}
+                  <span>{chip.label}</span>
+                </button>
+              ))}
             </div>
-            <span className="font-mono text-xs font-bold text-sky-800 dark:text-sky-300">
-              {metrics.feDone}/{metrics.feTotal}
-            </span>
-          </div>
 
-          {/* Backend */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/60 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Layers className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-              <span className="font-bold text-amber-950 dark:text-amber-200 truncate">Backend</span>
+            <div className="w-full sm:w-52">
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cari Subtask..."
+                aria-label="Cari Subtask"
+                className="h-8 text-xs"
+              />
             </div>
-            <span className="font-mono text-xs font-bold text-amber-800 dark:text-amber-300">
-              {metrics.beDone}/{metrics.beTotal}
-            </span>
           </div>
-
-          {/* Mobile */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-stone-50/70 dark:bg-stone-900/30 border border-stone-200/80 dark:border-stone-800 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Smartphone className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400 shrink-0" />
-              <span className="font-bold text-stone-900 dark:text-stone-200 truncate">Mobile</span>
-            </div>
-            <span className="font-mono text-xs font-bold text-stone-700 dark:text-stone-300">
-              {metrics.mobileDone}/{metrics.mobileTotal}
-            </span>
-          </div>
-
-          {/* Fullstack */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-[#B1E743]/10 border border-[#B1E743]/40 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Cpu className="h-3.5 w-3.5 text-[#141413] dark:text-[#B1E743] shrink-0" />
-              <span className="font-bold text-[#141413] dark:text-[#B1E743] truncate">
-                Fullstack
-              </span>
-            </div>
-            <span className="font-mono text-xs font-bold text-[#141413] dark:text-[#B1E743]">
-              {metrics.fullstackDone}/{metrics.fullstackTotal}
-            </span>
-          </div>
-
-          {/* QA */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 text-xs">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Bug className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span className="font-bold text-emerald-950 dark:text-emerald-200 truncate">QA</span>
-            </div>
-            <span className="font-mono text-xs font-bold text-emerald-800 dark:text-emerald-300">
-              {metrics.qaDone}/{metrics.qaTotal}
-            </span>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* 2. RENDER SELECTED VIEW */}
-      {viewMode === 'timeline' ? (
+      {/* 3. RENDER SELECTED VIEW */}
+      {viewMode === 'timeline' || viewMode === 'handoff' ? (
         <SubtaskRoleTimeline
+          displayMode={viewMode}
+          focusFeatureSchedule={true}
           parentTask={
             parentTask ||
             ({
@@ -341,92 +434,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
         />
       ) : (
         <>
-          {/* Filter Tabs & Search Bar */}
-          {subtasks.length > 0 && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-              {/* Area Filter Buttons */}
-              <div className="flex flex-wrap items-center gap-1 bg-stone-100 dark:bg-stone-800/60 p-1 rounded-xl">
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('all')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all ${
-                    selectedArea === 'all'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                  }`}
-                >
-                  All ({subtasks.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('frontend')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                    selectedArea === 'frontend'
-                      ? 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-sky-600'
-                  }`}
-                >
-                  <Code2 className="h-3 w-3" /> FE ({metrics.feTotal})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('backend')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                    selectedArea === 'backend'
-                      ? 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-amber-600'
-                  }`}
-                >
-                  <Layers className="h-3 w-3" /> BE ({metrics.beTotal})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('mobile')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                    selectedArea === 'mobile'
-                      ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-stone-900'
-                  }`}
-                >
-                  <Smartphone className="h-3 w-3" /> MOB ({metrics.mobileTotal})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('fullstack')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                    selectedArea === 'fullstack'
-                      ? 'bg-[#B1E743]/30 text-[#141413] dark:text-[#B1E743] shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-[#141413] dark:hover:text-[#B1E743]'
-                  }`}
-                >
-                  <Cpu className="h-3 w-3" /> FS ({metrics.fullstackTotal})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedArea('qa')}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
-                    selectedArea === 'qa'
-                      ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 shadow-xs'
-                      : 'text-stone-600 dark:text-stone-400 hover:text-emerald-600'
-                  }`}
-                >
-                  <Bug className="h-3 w-3" /> QA ({metrics.qaTotal})
-                </button>
-              </div>
-
-              {/* Quick Search */}
-              <div className="w-full sm:w-48">
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Cari Subtask..."
-                  className="h-8 text-xs"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Subtasks Accordion List / Empty State */}
+          {/* Subtasks Table-Accordion List / Empty State */}
           {subtasks.length === 0 ? (
             <div className="py-10 sm:py-12 px-4 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 space-y-4 animate-fadeIn">
               <div className="flex justify-center">
@@ -474,28 +482,49 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
               )}
             </div>
           ) : filteredSubtasks.length === 0 ? (
-            <div className="py-8 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 text-xs text-stone-500">
+            <div className="py-8 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 text-xs text-stone-500 dark:text-stone-400">
               Tidak ada Subtask yang cocok dengan area atau pencarian yang dipilih.
             </div>
           ) : (
-            <Accordion value={expandedIds} onValueChange={setExpandedIds} allowMultiple={true}>
-              {filteredSubtasks.map((st) => (
-                <SubtaskAccordionItem
-                  key={st.id}
-                  subtask={st}
-                  workspaceId={workspaceId}
-                  currentUserId={currentUserId}
-                  eligibleRequirements={eligibleRequirements}
-                  members={members}
-                  canMutate={canMutate}
-                  canPlan={canPlan}
-                  initialUnreadCount={unreadCommentMap?.[st.id] || 0}
-                  onClearUnread={() => onClearSubtaskUnread?.(st.id)}
-                  onSubtaskUpdated={onSubtaskUpdated}
-                  onSubtaskDeleted={onSubtaskDeleted}
-                />
-              ))}
-            </Accordion>
+            <div className="space-y-2">
+              <div
+                aria-hidden="true"
+                className="hidden sm:flex items-center justify-between rounded-xl border border-stone-200/80 bg-stone-50/80 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-400"
+              >
+                <span>Area · Subtask · Requirement · Jadwal</span>
+                <span>PIC · Status · Halaman</span>
+              </div>
+              <Accordion value={expandedIds} onValueChange={setExpandedIds} allowMultiple={true}>
+                {filteredSubtasks.map((st) => (
+                  <SubtaskAccordionItem
+                    key={st.id}
+                    subtask={st}
+                    workspaceId={workspaceId}
+                    currentUserId={currentUserId}
+                    eligibleRequirements={eligibleRequirements}
+                    members={members}
+                    canMutate={canMutate}
+                    canPlan={canPlan}
+                    requirementCodes={requirementCodesBySubtaskId.get(st.id)}
+                    initialUnreadCount={unreadCommentMap?.[st.id] || 0}
+                    onClearUnread={() => onClearSubtaskUnread?.(st.id)}
+                    onOpenSubtaskPage={onOpenSubtaskPage}
+                    onSubtaskUpdated={onSubtaskUpdated}
+                    onSubtaskDeleted={onSubtaskDeleted}
+                  />
+                ))}
+              </Accordion>
+              {canPlan && onOpenCreateModal && (
+                <button
+                  type="button"
+                  onClick={onOpenCreateModal}
+                  className="flex w-full min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-xl border border-dashed border-stone-200/90 px-4 py-2 text-xs font-semibold text-stone-500 transition-colors hover:border-[#7CB518] hover:bg-[#F1F9DC]/40 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:border-stone-800 dark:text-stone-400 dark:hover:border-[#B1E743]/60 dark:hover:bg-[#253014]/40 dark:hover:text-stone-100"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Tambah subtask baru</span>
+                </button>
+              )}
+            </div>
           )}
         </>
       )}
