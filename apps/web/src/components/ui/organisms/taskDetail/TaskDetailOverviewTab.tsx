@@ -21,6 +21,7 @@ import type { WorkspaceMemberItem } from '../../../../lib/api/workspaceService';
 import { Card } from '../../atoms/Card';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
+import { Textarea } from '../../atoms/Textarea';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
 import { ProgressBar } from '../../atoms/ProgressBar';
@@ -226,22 +227,14 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
               </span>
             )}
           </div>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="task-title"
-              className="text-xs font-semibold text-stone-600 dark:text-stone-300"
-            >
-              Judul
-            </label>
-            <input
-              id="task-title"
-              type="text"
-              value={title}
-              onChange={(event) => onTitleChange?.(event.target.value)}
-              disabled={!canEditPlanning}
-              className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-            />
-          </div>
+          <Input
+            id="task-title"
+            label="Judul"
+            type="text"
+            value={title}
+            onChange={(event) => onTitleChange?.(event.target.value)}
+            disabled={!canEditPlanning}
+          />
           <div className="space-y-1.5">
             {advanced ? (
               <RichTextEditor
@@ -257,27 +250,24 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
               />
             ) : (
               <>
-                <label
-                  htmlFor="task-description"
-                  className="text-xs font-semibold text-stone-600 dark:text-stone-300"
-                >
-                  Deskripsi
-                </label>
-                <textarea
+                <Textarea
                   id="task-description"
+                  label="Deskripsi"
                   rows={3}
                   value={description}
                   onChange={(event) => onDescriptionChange(event.target.value)}
                   disabled={!canEditTask}
-                  className="w-full resize-y rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm leading-relaxed text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                  className="resize-y py-2.5 text-sm leading-relaxed"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setAdvanced(true)}
-                  className="text-xs text-stone-500 underline hover:text-stone-800 dark:text-stone-400"
+                  className="!min-h-0 h-auto px-0 py-0.5 text-xs font-normal text-stone-500 underline hover:bg-transparent hover:text-stone-800 dark:text-stone-400"
                 >
                   Format lanjutan
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -301,46 +291,30 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                 <option value="urgent">Mendesak</option>
               </Select>
             </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="task-start-date"
-                className="text-xs font-semibold text-stone-600 dark:text-stone-300"
-              >
-                Mulai
-              </label>
-              <input
-                id="task-start-date"
-                min={parentRange?.featureStartDate || undefined}
-                max={parentRange?.featureDueDate || undefined}
-                type="date"
-                value={startDate}
-                onChange={(event) => onStartDateChange(event.target.value)}
-                disabled={!canEditPlanning}
-                aria-invalid={Boolean(scheduleIssue)}
-                aria-describedby={scheduleIssue ? 'task-detail-schedule-error' : undefined}
-                className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label
-                htmlFor="task-due-date"
-                className="text-xs font-semibold text-stone-600 dark:text-stone-300"
-              >
-                Tenggat
-              </label>
-              <input
-                id="task-due-date"
-                min={parentRange?.featureStartDate || undefined}
-                max={parentRange?.featureDueDate || undefined}
-                type="date"
-                value={dueDate}
-                onChange={(event) => onDueDateChange(event.target.value)}
-                disabled={!canEditPlanning}
-                aria-invalid={Boolean(scheduleIssue)}
-                aria-describedby={scheduleIssue ? 'task-detail-schedule-error' : undefined}
-                className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-              />
-            </div>
+            <Input
+              id="task-start-date"
+              label="Mulai"
+              min={parentRange?.featureStartDate || undefined}
+              max={parentRange?.featureDueDate || undefined}
+              type="date"
+              value={startDate}
+              onChange={(event) => onStartDateChange(event.target.value)}
+              disabled={!canEditPlanning}
+              aria-invalid={Boolean(scheduleIssue)}
+              aria-describedby={scheduleIssue ? 'task-detail-schedule-error' : undefined}
+            />
+            <Input
+              id="task-due-date"
+              label="Tenggat"
+              min={parentRange?.featureStartDate || undefined}
+              max={parentRange?.featureDueDate || undefined}
+              type="date"
+              value={dueDate}
+              onChange={(event) => onDueDateChange(event.target.value)}
+              disabled={!canEditPlanning}
+              aria-invalid={Boolean(scheduleIssue)}
+              aria-describedby={scheduleIssue ? 'task-detail-schedule-error' : undefined}
+            />
           </div>
           <FeatureScheduleRange
             startDate={
@@ -360,14 +334,16 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
           )}
           {canEditPlanning && (
             <div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 aria-expanded={showMore}
                 onClick={() => setShowMore((open) => !open)}
-                className="text-xs text-stone-500 underline hover:text-stone-800 dark:text-stone-400"
+                className="!min-h-0 h-auto px-0 py-0.5 text-xs font-normal text-stone-500 underline hover:bg-transparent hover:text-stone-800 dark:text-stone-400"
               >
                 {isSubtask ? 'Status' : 'Folder dan status'}
-              </button>
+              </Button>
               {showMore && (
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {!isSubtask && (
@@ -812,17 +788,19 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
 
             {/* Quick Link to Requirements */}
             <div className="pt-2 border-t border-stone-100 dark:border-stone-800">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => onSelectTab('prd')}
-                className="w-full flex items-center justify-between p-2.5 rounded-xl border border-stone-200 bg-stone-50/70 hover:bg-stone-100 text-xs font-semibold text-stone-700 dark:border-stone-800 dark:bg-stone-950/50 dark:text-stone-300 dark:hover:bg-stone-800/60 transition-colors text-left"
+                className="w-full justify-between bg-stone-50/70 px-2.5 py-2 text-left text-xs text-stone-700 dark:bg-stone-950/50 dark:text-stone-300"
               >
-                <div className="flex items-center gap-2">
+                <span className="flex items-center gap-2">
                   <FileCode2 className="h-4 w-4 text-stone-500 dark:text-stone-400" />
                   <span>Lihat Spesifikasi & Requirement</span>
-                </div>
+                </span>
                 <ChevronRight className="h-4 w-4 text-stone-400" />
-              </button>
+              </Button>
             </div>
           </Card>
         </div>
