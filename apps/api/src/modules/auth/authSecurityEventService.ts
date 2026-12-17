@@ -6,6 +6,7 @@ import {
   type WorkspaceRole,
 } from '@qlick/contracts';
 import { AuthSecurityEventModel, WorkspaceMemberModel } from '../../db/models/index.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
 
 const toResponse = (event: AuthSecurityEventModel) => ({
   id: event.id,
@@ -88,7 +89,7 @@ export const authSecurityEventService = {
         where: {
           workspaceId: query.workspaceId,
           userId: actorId,
-          role: { [Op.in]: ['owner', 'admin'] },
+          role: { [Op.in]: ADMIN_ROLES },
         },
       });
       if (!membership) return null;

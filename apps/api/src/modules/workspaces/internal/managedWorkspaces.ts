@@ -1,6 +1,7 @@
 import { Op, type Transaction } from 'sequelize';
 import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
+import { ADMIN_ROLES } from '../../../policies/shared.js';
 
 /**
  * MEMBER-ACCESS-HUB: Workspaces where the actor is Owner or Admin and that are not archived —
@@ -11,7 +12,7 @@ export async function getActiveManagedWorkspaces(
   transaction?: Transaction,
 ): Promise<WorkspaceModel[]> {
   const managed = await WorkspaceMemberModel.findAll({
-    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
     attributes: ['workspaceId'],
     transaction,
   });

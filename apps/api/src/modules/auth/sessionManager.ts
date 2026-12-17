@@ -3,10 +3,11 @@
  * Supports concurrent sessions (up to MAX_CONCURRENT_SESSIONS),
  * proactive renewal/sliding extension, and selective revocation.
  */
-import { Op, type Transaction } from 'sequelize';
+import { Op, type Transaction, type WhereOptions } from 'sequelize';
 import { env } from '../../config/env.js';
-import { AuthSessionModel } from '../../db/models/authSession.js';
+import { AuthSessionModel, type AuthSessionAttributes } from '../../db/models/authSession.js';
 import { sequelize } from '../../db/sequelize.js';
+import { iso } from '../../utils/dateUtils.js';
 
 export const MAX_CONCURRENT_SESSIONS = 5;
 
@@ -77,7 +78,7 @@ export const sessionManager = {
    */
   async touchSession(sessionId: string, userId?: string): Promise<Date> {
     const newExpiresAt = new Date(Date.now() + env.JWT_ACCESS_TTL_MINUTES * 60 * 1000);
-    const where: any = { id: sessionId, revokedAt: null };
+    const where: WhereOptions<AuthSessionAttributes> = { id: sessionId, revokedAt: null };
     if (userId) where.userId = userId;
 
     await AuthSessionModel.update({ expiresAt: newExpiresAt }, { where });
@@ -103,9 +104,9 @@ export const sessionManager = {
       userId: s.userId,
       userAgent: s.userAgent,
       ipAddress: s.ipAddress,
-      expiresAt: s.expiresAt.toISOString(),
-      createdAt: s.createdAt.toISOString(),
-      updatedAt: s.updatedAt.toISOString(),
+      expiresAt: iso(s.expiresAt),
+      createdAt: iso(s.createdAt),
+      updatedAt: iso(s.updatedAt),
       isCurrent: currentSessionId ? s.id === currentSessionId : false,
     }));
   },
@@ -114,7 +115,10 @@ export const sessionManager = {
    * Revoke session on explicit logout or remote termination.
    */
   async revokeSession(sessionId: string, userId?: string): Promise<void> {
-    const where: any = { id: sessionId, revokedAt: { [Op.is]: null } };
+    const where: WhereOptions<AuthSessionAttributes> = {
+      id: sessionId,
+      revokedAt: { [Op.is]: null },
+    };
     if (userId) where.userId = userId;
 
     await AuthSessionModel.update({ revokedAt: new Date() }, { where });

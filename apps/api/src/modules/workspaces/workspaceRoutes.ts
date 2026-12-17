@@ -7,6 +7,7 @@ import {
   requireWorkspaceMember,
   requireWorkspaceCreationPermission,
 } from '../../policies/workspacePolicy.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
 import {
   createWorkspace,
   getUserWorkspaces,
@@ -43,7 +44,7 @@ workspaceRoutes.post('/', requireWorkspaceCreationPermission(), createWorkspace)
 
 // Specific workspace routes (requires membership)
 workspaceRoutes.get('/:workspaceId', requireWorkspaceMember(), getWorkspaceById);
-workspaceRoutes.patch('/:workspaceId', requireWorkspaceMember(['owner', 'admin']), updateWorkspace);
+workspaceRoutes.patch('/:workspaceId', requireWorkspaceMember(ADMIN_ROLES), updateWorkspace);
 workspaceRoutes.post('/:workspaceId/archive', requireWorkspaceMember(['owner']), archiveWorkspace);
 workspaceRoutes.post('/:workspaceId/restore', requireWorkspaceMember(['owner']), restoreWorkspace);
 workspaceRoutes.delete('/:workspaceId', requireWorkspaceMember(['owner']), deleteWorkspace);
@@ -57,7 +58,7 @@ workspaceRoutes.get(
 );
 workspaceRoutes.patch(
   '/:workspaceId/qa-assurance-rollout',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   updateQaAssuranceRollout,
 );
 
@@ -65,17 +66,17 @@ workspaceRoutes.patch(
 workspaceRoutes.get('/:workspaceId/calendar', requireWorkspaceMember(), getWorkCalendarHandler);
 workspaceRoutes.put(
   '/:workspaceId/calendar',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   updateWorkCalendarHandler,
 );
 workspaceRoutes.post(
   '/:workspaceId/calendar/holidays',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   addWorkspaceHolidayHandler,
 );
 workspaceRoutes.delete(
   '/:workspaceId/calendar/holidays/:holidayId',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   deleteWorkspaceHolidayHandler,
 );
 
@@ -83,23 +84,23 @@ workspaceRoutes.delete(
 workspaceRoutes.get('/:workspaceId/members', requireWorkspaceMember(), getWorkspaceMembers);
 workspaceRoutes.post(
   '/:workspaceId/members',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   addWorkspaceMember,
 );
 workspaceRoutes.patch(
   '/:workspaceId/members/:memberUserId',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   updateMemberRole,
 );
 workspaceRoutes.delete(
   '/:workspaceId/members/:memberUserId',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   removeWorkspaceMember,
 );
 // MEMBER-ACCESS-HUB P5 (ADR-046): set, extend or remove the end date of someone's access.
 workspaceRoutes.put(
   '/:workspaceId/members/:memberUserId/expiry',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   async (req: AuthenticatedRequest, res: Response) => {
     try {
       const data = await updateMemberExpiry(
@@ -118,16 +119,16 @@ workspaceRoutes.put(
 // Task creation permissions ("Izin Khusus" - Only owner/admin)
 workspaceRoutes.get(
   '/:workspaceId/task-creation-permissions',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   listTaskCreationPermissions,
 );
 workspaceRoutes.post(
   '/:workspaceId/task-creation-permissions',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   grantTaskCreationPermission,
 );
 workspaceRoutes.delete(
   '/:workspaceId/task-creation-permissions/:targetUserId',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   revokeTaskCreationPermission,
 );

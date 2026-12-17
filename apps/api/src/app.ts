@@ -35,6 +35,7 @@ import { assignRequestId, logServerError } from './http/errorLog.js';
 import { sendProblem } from './http/problemDetails.js';
 import { rejectArchivedWorkspaceMutation } from './http/middleware/workspaceArchive.js';
 import { configureProxyTrust } from './http/middleware/proxyTrust.js';
+import { iso } from './utils/dateUtils.js';
 import { initMcpOAuthRuntime } from './modules/mcp/mcpAuthServer.js';
 import { mcpOAuthRoutes } from './modules/mcp/mcpOAuthRoutes.js';
 import { mcpRoutes } from './modules/mcp/mcpRoutes.js';
@@ -69,7 +70,7 @@ export const createApp = () => {
     res.status(statusCode).json({
       status: dbHealth.connected ? 'ok' : 'degraded',
       service: 'authentication-api',
-      timestamp: new Date().toISOString(),
+      timestamp: iso(),
       database: {
         status: dbHealth.connected ? 'connected' : 'disconnected',
         ...(env.NODE_ENV !== 'production' && dbHealth.message && { error: dbHealth.message }),

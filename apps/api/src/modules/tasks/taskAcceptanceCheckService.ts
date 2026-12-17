@@ -1,3 +1,4 @@
+import type { Transaction } from 'sequelize';
 import {
   AcceptanceCriterionModel,
   SubtaskAcceptanceCheckModel,
@@ -8,6 +9,8 @@ import {
 } from '../../db/models/index.js';
 import { sequelize } from '../../db/sequelize.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { isAdmin } from '../../policies/shared.js';
+import { iso } from '../../utils/dateUtils.js';
 import type { SubtaskAcceptanceCheck, SubtaskAcceptanceChecksResponse } from '@qlick/contracts';
 
 /**
@@ -15,7 +18,7 @@ import type { SubtaskAcceptanceCheck, SubtaskAcceptanceChecksResponse } from '@q
  * Dibaca semua anggota Workspace (QA melihat ringkasannya); ditulis hanya oleh
  * penanggung jawab subtask, Owner, atau Admin.
  */
-async function loadSubtask(workspaceId: string, taskId: string, transaction: any) {
+async function loadSubtask(workspaceId: string, taskId: string, transaction: Transaction) {
   const task = await TaskModel.findOne({ where: { id: taskId, workspaceId }, transaction });
   if (!task) throw new Error('NOT_FOUND: Task not found in this workspace.');
   if (!task.parentTaskId) {
@@ -27,7 +30,7 @@ async function loadSubtask(workspaceId: string, taskId: string, transaction: any
 async function formatChecks(
   workspaceId: string,
   taskId: string,
-  transaction: any,
+  transaction: Transaction,
 ): Promise<SubtaskAcceptanceCheck[]> {
   const rows = await SubtaskAcceptanceCheckModel.findAll({
     where: { workspaceId, taskId },
@@ -42,12 +45,12 @@ async function formatChecks(
         transaction,
       })
     : [];
-  const names = new Map(users.map((user: any) => [user.id, user.name || user.email || 'Anggota']));
+  const names = new Map(users.map((user) => [user.id, user.name || user.email || 'Anggota']));
   return rows.map((row) => ({
     acceptanceCriterionId: row.acceptanceCriterionId,
     checkedBy: row.checkedBy,
     checkedByName: names.get(row.checkedBy) ?? 'Anggota',
-    checkedAt: new Date(row.checkedAt).toISOString(),
+    checkedAt: iso(row.checkedAt),
   }));
 }
 
@@ -76,7 +79,7 @@ export const taskAcceptanceCheckService = {
       const membership = await requireActiveMember(workspaceId, actorId, transaction);
       const task = await loadSubtask(workspaceId, taskId, transaction);
 
-      const isPrivileged = ['owner', 'admin'].includes(String((membership as any).role));
+      const isPrivileged = isAdmin(membership.role);
       if (task.assigneeId !== actorId && !isPrivileged) {
         throw new Error(
           'FORBIDDEN: Hanya penanggung jawab subtask yang dapat mencentang kriteria.',

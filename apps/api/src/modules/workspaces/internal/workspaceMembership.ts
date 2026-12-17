@@ -25,10 +25,16 @@ import {
   ADMIN_GRANT_FORBIDDEN,
   ownedWorkspaceIds,
 } from './adminRoleGuard.js';
+import { ADMIN_ROLES, isAdmin } from '../../../policies/shared.js';
+import { iso } from '../../../utils/dateUtils.js';
+
+type MemberWithRelations = WorkspaceMemberModel & {
+  user?: UserModel;
+  specialties?: WorkspaceMemberSpecialtyModel[];
+};
 
 export function specialtyValues(member: WorkspaceMemberModel): DeveloperSpecialty[] {
-  const rows =
-    (member as unknown as { specialties?: WorkspaceMemberSpecialtyModel[] }).specialties || [];
+  const rows = (member as MemberWithRelations).specialties || [];
   return rows.map((row) => row.specialty).sort();
 }
 
@@ -76,8 +82,7 @@ export async function getWorkspaceMembers(workspaceId: string) {
   });
 
   return members.map((m) => {
-    const item = m as unknown as { user?: UserModel };
-    const u = item.user;
+    const u = (m as MemberWithRelations).user;
     return {
       id: m.id,
       workspaceId: m.workspaceId,
@@ -85,7 +90,7 @@ export async function getWorkspaceMembers(workspaceId: string) {
       role: m.role,
       specialties: specialtyValues(m),
       joinedAt: m.joinedAt,
-      expiresAt: m.expiresAt ? new Date(m.expiresAt).toISOString() : null,
+      expiresAt: m.expiresAt ? iso(m.expiresAt) : null,
       user: u
         ? {
             id: u.id,
@@ -361,7 +366,7 @@ export async function addWorkspaceMember(
         where: {
           workspaceId: targetWorkspaceIds,
           userId: actorId,
-          role: { [Op.in]: ['owner', 'admin'] },
+          role: { [Op.in]: ADMIN_ROLES },
         },
         attributes: ['workspaceId', 'role'],
         transaction,
@@ -417,7 +422,7 @@ export async function addWorkspaceMember(
             actorId: actorId || workspace.ownerId,
             targetUserId: user.id,
             action: 'member_expiry_updated',
-            metadata: { previousExpiresAt: null, expiresAt: expiresAt.toISOString(), expiresOn },
+            metadata: { previousExpiresAt: null, expiresAt: iso(expiresAt), expiresOn },
           },
           { transaction },
         );
@@ -468,7 +473,7 @@ export async function addWorkspaceMember(
     userId: user.id,
     role: primaryMember.role,
     specialties: primarySpecialties,
-    joinedAt: primaryMember.joinedAt.toISOString(),
+    joinedAt: iso(primaryMember.joinedAt),
     user: {
       id: user.id,
       email: user.email,
@@ -628,7 +633,7 @@ export async function removeWorkspaceMember(
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
-    if (!actorMembership || !['owner', 'admin'].includes(actorMembership.role)) {
+    if (!actorMembership || !isAdmin(actorMembership.role)) {
       throw new Error('FORBIDDEN: Only an active Workspace Owner or Admin may remove members.');
     }
 

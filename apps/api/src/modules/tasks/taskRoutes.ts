@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
-import { PLANNER_ROLES } from '../../policies/shared.js';
+import { ADMIN_ROLES, PLANNER_ROLES } from '../../policies/shared.js';
 import { taskController } from './taskController.js';
 import { taskLinkController } from './taskLinkController.js';
 import { taskBlockerController } from './taskBlockerController.js';
@@ -64,7 +64,7 @@ taskRoutes.post(
 // Ping PIC (LEADER-PIPELINE-HUB P4): leaders only, at most once an hour per blocker.
 taskRoutes.post(
   '/:taskId/blockers/:blockerId/ping',
-  requireWorkspaceMember(['owner', 'admin']),
+  requireWorkspaceMember(ADMIN_ROLES),
   (req, res) => taskBlockerController.ping(req, res),
 );
 

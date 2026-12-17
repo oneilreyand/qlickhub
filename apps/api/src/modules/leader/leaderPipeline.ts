@@ -26,6 +26,8 @@ import {
 import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
 import { computeFeaturePipeline, type PipelineSubtask } from './leaderPipelineRules.js';
 import { getLeaderTeamLoad, shiftedWeek } from './teamLoad.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
+import { DAY_MS } from '../../utils/dateUtils.js';
 
 /**
  * LEADER-PIPELINE-HUB P1 (ADR-045): load and compute the pipeline summary for the Workspaces the
@@ -33,7 +35,6 @@ import { getLeaderTeamLoad, shiftedWeek } from './teamLoad.js';
  */
 
 const RELEASED_WINDOW_DAYS = 14;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function getLeaderPipelineSummary(
   actorId: string,
@@ -42,7 +43,7 @@ export async function getLeaderPipelineSummary(
   week: LeaderPipelineWeek = 'current',
 ): Promise<LeaderPipelineSummary> {
   const led = await WorkspaceMemberModel.findAll({
-    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
     attributes: ['workspaceId'],
   });
   const ledIds = new Set(led.map((row) => row.workspaceId));

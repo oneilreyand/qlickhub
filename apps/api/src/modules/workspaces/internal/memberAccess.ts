@@ -10,6 +10,10 @@ import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { WorkspaceMemberSpecialtyModel } from '../../../db/models/workspaceMemberSpecialty.js';
 import { specialtyValues } from './workspaceMembership.js';
+import { ADMIN_ROLES } from '../../../policies/shared.js';
+import { iso } from '../../../utils/dateUtils.js';
+
+type MemberWithUser = WorkspaceMemberModel & { user?: UserModel };
 
 /**
  * MEMBER-ACCESS-HUB P1 (ADR-046): who has access to which Workspace, limited to the Workspaces
@@ -17,7 +21,7 @@ import { specialtyValues } from './workspaceMembership.js';
  */
 export async function getMemberAccessOverview(actorId: string): Promise<MemberAccessOverview> {
   const managed = await WorkspaceMemberModel.findAll({
-    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
     attributes: ['workspaceId', 'role'],
   });
   if (managed.length === 0) {
@@ -56,7 +60,7 @@ export async function getMemberAccessOverview(actorId: string): Promise<MemberAc
   const people = new Map<string, MemberAccessPerson>();
   const counts = new Map<string, number>();
   for (const membership of memberships) {
-    const user = (membership as unknown as { user?: UserModel }).user;
+    const user = (membership as MemberWithUser).user;
     if (!user) continue;
     counts.set(membership.workspaceId, (counts.get(membership.workspaceId) ?? 0) + 1);
     const person =
@@ -73,8 +77,8 @@ export async function getMemberAccessOverview(actorId: string): Promise<MemberAc
       workspaceId: membership.workspaceId,
       role: membership.role,
       specialties: specialtyValues(membership),
-      joinedAt: new Date(membership.joinedAt).toISOString(),
-      expiresAt: membership.expiresAt ? new Date(membership.expiresAt).toISOString() : null,
+      joinedAt: iso(membership.joinedAt),
+      expiresAt: membership.expiresAt ? iso(membership.expiresAt) : null,
       expired: Boolean(membership.expiresAt && new Date(membership.expiresAt).getTime() <= now),
     });
     people.set(user.id, person);
@@ -103,7 +107,7 @@ async function pendingInviteScope(
   transaction?: Transaction,
 ) {
   const managed = await WorkspaceMemberModel.findAll({
-    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
     attributes: ['workspaceId'],
     transaction,
   });

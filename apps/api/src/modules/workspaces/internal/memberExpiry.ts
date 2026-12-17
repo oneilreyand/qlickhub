@@ -8,6 +8,8 @@ import { sequelize } from '../../../db/sequelize.js';
 import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { WorkspaceMembershipActivityModel } from '../../../db/models/workspaceMembershipActivity.js';
+import { ADMIN_ROLES } from '../../../policies/shared.js';
+import { iso } from '../../../utils/dateUtils.js';
 
 /**
  * ADR-046: access ends at the start of the day after `expiresOn` in the Workspace time zone,
@@ -52,7 +54,7 @@ export async function updateMemberExpiry(
       throw new Error('CONFLICT: Workspace diarsipkan dan hanya dapat dilihat.');
     }
     const actor = await WorkspaceMemberModel.findOne({
-      where: { workspaceId, userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+      where: { workspaceId, userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
       transaction,
     });
     if (!actor)
@@ -78,7 +80,7 @@ export async function updateMemberExpiry(
       ? await accessEndFor(expiresOn, workspace.timezone, transaction)
       : null;
 
-    const previous = target.expiresAt ? new Date(target.expiresAt).toISOString() : null;
+    const previous = target.expiresAt ? iso(target.expiresAt) : null;
     target.expiresAt = expiresAt;
     await target.save({ transaction });
     await WorkspaceMembershipActivityModel.create(
@@ -89,7 +91,7 @@ export async function updateMemberExpiry(
         action: 'member_expiry_updated',
         metadata: {
           previousExpiresAt: previous,
-          expiresAt: expiresAt ? expiresAt.toISOString() : null,
+          expiresAt: expiresAt ? iso(expiresAt) : null,
           expiresOn,
         },
       },
@@ -98,7 +100,7 @@ export async function updateMemberExpiry(
     return {
       workspaceId,
       userId: targetUserId,
-      expiresAt: expiresAt ? expiresAt.toISOString() : null,
+      expiresAt: expiresAt ? iso(expiresAt) : null,
     };
   });
 }
@@ -139,7 +141,7 @@ export async function recordExpiredMemberships(now: Date = new Date()) {
       actorId: row.owner_id,
       targetUserId: row.user_id,
       action: 'membership_expired',
-      metadata: { expiresAt: new Date(row.expires_at).toISOString(), role: row.role, system: true },
+      metadata: { expiresAt: iso(row.expires_at), role: row.role, system: true },
     });
   }
   return { recordedCount: rows.length };

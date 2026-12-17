@@ -3,7 +3,7 @@ import { AuthenticatedRequest } from '../http/middleware/authenticate.js';
 import { WorkspaceMemberModel } from '../db/models/workspaceMember.js';
 import { UserRole, WorkspaceRole } from '@qlick/contracts';
 import { sendProblem } from '../http/problemDetails.js';
-import { PLANNER_ROLES } from './shared.js';
+import { isAdmin, PLANNER_ROLES } from './shared.js';
 
 export interface WorkspaceRequest extends AuthenticatedRequest {
   workspaceMembership?: WorkspaceMemberModel;
@@ -27,7 +27,7 @@ export function hasWorkspaceRole(
  * Helper to check if role is owner or admin.
  */
 export function isWorkspaceAdminOrOwner(userRole: WorkspaceRole): boolean {
-  return userRole === 'owner' || userRole === 'admin';
+  return isAdmin(userRole);
 }
 
 export function canUpdateQaAssuranceRollout(userRole: WorkspaceRole): boolean {

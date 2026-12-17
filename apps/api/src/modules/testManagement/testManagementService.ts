@@ -55,6 +55,7 @@ import {
   UserModel,
   WorkspaceMemberModel,
 } from '../../db/models/index.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
 import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
 import {
   assertCanAddTestResultEvidence,
@@ -2376,7 +2377,7 @@ class TestManagementService {
       });
       if (poMembers.length === 0) {
         poMembers = await WorkspaceMemberModel.findAll({
-          where: { workspaceId, role: { [Op.in]: ['owner', 'admin'] } },
+          where: { workspaceId, role: { [Op.in]: ADMIN_ROLES } },
           attributes: ['userId'],
           transaction,
         });

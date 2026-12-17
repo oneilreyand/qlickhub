@@ -1,5 +1,5 @@
 import type { WorkspaceRole } from '@qlick/contracts';
-import { isPlanner } from './shared.js';
+import { isAdmin, isPlanner } from './shared.js';
 
 const qaSignOffRoles: readonly WorkspaceRole[] = ['qa'];
 
@@ -30,7 +30,7 @@ export function assertCanCancelQaSignOff(
   actorId: string,
   signerId: string,
 ): void {
-  if (['owner', 'admin'].includes(role)) {
+  if (isAdmin(role)) {
     return;
   }
   if (role === 'qa' && actorId === signerId) {

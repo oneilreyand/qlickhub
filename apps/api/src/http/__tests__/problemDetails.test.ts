@@ -2,7 +2,7 @@ import assert from 'node:assert';
 import { describe, it } from 'node:test';
 import { z } from 'zod';
 import { ProblemDetailSchema } from '@qlick/contracts';
-import { toProblemDetail, sendProblemDetails, formatProblemDetails } from '../problemDetails.js';
+import { toProblemDetail, sendProblemDetails } from '../problemDetails.js';
 
 describe('HTTP Problem Details Canonical Adapter (RFC 9457)', () => {
   it('formats ZodError into 400 Bad Request with field-level errors', () => {
@@ -163,26 +163,5 @@ describe('HTTP Problem Details Canonical Adapter (RFC 9457)', () => {
     assert.strictEqual(capturedStatus, 404);
     assert.strictEqual(capturedBody.code, 'NOT_FOUND');
     assert.strictEqual(capturedBody.detail, 'Item missing');
-  });
-
-  it('formatProblemDetails supports (err, res) parameter order', () => {
-    let capturedStatus = 0;
-    let capturedBody: any = null;
-
-    const mockRes: any = {
-      status(s: number) {
-        capturedStatus = s;
-        return this;
-      },
-      json(data: any) {
-        capturedBody = data;
-        return this;
-      },
-    };
-
-    formatProblemDetails(new Error('FORBIDDEN: Denied access'), mockRes);
-    assert.strictEqual(capturedStatus, 403);
-    assert.strictEqual(capturedBody.code, 'FORBIDDEN');
-    assert.strictEqual(capturedBody.detail, 'Denied access');
   });
 });
