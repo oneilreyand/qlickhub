@@ -345,4 +345,39 @@ describe('RoleAwareWorkQueuePanel quick bucket pills (Phase 5)', () => {
     fireEvent.click(within(group).getByRole('button', { name: /Semua/i }));
     expect(screen.getByRole('region', { name: 'Mulai dari sini' })).toBeInTheDocument();
   });
+
+  it('resets active filters via Reset filter button and toggles the Context Rail preview', async () => {
+    vi.mocked(workQueueService.getFeatureHandoffs).mockResolvedValue({
+      items: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+    });
+    const queue = createRoleAwareWorkQueueFixture('developer');
+    const firstItem = queue.buckets.flatMap((bucket) => bucket.items)[0];
+    render(
+      <RoleAwareWorkQueuePanel
+        state={{ queue, isLoading: false, error: null, permissionDenied: false }}
+        onRefresh={vi.fn()}
+        onOpenItem={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Reset filter' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Filter antrean kerja berdasarkan prioritas'), {
+      target: { value: 'urgent' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filter' }));
+    expect(screen.getByLabelText('Filter antrean kerja berdasarkan prioritas')).toHaveValue('all');
+
+    expect(screen.getByRole('complementary', { name: 'Ringkasan antrean kerja' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: `Pratinjau cepat: ${firstItem.title}` }));
+    expect(
+      screen.getByRole('complementary', { name: 'Panel konteks pekerjaan terpilih' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/Belum ada serah-terima/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup panel konteks' }));
+    expect(screen.getByRole('complementary', { name: 'Ringkasan antrean kerja' })).toBeInTheDocument();
+  });
 });
