@@ -35,11 +35,17 @@ route dan tetap berlaku.
 
 Tool tiket Support belum ada karena role `support` masih menunggu BUG-INTAKE-SLA D3.
 
-## Visibilitas tool (K4)
+## Visibilitas tool & prompt (`K4`, `K8`)
 
-`tools/list` menampilkan gabungan tool yang diizinkan oleh role user di seluruh Workspace aktifnya.
-Setiap call tetap diperiksa terhadap role di Workspace yang diminta. Perubahan role mengirim
-`tools/list_changed`; client yang tidak mendukungnya tetap aman karena pemeriksaan per call.
+`tools/list` dan `prompts/list` menampilkan gabungan tool serta prompt yang diizinkan oleh role user
+di seluruh Workspace aktif non-arsip miliknya (`deriveMcpRoleCapabilities`, sementara `support`-only
+atau Workspace terarsip menerima `0` tool write & `prompts: []`). Setiap tool call tetap diperiksa
+secara real-time terhadap role & status arsip PostgreSQL pada Workspace yang diminta. Karena endpoint
+`/mcp` berjalan stateless HTTP (`responseMode: 'json'` di [mcpRoutes.ts](../../../apps/api/src/modules/mcp/mcpRoutes.ts)),
+[mcpServerFactory.ts](../../../apps/api/src/modules/mcp/mcpServerFactory.ts) mengiklankan
+`tools.listChanged = false` dan `prompts.listChanged = false`; setelah perubahan role Workspace, client
+melakukan reconnect/refresh untuk memperbarui daftar UI tool/prompt sementara pemeriksaan akses per
+call sudah langsung berlaku (`AC-9.2`).
 
 ## Konfirmasi write dan batas pembuktian (K3)
 

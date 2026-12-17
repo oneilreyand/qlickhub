@@ -2,7 +2,7 @@
 
 **Status:** Active
 **Owner:** Reyand (Owner)
-**Last reviewed:** 2026-12-16
+**Last reviewed:** 2026-12-17
 **Applicable Policy IDs:** DOC-005, DOC-006, SDLC-001, SDLC-002, DOMAIN-002, DOMAIN-003, DOMAIN-004, AUTH-001, AUTH-002, AUTH-011, FLOW-007, AI-001, AI-006, AI-009, AI-013, DATA-001, CONTRACT-001, TEST-001
 
 Rencana satu server MCP Qlick Hub yang dipakai dari agent pilihan setiap anggota (Claude, Codex,
@@ -14,7 +14,7 @@ slice **`P2`** (`PR #194`, `list_feature_folders`, `get_feature_spec`, `preview_
 slice **`P3`** (`PR #196`, `publish_feature` atomik + idempotency + audit), dan
 slice **`P6`** (`PR #197`, `find_available_assignees` + `check_assignment_conflict`) dan
 slice **`P7`** (`PR #202`, `23529e38`, 18 tool read-only `v2` terfilter `K4`) telah
-ter-merge ke `main`, slice **`P4/P5`** mengaktifkan `MCP_OAUTH_ENABLED=true` di Production & [setup.md](setup.md) (deployment aktif `600809f6` / `8605337010`), dan slice **`P8a`** (`PR #203`, `600809f6`, `11` tool write `v3` Shared, Planner assignment, & Developer + hardening `get_my_work_queue` arsip) ikut ter-merge ke `main`, sementara slice **`P8b`** (`10` tool write QA/Bug `v3` + `2` tool read prasyarat QA) telah diimplementasikan pada branch fitur `feat/mcp-p8b-qa-write`.
+ter-merge ke `main`, slice **`P4/P5`** mengaktifkan `MCP_OAUTH_ENABLED=true` di Production & [setup.md](setup.md) (deployment aktif `600809f6` / `8605337010`), dan slice **`P8a`** (`PR #203`, `600809f6`, `11` tool write `v3` Shared, Planner assignment, & Developer + hardening `get_my_work_queue` arsip) serta slice **`P8b`** (`PR #206`, `a8449844`, `10` tool write QA/Bug `v3` + `2` tool read prasyarat QA) ikut ter-merge ke `main` dan aktif di Vercel Production (`https://qlickhub.vercel.app`), sementara slice **`P9`** (`4` MCP Prompts `K8` terfilter `K4` + pembaruan panduan [setup.md](setup.md) `v1`–`v3` + batas stateless `listChanged: false`) diimplementasikan pada branch fitur `feat/mcp-p9-prompts`.
 
 Riwayat: v1 (2026-11-03) merancang grooming Owner/PO lalu publish. Pembaruan 2026-11-18 memperluas
 rancangan ke semua role sesuai [rencana perluasan](../../plans/QLICKHUB_MCP_ALL_ROLES_PLAN.md);
@@ -26,20 +26,20 @@ Approval Window `P3` (`PR #196` ter-merge), Approval Window `P6` (`PR #197` ter-
 Approval Window `P4/P5` Opsi A (`ok jalankan opsi a`) untuk aktivasi Production & finalisasi panduan koneksi,
 Approval Window `P7` (`PR #202` ter-merge),
 Approval Window `P8a` (`PR #203` ter-merge, `600809f6`), serta
-Approval Window `P8b` (`jalankan`, Opsi 1 `10` tool write QA/Bug + `2` tool read prasyarat `get_task_test_executions` & `list_test_case_versions`, WRA `6/16`, `0` migrasi DB).
+Approval Window `P8b` (`PR #206` ter-merge, `a8449844`, `10` tool write QA/Bug + `2` tool read prasyarat `get_task_test_executions` & `list_test_case_versions`, WRA `6/16`), serta Approval Window `P9` (`ok jalankan`, 2026-12-17, `4` MCP Prompts `K8` terfilter `K4` + pembaruan [setup.md](setup.md) `v1`–`v3`, WRA `4/16`, `0` migrasi DB).
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status    | Gerbang         | Disetujui oleh / tanggal | Catatan                                                                                   |
-| ----------------- | -------------------------------------------------------------------------------------- | --------- | --------------- | ------------------------ | ----------------------------------------------------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui | G0              | Owner · 2026-12-15       | Masalah & scope v1–v3 disetujui                                                           |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui | G1              | Owner · 2026-12-15       | Keputusan arsitektur OAuth/hosting & delegasi agent diterima                              |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner · 2026-12-15       | AC v1–v3 & batas larangan disetujui                                                       |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner · 2026-12-15       | Irisan v1 (`P1a`–`P6`), `P7` (WRA 6/16), `P8a` (`600809f6`), & `P8b` (WRA 6/16) disetujui |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner · 2026-12-15       | Katalog tool dan matriks; implementasi mengikuti phase Build                              |
-| 4 Build           | [phases/](phases/)                                                                     | Disetujui | dalam window G3 | Owner · 2026-12-16       | `P1a`–`P8a` merged ke `main` & Build `P8b` (`12` tool QA/Bug `v3` + prasyarat read)       |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | —                        | E2–E3 `P1a`–`P8b` & smoke HTTPS Production tercatat; sisa UAT client E4 & `P9`            |
-| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | —                        | Runtime v1 aktif di Production pasca Approval Opsi A; penutupan G6 menunggu bukti E4 UAT  |
+| Tahap             | Dokumen                                                                                | Status    | Gerbang         | Disetujui oleh / tanggal | Catatan                                                                                                        |
+| ----------------- | -------------------------------------------------------------------------------------- | --------- | --------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui | G0              | Owner · 2026-12-15       | Masalah & scope v1–v3 disetujui                                                                                |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui | G1              | Owner · 2026-12-15       | Keputusan arsitektur OAuth/hosting & delegasi agent diterima                                                   |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner · 2026-12-15       | AC v1–v3 & batas larangan disetujui                                                                            |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner · 2026-12-15       | Irisan v1 (`P1a`–`P6`), `P7` (`23529e38`), `P8a` (`600809f6`), `P8b` (`a8449844`), & `P9` (WRA 4/16) disetujui |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner · 2026-12-15       | Katalog tool/prompt dan matriks; implementasi mengikuti phase Build                                            |
+| 4 Build           | [phases/](phases/)                                                                     | Disetujui | dalam window G3 | Owner · 2026-12-17       | `P1a`–`P8b` merged ke `main` & Build `P9` (`4` MCP Prompts `K8`, `setup.md` `v1`–`v3`)                         |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | —                        | E2–E3 `P1a`–`P9` & smoke HTTPS Production tercatat; sisa UAT client E4 nyata                                   |
+| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | —                        | Runtime v1 aktif di Production pasca Approval Opsi A; penutupan G6 menunggu bukti E4 UAT                       |
 
 ## 1. Tujuan dan Pengguna
 
@@ -104,9 +104,10 @@ State dan batas UI dijelaskan di [product.md](product.md).
 [hardening P0 & UAT lokal 2026-12-15](../../reports/QLICKHUB_MCP_LOCAL_UAT_2026-12-15.md), dan
 [UAT Vercel Preview HTTPS S3 2026-12-15](../../reports/QLICKHUB_MCP_PREVIEW_UAT_2026-12-15.md),
 [laporan P7 18 tool read-only v2](../../reports/QLICKHUB_MCP_P7_READ_2026-12-16.md),
-[laporan P8a 11 tool write v3](../../reports/QLICKHUB_MCP_P8A_WRITE_2026-12-16.md), dan
-[laporan P8b QA & Bug workflow](../../reports/QLICKHUB_MCP_P8B_QA_WRITE_2026-12-16.md)
-(pada branch fitur & dokumen terkait; penutupan G5/G6 menunggu verifikasi akhir Tier 2 & UAT client E4). Keputusan arsitektur &
+[laporan P8a 11 tool write v3](../../reports/QLICKHUB_MCP_P8A_WRITE_2026-12-16.md),
+[laporan P8b QA & Bug workflow](../../reports/QLICKHUB_MCP_P8B_QA_WRITE_2026-12-16.md), dan
+[laporan P9 MCP Prompts K8](../../reports/QLICKHUB_MCP_P9_PROMPTS_2026-12-17.md)
+(penutupan G5/G6 menunggu verifikasi akhir Tier 2 `P9` & UAT client E4). Keputusan arsitektur &
 tata kelola yang disetujui ditautkan dari [solution.md](solution.md) dan
 [indeks keputusan arsitektur](../../adr/README.md).
 

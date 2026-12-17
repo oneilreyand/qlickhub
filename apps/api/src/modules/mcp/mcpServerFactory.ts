@@ -17,6 +17,7 @@ import {
   previewGroomedFeature,
   publishGroomedFeature,
 } from './mcpGroomingService.js';
+import { registerMcpRolePrompts } from './mcpPromptRegistrations.js';
 import { registerMcpV2ReadTools } from './mcpReadToolRegistrations.js';
 import { assertWorkspaceActive } from './mcpGuards.js';
 import { registerMcpV3WriteTools } from './mcpWriteToolRegistrations.js';
@@ -67,7 +68,17 @@ async function guarded(run: () => Promise<unknown>): Promise<CallToolResult> {
  */
 export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer> {
   const { userId } = principalOf(ctx.authInfo);
-  const server = new McpServer({ name: 'qlickhub', version: '1.0.0' });
+  // Stateless HTTP (`responseMode: 'json'`) evaluates K4 role visibility per request on connect/refresh
+  // without persistent SSE push notifications, so listChanged is truthfully advertised as false.
+  const server = new McpServer(
+    { name: 'qlickhub', version: '1.0.0' },
+    {
+      capabilities: {
+        tools: { listChanged: false },
+        prompts: { listChanged: false },
+      },
+    },
+  );
 
   server.registerTool(
     'get_my_profile',
@@ -130,8 +141,8 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
       }),
   );
 
-  // K4 role-filtered tools/list: visible only according to the principal's active non-archived
-  // Workspace memberships (`P1b`, `P2`, `P3`, `P6`, `P7`).
+  // K4 role-filtered tools/list & prompts/list: visible only according to the principal's active
+  // non-archived Workspace memberships (`P1b`, `P2`, `P3`, `P6`, `P7`, `P8a`, `P8b`, `P9`).
   const userWorkspaces = await workspaceService.getUserWorkspaces(userId);
   const capabilities = deriveMcpRoleCapabilities(
     userWorkspaces.map((ws) => ({
@@ -141,6 +152,7 @@ export async function buildMcpServer(ctx: McpRequestContext): Promise<McpServer>
   );
   registerMcpV2ReadTools(server, userId, capabilities, guarded);
   registerMcpV3WriteTools(server, userId, clientIdOf(ctx.authInfo), capabilities, guarded);
+  registerMcpRolePrompts(server, capabilities);
 
   const plannerWorkspaces = userWorkspaces.filter((ws) => !ws.archivedAt && isPlanner(ws.myRole));
   if (plannerWorkspaces.length > 0) {

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P9",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpP9PromptsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP9PromptsUnit.test.ts",
+    "apps/api/src/modules/mcp/mcpPromptRegistrations.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/authorization.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-09.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P9_PROMPTS_2026-12-17.md",
+    "packages/contracts/package.json",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpPrompts.test.ts",
+    "packages/contracts/src/mcpPrompts.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P9.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P9_PROMPTS_2026-12-17.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP9PromptsPostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

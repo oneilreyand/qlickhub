@@ -95,10 +95,16 @@ QA sign-off dan pembatalannya, keputusan rilis, governance decision dan status f
 readiness, delete apa pun (task, test case, comment, relation, time off), pengelolaan anggota/role,
 kapasitas orang lain, dan deployment. Endpoint tersebut tetap hanya di UI.
 
-### Instruksi per role (K8)
+### Instruksi per role (`K8`, `P9`)
 
-Server menyediakan MCP prompts per role (misalnya grooming, kerjakan subtask, uji AC) sebagai satu
-sumber instruksi untuk semua client. Isi prompt menautkan aturan SSoT, bukan menyalinnya.
+Server menyediakan **`4` MCP prompts per role** terfilter `K4` (`MCP_PROMPT_VISIBILITY` di [mcpPrompts.ts](../../../packages/contracts/src/mcpPrompts.ts), didaftarkan di [mcpPromptRegistrations.ts](../../../apps/api/src/modules/mcp/mcpPromptRegistrations.ts)) sebagai satu sumber instruksi bagi client, menautkan SSoT tanpa menyalin prose kebijakan serta menegaskan pagar `UNTRUSTED DATA` / konfirmasi `K3 = a` / batas `K6`:
+
+| Prompt              | Role `K4`     | Argumen opsional               | Cakupan panduan SSoT & tool                                                                                                                                                                                                 |
+| ------------------- | ------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `planner_grooming`  | `isPlanner`   | `workspaceId?`, `featureGoal?` | `list_my_planner_workspaces`, `list_feature_folders`, `find_available_assignees`, `check_assignment_conflict`, `preview_groomed_feature`, `publish_feature`, `release_subtask`, `reassign_subtask`                          |
+| `developer_subtask` | `isDeveloper` | `workspaceId?`, `taskId?`      | Read `v2` (`ADR-043`) + write `v3` (`claim_subtask`, `update_subtask_status`, `mark_acceptance_check`, blocker, `add_comment` PR `K10 = a`, `submit_readiness_review`, `record_bug_resolution`, `create_bug` `dev_finding`) |
+| `qa_verification`   | `isQa`        | `workspaceId?`, `taskId?`      | Read `v2` + prasyarat `P8b` (`get_task_test_executions`, `list_test_case_versions`) + write siklus QA/Evidence/Bug/Retest/Reopen (`P8b`)                                                                                    |
+| `leader_overview`   | `isLeader`    | `workspaceId?`                 | Read-only `list_my_workspaces`, `get_leader_pipeline`, `timeline`, `quality`, `digest` (tanpa ranking individu)                                                                                                             |
 
 ## Persistensi, relasi, retry
 
@@ -197,4 +203,8 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   di `test_case_activity` dan `bug_activities`) di `MCP_P8B_TOOL_VISIBILITY` ([mcpWrite.ts](../../../packages/contracts/src/mcpWrite.ts)):
   `create_qa_test_cycle`, `create_test_case`, `start_test_run`, `record_test_result`, `add_test_evidence_link`,
   `create_bug` (`owner`/`admin`/`qa`, plus `dev` khusus `source: 'dev_finding'`), `triage_bug`, `start_bug_retest_run`,
-  `record_bug_retest`, dan `reopen_bug`.
+  `record_bug_retest`, dan `reopen_bug`, serta pada `P9` (`K8 = A`, `0` migrasi): kontrak
+  [mcpPrompts.ts](../../../packages/contracts/src/mcpPrompts.ts), registrasi `4` MCP prompts terfilter `K4` di
+  [mcpPromptRegistrations.ts](../../../apps/api/src/modules/mcp/mcpPromptRegistrations.ts), dan deklarasi
+  `capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } }` di
+  [mcpServerFactory.ts](../../../apps/api/src/modules/mcp/mcpServerFactory.ts).
