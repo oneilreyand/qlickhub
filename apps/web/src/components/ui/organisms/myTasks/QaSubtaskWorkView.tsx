@@ -6,7 +6,9 @@ import type {
   TaskTestCaseExecution,
   TestResultStatus,
 } from '@qlick/contracts';
+import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
+import { ProgressBar } from '../../atoms/ProgressBar';
 import { getAreaLabel, getInitials } from '../../../../lib/utils/featureDisplay';
 
 const cardClass =
@@ -191,6 +193,23 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   const due = formatDueDate(subtask.dueDate);
   const featureHeading = parentTask?.title ?? '';
 
+  const executionStats = useMemo(() => {
+    let passed = 0;
+    let failed = 0;
+    let blocked = 0;
+    let untested = 0;
+    for (const item of numbered) {
+      const status = item.execution.latestRun?.result?.status;
+      if (status === 'passed') passed += 1;
+      else if (status === 'failed') failed += 1;
+      else if (status === 'blocked') blocked += 1;
+      else if (!status) untested += 1;
+    }
+    const total = numbered.length;
+    const passRate = total > 0 ? Math.round((passed / total) * 100) : 0;
+    return { total, passed, failed, blocked, untested, passRate };
+  }, [numbered]);
+
   return (
     <article aria-label={`Kerjaan QA ${subtask.title}`} className="mx-auto w-full max-w-5xl">
       <div className="mb-6 flex items-center justify-between gap-3">
@@ -295,8 +314,45 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
         </section>
       )}
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex min-w-0 flex-col gap-5">
+          {executionStats.total > 0 && (
+            <section
+              aria-label="Ringkasan progres pengujian"
+              className={`${cardClass} space-y-3 px-5 py-4`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+                  Progres Test Case
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="passed" size="sm">
+                    {executionStats.passed} Lulus
+                  </Badge>
+                  {executionStats.failed > 0 && (
+                    <Badge variant="blocked" size="sm">
+                      {executionStats.failed} Gagal
+                    </Badge>
+                  )}
+                  {executionStats.blocked > 0 && (
+                    <Badge variant="review" size="sm">
+                      {executionStats.blocked} Terblokir
+                    </Badge>
+                  )}
+                  <Badge variant="neutral" size="sm">
+                    {executionStats.untested} Belum diuji
+                  </Badge>
+                </div>
+              </div>
+              <ProgressBar
+                value={executionStats.passed}
+                max={executionStats.total}
+                label={`${executionStats.passed} dari ${executionStats.total} lulus`}
+                size="sm"
+                variant={executionStats.failed > 0 ? 'amber' : 'emerald'}
+              />
+            </section>
+          )}
           {onImportSpreadsheet && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-stone-300 px-5 py-3 dark:border-stone-700">
               <p className="text-sm text-stone-600 dark:text-stone-400">
@@ -514,7 +570,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
           )}
         </div>
 
-        <aside aria-label="Status uji" className="flex flex-col gap-3">
+        <aside aria-label="Status uji" className="flex flex-col gap-3 lg:sticky lg:top-24">
           <dl
             className={`${cardClass} grid grid-cols-[88px_1fr] gap-x-3 gap-y-3 px-5 py-4 text-sm`}
           >

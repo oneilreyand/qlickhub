@@ -232,4 +232,52 @@ describe('OverviewStoreDashboard', () => {
     expect(await screen.findByText('Server tidak menjawab')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /coba|muat ulang/i })).toBeInTheDocument();
   });
+
+  it('renders Feature Prioritas Aktif sorted by priority with links to Feature detail (Phase 5)', async () => {
+    const mediumTask: any = {
+      id: 'feat-med',
+      workspaceId: 'ws-1',
+      parentTaskId: null,
+      title: 'Medium Backlog Feature',
+      status: 'todo',
+      priority: 'medium',
+      dueDate: '2026-12-30',
+      reporterId: 'usr-1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      subtaskSummary: { total: 2, completed: 1, areas: {} },
+    };
+    const urgentTask: any = {
+      id: 'feat-urgent',
+      workspaceId: 'ws-1',
+      parentTaskId: null,
+      title: 'Urgent Release Gate',
+      status: 'in_review',
+      priority: 'urgent',
+      dueDate: '2026-12-18',
+      reporterId: 'usr-1',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      subtaskSummary: { total: 4, completed: 3, areas: {} },
+    };
+
+    taskMock.listTasks.mockResolvedValue({
+      tasks: [mediumTask, urgentTask],
+      total: 2,
+      page: 1,
+      limit: 100,
+    });
+
+    renderWithProviders(<OverviewStoreDashboard />, {
+      workspace: { activeWorkspaceId: 'ws-1', workspaces: [] } as never,
+    });
+
+    const section = await screen.findByRole('region', { name: 'Feature Prioritas Aktif' });
+    const links = section.querySelectorAll('a');
+    expect(links[0]).toHaveTextContent('Urgent Release Gate');
+    expect(links[0]).toHaveAttribute('href', '/work/features/feat-urgent');
+    expect(links[1]).toHaveTextContent('Medium Backlog Feature');
+    expect(section).toHaveTextContent('3/4 subtask');
+    expect(section).toHaveTextContent('1/2 subtask');
+  });
 });

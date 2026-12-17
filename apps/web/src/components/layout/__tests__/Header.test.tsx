@@ -51,6 +51,7 @@ function renderHeader(onToggleMobileSidebar: () => void) {
 function renderHeaderForRole(
   role: 'owner' | 'admin' | 'po' | 'dev' | 'qa' | 'support',
   path = '/work',
+  onOpenCommandPalette?: () => void,
 ) {
   const store = configureStore({
     reducer: {
@@ -101,7 +102,7 @@ function renderHeaderForRole(
     <Provider store={store}>
       <ThemeProvider>
         <MemoryRouter initialEntries={[path]}>
-          <Header onToggleMobileSidebar={vi.fn()} />
+          <Header onToggleMobileSidebar={vi.fn()} onOpenCommandPalette={onOpenCommandPalette} />
         </MemoryRouter>
       </ThemeProvider>
     </Provider>,
@@ -199,6 +200,15 @@ describe('Header', () => {
     await user.click(screen.getByRole('button', { name: 'Menu profil pengguna' }));
 
     expect(screen.queryByText('Panduan User Flow & Roles')).not.toBeInTheDocument();
+  });
+
+  it('triggers onOpenCommandPalette when clicking Cari Cepat (⌘K) without adding duplicate nav (Phase 5)', async () => {
+    const user = userEvent.setup();
+    const onOpenCommandPalette = vi.fn();
+    renderHeaderForRole('po', '/work?tab=tasks', onOpenCommandPalette);
+
+    await user.click(screen.getByRole('button', { name: 'Cari Cepat (⌘K)' }));
+    expect(onOpenCommandPalette).toHaveBeenCalledTimes(1);
   });
 });
 

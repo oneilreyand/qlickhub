@@ -9,6 +9,7 @@ import {
   Sparkles,
   Laptop,
   BookOpen,
+  Search,
 } from 'lucide-react';
 import { useTheme } from '../../lib/theme/ThemeContext';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -32,12 +33,14 @@ import { featureVisibility } from '../../config/featureVisibility';
 
 interface HeaderProps {
   onToggleMobileSidebar: () => void;
+  onOpenCommandPalette?: () => void;
   userEmail?: string;
   onLogout?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onToggleMobileSidebar,
+  onOpenCommandPalette,
   userEmail = '',
   onLogout,
 }) => {
@@ -116,8 +119,22 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
         </div>
 
-        {/* Right section: Notifications & User profile */}
+        {/* Right section: Quick Search (⌘K), Notifications & User profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Cari Cepat (⌘K)"
+              className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-stone-200/90 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Cari Cepat</span>
+              <kbd className="hidden rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 md:inline-block dark:bg-stone-800 dark:text-stone-400">
+                ⌘K
+              </kbd>
+            </button>
+          )}
           {featureVisibility.userFlowGuide && (
             <IconButton
               onClick={() => navigate('/user-flows')}

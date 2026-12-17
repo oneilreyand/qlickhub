@@ -8,7 +8,11 @@
 
 | Phase | PR      | Tier | File Tier 2 | Merge commit | Memicu deploy Production? | Deployment ID / waktu |
 | ----- | ------- | ---- | ----------- | ------------ | ------------------------- | --------------------- |
-| P1    | Pending | 1    | Tidak ada   | Pending      | ya (Vercel auto-deploy)   | Pending               |
+| P1    | #205    | 1    | Tidak ada   | `230e7354`   | ya (Vercel auto-deploy)   | Merged 2026-12-16     |
+| P2    | #207    | 1    | Tidak ada   | `ca4d25d8`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
+| P3    | #208    | 1    | Tidak ada   | `07dfd8b2`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
+| P4    | #209    | 1    | Tidak ada   | `41920983`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
+| P5    | Pending | 1    | Tidak ada   | Pending      | ya (Vercel auto-deploy)   | Menunggu PR Phase 5   |
 
 ## 2. Verifikasi di environment target
 

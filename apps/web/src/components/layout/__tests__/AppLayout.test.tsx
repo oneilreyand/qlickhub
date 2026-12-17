@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { store } from '../../../store/store';
@@ -47,5 +47,26 @@ describe('AppLayout', () => {
     expect(screen.getByRole('main')).toContainElement(screen.getByText('Terjadi Kesalahan'));
 
     consoleError.mockRestore();
+  });
+
+  it('opens Command Palette on Ctrl+K outside inputs and ignores Ctrl+K inside text inputs', () => {
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/work']}>
+          <AppLayout>
+            <input aria-label="Editor input" />
+          </AppLayout>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    const input = screen.getByLabelText('Editor input');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'k', ctrlKey: true });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    (document.activeElement as HTMLElement)?.blur();
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    expect(screen.getByRole('heading', { name: 'Cari Cepat' })).toBeInTheDocument();
   });
 });

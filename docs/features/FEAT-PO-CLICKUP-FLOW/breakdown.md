@@ -20,8 +20,8 @@ flowchart LR
 | P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Selesai (PR #205) |
 | P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Selesai (PR #207) |
 | P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Selesai (PR #208) |
-| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Berjalan          |
-| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai       |
+| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Selesai (PR #209) |
+| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Command Palette `⌘K`  | AC-5.1                 | 6/16 | P4              | Berjalan          |
 
 ## 2. Task per phase
 
@@ -60,9 +60,13 @@ Lihat catatan build Phase 3 di [phases/PHASE-03.md](phases/PHASE-03.md).
 
 Lihat catatan build Phase 4 di [phases/PHASE-04.md](phases/PHASE-04.md).
 
-### Phase 5 — Detail Subtask, Beranda PO, PO Inbox & Quick Modals
+### Phase 5 — Detail Subtask, Beranda PO, PO Inbox & Command Palette `⌘K`
 
-P5-BE-1: `N/A` (reuse queue & subtask API). P5-FE-1: Split-view Subtask Dev/QA, Beranda Home, PO Inbox tabs, Quick Modals/`⌘K` (`AC-5.1`).
+- `P5-BE-1`: `N/A` (reuse queue, overview root tasks, & subtask API existing).
+- `P5-FE-1`: Sticky metadata + AC progress bar pada [SubtaskWorkView](../../../apps/web/src/components/ui/organisms/myTasks/SubtaskWorkView.tsx), ringkasan progres Test Case QA pada [QaSubtaskWorkView](../../../apps/web/src/components/ui/organisms/myTasks/QaSubtaskWorkView.tsx), daftar Feature Prioritas Aktif di [OverviewStoreDashboard](../../../apps/web/src/components/ui/organisms/OverviewStoreDashboard.tsx), filter cepat bucket di [RoleAwareWorkQueuePanel](../../../apps/web/src/components/ui/organisms/myTasks/RoleAwareWorkQueuePanel.tsx), dan [CommandPaletteModal](../../../apps/web/src/components/ui/molecules/CommandPaletteModal.tsx) (`⌘K` / `Ctrl+K`) via `Header` + `AppLayout` (`AC-5.1`).
+- `P5-QA-1`: Unit test di `CommandPaletteModal.test.tsx`, `OverviewStoreDashboard.test.tsx`, `RoleAwareWorkQueuePanel.test.tsx`, `SubtaskWorkPage.test.tsx`, `QaSubtaskWorkPage.test.tsx`, `Header.test.tsx`, dan `AppLayout.test.tsx`.
+
+Lihat catatan build Phase 5 di [phases/PHASE-05.md](phases/PHASE-05.md).
 
 ## 3. Risiko lintas phase
 

@@ -292,4 +292,26 @@ describe('SubtaskWorkPage', () => {
       await screen.findByRole('heading', { name: 'Subtask tidak ditemukan (404)' }),
     ).toBeInTheDocument();
   });
+
+  it('displays ClickUp properties metadata and AC progress bar in SubtaskWorkView (Phase 5)', async () => {
+    mocks.getTrace.mockResolvedValue({
+      requirements: [
+        {
+          requirement: { id: 'r1', code: 'REQ-1' },
+          acceptanceCriteria: [{ id: 'a1', code: 'AC-1', text: 'Form tampil' }],
+          implementingSubtasks: [{ id: subtaskId }],
+        },
+      ],
+    });
+    mocks.getTask.mockImplementation((_w: string, id: string) =>
+      Promise.resolve(id === subtaskId ? { ...subtask, effort: 'm' } : parent),
+    );
+    renderPage();
+
+    const infoAside = await screen.findByLabelText('Info subtask');
+    expect(infoAside).toHaveTextContent('FE');
+    expect(infoAside).toHaveTextContent('M · Sedang');
+    expect(infoAside).toHaveTextContent('0/1 AC');
+    expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuemax', '1');
+  });
 });

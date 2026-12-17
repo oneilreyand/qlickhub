@@ -378,4 +378,17 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
       await screen.findByText(`run:/tests/cases/tc-1/edit?subtaskId=${qaSubtaskId}`),
     ).toBeInTheDocument();
   });
+
+  it('renders QA test execution summary counts and pass progress bar (Phase 5)', async () => {
+    renderPage();
+    const summarySection = await screen.findByRole('region', {
+      name: 'Ringkasan progres pengujian',
+    });
+    expect(summarySection).toHaveTextContent('0 Lulus');
+    expect(summarySection).toHaveTextContent('1 Belum diuji');
+    expect(summarySection.querySelector('[role="progressbar"]')).toHaveAttribute(
+      'aria-valuemax',
+      '1',
+    );
+  });
 });
