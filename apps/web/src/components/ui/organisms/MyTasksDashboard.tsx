@@ -1,10 +1,11 @@
-import React from 'react';
-import { Plus } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Plus, RefreshCw } from 'lucide-react';
 import type { WorkQueueItem, WorkspaceRole } from '@qlick/contracts';
 import type { RoleAwareWorkQueueViewState } from '../../../lib/hooks/useRoleAwareWorkQueue';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { RoleAwareWorkQueuePanel } from './myTasks/RoleAwareWorkQueuePanel';
+import { getDueHealth } from './myTasks/workQueueConstants';
 
 export interface MyTasksDashboardProps {
   selectedTaskId: string | null;
@@ -52,10 +53,28 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
   const normalizedRole = userRole.toLowerCase();
   const canCreateTask = ['owner', 'admin', 'po'].includes(normalizedRole);
 
+  const inlineStats = useMemo(() => {
+    const buckets = queueState.queue?.buckets ?? [];
+    if (buckets.length === 0) return null;
+    const items = buckets.flatMap((bucket) => bucket.items);
+    const actionable = items.filter(
+      (item) =>
+        item.bucketCode !== 'waiting_on_others' &&
+        item.bucketCode !== 'available_to_claim' &&
+        item.workState === 'actionable',
+    ).length;
+    const overdue = items.filter(
+      (item) =>
+        item.bucketCode !== 'waiting_on_others' && getDueHealth(item.dueDate) === 'overdue',
+    ).length;
+    const available = buckets.find((bucket) => bucket.code === 'available_to_claim')?.total ?? 0;
+    return { actionable, overdue, available };
+  }, [queueState.queue?.buckets]);
+
   return (
-    <div className="w-full space-y-6 pb-12 animate-fadeIn">
-      <div className="flex flex-col gap-4 border-b border-stone-200/80 pb-6 dark:border-stone-800 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-3">
+    <div className="w-full space-y-5 pb-12 animate-fadeIn">
+      <div className="flex flex-col gap-3 border-b border-stone-200/80 pb-4 dark:border-stone-800 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100 sm:text-3xl">
             Tugas Saya
           </h1>
@@ -64,17 +83,70 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
               {formatRoleLabel(userRole)}
             </Badge>
           )}
+          {inlineStats && !queueState.isLoading && (
+            <div className="flex flex-wrap items-center gap-2 border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400 sm:border-l sm:pl-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                <strong className="font-bold text-stone-900 dark:text-stone-100">
+                  {inlineStats.actionable}
+                </strong>{' '}
+                siap ditindak
+              </span>
+              {inlineStats.overdue > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-rose-500" aria-hidden="true" />
+                    <strong className="font-bold text-rose-600 dark:text-rose-400">
+                      {inlineStats.overdue}
+                    </strong>{' '}
+                    terlambat
+                  </span>
+                </>
+              )}
+              {inlineStats.available > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#84CC16]" aria-hidden="true" />
+                    <strong className="font-bold text-stone-900 dark:text-stone-100">
+                      {inlineStats.available}
+                    </strong>{' '}
+                    tersedia diambil
+                  </span>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
-        {canCreateTask && (
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant="primary"
-            onClick={onCreateFeatureClick}
-            leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            variant="outline"
+            size="sm"
+            onClick={onRefreshQueue}
+            disabled={queueState.isLoading}
+            leftIcon={
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${queueState.isLoading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+            }
+            aria-label="Muat ulang antrean kerja"
           >
-            Buat Feature
+            Muat ulang
           </Button>
-        )}
+          {canCreateTask && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onCreateFeatureClick}
+              leftIcon={<Plus className="h-4 w-4" aria-hidden="true" />}
+            >
+              Buat Feature
+            </Button>
+          )}
+        </div>
       </div>
 
       <RoleAwareWorkQueuePanel
@@ -86,6 +158,7 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
         onReplyItem={onReplyQueueItem}
         onClaimItem={onClaimQueueItem}
         developerWithoutSpecialty={developerWithoutSpecialty}
+        showRefreshButton={false}
       />
     </div>
   );
