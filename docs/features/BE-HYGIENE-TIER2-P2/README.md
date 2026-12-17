@@ -14,9 +14,9 @@
 | 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner (oneilreyand) / 2026-12-17 | Konsolidasi internal tanpa ubah perilaku/RBAC |
 | 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner (oneilreyand) / 2026-12-17 | Jalur: Standar (WRA 5/16)                     |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner (oneilreyand) / 2026-12-17 | Tidak mengubah contract atau izin role        |
-| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Draft     | dalam window G3 | —                                | Branch `refactor/be-hygiene-tier2-p2`         |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | —                                | Menunggu hasil verifikasi lokal & CI          |
-| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | —                                | Tier 2: wajib label `owner-approved`          |
+| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai   | dalam window G3 | Owner (oneilreyand) / 2026-12-17 | PR #232 (`4535d0f4`)                          |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Selesai   | G5              | Owner (oneilreyand) / 2026-12-17 | CI `verify` & `owner-gate` hijau              |
+| 6 Release & Close | [release.md](release.md)                                                               | Selesai   | G6              | Owner (oneilreyand) / 2026-12-17 | Merged via PR #232 (`4535d0f4`)               |
 
 ## 1. Tujuan dan Pengguna
 
@@ -68,4 +68,4 @@ Lihat [release.md](release.md). PR masuk kategori **Tier 2** (`AI-020`) karena m
 
 ## 10. Traceability
 
-`Problem → Solution → Product/AC → Breakdown → PHASE-01 → ADMIN_ROLES & Tier 2 hygiene refactor → Test Results → Tier 2 PR (menunggu owner-approved)`
+`Problem → Solution → Product/AC → Breakdown → PHASE-01 → ADMIN_ROLES & Tier 2 hygiene refactor → Test Results → PR #232 (`4535d0f4`) merged`

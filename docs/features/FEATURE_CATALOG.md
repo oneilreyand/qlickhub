@@ -109,7 +109,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [FEAT-PO-CLICKUP-FLOW](FEAT-PO-CLICKUP-FLOW/README.md)               | PO, Owner/Admin, Dev, QA | Redesign UI flow PO bergaya ClickUp: Feature Split-View, Task Hub, Subtask Detail & Beranda PO.          | Active — Phase 1–5 merged; menunggu G6 UAT/Rilis PO |
 | [QA-KPI-DATA](QA-KPI-DATA/README.md)                                 | QA, PO, Owner/Admin      | Data kerja QA untuk KPI 2027: risiko kritis TC, scope bug, tanggal PRD, Rilis per produk.                | Draft — G0/G1 disetujui                             |
 | [BE-HYGIENE-TIER2](BE-HYGIENE-TIER2/README.md)                       | Owner/Admin, Developer   | Pembersihan DRY, export mati/berlebih, literal role, dan error envelope pada jalur Tier 2 backend.       | Active — Selesai (PR #225)                          |
-| [BE-HYGIENE-TIER2-P2](BE-HYGIENE-TIER2-P2/README.md)                 | Owner/Admin, Developer   | Konsolidasi `ADMIN_ROLES`, pensiun alias `formatProblemDetails`, dan sisa `any`/tanggal di jalur Tier 2. | Active — G0–G3 disetujui; PR Tier 2                 |
+| [BE-HYGIENE-TIER2-P2](BE-HYGIENE-TIER2-P2/README.md)                 | Owner/Admin, Developer   | Konsolidasi `ADMIN_ROLES`, pensiun alias `formatProblemDetails`, dan sisa `any`/tanggal di jalur Tier 2. | Active — Selesai (PR #232)                          |
 
 ## Format Feature ke depan
 

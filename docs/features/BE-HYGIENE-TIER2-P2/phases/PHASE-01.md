@@ -1,6 +1,6 @@
 # BE-HYGIENE-TIER2-P2 — Tahap 4: Build Phase 01 — Konsolidasi ADMIN_ROLES, Hygiene Tier 2 & Retire formatProblemDetails
 
-**Status:** Kandidat teruji
+**Status:** Selesai
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1, AC-2.1, AC-3.1, AC-4.1
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, AI-020
@@ -20,11 +20,11 @@
 
 ## 2. Log perubahan
 
-| Task    | File berubah                                                                                                                                                                                                                                                               | Ringkasan                                                                     | Commit  |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------- |
-| P1-BE-1 | `policies/{shared,workspacePolicy,releaseDecisionPolicy,featureReadinessPolicy}.ts`, `auth/{auth.routes,authSecurityEventService}.ts`, `mcp/mcpReadService.ts`, `leader/*`, `workspaces/*`, `tasks/*`, `featureReadiness/*`, `notifications/*`, `testManagementService.ts` | Ekspor `ADMIN_ROLES` & `isAdmin`; ganti 34 literal `['owner', 'admin']`       | Pending |
-| P1-BE-2 | `http/middleware/rateLimit.ts`, `auth/sessionManager.ts`, `notifications/notificationRoutes.ts`, `tasks/taskAcceptanceCheckService.ts`, `leader/leaderService.ts`, `workspaces/internal/{memberAccess,memberExpiry,workspaceMembership}.ts`, `app.ts`                      | Hapus 22 `any` & `as unknown as` model relasi + standarisasi `iso()`/`DAY_MS` | Pending |
-| P1-BE-3 | `http/problemDetails.ts`, `http/__tests__/problemDetails.test.ts`                                                                                                                                                                                                          | Pensiunkan alias legacy `formatProblemDetails` dan test alias-nya             | Pending |
+| Task    | File berubah                                                                                                                                                                                                                                                               | Ringkasan                                                                     | Commit     |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| P1-BE-1 | `policies/{shared,workspacePolicy,releaseDecisionPolicy,featureReadinessPolicy}.ts`, `auth/{auth.routes,authSecurityEventService}.ts`, `mcp/mcpReadService.ts`, `leader/*`, `workspaces/*`, `tasks/*`, `featureReadiness/*`, `notifications/*`, `testManagementService.ts` | Ekspor `ADMIN_ROLES` & `isAdmin`; ganti 34 literal `['owner', 'admin']`       | `4535d0f4` |
+| P1-BE-2 | `http/middleware/rateLimit.ts`, `auth/sessionManager.ts`, `notifications/notificationRoutes.ts`, `tasks/taskAcceptanceCheckService.ts`, `leader/leaderService.ts`, `workspaces/internal/{memberAccess,memberExpiry,workspaceMembership}.ts`, `app.ts`                      | Hapus 22 `any` & `as unknown as` model relasi + standarisasi `iso()`/`DAY_MS` | `4535d0f4` |
+| P1-BE-3 | `http/problemDetails.ts`, `http/__tests__/problemDetails.test.ts`                                                                                                                                                                                                          | Pensiunkan alias legacy `formatProblemDetails` dan test alias-nya             | `4535d0f4` |
 
 ## 3. Pemeriksaan yang dijalankan
 
@@ -43,5 +43,5 @@
 
 ## 5. Hasil
 
-- PR: disiapkan pada branch `refactor/be-hygiene-tier2-p2` — **Tier 2** — file Tier 2 yang cocok: `apps/api/src/app.ts`, `apps/api/src/http/middleware/rateLimit.ts`, `apps/api/src/modules/auth/{auth.routes,authSecurityEventService,sessionManager}.ts`, `apps/api/src/modules/mcp/mcpReadService.ts`, `apps/api/src/policies/{featureReadinessPolicy,releaseDecisionPolicy,shared,workspacePolicy}.ts`.
+- PR: [PR #232](https://github.com/oneilreyand/qlickhub/pull/232) (`4535d0f4`, merged `2026-12-17T16:22:21Z`) — **Tier 2** (`owner-approved`) — file Tier 2 yang cocok: `apps/api/src/app.ts`, `apps/api/src/http/middleware/rateLimit.ts`, `apps/api/src/modules/auth/{auth.routes,authSecurityEventService,sessionManager}.ts`, `apps/api/src/modules/mcp/mcpReadService.ts`, `apps/api/src/policies/{featureReadinessPolicy,releaseDecisionPolicy,shared,workspacePolicy}.ts`.
 - Lanjut ke [testing.md](../testing.md) untuk tahap 5.
