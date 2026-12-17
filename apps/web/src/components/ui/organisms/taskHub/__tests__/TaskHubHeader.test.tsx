@@ -24,4 +24,17 @@ describe('TaskHubHeader entry points (SINGLE-FEATURE-ENTRY)', () => {
 
     expect(screen.queryByRole('button', { name: 'Buat Feature' })).not.toBeInTheDocument();
   });
+
+  it('renders inline Feature/Subtask summary metrics when provided', () => {
+    render(
+      <TaskHubHeader
+        {...baseProps}
+        canCreateTask
+        summary={{ totalFeatures: 4, totalSubtasks: 14, donePercentage: 68, urgentCount: 1 }}
+      />,
+    );
+
+    expect(screen.getByText('68% selesai')).toBeInTheDocument();
+    expect(screen.getByText('1 mendesak')).toBeInTheDocument();
+  });
 });

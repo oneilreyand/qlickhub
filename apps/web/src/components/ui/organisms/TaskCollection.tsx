@@ -1,6 +1,6 @@
 import React from 'react';
 import { FeaturePlanningStageBadge } from '../molecules/FeaturePlanningStageBadge';
-import { ChevronDown, ChevronRight, Calendar, Folder, ChevronsUpDown } from 'lucide-react';
+import { ChevronDown, ChevronRight, Calendar, Folder, ChevronsUpDown, Flag } from 'lucide-react';
 import type {
   Task,
   FolderTreeNode,
@@ -69,26 +69,30 @@ function getPriorityBadge(priority: Task['priority']) {
   switch (priority) {
     case 'urgent':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300 whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1 rounded-md bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700 dark:bg-rose-900/60 dark:text-rose-300 whitespace-nowrap shrink-0">
+          <Flag className="h-3 w-3" aria-hidden="true" />
           Mendesak
         </span>
       );
     case 'high':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/60 dark:text-amber-300 whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-900/60 dark:text-amber-300 whitespace-nowrap shrink-0">
+          <Flag className="h-3 w-3" aria-hidden="true" />
           Tinggi
         </span>
       );
     case 'medium':
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1 rounded-md bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-700 dark:bg-blue-900/60 dark:text-blue-300 whitespace-nowrap shrink-0">
+          <Flag className="h-3 w-3" aria-hidden="true" />
           Sedang
         </span>
       );
     case 'low':
     default:
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300 whitespace-nowrap shrink-0">
+        <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-2 py-0.5 text-xs font-bold text-stone-600 dark:bg-stone-800 dark:text-stone-300 whitespace-nowrap shrink-0">
+          <Flag className="h-3 w-3" aria-hidden="true" />
           Rendah
         </span>
       );
@@ -678,19 +682,24 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                         return [parentRow, ...childRows];
                       });
                   return [
-                    <tr key={`${group.key}-header`} className="bg-stone-50/70 dark:bg-stone-900/70">
+                    <tr key={`${group.key}-header`} className="bg-stone-100/80 dark:bg-stone-900/80">
                       <td colSpan={6} className="p-0">
                         <button
                           type="button"
-                          className="flex min-h-11 w-full items-center justify-between px-3.5 text-left text-xs font-bold text-stone-700 dark:text-stone-200"
+                          className="flex min-h-10 w-full items-center justify-between px-3.5 text-left text-xs font-bold text-stone-800 dark:text-stone-100"
                           onClick={() => toggleGroup(group.key)}
                           aria-expanded={!isCollapsed}
                         >
-                          <span>
-                            {group.label} ({group.tasks.length})
+                          <span className="inline-flex items-center gap-2">
+                            <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 shadow-2xs ring-1 ring-stone-200/80 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700">
+                              {group.label}
+                            </span>
+                            <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400">
+                              {group.tasks.length}
+                            </span>
                           </span>
                           <ChevronDown
-                            className={`h-4 w-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                            className={`h-4 w-4 text-stone-500 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
                           />
                         </button>
                       </td>

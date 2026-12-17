@@ -413,20 +413,33 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const userRole = (activeWorkspace?.role || activeWorkspace?.myRole || '').toLowerCase();
   const canCreateTask = ['owner', 'admin', 'po'].includes(userRole);
 
+  const hubSummary = useMemo(() => {
+    const totalFeatures = hubTasks.length;
+    const totalSubtasks = hubTasks.reduce(
+      (sum, task) => sum + (task.subtaskSummary?.total ?? task.subtasks?.length ?? 0),
+      0,
+    );
+    const doneCount = hubTasks.filter((task) => task.status === 'done').length;
+    const donePercentage = totalFeatures > 0 ? Math.round((doneCount / totalFeatures) * 100) : 0;
+    const urgentCount = hubTasks.filter((task) => task.priority === 'urgent').length;
+    return { totalFeatures, totalSubtasks, donePercentage, urgentCount };
+  }, [hubTasks]);
+
   return (
-    <div className="space-y-5 animate-fadeIn">
+    <div className="space-y-4 animate-fadeIn">
       {/* Top Header */}
       <TaskHubHeader
         workspaceName={activeWorkspace?.name || 'Workspace'}
         canCreateTask={canCreateTask}
+        summary={hubSummary}
         onCreateFeature={() => setIsIdeaModalOpen(true)}
         onOpenMobileFolders={() => setIsMobileFolderDrawerOpen(true)}
       />
 
       {/* Desktop folder navigation lives in the global sidebar; the drawer remains for mobile. */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-12">
-          <Card className="space-y-5 border-stone-200/90 p-4 dark:border-stone-800 dark:bg-[#1C1A19] sm:p-6">
+          <Card className="space-y-4 border-stone-200/90 p-3 dark:border-stone-800 dark:bg-[#1C1A19] sm:p-5">
             <TaskHubControlsBar
               selectedFolderName={selectedFolderName}
               visibleTasksCount={visibleTasks.length}
