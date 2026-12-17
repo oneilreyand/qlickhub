@@ -130,7 +130,9 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
         />
 
         <main className="mx-auto w-full min-w-0 max-w-[1440px] flex-1 px-4 py-5 sm:px-8 sm:py-6 lg:px-10 lg:py-8">
-          <ErrorBoundary key={`${location.pathname}${location.search}`}>{children}</ErrorBoundary>
+          <ErrorBoundary key={location.pathname} resetKey={location.search}>
+            {children}
+          </ErrorBoundary>
         </main>
         <GlobalSnackbarHost />
         <SessionTimeoutModal />

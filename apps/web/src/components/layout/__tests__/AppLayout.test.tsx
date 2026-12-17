@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { store } from '../../../store/store';
 import { AppLayout } from '../AppLayout';
 
@@ -68,5 +69,43 @@ describe('AppLayout', () => {
     (document.activeElement as HTMLElement)?.blur();
     fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
     expect(screen.getByRole('heading', { name: 'Cari Cepat' })).toBeInTheDocument();
+  });
+
+  it('does not remount page children when search params change on the same pathname', () => {
+    const onMount = vi.fn();
+    const QueryChangingPage = () => {
+      const [, setSearchParams] = useSearchParams();
+      useEffect(() => {
+        onMount();
+      }, []);
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            setSearchParams((current) => {
+              const next = new URLSearchParams(current);
+              next.delete('tahap');
+              return next;
+            })
+          }
+        >
+          Lihat Bug
+        </button>
+      );
+    };
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/work/features/feat-1?tahap=task']}>
+          <AppLayout>
+            <QueryChangingPage />
+          </AppLayout>
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(onMount).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat Bug' }));
+    expect(onMount).toHaveBeenCalledTimes(1);
   });
 });
