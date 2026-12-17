@@ -30,7 +30,7 @@ import {
 import { listWorkspaceActivities } from './internal/workspaceActivity.js';
 import { getQaAssuranceRollout, updateQaAssuranceRollout } from './internal/qaAssuranceRollout.js';
 
-export class WorkspaceService {
+class WorkspaceService {
   async createWorkspace(userId: string, input: CreateWorkspaceInput) {
     return createWorkspace(userId, input);
   }

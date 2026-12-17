@@ -6,6 +6,7 @@ import type {
 } from '@qlick/contracts';
 import { UniqueConstraintError } from 'sequelize';
 import { WorkspaceHolidayModel, WorkspaceModel } from '../../../db/models/index.js';
+import { requireWorkspace } from './workspaceLifecycle.js';
 
 /** WORK-FOUNDATION P2 (ADR-044): read and maintain a Workspace work calendar. */
 
@@ -14,12 +15,6 @@ const formatHoliday = (holiday: WorkspaceHolidayModel): WorkspaceHoliday => ({
   date: holiday.holidayDate,
   name: holiday.name,
 });
-
-async function requireWorkspace(workspaceId: string) {
-  const workspace = await WorkspaceModel.findByPk(workspaceId);
-  if (!workspace) throw new Error('NOT_FOUND: Workspace not found.');
-  return workspace;
-}
 
 function assertNotArchived(workspace: WorkspaceModel) {
   if (workspace.archivedAt) {

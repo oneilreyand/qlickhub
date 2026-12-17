@@ -7,7 +7,7 @@ import {
   WorkspaceMemberModel,
   WorkspaceModel,
 } from '../../../db/models/index.js';
-import { assertTaskAccessForActor } from './taskAccess.js';
+import { assertTaskAccessForActor, requireTask } from './taskAccess.js';
 import { logActivity } from './taskLifecycle.js';
 
 /**
@@ -43,7 +43,7 @@ export async function loadActorRoles(actorId: string): Promise<Map<string, strin
 }
 
 /** AUTH-013 applied to a task in any Workspace; false when the reader is not an active member. */
-export async function canActorReadTask(
+async function canActorReadTask(
   actorId: string,
   roles: Map<string, string>,
   task: TaskLike,
@@ -106,12 +106,6 @@ export async function describeTasksFor(
     });
   }
   return result;
-}
-
-async function requireTask(workspaceId: string, taskId: string) {
-  const task = await TaskModel.findOne({ where: { id: taskId, workspaceId } });
-  if (!task) throw new Error('NOT_FOUND: Task not found in this workspace.');
-  return task;
 }
 
 export async function listTaskRelations(

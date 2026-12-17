@@ -21,7 +21,7 @@ const MAX_DELIVERY_ATTEMPTS = 8;
  * Durable notification boundary. Enqueue is part of the caller's business
  * transaction; delivery happens only after that transaction has committed.
  */
-export class ReliableNotificationOutboxService {
+class ReliableNotificationOutboxService {
   async enqueue(
     eventKey: string,
     recipients: OutboxRecipient[],

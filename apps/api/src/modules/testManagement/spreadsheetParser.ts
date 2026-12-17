@@ -191,7 +191,7 @@ export function getSpreadsheetSheets(buffer: Buffer, mimeType = ''): string[] {
   }
 }
 
-export function parseSharedStringsXml(sharedStringsXml: string): string[] {
+function parseSharedStringsXml(sharedStringsXml: string): string[] {
   const sharedStrings: string[] = [];
   const siRegex = new RegExp(`<${xmlTagPrefix}si>(.*?)</${xmlTagPrefix}si>`, 'gs');
   let siMatch: RegExpExecArray | null;
@@ -514,7 +514,7 @@ export function findUnmappedSpreadsheetHeaders(
   });
 }
 
-export function normalizeHeader(raw: string): string {
+function normalizeHeader(raw: string): string {
   const clean = raw
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '_')

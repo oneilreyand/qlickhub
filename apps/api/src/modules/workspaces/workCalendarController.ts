@@ -2,14 +2,13 @@ import { Response } from 'express';
 import { CreateWorkspaceHolidaySchema, UpdateWorkCalendarSchema } from '@qlick/contracts';
 import { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import {
   addWorkspaceHoliday,
   deleteWorkspaceHoliday,
   getWorkCalendar,
   updateWorkCalendar,
 } from './internal/workCalendar.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const getWorkCalendarHandler = async (req: AuthenticatedRequest, res: Response) => {
   try {

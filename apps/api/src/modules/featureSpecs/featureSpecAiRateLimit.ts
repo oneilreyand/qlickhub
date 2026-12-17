@@ -7,16 +7,16 @@ import { env } from '../../config/env.js';
  * One limiter per user and one per workspace, both per minute; skipped in tests so suites stay
  * deterministic (the limiter factory is exported so a test can still exercise it).
  */
-export const FEATURE_SPEC_AI_WINDOW_MS = 60 * 1000;
-export const FEATURE_SPEC_AI_USER_LIMIT = 10;
-export const FEATURE_SPEC_AI_WORKSPACE_LIMIT = 30;
+const FEATURE_SPEC_AI_WINDOW_MS = 60 * 1000;
+const FEATURE_SPEC_AI_USER_LIMIT = 10;
+const FEATURE_SPEC_AI_WORKSPACE_LIMIT = 30;
 
 const message = {
   code: 'RATE_LIMITED',
   message: 'Too many AI requests. Please wait a moment before trying again.',
 };
 
-export function createFeatureSpecAiRateLimiter(options: {
+function createFeatureSpecAiRateLimiter(options: {
   identifier: string;
   limit: number;
   key: (req: Request) => string;

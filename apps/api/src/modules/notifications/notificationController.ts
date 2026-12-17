@@ -10,9 +10,9 @@ import { notificationService } from './notificationService.js';
 import { fcmService } from '../../services/fcmService.js';
 import { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import type { WorkspaceRequest } from '../../policies/workspacePolicy.js';
-import { formatProblemDetails } from '../../http/problemDetails.js';
+import { sendProblemDetails } from '../../http/problemDetails.js';
 
-export class NotificationController {
+class NotificationController {
   /**
    * GET /v1/notifications
    * List user's in-app notifications with unread count and filters.
@@ -26,7 +26,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -45,7 +45,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -64,7 +64,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -83,7 +83,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -102,7 +102,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -119,7 +119,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }
@@ -136,7 +136,7 @@ export class NotificationController {
       return res.status(200).json({ data: result });
     } catch (err) {
       if (err instanceof ZodError || (err instanceof Error && err.message.includes(':'))) {
-        return formatProblemDetails(err, res);
+        return sendProblemDetails(res, err);
       }
       return next(err);
     }

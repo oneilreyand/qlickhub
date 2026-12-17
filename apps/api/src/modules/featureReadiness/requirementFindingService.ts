@@ -34,12 +34,9 @@ import {
   assertCanResolveRequirementFinding,
   triageGroupForRole,
 } from '../../policies/featureReadinessPolicy.js';
+import { iso } from '../../utils/dateUtils.js';
 
 const TRIAGE_GROUPS: RequirementFindingTriageGroup[] = ['product', 'development', 'qa'];
-
-function iso(value: Date | string): string {
-  return new Date(value).toISOString();
-}
 
 function formatClarification(
   item: RequirementFindingClarificationModel,
@@ -123,7 +120,7 @@ function positionsMatchDecision(
   return TRIAGE_GROUPS.every((group) => positions[group]?.id === decision.positionIds[group]);
 }
 
-export class RequirementFindingService {
+class RequirementFindingService {
   async getState(
     workspaceId: string,
     featureTaskId: string,

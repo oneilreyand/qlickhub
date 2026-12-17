@@ -52,13 +52,22 @@ import { CreateWorkspaceInput, UpdateWorkspaceInput } from '@qlick/contracts';
 import { canCreateWorkspace } from '../../../policies/workspacePolicy.js';
 import { storageService } from '../../../services/storageService.js';
 
-export function slugify(text: string): string {
+function slugify(text: string): string {
   return text
     .toLowerCase()
     .trim()
     .replace(/[^\w\s-]/g, '')
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Loads a Workspace by primary key or throws a canonical `NOT_FOUND` error.
+ */
+export async function requireWorkspace(workspaceId: string): Promise<WorkspaceModel> {
+  const workspace = await WorkspaceModel.findByPk(workspaceId);
+  if (!workspace) throw new Error('NOT_FOUND: Workspace not found.');
+  return workspace;
 }
 
 export async function createWorkspace(userId: string, input: CreateWorkspaceInput) {

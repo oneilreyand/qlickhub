@@ -69,6 +69,7 @@ import { fcmService } from '../../services/fcmService.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { evaluateQaCompletionGate } from '../releaseDecisions/qaEvidenceCompletionGate.js';
 import { iso } from '../../utils/dateUtils.js';
+import { formatTestRun } from './testRunFormatter.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { developerReadinessForOne } from './developerReadiness.js';
@@ -129,7 +130,7 @@ export interface QaScopeValidationResult {
   qaSubtask: TaskModel | null;
 }
 
-export async function validateQaDirectScope(params: {
+async function validateQaDirectScope(params: {
   workspaceId: string;
   actorId: string;
   requirementIds: string[];
@@ -452,27 +453,7 @@ function formatResult(result: TestResultWithEvidence): TestResult {
 }
 
 function formatRun(run: TestRunWithResult): TestRun {
-  return {
-    id: run.id,
-    workspaceId: run.workspaceId,
-    testCaseId: run.testCaseId,
-    featureTaskId: run.featureTaskId || null,
-    qaSubtaskId: run.qaSubtaskId || null,
-    testCycleId: run.testCycleId || null,
-    testCaseVersionId: run.testCaseVersionId || null,
-    readinessBaselineId: run.readinessBaselineId || null,
-    candidateFingerprint: run.candidateFingerprint || null,
-    retestBugId: run.retestBugId || null,
-    retestResolutionEventId: run.retestResolutionEventId || null,
-    build: run.build,
-    environment: run.environment,
-    status: run.status,
-    executorId: run.executorId,
-    startedAt: iso(run.startedAt),
-    completedAt: run.completedAt ? iso(run.completedAt) : null,
-    result: run.result ? formatResult(run.result) : null,
-    createdAt: iso(run.createdAt),
-  };
+  return formatTestRun(run, run.result ? formatResult(run.result) : null);
 }
 
 function formatQaTestCycle(cycle: QaTestCycleModel): QaTestCycle {
@@ -533,7 +514,54 @@ const testRunIncludes = [
   },
 ];
 
-export class TestManagementService {
+async function createRevisionWithCopiedMappings(params: {
+  workspaceId: string;
+  testCase: TestCaseModel;
+  requirementIds: string[];
+  latestVersion: TestCaseVersionModel;
+  lifecycleStatus: 'draft' | 'active';
+  actorId: string;
+  transaction: Transaction;
+}): Promise<TestCaseVersionModel> {
+  const isPublished = params.lifecycleStatus === 'active';
+  const revision = await TestCaseVersionModel.create(
+    {
+      workspaceId: params.workspaceId,
+      testCaseId: params.testCase.id,
+      revision: params.latestVersion.revision + 1,
+      lifecycleStatus: params.lifecycleStatus,
+      definitionSnapshot: snapshotTestCase(params.testCase, params.requirementIds),
+      authoredBy: params.actorId,
+      ...(isPublished
+        ? { publishedBy: params.actorId, publishedAt: new Date() }
+        : { publishedBy: null, publishedAt: null }),
+      supersedesVersionId: params.latestVersion.id,
+      origin: 'native_revision',
+    },
+    { transaction: params.transaction },
+  );
+
+  const priorMappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
+    where: { workspaceId: params.workspaceId, testCaseVersionId: params.latestVersion.id },
+    transaction: params.transaction,
+  });
+  if (priorMappings.length > 0) {
+    await TestCaseVersionAcceptanceCriterionModel.bulkCreate(
+      priorMappings.map((mapping) => ({
+        workspaceId: mapping.workspaceId,
+        testCaseVersionId: revision.id,
+        acceptanceCriterionId: mapping.acceptanceCriterionId,
+        mappingStatus: mapping.mappingStatus,
+        exclusionReason: mapping.exclusionReason,
+        mappedBy: params.actorId,
+      })),
+      { transaction: params.transaction },
+    );
+  }
+  return revision;
+}
+
+class TestManagementService {
   async listQaTestCycles(
     workspaceId: string,
     actorId: string,
@@ -1396,75 +1424,29 @@ export class TestManagementService {
             activityVersionId = latestVersion.id;
           } else {
             // Sudah pernah dijalankan → buat revisi baru (revision+1, active, publishedBy=QA), salin mapping AC, revisi lama tidak diubah
-            const revision = await TestCaseVersionModel.create(
-              {
-                workspaceId: input.workspaceId,
-                testCaseId: input.testCaseId,
-                revision: latestVersion.revision + 1,
-                lifecycleStatus: 'active',
-                definitionSnapshot: snapshotTestCase(testCase, requirementIds),
-                authoredBy: actorId,
-                publishedBy: actorId,
-                publishedAt: new Date(),
-                supersedesVersionId: latestVersion.id,
-                origin: 'native_revision',
-              },
-              { transaction },
-            );
-
-            const priorMappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
-              where: { workspaceId: input.workspaceId, testCaseVersionId: latestVersion.id },
+            const revision = await createRevisionWithCopiedMappings({
+              workspaceId: input.workspaceId,
+              testCase,
+              requirementIds,
+              latestVersion,
+              lifecycleStatus: 'active',
+              actorId,
               transaction,
             });
-            if (priorMappings.length > 0) {
-              await TestCaseVersionAcceptanceCriterionModel.bulkCreate(
-                priorMappings.map((mapping) => ({
-                  workspaceId: mapping.workspaceId,
-                  testCaseVersionId: revision.id,
-                  acceptanceCriterionId: mapping.acceptanceCriterionId,
-                  mappingStatus: mapping.mappingStatus,
-                  exclusionReason: mapping.exclusionReason,
-                  mappedBy: actorId,
-                })),
-                { transaction },
-              );
-            }
             activityAction = 'test_case_revision_created';
             activityVersionId = revision.id;
           }
         } else {
           // previousStatus === 'draft' -> creates new draft revision
-          const revision = await TestCaseVersionModel.create(
-            {
-              workspaceId: input.workspaceId,
-              testCaseId: input.testCaseId,
-              revision: latestVersion.revision + 1,
-              lifecycleStatus: 'draft',
-              definitionSnapshot: snapshotTestCase(testCase, requirementIds),
-              authoredBy: actorId,
-              supersedesVersionId: latestVersion.id,
-              origin: 'native_revision',
-            },
-            { transaction },
-          );
-
-          const priorMappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
-            where: { workspaceId: input.workspaceId, testCaseVersionId: latestVersion.id },
+          const revision = await createRevisionWithCopiedMappings({
+            workspaceId: input.workspaceId,
+            testCase,
+            requirementIds,
+            latestVersion,
+            lifecycleStatus: 'draft',
+            actorId,
             transaction,
           });
-          if (priorMappings.length > 0) {
-            await TestCaseVersionAcceptanceCriterionModel.bulkCreate(
-              priorMappings.map((mapping) => ({
-                workspaceId: mapping.workspaceId,
-                testCaseVersionId: revision.id,
-                acceptanceCriterionId: mapping.acceptanceCriterionId,
-                mappingStatus: mapping.mappingStatus,
-                exclusionReason: mapping.exclusionReason,
-                mappedBy: actorId,
-              })),
-              { transaction },
-            );
-          }
           activityAction = 'test_case_revision_created';
           activityVersionId = revision.id;
         }
@@ -1478,38 +1460,15 @@ export class TestManagementService {
           (previousStatus === 'draft' && requestedStatus === 'active') ||
           (previousStatus === 'active' && requestedStatus === 'draft');
         if (requiresImmutableLifecycleRevision) {
-          const revision = await TestCaseVersionModel.create(
-            {
-              workspaceId: input.workspaceId,
-              testCaseId: input.testCaseId,
-              revision: latestVersion.revision + 1,
-              lifecycleStatus: requestedStatus,
-              definitionSnapshot: snapshotTestCase(testCase, requirementIds),
-              authoredBy: actorId,
-              publishedBy: requestedStatus === 'active' ? actorId : null,
-              publishedAt: requestedStatus === 'active' ? new Date() : null,
-              supersedesVersionId: latestVersion.id,
-              origin: 'native_revision',
-            },
-            { transaction },
-          );
-          const priorMappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
-            where: { workspaceId: input.workspaceId, testCaseVersionId: latestVersion.id },
+          const revision = await createRevisionWithCopiedMappings({
+            workspaceId: input.workspaceId,
+            testCase,
+            requirementIds,
+            latestVersion,
+            lifecycleStatus: requestedStatus,
+            actorId,
             transaction,
           });
-          if (priorMappings.length > 0) {
-            await TestCaseVersionAcceptanceCriterionModel.bulkCreate(
-              priorMappings.map((mapping) => ({
-                workspaceId: mapping.workspaceId,
-                testCaseVersionId: revision.id,
-                acceptanceCriterionId: mapping.acceptanceCriterionId,
-                mappingStatus: mapping.mappingStatus,
-                exclusionReason: mapping.exclusionReason,
-                mappedBy: actorId,
-              })),
-              { transaction },
-            );
-          }
           activityVersionId = revision.id;
         } else {
           await latestVersion.update(

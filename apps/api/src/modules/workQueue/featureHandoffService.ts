@@ -15,7 +15,7 @@ import { iso } from '../../utils/dateUtils.js';
  * subtasks, newest first. Readable by any active workspace member, like task comments. `forYou`
  * is a label only and grants nothing.
  */
-export class FeatureHandoffService {
+class FeatureHandoffService {
   async list(
     workspaceId: string,
     featureTaskId: string,

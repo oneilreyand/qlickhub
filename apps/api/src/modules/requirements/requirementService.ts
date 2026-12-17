@@ -33,39 +33,66 @@ import {
   BulkCorrectTaskRequirementsResponse,
 } from '@qlick/contracts';
 import { Op } from 'sequelize';
+import { iso } from '../../utils/dateUtils.js';
 
-function formatRequirement(r: RequirementModel | Record<string, any>): Requirement {
-  const json = typeof (r as any).toJSON === 'function' ? (r as any).toJSON() : r;
+function unwrapJson(
+  record: Record<string, unknown> & { toJSON?: () => Record<string, unknown> },
+): Record<string, unknown> {
+  return typeof record.toJSON === 'function' ? record.toJSON() : record;
+}
+
+export function formatRequirement(
+  r:
+    | RequirementModel
+    | (Pick<RequirementModel, 'id' | 'workspaceId' | 'code' | 'title' | 'status' | 'createdBy'> & {
+        description?: string | null;
+        url?: string | null;
+        createdAt?: Date | string | null;
+        updatedAt?: Date | string | null;
+      }),
+): Requirement {
+  const json = unwrapJson(
+    r as Record<string, unknown> & { toJSON?: () => Record<string, unknown> },
+  );
   return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    code: json.code,
-    title: json.title,
-    description: json.description || null,
-    url: json.url || null,
-    status: json.status,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    id: json.id as string,
+    workspaceId: json.workspaceId as string,
+    code: json.code as string,
+    title: json.title as string,
+    description: (json.description as string | null | undefined) || null,
+    url: (json.url as string | null | undefined) || null,
+    status: json.status as Requirement['status'],
+    createdBy: json.createdBy as string,
+    createdAt: iso(json.createdAt as Date | string | null | undefined),
+    updatedAt: iso(json.updatedAt as Date | string | null | undefined),
   };
 }
 
-function formatAcceptanceCriterion(
-  criterion: AcceptanceCriterionModel | Record<string, any>,
+export function formatAcceptanceCriterion(
+  criterion:
+    | AcceptanceCriterionModel
+    | (Pick<
+        AcceptanceCriterionModel,
+        'id' | 'workspaceId' | 'requirementId' | 'sequence' | 'text' | 'status' | 'createdBy'
+      > & {
+        createdAt?: Date | string | null;
+        updatedAt?: Date | string | null;
+      }),
 ): AcceptanceCriterion {
-  const json =
-    typeof (criterion as any).toJSON === 'function' ? (criterion as any).toJSON() : criterion;
+  const json = unwrapJson(
+    criterion as Record<string, unknown> & { toJSON?: () => Record<string, unknown> },
+  );
   return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    requirementId: json.requirementId,
-    sequence: json.sequence,
+    id: json.id as string,
+    workspaceId: json.workspaceId as string,
+    requirementId: json.requirementId as string,
+    sequence: json.sequence as number,
     code: `AC-${json.sequence}`,
-    text: json.text,
-    status: json.status,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    text: json.text as string,
+    status: json.status as AcceptanceCriterion['status'],
+    createdBy: json.createdBy as string,
+    createdAt: iso(json.createdAt as Date | string | null | undefined),
+    updatedAt: iso(json.updatedAt as Date | string | null | undefined),
   };
 }
 
@@ -115,7 +142,7 @@ function generateAutoRequirementCode(url?: string | null): string {
   return `${prefix}-${timeSuffix}${randomSuffix}`;
 }
 
-export class RequirementService {
+class RequirementService {
   async listWorkspaceRequirements(workspaceId: string, actorId: string): Promise<Requirement[]> {
     const member = await requireActiveMember(workspaceId, actorId);
     assertCanReadRequirements(member.role);

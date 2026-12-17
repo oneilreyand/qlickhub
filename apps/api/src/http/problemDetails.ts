@@ -92,82 +92,42 @@ export function toProblemDetail(err: unknown, options?: ProblemDetailsOptions): 
 
   if (err instanceof Error) {
     const msg = err.message;
-
-    if (msg.startsWith('NOT_FOUND:') || msg.startsWith('NOT_FOUND: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Not Found',
-        status: 404,
-        detail: msg.replace(/^NOT_FOUND:\s*/, '').trim(),
-        code: 'NOT_FOUND',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('BAD_REQUEST:') || msg.startsWith('BAD_REQUEST: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Bad Request',
-        status: 400,
-        detail: msg.replace(/^BAD_REQUEST:\s*/, '').trim(),
-        code: 'BAD_REQUEST',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('FORBIDDEN:') || msg.startsWith('FORBIDDEN: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Forbidden',
-        status: 403,
-        detail: msg.replace(/^FORBIDDEN:\s*/, '').trim(),
-        code: 'FORBIDDEN',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('CONFLICT:') || msg.startsWith('CONFLICT: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Conflict',
+    const prefixMappings: Array<{ prefix: string; status: number; title: string; code: string }> = [
+      { prefix: 'NOT_FOUND:', status: 404, title: 'Not Found', code: 'NOT_FOUND' },
+      { prefix: 'BAD_REQUEST:', status: 400, title: 'Bad Request', code: 'BAD_REQUEST' },
+      { prefix: 'FORBIDDEN:', status: 403, title: 'Forbidden', code: 'FORBIDDEN' },
+      {
+        prefix: 'CONFLICT:',
         status: 409,
-        detail: msg.replace(/^CONFLICT:\s*/, '').trim(),
+        title: 'Conflict',
         code: options?.conflictCode || 'CONFLICT',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('UNAUTHORIZED:') || msg.startsWith('UNAUTHORIZED: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Unauthorized',
-        status: 401,
-        detail: msg.replace(/^UNAUTHORIZED:\s*/, '').trim(),
-        code: 'UNAUTHORIZED',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('UNPROCESSABLE_ENTITY:') || msg.startsWith('UNPROCESSABLE_ENTITY: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Unprocessable Entity',
+      },
+      { prefix: 'UNAUTHORIZED:', status: 401, title: 'Unauthorized', code: 'UNAUTHORIZED' },
+      {
+        prefix: 'UNPROCESSABLE_ENTITY:',
         status: 422,
-        detail: msg.replace(/^UNPROCESSABLE_ENTITY:\s*/, '').trim(),
+        title: 'Unprocessable Entity',
         code: 'UNPROCESSABLE_ENTITY',
-      };
-      return ProblemDetailSchema.parse(problem);
-    }
-
-    if (msg.startsWith('TOO_MANY_REQUESTS:') || msg.startsWith('TOO_MANY_REQUESTS: ')) {
-      const problem: ProblemDetail = {
-        type: typeUri,
-        title: 'Too Many Requests',
+      },
+      {
+        prefix: 'TOO_MANY_REQUESTS:',
         status: 429,
-        detail: msg.replace(/^TOO_MANY_REQUESTS:\s*/, '').trim(),
+        title: 'Too Many Requests',
         code: 'TOO_MANY_REQUESTS',
-      };
-      return ProblemDetailSchema.parse(problem);
+      },
+    ];
+
+    for (const mapping of prefixMappings) {
+      if (msg.startsWith(mapping.prefix)) {
+        const problem: ProblemDetail = {
+          type: typeUri,
+          title: mapping.title,
+          status: mapping.status,
+          detail: msg.slice(mapping.prefix.length).trim(),
+          code: mapping.code,
+        };
+        return ProblemDetailSchema.parse(problem);
+      }
     }
   }
 

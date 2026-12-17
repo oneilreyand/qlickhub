@@ -1,7 +1,6 @@
 import { sequelize } from '../db/sequelize.js';
 import { reliableNotificationOutboxService } from '../modules/notifications/reliableNotificationOutboxService.js';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { RFC_UUID_PATTERN as UUID_PATTERN } from '../utils/validation.js';
 
 const usage = (): never => {
   throw new Error('Usage: notificationOutboxAdmin <summary|dead-letters|requeue> [outbox-id ...]');

@@ -21,10 +21,7 @@ import { UserCapacityModel, UserTimeOffModel } from '../../../db/models/index.js
  * - Time off stores only a date range, no reason.
  */
 
-export async function canManagePersonalCapacity(
-  actorId: string,
-  targetUserId: string,
-): Promise<boolean> {
+async function canManagePersonalCapacity(actorId: string, targetUserId: string): Promise<boolean> {
   if (actorId === targetUserId) return true;
   const rows = await sequelize.query<{ ok: number }>(
     `SELECT 1 AS ok

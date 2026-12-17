@@ -29,25 +29,41 @@ import {
 } from '@qlick/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Transaction } from 'sequelize';
+import { iso } from '../../utils/dateUtils.js';
+import { MODERN_UUID_PATTERN } from '../../utils/validation.js';
 
-function formatDocument(d: QaDocumentModel | Record<string, any>): QaDocument {
-  const json = typeof (d as any).toJSON === 'function' ? (d as any).toJSON() : d;
+export function formatDocument(
+  d:
+    | QaDocumentModel
+    | (Pick<
+        QaDocumentModel,
+        'id' | 'workspaceId' | 'title' | 'docType' | 'currentVersion' | 'createdBy'
+      > & {
+        folderId?: string | null;
+        status?: QaDocument['status'] | null;
+        ownerId?: string | null;
+        createdAt?: Date | string | null;
+        updatedAt?: Date | string | null;
+      }),
+): QaDocument {
+  const raw = d as Record<string, unknown> & { toJSON?: () => Record<string, unknown> };
+  const json = typeof raw.toJSON === 'function' ? raw.toJSON() : raw;
   return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    folderId: json.folderId || null,
-    title: json.title,
-    docType: json.docType,
-    status: json.status || 'draft',
-    ownerId: json.ownerId || null,
-    currentVersion: json.currentVersion,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    id: json.id as string,
+    workspaceId: json.workspaceId as string,
+    folderId: (json.folderId as string | null | undefined) || null,
+    title: json.title as string,
+    docType: json.docType as QaDocument['docType'],
+    status: (json.status as QaDocument['status'] | undefined) || 'draft',
+    ownerId: (json.ownerId as string | null | undefined) || null,
+    currentVersion: json.currentVersion as number,
+    createdBy: json.createdBy as string,
+    createdAt: iso(json.createdAt as Date | string | null | undefined),
+    updatedAt: iso(json.updatedAt as Date | string | null | undefined),
   };
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = MODERN_UUID_PATTERN;
 
 /** Stable UUID (v5 layout) for a legacy scope item that was stored with a non-UUID id. */
 function legacyScopeItemId(

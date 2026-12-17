@@ -107,7 +107,58 @@ type QaSignOffSnapshotReference = Pick<
   | 'candidateFingerprint'
 >;
 
-export class ReleaseDecisionService {
+async function resolveReleaseNotificationRecipients(params: {
+  workspaceId: string;
+  featureTaskId: string;
+  qaSubtaskId: string | null | undefined;
+  actorId: string;
+  extraRecipientIds?: Array<string | null | undefined>;
+  transaction: Transaction;
+}): Promise<{ feature: TaskModel | null; recipientIds: string[] }> {
+  const [feature, qaSubtask, developerSubtasks, activeWorkspaceMembers] = await Promise.all([
+    TaskModel.findByPk(params.featureTaskId, {
+      attributes: ['id', 'title', 'reporterId', 'assigneeId'],
+      transaction: params.transaction,
+    }),
+    params.qaSubtaskId
+      ? TaskModel.findByPk(params.qaSubtaskId, {
+          attributes: ['assigneeId'],
+          transaction: params.transaction,
+        })
+      : Promise.resolve(null),
+    TaskModel.findAll({
+      where: {
+        workspaceId: params.workspaceId,
+        parentTaskId: params.featureTaskId,
+        deliveryArea: { [Op.ne]: 'qa' },
+        assigneeId: { [Op.ne]: null },
+      },
+      attributes: ['assigneeId'],
+      transaction: params.transaction,
+    }),
+    WorkspaceMemberModel.findAll({
+      where: { workspaceId: params.workspaceId },
+      attributes: ['userId', 'role'],
+      transaction: params.transaction,
+    }),
+  ]);
+  const activeMemberIds = new Set(activeWorkspaceMembers.map((member) => member.userId));
+  const candidates = [
+    feature?.reporterId,
+    feature?.assigneeId,
+    qaSubtask?.assigneeId,
+    ...(params.extraRecipientIds ?? []),
+    ...developerSubtasks.map((task) => task.assigneeId),
+    ...activeWorkspaceMembers
+      .filter((member) => ['owner', 'admin', 'po'].includes(member.role))
+      .map((member) => member.userId),
+  ].filter((recipientId): recipientId is string =>
+    Boolean(recipientId && recipientId !== params.actorId && activeMemberIds.has(recipientId)),
+  );
+  return { feature, recipientIds: [...new Set(candidates)] };
+}
+
+class ReleaseDecisionService {
   async listWorkspaceReleaseReadiness(
     workspaceId: string,
     featureTaskIds: string[],
@@ -330,47 +381,16 @@ export class ReleaseDecisionService {
         { transaction },
       );
 
-      const [feature, qaSubtaskForRecipients, developerSubtasks, activeWorkspaceMembers] =
-        await Promise.all([
-          TaskModel.findByPk(input.featureTaskId, {
-            attributes: ['id', 'title', 'reporterId', 'assigneeId'],
-            transaction,
-          }),
-          TaskModel.findByPk(cycle.qaSubtaskId, {
-            attributes: ['assigneeId'],
-            transaction,
-          }),
-          TaskModel.findAll({
-            where: {
-              workspaceId: input.workspaceId,
-              parentTaskId: input.featureTaskId,
-              deliveryArea: { [Op.ne]: 'qa' },
-              assigneeId: { [Op.ne]: null },
-            },
-            attributes: ['assigneeId'],
-            transaction,
-          }),
-          WorkspaceMemberModel.findAll({
-            where: { workspaceId: input.workspaceId },
-            attributes: ['userId', 'role'],
-            transaction,
-          }),
-        ]);
-      const activeMemberIds = new Set(activeWorkspaceMembers.map((member) => member.userId));
-      const recipientIds = [
-        feature?.reporterId,
-        feature?.assigneeId,
-        qaSubtaskForRecipients?.assigneeId,
-        ...developerSubtasks.map((task) => task.assigneeId),
-        ...activeWorkspaceMembers
-          .filter((member) => ['owner', 'admin', 'po'].includes(member.role))
-          .map((member) => member.userId),
-      ].filter((recipientId): recipientId is string =>
-        Boolean(recipientId && recipientId !== actorId && activeMemberIds.has(recipientId)),
-      );
+      const { feature, recipientIds } = await resolveReleaseNotificationRecipients({
+        workspaceId: input.workspaceId,
+        featureTaskId: input.featureTaskId,
+        qaSubtaskId: cycle.qaSubtaskId,
+        actorId,
+        transaction,
+      });
       const outboxIds = await reliableNotificationOutboxService.enqueue(
         `qa-sign-off:${created.id}`,
-        [...new Set(recipientIds)].map((userId) => ({
+        recipientIds.map((userId) => ({
           userId,
           workspaceId: input.workspaceId,
           taskId: input.featureTaskId,
@@ -643,46 +663,17 @@ export class ReleaseDecisionService {
         { transaction },
       );
 
-      const [feature, qaSubtask, developerSubtasks, activeWorkspaceMembers] = await Promise.all([
-        TaskModel.findByPk(input.featureTaskId, {
-          attributes: ['id', 'title', 'reporterId', 'assigneeId'],
-          transaction,
-        }),
-        signOff.qaSubtaskId
-          ? TaskModel.findByPk(signOff.qaSubtaskId, { attributes: ['assigneeId'], transaction })
-          : Promise.resolve(null),
-        TaskModel.findAll({
-          where: {
-            workspaceId: input.workspaceId,
-            parentTaskId: input.featureTaskId,
-            deliveryArea: { [Op.ne]: 'qa' },
-            assigneeId: { [Op.ne]: null },
-          },
-          attributes: ['assigneeId'],
-          transaction,
-        }),
-        WorkspaceMemberModel.findAll({
-          where: { workspaceId: input.workspaceId },
-          attributes: ['userId', 'role'],
-          transaction,
-        }),
-      ]);
-      const activeMemberIds = new Set(activeWorkspaceMembers.map((member) => member.userId));
-      const recipientIds = [
-        feature?.reporterId,
-        feature?.assigneeId,
-        qaSubtask?.assigneeId,
-        signOff.signedBy,
-        ...developerSubtasks.map((task) => task.assigneeId),
-        ...activeWorkspaceMembers
-          .filter((member) => ['owner', 'admin', 'po'].includes(member.role))
-          .map((member) => member.userId),
-      ].filter((recipientId): recipientId is string =>
-        Boolean(recipientId && recipientId !== actorId && activeMemberIds.has(recipientId)),
-      );
+      const { feature, recipientIds } = await resolveReleaseNotificationRecipients({
+        workspaceId: input.workspaceId,
+        featureTaskId: input.featureTaskId,
+        qaSubtaskId: signOff.qaSubtaskId,
+        actorId,
+        extraRecipientIds: [signOff.signedBy],
+        transaction,
+      });
       const outboxIds = await reliableNotificationOutboxService.enqueue(
         `release-decision:${created.id}`,
-        [...new Set(recipientIds)].map((userId) => ({
+        recipientIds.map((userId) => ({
           userId,
           workspaceId: input.workspaceId,
           taskId: input.featureTaskId,

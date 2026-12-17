@@ -7,7 +7,7 @@ import {
   setupNotificationAssociations,
 } from './associations/index.js';
 
-export function setupAssociations() {
+function setupAssociations() {
   setupAuthAssociations();
   setupWorkspaceAssociations();
   setupTaskAssociations();

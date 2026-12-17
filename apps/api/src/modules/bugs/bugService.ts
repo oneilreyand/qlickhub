@@ -26,7 +26,6 @@ import type {
   BugRetestTimelineAttempt,
   CreateBugRetestRunInput,
   ReopenBugInput,
-  TestRun,
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
 import {
@@ -71,6 +70,7 @@ import {
 import { normalizeEvidenceUrl } from '../testManagement/evidenceNormalizer.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { iso } from '../../utils/dateUtils.js';
+import { formatTestRun } from '../testManagement/testRunFormatter.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
 import {
   assertTaskAccessForActor,
@@ -122,30 +122,6 @@ function formatBugEvidenceLink(link: BugEvidenceLinkModel): BugEvidenceLink {
     previewStatus: link.previewStatus,
     evidenceStage: link.evidenceStage,
     resolutionEventId: link.resolutionEventId || null,
-  };
-}
-
-function formatContextualRetestRun(run: TestRunModel): TestRun {
-  return {
-    id: run.id,
-    workspaceId: run.workspaceId,
-    testCaseId: run.testCaseId,
-    featureTaskId: run.featureTaskId || null,
-    qaSubtaskId: run.qaSubtaskId || null,
-    testCycleId: run.testCycleId || null,
-    testCaseVersionId: run.testCaseVersionId || null,
-    readinessBaselineId: run.readinessBaselineId || null,
-    candidateFingerprint: run.candidateFingerprint || null,
-    retestBugId: run.retestBugId || null,
-    retestResolutionEventId: run.retestResolutionEventId || null,
-    build: run.build,
-    environment: run.environment,
-    status: run.status,
-    executorId: run.executorId,
-    startedAt: iso(run.startedAt),
-    completedAt: run.completedAt ? iso(run.completedAt) : null,
-    result: null,
-    createdAt: iso(run.createdAt),
   };
 }
 
@@ -437,7 +413,7 @@ async function assertBugReadable(
   assertCanReadBug(role, actorId, bug, readable.includes(bug.featureTaskId));
 }
 
-export class BugService {
+class BugService {
   async getRetestHistory(
     workspaceId: string,
     bugId: string,
@@ -803,7 +779,7 @@ export class BugService {
             resolutionEventId: resolution.id,
             qaSubtaskId: existingRun.qaSubtaskId!,
             reused: true,
-            testRun: formatContextualRetestRun(existingRun),
+            testRun: formatTestRun(existingRun),
           };
         }
 
@@ -970,7 +946,7 @@ export class BugService {
           resolutionEventId: resolution.id,
           qaSubtaskId: qaSubtask.id,
           reused: false,
-          testRun: formatContextualRetestRun(run),
+          testRun: formatTestRun(run),
         };
       });
     } catch (error: any) {
@@ -991,7 +967,7 @@ export class BugService {
             resolutionEventId: pendingResolutionEventId,
             qaSubtaskId: existingRun.qaSubtaskId,
             reused: true,
-            testRun: formatContextualRetestRun(existingRun),
+            testRun: formatTestRun(existingRun),
           };
         }
         if (existingRun) {

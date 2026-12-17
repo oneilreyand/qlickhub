@@ -1002,7 +1002,7 @@ async function attachHandoffMessages(
   }
 }
 
-export class WorkQueueService {
+class WorkQueueService {
   async getRoleAwareQueue(workspaceId: string, actorId: string): Promise<RoleAwareWorkQueue> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(workspaceId, actorId, transaction);

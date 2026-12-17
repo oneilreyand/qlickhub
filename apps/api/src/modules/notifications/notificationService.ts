@@ -8,6 +8,7 @@ import {
 import { NotificationModel, UserModel, TaskModel, WorkspaceModel } from '../../db/models/index.js';
 import { fcmService } from '../../services/fcmService.js';
 import { realtimeEventBus } from '../../services/realtimeEventBus.js';
+import { addDays } from '../../utils/dateUtils.js';
 
 export interface CreateNotificationParams {
   userId: string;
@@ -65,8 +66,6 @@ export interface DeadlineReminderResult {
 }
 
 const toDateOnly = (date: Date): string => date.toISOString().slice(0, 10);
-const addDays = (date: Date, days: number): Date =>
-  new Date(date.getTime() + days * 24 * 60 * 60 * 1000);
 
 export function deadlineReminderWindow(now: Date): DeadlineReminderWindow {
   return {

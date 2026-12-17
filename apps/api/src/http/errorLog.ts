@@ -24,7 +24,7 @@ export function assignRequestId(req: Request, res: Response, next: NextFunction)
   next();
 }
 
-export function requestIdOf(req: Request | undefined): string | null {
+function requestIdOf(req: Request | undefined): string | null {
   return (req as RequestWithContext | undefined)?.requestId ?? null;
 }
 

@@ -32,7 +32,7 @@ export function specialtyValues(member: WorkspaceMemberModel): DeveloperSpecialt
   return rows.map((row) => row.specialty).sort();
 }
 
-export async function replaceSpecialties(
+async function replaceSpecialties(
   workspaceId: string,
   member: WorkspaceMemberModel,
   specialties: DeveloperSpecialty[],
