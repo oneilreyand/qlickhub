@@ -272,9 +272,9 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
       {/* 2. Unified ClickUp Toolbar */}
       <div className="rounded-2xl border border-stone-200/90 bg-white p-3.5 shadow-xs space-y-3 dark:border-stone-800 dark:bg-[#1C1A19]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-              <ListTodo className="h-4 w-4 text-stone-700 dark:text-[#B1E743]" aria-hidden="true" />
+              <ListTodo className="h-4 w-4 shrink-0 text-stone-700 dark:text-[#B1E743]" aria-hidden="true" />
               <span>Subtask Langsung ({subtasks.length})</span>
             </span>
             <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
@@ -282,7 +282,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
             {/* View Mode Switcher (Tabel | Timeline | Handoff) */}
             <div
               role="tablist"
