@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { NotificationDropdown } from '../components/NotificationDropdown';
+import { NotificationDropdown } from '../NotificationDropdown';
 
 const baseProps = {
   notifications: [],

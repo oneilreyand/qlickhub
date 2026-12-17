@@ -174,32 +174,36 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
           aria-label="Mode papan Kanban"
           className="flex items-center gap-1 rounded-xl border border-stone-200/80 bg-stone-100 p-0.5 dark:border-stone-700 dark:bg-stone-800/80"
         >
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant={boardMode === 'features' ? 'primary' : 'ghost'}
             role="tab"
             aria-selected={boardMode === 'features'}
             onClick={() => setBoardMode('features')}
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`min-h-0 rounded-lg px-2.5 py-1 text-xs ${
               boardMode === 'features'
-                ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                ? 'font-bold shadow-xs'
+                : 'font-semibold text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
             Semua Feature ({features.length})
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant={boardMode === 'subtasks' ? 'primary' : 'ghost'}
             role="tab"
             aria-selected={boardMode === 'subtasks'}
             onClick={() => setBoardMode('subtasks')}
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`min-h-0 rounded-lg px-2.5 py-1 text-xs ${
               boardMode === 'subtasks'
-                ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs'
-                : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                ? 'font-bold shadow-xs'
+                : 'font-semibold text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
             }`}
           >
             Subtask Feature
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -239,10 +243,12 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
                           key={feature.id}
                           className="rounded-xl border border-stone-200 bg-white p-3 shadow-xs transition hover:-translate-y-0.5 hover:border-[#B1E743] hover:shadow-sm dark:border-stone-800 dark:bg-[#1c1a19]"
                         >
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="ghost"
                             onClick={() => onSelect(feature)}
-                            className="w-full text-left focus:outline-none focus:ring-2 focus:ring-[#B1E743] rounded-lg"
+                            className="min-h-0 w-full justify-start rounded-lg px-0 text-left font-normal hover:bg-transparent dark:hover:bg-transparent [&>span]:block [&>span]:w-full"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="line-clamp-2 text-sm font-bold text-stone-900 dark:text-white">
@@ -261,18 +267,20 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
                                 {feature.startDate || '—'} → {feature.dueDate || '—'}
                               </p>
                             )}
-                          </button>
+                          </Button>
                           <div className="mt-2.5 border-t border-stone-100 pt-2 dark:border-stone-800">
-                            <button
+                            <Button
                               type="button"
+                              size="sm"
+                              variant="link"
                               onClick={() => {
                                 setBoardMode('subtasks');
                                 onSelectFeature(feature.id);
                               }}
-                              className="text-xs font-semibold text-[#3F6212] hover:underline dark:text-[#B1E743]"
+                              className="text-xs font-semibold text-[#3F6212] dark:text-[#B1E743]"
                             >
                               Lihat Kanban Subtask →
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       );
@@ -378,11 +386,13 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
                       </div>
                       <div className="space-y-3">
                         {columnTasks.map((task) => (
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant="outline"
                             key={task.id}
                             onClick={() => onSelect(task)}
-                            className="w-full rounded-xl border border-stone-200 bg-white p-3 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-[#B1E743] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[#B1E743] dark:border-stone-800 dark:bg-[#1c1a19]"
+                            className="min-h-0 w-full justify-start rounded-xl border border-stone-200 bg-white p-3 text-left font-normal shadow-xs transition hover:-translate-y-0.5 hover:border-[#B1E743] hover:bg-white hover:shadow-sm focus:ring-[#B1E743] dark:border-stone-800 dark:bg-[#1c1a19] dark:hover:border-[#B1E743] dark:hover:bg-[#1c1a19] [&>span]:block [&>span]:w-full"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <span className="line-clamp-2 text-sm font-bold text-stone-900 dark:text-white">
@@ -393,7 +403,7 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
                             <p className="mt-3 text-[11px] font-semibold text-stone-500 dark:text-stone-400">
                               {task.deliveryArea || 'delivery'} · Subtask
                             </p>
-                          </button>
+                          </Button>
                         ))}
                         {columnTasks.length === 0 && (
                           <div className="rounded-xl border border-dashed border-stone-300 p-4 text-center text-xs text-stone-500 dark:border-stone-700 dark:text-stone-400">

@@ -5,13 +5,13 @@ import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import type { InAppNotification } from '@qlick/contracts';
-import authReducer from '../../../store/authSlice';
-import folderReducer from '../../../store/folderSlice';
-import taskReducer from '../../../store/taskSlice';
-import uiReducer from '../../../store/uiSlice';
-import workspaceReducer from '../../../store/workspaceSlice';
-import { ThemeProvider } from '../../../lib/theme/ThemeContext';
-import { NotificationBell } from '../components/NotificationBell';
+import authReducer from '../../../../../store/authSlice';
+import folderReducer from '../../../../../store/folderSlice';
+import taskReducer from '../../../../../store/taskSlice';
+import uiReducer from '../../../../../store/uiSlice';
+import workspaceReducer from '../../../../../store/workspaceSlice';
+import { ThemeProvider } from '../../../../../lib/theme/ThemeContext';
+import { NotificationBell } from '../NotificationBell';
 
 const sampleNotification: InAppNotification = {
   id: 'notif-1',

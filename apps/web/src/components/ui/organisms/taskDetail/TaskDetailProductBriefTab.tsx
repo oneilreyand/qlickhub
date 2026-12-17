@@ -17,6 +17,7 @@ import { Card } from '../../atoms/Card';
 import { IconButton } from '../../atoms/IconButton';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
+import { Textarea } from '../../atoms/Textarea';
 import { RichTextEditor } from '../../molecules/RichTextEditor';
 import { PrdDiagramStudioModal } from './PrdDiagramStudioModal';
 
@@ -209,14 +210,14 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
               <label htmlFor={`${kind}-scope-${item.id}`} className="sr-only">
                 Item {heading} {index + 1}
               </label>
-              <input
+              <Input
                 type="text"
                 id={`${kind}-scope-${item.id}`}
                 aria-label={`Item ${heading} ${index + 1}`}
                 value={item.text}
                 onChange={(event) => updateScopeItem(kind, item.id, event.target.value)}
                 disabled={!canPlan || isSaving}
-                className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                className="min-h-0 rounded-xl bg-white py-2 text-xs font-medium focus:border-[#B1E743] focus:ring-[#B1E743]/20"
               />
               {canPlan && (
                 <IconButton
@@ -287,7 +288,7 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
         </h3>
         {items.map((item, index) => (
           <div key={item.id} className="flex items-center gap-2">
-            <input
+            <Input
               type="text"
               aria-label={`Item ${heading} ${index + 1}`}
               value={item.text}
@@ -300,7 +301,7 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
                 }
               }}
               disabled={!canPlan || isSaving}
-              className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="h-10 min-h-0 rounded-lg border-stone-300 bg-white text-sm focus:border-[#B1E743] focus:ring-[#B1E743]/30 dark:border-stone-700"
             />
             {canPlan && (
               <IconButton
@@ -317,14 +318,17 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
           </div>
         ))}
         {canPlan && (
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="link"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
             onClick={append}
             disabled={isSaving}
-            className="inline-flex h-8 items-center gap-1 rounded-md px-1 text-sm font-semibold text-lime-800 hover:underline disabled:opacity-60 dark:text-[#B1E743]"
+            className="h-8 px-1 text-sm font-semibold text-lime-800 dark:text-[#B1E743]"
           >
-            <Plus className="h-3.5 w-3.5" /> {addLabel}
-          </button>
+            {addLabel}
+          </Button>
         )}
       </section>
     );
@@ -407,32 +411,37 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
                 Konteks: kenapa Feature ini perlu ada?
               </label>
               {canPlan && (
-                <button
+                <Button
                   type="button"
+                  size="sm"
+                  variant="link"
+                  leftIcon={<GitFork className="h-3 w-3" />}
                   onClick={() => setIsStudioOpen(true)}
                   disabled={isSaving}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#166534] hover:underline dark:text-[#B1E743]"
+                  className="text-xs font-semibold text-[#166534] dark:text-[#B1E743]"
                 >
-                  <GitFork className="h-3 w-3" /> Tambah Diagram
-                </button>
+                  Tambah Diagram
+                </Button>
               )}
             </div>
-            <textarea
+            <Textarea
               id="product-brief-context"
               rows={4}
               value={contentMarkdown}
               onChange={(event) => setContentMarkdown(event.target.value)}
               disabled={!canPlan || isSaving}
               placeholder="Jelaskan masalah dan hasil yang diharapkan pengguna."
-              className="w-full resize-y rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm leading-relaxed text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+              className="resize-y rounded-lg border-stone-300 bg-white px-3 py-2.5 text-sm leading-relaxed focus:border-[#B1E743] focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700"
             />
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="link"
               onClick={() => setAdvanced(true)}
-              className="text-xs text-stone-500 underline hover:text-stone-800 dark:text-stone-400"
+              className="text-xs text-stone-500 underline hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
             >
               Format lanjutan (judul, tautan, gambar)
-            </button>
+            </Button>
           </div>
         )}
         {!advanced && (

@@ -10,6 +10,7 @@ import {
 import { AnimatedCounter } from '../../atoms/AnimatedCounter';
 import { SearchInput } from '../../molecules/SearchInput';
 import { DateRange, DateRangePicker } from '../../molecules/DateRangePicker';
+import { Button } from '../../atoms/Button';
 import { Select } from '../../atoms/Select';
 
 interface TaskHubControlsBarProps {
@@ -69,12 +70,14 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
 
         <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-stone-500 dark:text-stone-400">
           {viewMode === 'timeline' && onToggleExpand && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               onClick={onToggleExpand}
-              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all ${
+              className={`min-h-0 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all ${
                 isExpanded
-                  ? 'border-[#B1E743]/40 bg-[#B1E743]/20 text-[#141413] shadow-xs dark:border-[#B1E743]/40 dark:bg-[#B1E743]/20 dark:text-[#B1E743]'
+                  ? 'border-[#B1E743]/40 bg-[#B1E743]/20 text-[#141413] shadow-xs hover:bg-[#B1E743]/30 dark:border-[#B1E743]/40 dark:bg-[#B1E743]/20 dark:text-[#B1E743]'
                   : 'border-stone-200/80 bg-stone-100 text-stone-600 hover:bg-stone-200/70 dark:border-stone-700/80 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
               }`}
               title={
@@ -84,18 +87,20 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
               }
               aria-label={isExpanded ? 'Timeline lebar normal' : 'Buka timeline selebar layar'}
             >
-              {isExpanded ? (
-                <>
-                  <Minimize2 className="h-3.5 w-3.5 text-[#141413] dark:text-[#B1E743]" />
-                  <span className="hidden sm:inline">Lebar Normal</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />
-                  <span className="hidden sm:inline">Lebar Penuh</span>
-                </>
-              )}
-            </button>
+              <span className="inline-flex items-center gap-1.5">
+                {isExpanded ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5 text-[#141413] dark:text-[#B1E743]" />
+                    <span className="hidden sm:inline">Lebar Normal</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />
+                    <span className="hidden sm:inline">Lebar Penuh</span>
+                  </>
+                )}
+              </span>
+            </Button>
           )}
 
           <span className="inline-flex items-center rounded-full border border-stone-200/70 bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-700 dark:border-stone-700/70 dark:bg-stone-800 dark:text-stone-300">
@@ -107,53 +112,59 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
       {/* ClickUp-style underline view tabs + involvement scope */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-stone-200 dark:border-stone-800">
         <div role="tablist" aria-label="Tampilan Task Hub" className="flex items-center gap-1">
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={() => onViewModeChange('table')}
             aria-pressed={viewMode === 'table'}
             role="tab"
             aria-selected={viewMode === 'table'}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+            leftIcon={<TableIcon className="h-3.5 w-3.5" />}
+            className={`min-h-0 -mb-px rounded-none border-b-2 px-3 py-2 text-xs font-bold hover:bg-transparent dark:hover:bg-transparent ${
               viewMode === 'table'
                 ? 'border-[#B1E743] text-stone-900 dark:text-white'
                 : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
             }`}
           >
-            <TableIcon className="h-3.5 w-3.5" />
-            <span>Daftar</span>
-          </button>
-          <button
+            Daftar
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={() => onViewModeChange('kanban')}
             aria-pressed={viewMode === 'kanban'}
             role="tab"
             aria-selected={viewMode === 'kanban'}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+            leftIcon={<KanbanSquare className="h-3.5 w-3.5" />}
+            className={`min-h-0 -mb-px rounded-none border-b-2 px-3 py-2 text-xs font-bold hover:bg-transparent dark:hover:bg-transparent ${
               viewMode === 'kanban'
                 ? 'border-[#B1E743] text-stone-900 dark:text-white'
                 : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
             }`}
           >
-            <KanbanSquare className="h-3.5 w-3.5" />
-            <span>Kanban</span>
-          </button>
-          <button
+            Kanban
+          </Button>
+          <Button
             type="button"
+            size="sm"
+            variant="ghost"
             onClick={() => onViewModeChange('timeline')}
             aria-label="Jadwal Feature"
             title="Lihat parent Feature per folder dan buka untuk melihat Subtask setiap peran"
             aria-pressed={viewMode === 'timeline'}
             role="tab"
             aria-selected={viewMode === 'timeline'}
-            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+            leftIcon={<CalendarRange className="h-3.5 w-3.5 text-amber-500" />}
+            className={`min-h-0 -mb-px rounded-none border-b-2 px-3 py-2 text-xs font-bold hover:bg-transparent dark:hover:bg-transparent ${
               viewMode === 'timeline'
                 ? 'border-[#B1E743] text-stone-900 dark:text-white'
                 : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
             }`}
           >
-            <CalendarRange className="h-3.5 w-3.5 text-amber-500" />
-            <span>Jadwal</span>
-          </button>
+            Jadwal
+          </Button>
         </div>
 
         {/* Involvement Scope Toggle: Semua Feature vs Melibatkan Saya */}
@@ -163,31 +174,35 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
             aria-label="Filter keterlibatan feature"
             className="mb-1.5 flex shrink-0 items-center rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 dark:border-stone-700/80 dark:bg-stone-800/80"
           >
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="ghost"
               onClick={() => onInvolvementFilterChange('all')}
               aria-pressed={involvementFilter === 'all'}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+              className={`min-h-0 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                 involvementFilter === 'all'
-                  ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-900 dark:text-white'
-                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                  ? 'bg-white text-stone-900 shadow-xs hover:bg-white dark:bg-stone-900 dark:text-white dark:hover:bg-stone-900'
+                  : 'text-stone-600 hover:bg-transparent hover:text-stone-900 dark:text-stone-400 dark:hover:bg-transparent dark:hover:text-white'
               }`}
             >
-              <span>Semua Feature</span>
-            </button>
-            <button
+              Semua Feature
+            </Button>
+            <Button
               type="button"
+              size="sm"
+              variant={involvementFilter === 'mine' ? 'primary' : 'ghost'}
               onClick={() => onInvolvementFilterChange('mine')}
               aria-label="Filter Feature yang melibatkan saya"
               aria-pressed={involvementFilter === 'mine'}
-              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+              className={`min-h-0 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                 involvementFilter === 'mine'
-                  ? 'bg-[#B1E743] text-[#141413] shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+                  ? 'shadow-xs'
+                  : 'text-stone-600 hover:bg-transparent hover:text-stone-900 dark:text-stone-400 dark:hover:bg-transparent dark:hover:text-white'
               }`}
             >
-              <span>Melibatkan Saya</span>
-            </button>
+              Melibatkan Saya
+            </Button>
           </div>
         )}
       </div>

@@ -2,16 +2,17 @@ import React, { useRef, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { InAppNotification } from '@qlick/contracts';
-import { useAppDispatch, useAppSelector } from '../../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
 import {
   markNotificationAsReadThunk,
   markAllNotificationsAsReadThunk,
   clearInAppNotificationsThunk,
-} from '../../../store/uiSlice';
-import { useDismissableLayer } from '../../../hooks/useDismissableLayer';
-import { useFcmNotifications } from '../../../hooks/useFcmNotifications';
+} from '../../../../store/uiSlice';
+import { useDismissableLayer } from '../../../../hooks/useDismissableLayer';
+import { useFcmNotifications } from '../../../../hooks/useFcmNotifications';
+import { IconButton } from '../../atoms/IconButton';
 import { NotificationDropdown } from './NotificationDropdown';
-import { getBugWorkPath } from '../../../lib/utils/taskRoutes';
+import { getBugWorkPath } from '../../../../lib/utils/taskRoutes';
 
 interface NotificationBellProps {
   className?: string;
@@ -64,10 +65,11 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className = 
 
   return (
     <div className={`relative ${className}`} ref={notificationRef}>
-      <button
+      <IconButton
+        label="Notifikasi"
+        size="sm"
         onClick={() => setShowNotifications(!showNotifications)}
-        aria-label="Notifikasi"
-        className="relative grid h-10 w-10 place-items-center rounded-full border border-stone-200/90 bg-white text-stone-600 hover:bg-stone-100 transition-all dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300"
+        className="relative rounded-full"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
@@ -75,7 +77,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ className = 
             {unreadCount}
           </span>
         )}
-      </button>
+      </IconButton>
 
       {showNotifications && (
         <NotificationDropdown
