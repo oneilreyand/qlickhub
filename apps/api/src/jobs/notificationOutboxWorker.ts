@@ -8,7 +8,7 @@ const parseBatchSize = (value: string | undefined): number => {
   return Number.isFinite(parsed) && parsed > 0 ? Math.min(parsed, 500) : DEFAULT_BATCH_SIZE;
 };
 
-export const dispatchNotificationOutboxBatch = async (
+const dispatchNotificationOutboxBatch = async (
   batchSize = parseBatchSize(process.env.NOTIFICATION_OUTBOX_BATCH_SIZE),
 ): Promise<void> => {
   await sequelize.authenticate();

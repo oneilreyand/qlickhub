@@ -32,7 +32,7 @@ function getEndOfMonth(date: Date): string {
   return `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
 }
 
-export class CapacityService {
+class CapacityService {
   /**
    * Preview schedule conflicts for a candidate subtask assignment.
    * Inclusive overlap: existing.startDate <= candidate.dueDate && existing.dueDate >= candidate.startDate

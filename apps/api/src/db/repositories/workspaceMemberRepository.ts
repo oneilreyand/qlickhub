@@ -35,7 +35,7 @@ export async function requireActiveMember(
  * ADR-049: a `support` member may only use the ticket module. Every other membership check
  * refuses the role unless the caller opts in explicitly.
  */
-export function assertSupportAllowed(role: string, allowSupport = false): void {
+function assertSupportAllowed(role: string, allowSupport = false): void {
   if (role === 'support' && !allowSupport) {
     throw new Error('FORBIDDEN: Support members can only open user tickets in this workspace.');
   }

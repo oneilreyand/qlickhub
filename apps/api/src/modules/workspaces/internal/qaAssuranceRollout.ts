@@ -11,6 +11,7 @@ import {
 } from '../../../db/models/index.js';
 import { requireActiveMember } from '../../../db/repositories/workspaceMemberRepository.js';
 import { canUpdateQaAssuranceRollout } from '../../../policies/workspacePolicy.js';
+import { requireWorkspace } from './workspaceLifecycle.js';
 
 const formatSettings = (settings: QaAssuranceRolloutSettingsModel): QaAssuranceRolloutSettings => ({
   workspaceId: settings.workspaceId,
@@ -19,12 +20,6 @@ const formatSettings = (settings: QaAssuranceRolloutSettingsModel): QaAssuranceR
   createdAt: settings.createdAt.toISOString(),
   updatedAt: settings.updatedAt.toISOString(),
 });
-
-async function requireWorkspace(workspaceId: string) {
-  const workspace = await WorkspaceModel.findByPk(workspaceId);
-  if (!workspace) throw new Error('NOT_FOUND: Workspace not found.');
-  return workspace;
-}
 
 export async function getQaAssuranceRollout(
   workspaceId: string,

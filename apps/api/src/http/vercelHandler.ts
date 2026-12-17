@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createApp } from '../app.js';
 
-export const REWRITE_PREFIXES = [
+const REWRITE_PREFIXES = [
   '/v1/',
   '/oauth/',
   '/.well-known/oauth-authorization-server/',

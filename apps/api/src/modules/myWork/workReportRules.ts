@@ -13,20 +13,18 @@ import {
   type WorkingDayCalendar,
 } from '../workspaces/internal/workingDays.js';
 
+import { addDaysToIsoDate, DAY_MS } from '../../utils/dateUtils.js';
+
 /**
  * MY-WORK-REPORT P1/P2 (ADR-044): pure punctuality and daily-load rules on already-loaded rows,
  * so they can be unit-tested with numbers worked out by hand.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
-}
+export { addDaysToIsoDate as addDays };
 
 export function eachDate(from: string, to: string): string[] {
   const dates: string[] = [];
-  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  for (let date = from; date <= to; date = addDaysToIsoDate(date, 1)) dates.push(date);
   return dates;
 }
 

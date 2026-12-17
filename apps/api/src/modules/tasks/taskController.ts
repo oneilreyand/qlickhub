@@ -20,7 +20,7 @@ import { taskService } from './taskService.js';
 import { taskDiscussionService } from './taskDiscussionService.js';
 import { taskAcceptanceCheckService } from './taskAcceptanceCheckService.js';
 import { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
-import { formatProblemDetails, toProblemDetail } from '../../http/problemDetails.js';
+import { sendProblemDetails, toProblemDetail } from '../../http/problemDetails.js';
 
 function formatTaskProblemDetails(error: unknown, res: Response): void {
   if (error instanceof FeatureScheduleError) {
@@ -28,10 +28,10 @@ function formatTaskProblemDetails(error: unknown, res: Response): void {
     res.status(problem.status).json({ ...problem, code: error.code });
     return;
   }
-  formatProblemDetails(error, res);
+  sendProblemDetails(res, error);
 }
 
-export class TaskController {
+class TaskController {
   async listTasks(req: AuthenticatedRequest, res: Response, _next: NextFunction): Promise<void> {
     try {
       const workspaceId = req.params.workspaceId || (req.query.workspaceId as string);
@@ -49,7 +49,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -71,7 +71,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -97,7 +97,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -114,7 +114,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -134,7 +134,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -160,7 +160,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -186,7 +186,7 @@ export class TaskController {
       );
       res.status(201).json({ data: comment });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -210,7 +210,7 @@ export class TaskController {
       );
       res.status(200).json({ data: comment });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -232,7 +232,7 @@ export class TaskController {
       );
       res.status(200).json({ data: comment });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -302,7 +302,7 @@ export class TaskController {
       );
       res.status(200).json({ data: result });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -315,7 +315,7 @@ export class TaskController {
       const task = await taskService.moveTask(req.user!.userId, workspaceId, taskId, input);
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -328,7 +328,7 @@ export class TaskController {
       const task = await taskService.completeTask(req.user!.userId, workspaceId, taskId, input);
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -346,7 +346,7 @@ export class TaskController {
       );
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -358,7 +358,7 @@ export class TaskController {
       await taskService.deleteTask(workspaceId, taskId, req.user!.userId);
       res.status(200).json({ data: { success: true } });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -391,7 +391,7 @@ export class TaskController {
       );
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -406,7 +406,7 @@ export class TaskController {
       );
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 
@@ -421,7 +421,7 @@ export class TaskController {
       );
       res.status(200).json({ data: task });
     } catch (err) {
-      formatProblemDetails(err, res);
+      sendProblemDetails(res, err);
     }
   }
 }

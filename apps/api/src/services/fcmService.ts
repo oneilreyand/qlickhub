@@ -62,7 +62,7 @@ function initializeFirebaseAdmin(): App | null {
   }
 }
 
-export class FcmService {
+class FcmService {
   constructor() {
     initializeFirebaseAdmin();
   }

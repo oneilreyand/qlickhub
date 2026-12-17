@@ -15,10 +15,10 @@ const CHANNEL_PREFIX = 'leader:';
 const COALESCE_MS = 1500;
 const pending = new Map<string, NodeJS.Timeout>();
 
-export const leaderChannel = (workspaceId: string) => `${CHANNEL_PREFIX}${workspaceId}`;
+const leaderChannel = (workspaceId: string) => `${CHANNEL_PREFIX}${workspaceId}`;
 
 /** Coalesces bursts (bulk updates) into one event per Workspace. */
-export function notifyLeaderPipelineChanged(workspaceId: string): void {
+function notifyLeaderPipelineChanged(workspaceId: string): void {
   if (pending.has(workspaceId)) return;
   const timer = setTimeout(() => {
     pending.delete(workspaceId);

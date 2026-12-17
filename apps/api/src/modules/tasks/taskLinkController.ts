@@ -8,8 +8,7 @@ import {
 import { TaskLinkNotFoundError, TaskNotFoundError, taskLinkService } from './taskLinkService.js';
 import { assertCanReadTaskLinks, assertCanManageTaskLinks } from '../../policies/taskLinkPolicy.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 
 /** Malformed ids are unknown tasks/links (404), not database errors (500). */
 function assertIds(taskId: string, linkId?: string) {

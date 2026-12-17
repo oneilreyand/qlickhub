@@ -13,16 +13,19 @@ import {
   TestResultModel,
 } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { iso } from '../../utils/dateUtils.js';
+import { formatDocument } from '../qaDocuments/qaDocumentService.js';
+import {
+  formatAcceptanceCriterion,
+  formatRequirement,
+} from '../requirements/requirementService.js';
 import {
   RequirementTestCase,
   CreateRequirementTestCaseInput,
   WorkspaceTraceabilitySummary,
   TraceabilityMatrixNode,
   TraceabilityCoverageStatus,
-  Requirement,
-  AcceptanceCriterion,
   Task,
-  QaDocument,
   ParentTaskDeliveryTrace,
   DeliveryTraceStructuralStatus,
   DeliveryTraceExecutionStatus,
@@ -124,41 +127,6 @@ async function loadVersionedRequirementTestCases(
   return mapped;
 }
 
-function formatRequirement(r: RequirementModel | Record<string, any>): Requirement {
-  const json = typeof (r as any).toJSON === 'function' ? (r as any).toJSON() : r;
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    code: json.code,
-    title: json.title,
-    description: json.description || null,
-    url: json.url || null,
-    status: json.status,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
-  };
-}
-
-function formatAcceptanceCriterion(
-  criterion: AcceptanceCriterionModel | Record<string, any>,
-): AcceptanceCriterion {
-  const json =
-    typeof (criterion as any).toJSON === 'function' ? (criterion as any).toJSON() : criterion;
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    requirementId: json.requirementId,
-    sequence: json.sequence,
-    code: `AC-${json.sequence}`,
-    text: json.text,
-    status: json.status,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
-  };
-}
-
 function percentage(numerator: number, denominator: number): number | null {
   if (denominator === 0) return null;
   return Math.round((numerator / denominator) * 1000) / 10;
@@ -186,43 +154,27 @@ function executionStatus(
   return 'passing';
 }
 
-function formatTask(t: TaskModel | Record<string, any>): Task {
-  const json = typeof (t as any).toJSON === 'function' ? (t as any).toJSON() : t;
+function formatTask(t: TaskModel | Record<string, unknown>): Task {
+  const raw = t as Record<string, unknown> & { toJSON?: () => Record<string, unknown> };
+  const json = typeof raw.toJSON === 'function' ? raw.toJSON() : raw;
   return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    folderId: json.folderId || null,
-    parentTaskId: json.parentTaskId || null,
-    deliveryArea: json.deliveryArea || null,
-    title: json.title,
-    description: json.description || null,
-    status: json.status,
-    priority: json.priority,
-    position: json.position ?? 0,
-    assigneeId: json.assigneeId || null,
-    reporterId: json.reporterId,
-    startDate: json.startDate || null,
-    dueDate: json.dueDate || null,
-    completedAt: json.completedAt ? new Date(json.completedAt).toISOString() : null,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
-  };
-}
-
-function formatDocument(d: QaDocumentModel | Record<string, any>): QaDocument {
-  const json = typeof (d as any).toJSON === 'function' ? (d as any).toJSON() : d;
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    folderId: json.folderId || null,
-    title: json.title,
-    docType: json.docType,
-    status: json.status || 'draft',
-    ownerId: json.ownerId || null,
-    currentVersion: json.currentVersion,
-    createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    id: json.id as string,
+    workspaceId: json.workspaceId as string,
+    folderId: (json.folderId as string | null | undefined) || null,
+    parentTaskId: (json.parentTaskId as string | null | undefined) || null,
+    deliveryArea: (json.deliveryArea as Task['deliveryArea'] | undefined) || null,
+    title: json.title as string,
+    description: (json.description as string | null | undefined) || null,
+    status: json.status as Task['status'],
+    priority: json.priority as Task['priority'],
+    position: (json.position as number | undefined) ?? 0,
+    assigneeId: (json.assigneeId as string | null | undefined) || null,
+    reporterId: json.reporterId as string,
+    startDate: (json.startDate as string | null | undefined) || null,
+    dueDate: (json.dueDate as string | null | undefined) || null,
+    completedAt: json.completedAt ? iso(json.completedAt as Date | string) : null,
+    createdAt: iso(json.createdAt as Date | string | null | undefined),
+    updatedAt: iso(json.updatedAt as Date | string | null | undefined),
   };
 }
 

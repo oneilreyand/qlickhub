@@ -33,7 +33,7 @@ function formatTransaction(transaction: QrisSandboxTransactionModel): QrisSandbo
   };
 }
 
-export class QrisSandboxService {
+class QrisSandboxService {
   async createTransaction(
     actorId: string,
     input: CreateQrisSandboxTransactionInput,

@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { MyWorkReportQuerySchema } from '@qlick/contracts';
 import { authenticate, type AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
 import { getEffortBaseline } from './fairness.js';
 import { getMyWorkReport, toWorkReportCsv } from './workReport.js';
@@ -34,7 +35,6 @@ myWorkRoutes.get('/me/work-report', async (req: AuthenticatedRequest, res: Respo
 
 // MY-WORK-REPORT P3 (ADR-044 butir 5): median working days per effort in one Workspace, for the
 // hint next to the effort picker. Aggregates only; readable by any active member.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 myWorkRoutes.get(
   '/workspaces/:workspaceId/effort-baseline',
   authenticate,

@@ -87,7 +87,7 @@ function activeSiblings(
   return folders.filter((candidate) => candidate.parentFolderId === parentFolderId);
 }
 
-export class FolderService {
+class FolderService {
   /**
    * Fetches 2-level folder tree for a workspace.
    */

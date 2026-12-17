@@ -233,30 +233,10 @@ class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAdapter {
   }
 
   private async getWorkspaceFolderId(workspaceId: string): Promise<string> {
-    const cached = this.workspaceFolderIds.get(workspaceId);
-    if (cached) return cached;
+    const existingFolderId = await this.findWorkspaceFolderId(workspaceId);
+    if (existingFolderId) return existingFolderId;
 
     const folderName = `workspace-${workspaceId}`;
-    const query = [
-      `name = '${folderName.replace(/'/g, "\\'")}'`,
-      `mimeType = 'application/vnd.google-apps.folder'`,
-      `'${this.rootFolderId}' in parents`,
-      'trashed = false',
-    ].join(' and ');
-
-    const existing = await this.drive.files.list({
-      q: query,
-      pageSize: 1,
-      fields: 'files(id)',
-      supportsAllDrives: true,
-      includeItemsFromAllDrives: true,
-    });
-    const existingFolderId = existing.data.files?.[0]?.id;
-    if (existingFolderId) {
-      this.workspaceFolderIds.set(workspaceId, existingFolderId);
-      return existingFolderId;
-    }
-
     const created = await this.drive.files.create({
       requestBody: {
         name: folderName,
@@ -275,7 +255,7 @@ class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAdapter {
   }
 }
 
-export class StorageService {
+class StorageService {
   private readonly adapters: Map<AttachmentStorageProvider, AttachmentStorageAdapter>;
   private readonly activeProvider: AttachmentStorageProvider;
 

@@ -85,7 +85,7 @@ function latest(dates: Date[]): Date | null {
   return dates.length ? new Date(Math.max(...dates.map((date) => date.getTime()))) : null;
 }
 
-export function resolveCurrentStage(input: PipelineInput): {
+function resolveCurrentStage(input: PipelineInput): {
   stage: LeaderPipelineStage;
   enteredAt: Date | null;
 } {

@@ -33,7 +33,7 @@ function formatAttachment(a: TaskAttachmentModel): TaskAttachment {
   };
 }
 
-export class AttachmentService {
+class AttachmentService {
   async listTaskAttachments(
     workspaceId: string,
     taskId: string,

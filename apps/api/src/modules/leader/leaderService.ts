@@ -26,7 +26,7 @@ import {
 
 const ACTIVE_TASK_STATUSES = ['todo', 'in_progress', 'in_review', 'changes_requested'];
 
-export class LeaderService {
+class LeaderService {
   /**
    * Retrieves all workspaces where the user has an active 'owner' or 'admin' membership.
    */

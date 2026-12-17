@@ -3,14 +3,13 @@ import { CreateTaskBlockerSchema, ResolveTaskBlockerSchema } from '@qlick/contra
 import type { WorkspaceRole } from '@qlick/contracts';
 import { WorkspaceRequest } from '../../policies/workspacePolicy.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import {
   listTaskBlockers,
   openTaskBlocker,
   pingTaskBlockerPic,
   resolveTaskBlocker,
 } from './internal/taskBlockers.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** WORK-FOUNDATION P5 (ADR-045): task blockers. */
 export const taskBlockerController = {

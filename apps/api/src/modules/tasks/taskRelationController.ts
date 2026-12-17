@@ -2,13 +2,12 @@ import type { Response } from 'express';
 import { CreateTaskRelationSchema } from '@qlick/contracts';
 import type { WorkspaceRequest } from '../../policies/workspacePolicy.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import {
   createTaskRelation,
   deleteTaskRelation,
   listTaskRelations,
 } from './internal/taskRelations.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** MY-WORK-REPORT P4 (ADR-047): task relations. */
 export const taskRelationController = {

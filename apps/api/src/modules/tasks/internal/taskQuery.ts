@@ -84,10 +84,7 @@ function formatTaskJson(json: TaskJson): Task {
 // Subtask summary helper
 // ---------------------------------------------------------------------------
 
-export async function attachSubtaskSummaries(
-  workspaceId: string,
-  parentTasks: Task[],
-): Promise<Task[]> {
+async function attachSubtaskSummaries(workspaceId: string, parentTasks: Task[]): Promise<Task[]> {
   const parentIds = parentTasks.map((t) => t.id);
   if (parentIds.length === 0) return parentTasks;
 

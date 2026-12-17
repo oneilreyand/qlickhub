@@ -37,6 +37,15 @@ export async function assertTaskAccessForActor(
 }
 
 /**
+ * Loads a task inside the given Workspace or throws a canonical `NOT_FOUND` error.
+ */
+export async function requireTask(workspaceId: string, taskId: string): Promise<TaskModel> {
+  const task = await TaskModel.findOne({ where: { id: taskId, workspaceId } });
+  if (!task) throw new Error('NOT_FOUND: Task not found in this workspace.');
+  return task;
+}
+
+/**
  * Feature ids a Developer or QA member may read under AUTH-013 in one Workspace: Features
  * assigned to or reported by them, and Features holding a Subtask assigned to them. Used to
  * filter lists in one query instead of checking each row (BUG-SOURCES BI-P3).

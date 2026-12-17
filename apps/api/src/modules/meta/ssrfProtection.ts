@@ -5,7 +5,7 @@ import net from 'node:net';
 import { URL } from 'node:url';
 
 export const MAX_REDIRECTS = 3;
-export const MAX_BODY_BYTES = 512 * 1024; // 512 KB
+const MAX_BODY_BYTES = 512 * 1024; // 512 KB
 export const DEFAULT_TIMEOUT_MS = 3500; // 3.5 seconds
 
 export type DnsLookupFn = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
@@ -13,7 +13,7 @@ export type DnsLookupFn = (hostname: string) => Promise<Array<{ address: string;
 /**
  * Default DNS lookup resolving all IPv4 and IPv6 addresses
  */
-export const defaultDnsLookup: DnsLookupFn = async (hostname: string) => {
+const defaultDnsLookup: DnsLookupFn = async (hostname: string) => {
   return await dns.promises.lookup(hostname, { all: true });
 };
 
@@ -21,7 +21,7 @@ export const defaultDnsLookup: DnsLookupFn = async (hostname: string) => {
  * Checks if a 32-bit unsigned integer represents a private, loopback,
  * link-local, multicast, reserved, or broadcast IPv4 address.
  */
-export function isPrivateOrReservedIpv4Int(num: number): boolean {
+function isPrivateOrReservedIpv4Int(num: number): boolean {
   // 0.0.0.0/8 - Unspecified / Current Network
   if ((num & 0xff000000) >>> 0 === 0x00000000) return true;
 
@@ -73,7 +73,7 @@ export function isPrivateOrReservedIpv4Int(num: number): boolean {
 /**
  * Parses an IPv4 string into a 32-bit unsigned integer, or null if invalid.
  */
-export function parseIpv4(ip: string): number | null {
+function parseIpv4(ip: string): number | null {
   const parts = ip.split('.');
   if (parts.length !== 4) return null;
 
@@ -92,7 +92,7 @@ export function parseIpv4(ip: string): number | null {
  * Expands and parses an IPv6 string into 8 16-bit word values [w0..w7].
  * Handles standard, compressed, IPv4-mapped, and IPv4-compatible representations.
  */
-export function parseIpv6Words(rawIp: string): number[] | null {
+function parseIpv6Words(rawIp: string): number[] | null {
   let ip = rawIp.trim().toLowerCase();
 
   // Strip brackets
@@ -269,7 +269,7 @@ export function isPrivateOrReservedIp(ip: string): boolean {
  * Checks for non-standard IPv4 representations like octal (0177.0.0.1),
  * hex (0x7f000001), or decimal integers (2130706433).
  */
-export function parseNonStandardIpv4(host: string): number | null {
+function parseNonStandardIpv4(host: string): number | null {
   // Pure decimal integer (e.g. 2130706433 or 0)
   if (/^\d+$/.test(host)) {
     const val = Number(host);
@@ -343,7 +343,7 @@ export interface ValidateUrlSafetyResult {
 /**
  * Checks if a hostname or IP string is specifically a loopback address.
  */
-export function isLoopback(hostname: string): boolean {
+function isLoopback(hostname: string): boolean {
   const norm = hostname
     .toLowerCase()
     .trim()

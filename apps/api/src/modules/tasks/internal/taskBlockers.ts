@@ -18,6 +18,7 @@ import {
 import { isPlanner } from '../../../policies/taskPolicy.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { logActivity } from './taskLifecycle.js';
+import { requireTask } from './taskAccess.js';
 
 /**
  * WORK-FOUNDATION P5 (ADR-045): open and resolve blockers on a task. Read access is enforced by
@@ -39,12 +40,6 @@ const format = (row: TaskBlockerModel): TaskBlocker => ({
 });
 
 const actionPrefix = (task: TaskModel) => (task.parentTaskId ? 'subtask.' : 'task.');
-
-async function requireTask(workspaceId: string, taskId: string) {
-  const task = await TaskModel.findOne({ where: { id: taskId, workspaceId } });
-  if (!task) throw new Error('NOT_FOUND: Task not found in this workspace.');
-  return task;
-}
 
 export async function listTaskBlockers(workspaceId: string, taskId: string) {
   await requireTask(workspaceId, taskId);

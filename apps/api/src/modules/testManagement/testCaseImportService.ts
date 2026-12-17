@@ -60,7 +60,7 @@ function normalizePriorityAlias(value: string): string {
 
 const SESSION_TTL_MS = 3600 * 1000; // 1 hour
 
-export class TestCaseImportService {
+class TestCaseImportService {
   getTemplateCsv(): string {
     const headers = [
       'Test Case ID',

@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import { authenticate, type AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import { importMembers } from './internal/memberImport.js';
 import {
   createRoleTemplate,
@@ -27,7 +28,6 @@ memberAccessRoutes.get('/me/member-access', async (req: AuthenticatedRequest, re
 });
 
 // MEMBER-ACCESS-HUB P3 (ADR-046): invitations not activated yet, across managed Workspaces.
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type InvitationAction = typeof resendMemberInvitation;
 const invitationHandler =
   (action: InvitationAction) => async (req: AuthenticatedRequest, res: Response) => {

@@ -18,63 +18,71 @@ import {
 import { fcmService } from '../../services/fcmService.js';
 import { realtimeEventBus } from '../../services/realtimeEventBus.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { iso } from '../../utils/dateUtils.js';
+
+interface CommentUserJson {
+  name?: string | null;
+  email?: string | null;
+}
+
+interface CommentMentionJson {
+  userId: string;
+  user?: CommentUserJson | null;
+}
+
+interface CommentJson {
+  id: string;
+  workspaceId: string;
+  taskId: string;
+  authorId: string;
+  author?: CommentUserJson | null;
+  parentCommentId?: string | null;
+  handoffKind?: TaskComment['handoffKind'] | null;
+  body: string;
+  editedAt?: Date | string | null;
+  deletedAt?: Date | string | null;
+  createdAt?: Date | string | null;
+  updatedAt?: Date | string | null;
+  mentions?: CommentMentionJson[];
+  replies?: CommentJson[];
+}
+
+function formatCommentFromObject(json: CommentJson, includeReplies = false): TaskComment {
+  const isDeleted = Boolean(json.deletedAt);
+  const author = json.author;
+  const mentions = (json.mentions || []).map((m) => ({
+    userId: m.userId,
+    userName: m.user?.name || m.user?.email || 'Workspace Member',
+  }));
+
+  const formatted: TaskComment = {
+    id: json.id,
+    workspaceId: json.workspaceId,
+    taskId: json.taskId,
+    authorId: json.authorId,
+    authorName: author?.name || author?.email || 'Workspace Member',
+    parentCommentId: json.parentCommentId || null,
+    handoffKind: json.handoffKind || null,
+    body: isDeleted ? '[This comment has been deleted]' : json.body,
+    editedAt: json.editedAt ? iso(json.editedAt) : null,
+    deletedAt: json.deletedAt ? iso(json.deletedAt) : null,
+    createdAt: iso(json.createdAt),
+    updatedAt: iso(json.updatedAt),
+    mentions,
+  };
+
+  if (includeReplies) {
+    formatted.replies = (json.replies || []).map((r) => formatCommentFromObject(r, false));
+  }
+
+  return formatted;
+}
 
 function formatComment(commentInstance: TaskCommentModel): TaskComment {
-  const json = commentInstance.toJSON() as any;
-  const isDeleted = Boolean(json.deletedAt);
-
-  const author = json.author;
-  const mentions = (json.mentions || []).map((m: any) => ({
-    userId: m.userId,
-    userName: m.user?.name || m.user?.email || 'Workspace Member',
-  }));
-
-  const replies = (json.replies || []).map((r: any) => formatCommentFromObject(r));
-
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    taskId: json.taskId,
-    authorId: json.authorId,
-    authorName: author?.name || author?.email || 'Workspace Member',
-    parentCommentId: json.parentCommentId || null,
-    handoffKind: json.handoffKind || null,
-    body: isDeleted ? '[This comment has been deleted]' : json.body,
-    editedAt: json.editedAt ? new Date(json.editedAt).toISOString() : null,
-    deletedAt: json.deletedAt ? new Date(json.deletedAt).toISOString() : null,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
-    mentions,
-    replies,
-  };
+  return formatCommentFromObject(commentInstance.toJSON() as CommentJson, true);
 }
 
-function formatCommentFromObject(json: any): TaskComment {
-  const isDeleted = Boolean(json.deletedAt);
-  const author = json.author;
-  const mentions = (json.mentions || []).map((m: any) => ({
-    userId: m.userId,
-    userName: m.user?.name || m.user?.email || 'Workspace Member',
-  }));
-
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    taskId: json.taskId,
-    authorId: json.authorId,
-    authorName: author?.name || author?.email || 'Workspace Member',
-    parentCommentId: json.parentCommentId || null,
-    handoffKind: json.handoffKind || null,
-    body: isDeleted ? '[This comment has been deleted]' : json.body,
-    editedAt: json.editedAt ? new Date(json.editedAt).toISOString() : null,
-    deletedAt: json.deletedAt ? new Date(json.deletedAt).toISOString() : null,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
-    mentions,
-  };
-}
-
-export class TaskDiscussionService {
+class TaskDiscussionService {
   /**
    * Lists paginated task discussion comments (root messages with replies and mentions).
    */

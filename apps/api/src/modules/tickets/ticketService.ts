@@ -64,12 +64,12 @@ async function requireTicketMember(
   return membership;
 }
 
+import { iso } from '../../utils/dateUtils.js';
+
 type TicketRow = SupportTicketModel & {
   creator?: UserModel | null;
   linkedBugCount?: number | string;
 };
-
-const iso = (value: Date) => new Date(value).toISOString();
 
 async function namesById(ids: string[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids)];
@@ -154,7 +154,7 @@ function resolveBlockedReason(linked: Array<{ bug: LinkedBugRow }>): string | nu
 /** Treat `%` and `_` in a search as plain text (PostgreSQL LIKE escapes with `\\`). */
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
-export class TicketService {
+class TicketService {
   async listTickets(
     actorId: string,
     workspaceId: string,

@@ -1,14 +1,13 @@
 import type { Request, Response } from 'express';
 import { CreateUserTimeOffSchema, UpdateUserCapacitySchema } from '@qlick/contracts';
 import { sendProblemDetails } from '../../http/problemDetails.js';
+import { UUID_PATTERN as UUID } from '../../utils/validation.js';
 import {
   addTimeOff,
   getPersonalCapacity,
   removeTimeOff,
   updatePersonalCapacity,
 } from './internal/personalCapacity.js';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type AuthedRequest = Request & { user?: { userId: string } };
 

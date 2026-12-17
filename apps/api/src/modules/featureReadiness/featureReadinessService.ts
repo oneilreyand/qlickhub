@@ -32,12 +32,9 @@ import {
   assertCanOverrideFeatureReadiness,
   assertCanSubmitFeatureReadinessReview,
 } from '../../policies/featureReadinessPolicy.js';
+import { iso } from '../../utils/dateUtils.js';
 
 const DEVELOPMENT_AREAS = ['frontend', 'backend', 'mobile', 'fullstack'];
-
-function iso(value: Date | string): string {
-  return new Date(value).toISOString();
-}
 
 function formatReview(review: FeatureReadinessReviewModel): FeatureReadinessReview {
   return {
@@ -66,7 +63,7 @@ interface ReadinessContext {
   assignedReviewRole: FeatureReadinessReviewRole | null;
 }
 
-export class FeatureReadinessService {
+class FeatureReadinessService {
   async getState(
     workspaceId: string,
     featureTaskId: string,
