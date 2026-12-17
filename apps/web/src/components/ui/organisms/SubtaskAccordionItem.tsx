@@ -1,7 +1,15 @@
 import { useFeatureScheduleRange } from '../../../lib/hooks/useFeatureScheduleRange';
 import { FeatureScheduleRange } from '../molecules/FeatureScheduleConstraint';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FileText, MessageSquare, Settings, AlertCircle, Trash2, Undo2 } from 'lucide-react';
+import {
+  FileText,
+  MessageSquare,
+  Settings,
+  AlertCircle,
+  Trash2,
+  Undo2,
+  ArrowUpRight,
+} from 'lucide-react';
 import type {
   Task,
   TaskPriority,
@@ -53,8 +61,10 @@ export interface SubtaskAccordionItemProps {
   }>;
   canMutate?: boolean;
   canPlan?: boolean;
+  requirementCodes?: string[];
   initialUnreadCount?: number;
   onClearUnread?: () => void;
+  onOpenSubtaskPage?: (subtaskId: string) => void;
   onSubtaskUpdated?: (updated: Task) => void;
   onSubtaskDeleted?: (subtaskId: string) => void;
 }
@@ -67,8 +77,10 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
   members = [],
   canMutate = true,
   canPlan = false,
+  requirementCodes = [],
   initialUnreadCount = 0,
   onClearUnread,
+  onOpenSubtaskPage,
   onSubtaskUpdated,
   onSubtaskDeleted,
 }) => {
@@ -669,17 +681,33 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
 
   return (
     <AccordionItem id={subtask.id}>
-      <AccordionTrigger onClick={handleAccordionOpen}>
-        <SubtaskSummaryRow
-          subtask={subtask}
-          assigneeName={assigneeName}
-          commentCount={totalCommentsCount}
-          hasUnreadComment={hasUnreadComment}
-          unreadCommentCount={unreadCommentCount}
-          currentUserId={currentUserId}
-          currentUserRole={currentUserRole}
-        />
-      </AccordionTrigger>
+      <div className="flex items-stretch gap-1">
+        <AccordionTrigger onClick={handleAccordionOpen} className="min-w-0 flex-1">
+          <SubtaskSummaryRow
+            subtask={subtask}
+            assigneeName={assigneeName}
+            requirementCodes={requirementCodes}
+            commentCount={totalCommentsCount}
+            hasUnreadComment={hasUnreadComment}
+            unreadCommentCount={unreadCommentCount}
+            currentUserId={currentUserId}
+            currentUserRole={currentUserRole}
+          />
+        </AccordionTrigger>
+        {onOpenSubtaskPage && (
+          <div className="flex items-center pr-2">
+            <button
+              type="button"
+              onClick={() => onOpenSubtaskPage(subtask.id)}
+              aria-label="Buka halaman penuh"
+              title={`Buka halaman ${subtask.title}`}
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-xl text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-100"
+            >
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
 
       <AccordionContent>
         {isLoadingData && !hasLoadedData ? (
@@ -701,8 +729,8 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
               </div>
             )}
 
-            {/* Inner Subtask Tabs */}
-            <div className="border-b border-stone-200 dark:border-stone-800 pb-1">
+            {/* Inner Subtask Tabs + Open Full Page link */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-stone-800 pb-1">
               <Tabs
                 tabs={tabs}
                 activeTabId={activeTab}
@@ -710,6 +738,17 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
                 variant="underline"
                 ariaLabel="Bagian detail Subtask"
               />
+              {onOpenSubtaskPage && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onOpenSubtaskPage(subtask.id)}
+                  rightIcon={<ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                  className="text-xs text-stone-600 dark:text-stone-300"
+                >
+                  Buka Halaman Subtask
+                </Button>
+              )}
             </div>
 
             {/* Tab 1: Description & Technical Guidance (Editable only by PO/Admin/Owner) */}

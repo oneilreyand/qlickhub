@@ -46,12 +46,12 @@ test('Developer sees viewing actions on the Feature page; PO keeps edit actions'
   await login(page, pageUsers.dev.email);
   await page.goto(`/work/features/${featureId}?tahap=task`);
   const subtasks = page.getByRole('region', { name: 'Subtask' });
-  await expect(subtasks.getByRole('button', { name: 'Lihat semua' })).toBeVisible({
+  await expect(subtasks.getByRole('button', { name: /E2E Subtask baca saja/ })).toBeVisible({
     timeout: 30_000,
   });
   await expect(page.getByRole('button', { name: 'Lihat detail' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit detail' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Kelola' })).toHaveCount(0);
+  await expect(subtasks.getByRole('button', { name: '+ Subtask' })).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('feature-task-dev.png'), fullPage: true });
 
   await page.goto(`/work/features/${featureId}?tahap=prd`);
@@ -66,6 +66,6 @@ test('Developer sees viewing actions on the Feature page; PO keeps edit actions'
   await page.goto(`/work/features/${featureId}?tahap=task`);
   await expect(page.getByRole('button', { name: 'Edit detail' })).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByRole('region', { name: 'Subtask' }).getByRole('button', { name: 'Kelola' }),
+    page.getByRole('region', { name: 'Subtask' }).getByRole('button', { name: '+ Subtask' }),
   ).toBeVisible();
 });

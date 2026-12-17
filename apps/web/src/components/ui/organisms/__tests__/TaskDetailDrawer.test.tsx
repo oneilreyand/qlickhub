@@ -1580,5 +1580,25 @@ describe('TaskDetailDrawer UI Component', () => {
       await screen.findByTestId('feature-properties-bar');
       expect(screen.queryByLabelText('Ubah prioritas Feature')).not.toBeInTheDocument();
     });
+
+    test('tahap Task langsung menampilkan Subtask workspace terpadu dengan view switcher Tabel/Timeline/Handoff', async () => {
+      renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          initialTab="task-summary"
+          task={mockTask}
+          folders={[]}
+          onClose={vi.fn()}
+        />,
+        'po',
+      );
+
+      expect(await screen.findByRole('region', { name: 'Root task' })).toBeInTheDocument();
+      expect(screen.getByText(/Subtask Langsung/i)).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /^Tabel$/i })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /Timeline/i })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: /Handoff/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Kelola' })).not.toBeInTheDocument();
+    });
   });
 });

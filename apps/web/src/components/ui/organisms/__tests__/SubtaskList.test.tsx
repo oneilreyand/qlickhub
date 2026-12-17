@@ -363,4 +363,39 @@ describe('SubtaskList Organism Component', () => {
     expect(onSubtaskDeleted).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Hapus Subtask?' })).toBeInTheDocument();
   });
+
+  it('switches cleanly between Tabel, Timeline (Hero Gantt), and Handoff modes', () => {
+    const onOpenSubtaskPage = vi.fn();
+    renderWithStore(
+      <SubtaskList
+        subtasks={mockSubtasks}
+        workspaceId="ws-1"
+        members={mockMembers}
+        canPlan={true}
+        onOpenCreateModal={vi.fn()}
+        onOpenSubtaskPage={onOpenSubtaskPage}
+      />,
+    );
+
+    // Clicking assignee text on the right side of a row must still expand the accordion
+    fireEvent.click(screen.getByText('Frontend Dev'));
+    expect(screen.getByText('Build Subtask Accordion UI').closest('button')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    // Quick-open page button triggers onOpenSubtaskPage
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buka halaman penuh' })[0]);
+    expect(onOpenSubtaskPage).toHaveBeenCalledWith('sub-fe-1');
+
+    // Switch to Timeline: Hero Gantt grid visible, full 4-card handoff hidden
+    fireEvent.click(screen.getByRole('tab', { name: /Timeline/i }));
+    expect(screen.getByRole('grid', { name: 'Kalender jadwal peran' })).toBeInTheDocument();
+    expect(screen.queryByText('Alur Handoff Antarperan')).not.toBeInTheDocument();
+
+    // Switch to Handoff: 4-card handoff pipeline visible, Gantt grid hidden
+    fireEvent.click(screen.getByRole('tab', { name: /Handoff/i }));
+    expect(screen.getByText('Alur Handoff Antarperan')).toBeInTheDocument();
+    expect(screen.queryByRole('grid', { name: 'Kalender jadwal peran' })).not.toBeInTheDocument();
+  });
 });

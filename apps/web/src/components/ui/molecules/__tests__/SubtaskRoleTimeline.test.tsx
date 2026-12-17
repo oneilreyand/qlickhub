@@ -253,4 +253,52 @@ describe('SubtaskRoleTimeline Molecule', () => {
       screen.getByText('Belum dijadwalkan (Tambahkan tanggal di tab Detail)'),
     ).toBeInTheDocument();
   });
+
+  it('focuses Hero Timeline on future Feature schedule dates and supports toggling Hari Ini', () => {
+    const futureParent: Task = {
+      ...mockParentTask,
+      startDate: '2027-02-12',
+      dueDate: '2027-02-26',
+    };
+    const futureSubtasks: Task[] = [
+      {
+        ...mockSubtasks[0],
+        startDate: '2027-02-14',
+        dueDate: '2027-02-18',
+      },
+    ];
+
+    render(
+      <SubtaskRoleTimeline
+        displayMode="timeline"
+        focusFeatureSchedule={true}
+        parentTask={futureParent}
+        subtasks={futureSubtasks}
+        productBrief={mockBrief}
+        members={mockMembers}
+      />,
+    );
+
+    expect(screen.getByText(/Februari 2027/i)).toBeInTheDocument();
+    expect(screen.queryByText('Alur Handoff Antarperan')).not.toBeInTheDocument();
+    const toggleBtn = screen.getByRole('button', { name: 'Sertakan Hari Ini' });
+    fireEvent.click(toggleBtn);
+    expect(screen.getByRole('button', { name: 'Fokus Jadwal Feature' })).toBeInTheDocument();
+    expect(screen.getByText('Hari Ini')).toBeInTheDocument();
+  });
+
+  it('renders only Handoff pipeline without Gantt grid when displayMode is handoff', () => {
+    render(
+      <SubtaskRoleTimeline
+        displayMode="handoff"
+        parentTask={mockParentTask}
+        subtasks={mockSubtasks}
+        productBrief={mockBrief}
+        members={mockMembers}
+      />,
+    );
+
+    expect(screen.getByText('Alur Handoff Antarperan')).toBeInTheDocument();
+    expect(screen.queryByRole('grid', { name: 'Kalender jadwal peran' })).not.toBeInTheDocument();
+  });
 });

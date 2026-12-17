@@ -53,9 +53,8 @@ test('reassigning a subtask updates every place that shows its assignee', async 
 
   await page.goto(`/work/features/${root.id}?tahap=task`);
   const summary = page.getByRole('region', { name: 'Subtask', exact: true });
-  await expect(summary.getByTitle('Andi Backend')).toBeVisible();
+  await expect(summary.getByText('Andi Backend')).toBeVisible();
 
-  await summary.getByRole('button', { name: 'Kelola', exact: true }).click();
   await page.getByRole('button', { name: /Assignee sync subtask/ }).click();
   await page.getByRole('tab', { name: /Detail/ }).click();
   await page
@@ -76,22 +75,15 @@ test('reassigning a subtask updates every place that shows its assignee', async 
   );
   expect(readback.assigneeId).toBe(fixture.second.id);
 
-  // 1) The accordion header in the manage view.
+  // 1) The unified Subtask row updates in place without reloading.
   await expect(
     page.getByRole('button', { name: /Assignee sync subtask/ }).getByText('Budi Backend'),
   ).toBeVisible();
-
-  // 2) The Feature summary, without reloading the page.
-  await page.getByRole('button', { name: 'Kembali ke ringkasan' }).click();
-  await expect(summary.getByTitle('Budi Backend')).toBeVisible();
-  await expect(summary.getByTitle('Andi Backend')).toHaveCount(0);
+  await expect(summary.getByText('Andi Backend')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('after-save-summary.png'), fullPage: true });
 
-  // 3) The subtask work page opened from the summary.
-  await summary
-    .getByRole('button', { name: /Assignee sync subtask/ })
-    .first()
-    .click();
+  // 2) The subtask work page opened from the Subtask row.
+  await summary.getByRole('button', { name: 'Buka halaman penuh' }).first().click();
   await expect(page.getByText('Budi Backend').first()).toBeVisible();
   await expect(page.getByText('Andi Backend')).toHaveCount(0);
 

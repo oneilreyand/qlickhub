@@ -489,6 +489,53 @@ export const FeaturePrdRail: React.FC<FeaturePrdRailProps> = ({
   );
 };
 
+export interface FeatureRootTaskBarProps {
+  task: Task;
+  trace: ParentTaskDeliveryTrace | null;
+  canEditDetails?: boolean;
+  onEditTask: () => void;
+}
+
+/**
+ * Slim single-strip Root Task summary bar for unified `?tahap=task` Split-View.
+ * Title, Status, Priority, Schedule, and PIC live in FeaturePropertiesBar above.
+ */
+export const FeatureRootTaskBar: React.FC<FeatureRootTaskBarProps> = ({
+  task,
+  trace,
+  canEditDetails = true,
+  onEditTask,
+}) => {
+  const requirementCodes = (trace?.requirements ?? []).map((node) => node.requirement.code);
+  const summaryNote = task.description?.trim();
+
+  return (
+    <section
+      aria-label="Root task"
+      className={`${cardClass} flex flex-wrap items-center justify-between gap-3 px-4 py-3`}
+    >
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
+          <span className="font-bold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+            Root task
+          </span>
+          {requirementCodes.length > 0 && (
+            <span className="font-semibold text-stone-800 dark:text-stone-200">
+              • Mencakup {requirementCodes.join(', ')}
+            </span>
+          )}
+        </div>
+        {summaryNote && (
+          <p className="line-clamp-1 text-xs text-stone-500 dark:text-stone-400">{summaryNote}</p>
+        )}
+      </div>
+      <Button variant="outline" size="sm" onClick={onEditTask}>
+        {canEditDetails ? 'Edit detail' : 'Lihat detail'}
+      </Button>
+    </section>
+  );
+};
+
 export interface FeatureTaskSummaryProps {
   task: Task;
   subtasks: Task[];
