@@ -59,6 +59,7 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
       reproductionDetails: 'Steps to reproduce.',
       environment: 'development',
       severity: 'low',
+      scope: 'in_scope' as const,
     });
     assert.strictEqual(created.status, 201, JSON.stringify(created.json));
     return (created.json.bug as { id: string }).id;
@@ -186,12 +187,14 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     const missingRequirement = await api('POST', triagePath(bugId), cookies.qa, {
       outcome: 'accept',
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     assert.strictEqual(missingRequirement.status, 400, 'dev_finding needs a Requirement');
     const wrongRequirement = await api('POST', triagePath(bugId), cookies.qa, {
       outcome: 'accept',
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
       requirementId: otherRequirement.id,
     });
@@ -199,6 +202,7 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     const nonDeveloper = await api('POST', triagePath(bugId), cookies.qa, {
       outcome: 'accept',
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.qa.id,
       requirementId: requirement.id,
     });
@@ -208,6 +212,7 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     const accepted = await api('POST', triagePath(bugId), cookies.qa, {
       outcome: 'accept',
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
       requirementId: requirement.id,
     });
@@ -247,6 +252,7 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     const accept = await api('POST', triagePath(original), cookies.owner, {
       outcome: 'accept',
       severity: 'medium',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
       requirementId: requirement.id,
     });
@@ -381,6 +387,7 @@ describe('BUG-SOURCES BI-P2 triage HTTP API Integration Tests', () => {
     const accepted = await api('POST', triagePath(bugId), cookies.qa, {
       outcome: 'accept',
       severity: 'medium',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
       requirementId: subtaskRequirement.id,
     });

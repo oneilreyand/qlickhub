@@ -331,6 +331,7 @@ describe('TestCaseRunPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Tindak lanjut' })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Developer penerima'), { target: { value: 'dev-1' } });
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'in_scope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kirim bug ke Developer' }));
 
     await waitFor(() =>
@@ -341,6 +342,7 @@ describe('TestCaseRunPage', () => {
           requirementId: 'r1',
           testResultId: 'result-1',
           assigneeId: 'dev-1',
+          scope: 'in_scope',
           environment: 'staging',
         }),
       ),

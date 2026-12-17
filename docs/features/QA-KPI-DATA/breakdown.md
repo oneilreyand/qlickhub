@@ -1,6 +1,6 @@
 # QA-KPI-DATA — Tahap 3: Breakdown (Phase → Task BE · FE · MCP · QA)
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui — G3 Owner (reyand), 2026-12-17 (Approval Window KD-P1)
 **Gerbang:** G3 — disetujui oleh Owner; persetujuan ini sekaligus Approval Window untuk phase pertama
 **PRD:** [product.md](product.md)
 **Applicable Policy IDs:** AI-002, AI-009, AI-014, AI-020, SDLC-001, QA-012, RELEASE-005, AI-021
@@ -18,12 +18,12 @@ flowchart LR
   P0["KD-P0 Dokumen + ADR-054"] --> P1["KD-P1 Risiko kritis, scope, severity"] --> P2["KD-P2 Bug produksi + tanggal PRD"] --> P3["KD-P3 Rilis + gate Q3"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                          | AC                             | WRA  | Bergantung pada         | Status      |
-| ----- | -------------------------------------------------------------- | ------------------------------ | ---- | ----------------------- | ----------- |
-| KD-P0 | Dokumen Feature, ADR-054, policy                               | —                              | 3/16 | G0/G1                   | Draft (PR)  |
-| KD-P1 | TC bertanda risiko kritis; bug punya scope; label severity KPI | AC-1.x, AC-2.x, AC-3.1, AC-7.x | 7/16 | G2/G3, ADR-054 Accepted | Belum mulai |
-| KD-P2 | Bug produksi bisa ditindaklanjuti; tanggal PRD tercatat        | AC-4.x, AC-5.x, AC-7.x         | 7/16 | KD-P1                   | Belum mulai |
-| KD-P3 | Rilis per produk dengan Go/No-Go dan gate Q3                   | AC-6.x, AC-7.x                 | 8/16 | KD-P2                   | Belum mulai |
+| Phase | Tujuan (hasil yang bisa dilihat user)                          | AC                             | WRA  | Bergantung pada         | Status          |
+| ----- | -------------------------------------------------------------- | ------------------------------ | ---- | ----------------------- | --------------- |
+| KD-P0 | Dokumen Feature, ADR-054, policy                               | —                              | 3/16 | G0/G1                   | Merge #215      |
+| KD-P1 | TC bertanda risiko kritis; bug punya scope; label severity KPI | AC-1.x, AC-2.x, AC-3.1, AC-7.x | 7/16 | G2/G3, ADR-054 Accepted | Kandidat teruji |
+| KD-P2 | Bug produksi bisa ditindaklanjuti; tanggal PRD tercatat        | AC-4.x, AC-5.x, AC-7.x         | 7/16 | KD-P1                   | Belum mulai     |
+| KD-P3 | Rilis per produk dengan Go/No-Go dan gate Q3                   | AC-6.x, AC-7.x                 | 8/16 | KD-P2                   | Belum mulai     |
 
 ## 2. Task per phase
 

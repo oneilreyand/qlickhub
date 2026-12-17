@@ -115,6 +115,7 @@ export const TestCaseNewPage: React.FC = () => {
           priority: values.priority,
           status: 'draft',
           scenarioKind: values.scenarioKind,
+          criticalRisk: values.criticalRisk,
           source: 'native',
           testType: 'manual',
           preconditions: values.preconditions || null,

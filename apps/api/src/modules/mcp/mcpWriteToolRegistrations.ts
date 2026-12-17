@@ -1,6 +1,8 @@
 import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
 import {
+  BUG_SEVERITY_KPI_LABELS,
   BugEnvironmentSchema,
+  BugScopeSchema,
   BugSeveritySchema,
   BugSourceSchema,
   CanonicalTestCaseTypeSchema,
@@ -40,9 +42,25 @@ import {
   submitReadinessReviewMcp,
   triageBugMcp,
   updateSubtaskStatusMcp,
+  updateTestCaseMcp,
 } from './mcpWriteService.js';
 
 type JsonSchema = Record<string, unknown>;
+
+/** QA-KPI-DATA D1: stored severity values with their KPI 2027 names, for tool descriptions. */
+const SEVERITY_LABEL_HINT = BugSeveritySchema.options
+  .map((value) => `${value} = ${BUG_SEVERITY_KPI_LABELS[value]}`)
+  .join(', ');
+const SCOPE_PROP = (description: string) => ({
+  type: 'string',
+  enum: [...BugScopeSchema.options],
+  description,
+});
+const CRITICAL_RISK_PROP = {
+  type: 'boolean',
+  description:
+    'Whether this Test Case covers a critical risk agreed for the Feature (QA-012; default false)',
+};
 type GuardedRunner = (run: () => Promise<unknown>) => Promise<CallToolResult>;
 
 const WRITE_NON_IDEMPOTENT = {
@@ -103,7 +121,7 @@ interface WriteToolSpec {
   ) => Promise<unknown>;
 }
 
-const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
+export const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
   {
     name: 'add_comment',
     title: 'Add comment on a Feature or Subtask',
@@ -479,6 +497,7 @@ const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
           enum: [...TestCaseScenarioKindSchema.options],
           description: 'Scenario classification (default positive)',
         },
+        criticalRisk: CRITICAL_RISK_PROP,
         source: {
           type: 'string',
           enum: [...TestCaseSourceSchema.options],
@@ -489,6 +508,52 @@ const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: createTestCaseMcp,
+  },
+  {
+    name: 'update_test_case',
+    title: 'Update Test Case',
+    description:
+      'Update a Test Case (same rules as the app: definition changes create a new revision; QA lifecycle transitions follow the review flow), including the criticalRisk flag. Never writes KPI figures (AI-021). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Test Case id'),
+        qaSubtaskId: UUID_PROP('Optional assigned QA Subtask id for direct activation scope'),
+        externalReference: NULLABLE_STRING_PROP(100, 'External Test Case key'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Test Case title' },
+        description: NULLABLE_STRING_PROP(10000, 'Test Case description'),
+        testType: { type: 'string', enum: [...CanonicalTestCaseTypeSchema.options] },
+        priority: { type: 'string', enum: [...TestCasePrioritySchema.options] },
+        status: {
+          type: 'string',
+          enum: [...TestCaseDefinitionStatusSchema.options],
+          description: 'Lifecycle transition; cannot be combined with definition changes',
+        },
+        preconditions: NULLABLE_STRING_PROP(10000, 'Preconditions'),
+        steps: {
+          type: 'array',
+          items: { type: 'string', minLength: 1, maxLength: 2000 },
+          maxItems: 100,
+          description: 'Ordered test steps (replaces the list)',
+        },
+        expectedResult: NULLABLE_STRING_PROP(10000, 'Expected verification outcome'),
+        testData: NULLABLE_STRING_PROP(10000, 'Test data specification (dummy data only)'),
+        scenarioKind: { type: 'string', enum: [...TestCaseScenarioKindSchema.options] },
+        criticalRisk: CRITICAL_RISK_PROP,
+        requirementIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          minItems: 1,
+          maxItems: 100,
+          description: 'Linked Requirement ids (replaces the list)',
+        },
+      },
+      required: ['workspaceId', 'testCaseId'],
+      additionalProperties: false,
+    },
+    run: updateTestCaseMcp,
   },
   {
     name: 'start_test_run',
@@ -636,8 +701,11 @@ const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
         severity: {
           type: 'string',
           enum: [...BugSeveritySchema.options],
-          description: 'Bug severity (default high)',
+          description: `Bug severity (default high; KPI names: ${SEVERITY_LABEL_HINT})`,
         },
+        scope: SCOPE_PROP(
+          'Release scope (QA-012): required unless source is dev_finding, where QA sets it at triage',
+        ),
         environment: {
           type: 'string',
           enum: [...BugEnvironmentSchema.options],
@@ -668,7 +736,7 @@ const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
     name: 'triage_bug',
     title: 'Triage Developer Finding Bug',
     description:
-      'Owner, Admin, or QA triages a needs_triage Bug (`accept` with severity + Developer assigneeId + requirementId; `duplicate` with duplicateOfBugId; or `not_a_bug` with note). Require explicit user confirmation before calling.',
+      'Owner, Admin, or QA triages a needs_triage Bug (`accept` with severity + scope + Developer assigneeId + requirementId; `duplicate` with duplicateOfBugId; or `not_a_bug` with note). Require explicit user confirmation before calling.',
     annotations: WRITE_NON_IDEMPOTENT,
     schema: {
       type: 'object',
@@ -683,8 +751,9 @@ const WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
         severity: {
           type: 'string',
           enum: [...BugSeveritySchema.options],
-          description: 'Required when outcome is accept',
+          description: `Required when outcome is accept (KPI names: ${SEVERITY_LABEL_HINT})`,
         },
+        scope: SCOPE_PROP('Release scope (QA-012); required when outcome is accept'),
         assigneeId: UUID_PROP('Developer assignee id (required when outcome is accept)'),
         requirementId: NULLABLE_UUID_PROP(
           'Feature-scoped Requirement id (required for dev_finding/qa_test when outcome is accept)',
@@ -779,7 +848,7 @@ export function registerMcpV3WriteTools(
   guarded: GuardedRunner,
 ): void {
   const options: McpMutationOptions = clientId ? { clientId } : {};
-  for (const tool of WRITE_TOOL_SPECS) {
+  for (const tool of MCP_WRITE_TOOL_SPECS) {
     const rule = VISIBILITY_BY_NAME.get(tool.name);
     if (!rule || !rule.isVisible(capabilities)) continue;
     server.registerTool(

@@ -26,6 +26,9 @@ import {
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
   McpUpdateSubtaskStatusInputSchema,
+  MCP_KPI_DATA_TOOL_VISIBILITY,
+  McpUpdateTestCaseInputSchema,
+  findAgentForbiddenInputFields,
 } from './index.js';
 
 const UUID_1 = '11111111-1111-4111-8111-111111111111';
@@ -329,10 +332,22 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         bugId: UUID_2,
         outcome: 'accept',
         severity: 'critical',
+        scope: 'in_scope',
         assigneeId: UUID_3,
         requirementId: UUID_1,
       }).outcome,
       'accept',
+    );
+    // QA-012: accept without a scope is refused.
+    assert.throws(() =>
+      McpTriageBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        outcome: 'accept',
+        severity: 'critical',
+        assigneeId: UUID_3,
+        requirementId: UUID_1,
+      }),
     );
 
     assert.equal(
@@ -380,6 +395,30 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 21);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 22);
+  });
+
+  test('QA-KPI-DATA: update_test_case is QA-only and AI-021 refuses KPI-figure inputs', () => {
+    const kpiNamesFor = (roles: Parameters<typeof deriveMcpRoleCapabilities>[0]) => {
+      const caps = deriveMcpRoleCapabilities(roles);
+      return MCP_KPI_DATA_TOOL_VISIBILITY.filter((t) => t.isVisible(caps)).map((t) => t.name);
+    };
+    assert.deepEqual(kpiNamesFor([{ role: 'qa' }]), ['update_test_case']);
+    assert.deepEqual(kpiNamesFor([{ role: 'dev' }, { role: 'po' }, { role: 'owner' }]), []);
+    assert.throws(() =>
+      McpUpdateTestCaseInputSchema.parse({ workspaceId: UUID_1, testCaseId: UUID_2, score: 4 }),
+    );
+    assert.equal(
+      McpUpdateTestCaseInputSchema.parse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        criticalRisk: true,
+      }).criticalRisk,
+      true,
+    );
+    assert.deepEqual(
+      findAgentForbiddenInputFields(Object.keys(McpUpdateTestCaseInputSchema._def.schema.shape)),
+      [],
+    );
   });
 });

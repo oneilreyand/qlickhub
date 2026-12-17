@@ -43,7 +43,7 @@ describe('TicketList (USER-TICKETS TK-P1, AC-3.1)', () => {
     );
     const row = screen.getByRole('button', { name: 'Tiket #41 Saldo tidak muncul' });
     expect(row).toHaveTextContent('WhatsApp');
-    expect(row).toHaveTextContent('Tinggi');
+    expect(row).toHaveTextContent('Major');
     expect(row).toHaveTextContent('Ditinjau');
     expect(row).toHaveTextContent('3 j');
     fireEvent.click(row);

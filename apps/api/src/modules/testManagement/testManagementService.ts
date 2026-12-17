@@ -98,6 +98,7 @@ export function snapshotTestCase(
     expectedResult: testCase.expectedResult || null,
     testData: testCase.testData || null,
     scenarioKind: testCase.scenarioKind,
+    criticalRisk: Boolean(testCase.criticalRisk),
     source: testCase.source,
     requirementIds,
   };
@@ -115,6 +116,7 @@ function hasDefinitionChanges(input: UpdateTestCaseInput): boolean {
     input.expectedResult,
     input.testData,
     input.scenarioKind,
+    input.criticalRisk,
     input.requirementIds,
   ].some((value) => value !== undefined);
 }
@@ -290,6 +292,7 @@ function formatTestCase(testCase: TestCaseWithLinks): TestCase {
     expectedResult: testCase.expectedResult || null,
     testData: testCase.testData || null,
     scenarioKind: testCase.scenarioKind,
+    criticalRisk: Boolean(testCase.criticalRisk),
     source: testCase.source,
     requirementIds: (testCase.requirementLinks || []).map((link) => link.requirementId),
     createdBy: testCase.createdBy,
@@ -1038,6 +1041,9 @@ export class TestManagementService {
     if (query?.status) {
       where.status = query.status;
     }
+    if (query?.criticalRisk !== undefined) {
+      where.criticalRisk = query.criticalRisk;
+    }
     if (query?.search) {
       where[Op.or as unknown as string] = [
         { title: { [Op.iLike]: `%${query.search}%` } },
@@ -1148,6 +1154,7 @@ export class TestManagementService {
           expectedResult: input.expectedResult || null,
           testData: input.testData || null,
           scenarioKind: input.scenarioKind || 'positive',
+          criticalRisk: input.criticalRisk ?? false,
           source: input.source || 'native',
           createdBy: actorId,
         },
@@ -1193,6 +1200,7 @@ export class TestManagementService {
             requirementIds,
             status: created.status,
             priority: created.priority,
+            criticalRisk: created.criticalRisk,
             externalReference: created.externalReference,
             autoActivated: effectiveStatus === 'active',
             ...(options?.auditMetadata ?? {}),
@@ -1207,7 +1215,11 @@ export class TestManagementService {
     return this.getTestCase(input.workspaceId, result.id, actorId);
   }
 
-  async updateTestCase(actorId: string, input: UpdateTestCaseInput): Promise<TestCase> {
+  async updateTestCase(
+    actorId: string,
+    input: UpdateTestCaseInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<TestCase> {
     const directActivation = await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
       const testCase = await TestCaseModel.findOne({
@@ -1255,6 +1267,7 @@ export class TestManagementService {
       if (input.expectedResult !== undefined) updates.expectedResult = input.expectedResult || null;
       if (input.testData !== undefined) updates.testData = input.testData || null;
       if (input.scenarioKind !== undefined) updates.scenarioKind = input.scenarioKind;
+      if (input.criticalRisk !== undefined) updates.criticalRisk = input.criticalRisk;
       if (input.externalReference !== undefined)
         updates.externalReference = input.externalReference || null;
 
@@ -1524,6 +1537,7 @@ export class TestManagementService {
             newStatus: input.status || previousStatus,
             updatedFields: Object.keys(updates),
             revisionId: activityVersionId,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },

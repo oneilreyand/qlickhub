@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Inbox } from 'lucide-react';
 import {
   BugSeveritySchema,
+  type BugScope,
   type BugSeverity,
   type BugSource,
   type TriageBugInput,
@@ -11,6 +12,7 @@ import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Select } from '../atoms/Select';
 import { Textarea } from '../atoms/Textarea';
+import { BugScopeSelect } from '../molecules/BugScopeSelect';
 import { Tabs } from '../molecules/Tabs';
 import { BUG_SEVERITY_LABELS, BUG_SOURCE_LABELS } from '../../../lib/utils/bugLabels';
 
@@ -57,6 +59,7 @@ export const BugTriagePanel: React.FC<BugTriagePanelProps> = ({
 }) => {
   const [outcome, setOutcome] = useState<Outcome>('accept');
   const [severity, setSeverity] = useState<BugSeverity>(estimatedSeverity);
+  const [scope, setScope] = useState<BugScope | ''>('');
   const [assigneeId, setAssigneeId] = useState('');
   const [requirementId, setRequirementId] = useState('');
   const [duplicateOfBugId, setDuplicateOfBugId] = useState('');
@@ -66,7 +69,7 @@ export const BugTriagePanel: React.FC<BugTriagePanelProps> = ({
   const canSubmit =
     !isBusy &&
     (outcome === 'accept'
-      ? Boolean(assigneeId) && (!requirementRequired || Boolean(requirementId))
+      ? Boolean(assigneeId) && Boolean(scope) && (!requirementRequired || Boolean(requirementId))
       : outcome === 'duplicate'
         ? Boolean(duplicateOfBugId)
         : note.trim().length > 0);
@@ -76,7 +79,14 @@ export const BugTriagePanel: React.FC<BugTriagePanelProps> = ({
     if (!canSubmit) return;
     const trimmed = note.trim();
     if (outcome === 'accept') {
-      void onSubmit({ outcome, severity, assigneeId, requirementId: requirementId || null });
+      if (!scope) return;
+      void onSubmit({
+        outcome,
+        severity,
+        scope,
+        assigneeId,
+        requirementId: requirementId || null,
+      });
     } else if (outcome === 'duplicate') {
       void onSubmit({ outcome, duplicateOfBugId, ...(trimmed ? { note: trimmed } : {}) });
     } else {
@@ -123,6 +133,7 @@ export const BugTriagePanel: React.FC<BugTriagePanelProps> = ({
                   </option>
                 ))}
               </Select>
+              <BugScopeSelect id="bug-triage-scope" value={scope} onChange={setScope} />
               <Select
                 label="Developer"
                 value={assigneeId}

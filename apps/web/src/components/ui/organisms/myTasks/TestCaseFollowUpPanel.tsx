@@ -1,16 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import type { BugSeverity, TestCase, TestResult } from '@qlick/contracts';
+import type { BugScope, BugSeverity, TestCase, TestResult } from '@qlick/contracts';
 import { buildFollowUpNotes } from '../../../../lib/utils/followUpNotes';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Textarea } from '../../atoms/Textarea';
+import { BugScopeSelect } from '../../molecules/BugScopeSelect';
+import { BUG_SEVERITY_OPTIONS } from '../../../../lib/utils/bugLabels';
 
 export interface FollowUpBugValues {
   title: string;
   assigneeId: string;
   severity: BugSeverity;
+  scope: BugScope;
   reproductionDetails: string;
 }
 
@@ -31,13 +34,6 @@ export interface TestCaseFollowUpPanelProps {
   onReportBug: (values: FollowUpBugValues) => Promise<void>;
   onRequestChanges: (values: FollowUpChangesValues) => Promise<void>;
 }
-
-const SEVERITY_OPTIONS: Array<{ value: BugSeverity; label: string }> = [
-  { value: 'critical', label: 'Kritis' },
-  { value: 'high', label: 'Tinggi' },
-  { value: 'medium', label: 'Sedang' },
-  { value: 'low', label: 'Rendah' },
-];
 
 type Mode = 'bug' | 'changes';
 
@@ -68,6 +64,7 @@ export const TestCaseFollowUpPanel: React.FC<TestCaseFollowUpPanelProps> = ({
   );
   const [assigneeId, setAssigneeId] = useState(developers.length === 1 ? developers[0].userId : '');
   const [severity, setSeverity] = useState<BugSeverity>('high');
+  const [scope, setScope] = useState<BugScope | ''>('');
   const [bugDetails, setBugDetails] = useState(notesDefault);
   const [subtaskId, setSubtaskId] = useState(reviewTargets.length === 1 ? reviewTargets[0].id : '');
   const [changeNotes, setChangeNotes] = useState(notesDefault);
@@ -96,9 +93,11 @@ export const TestCaseFollowUpPanel: React.FC<TestCaseFollowUpPanelProps> = ({
     ? 'Tulis judul bug.'
     : !assigneeId
       ? 'Pilih Developer penerima.'
-      : !bugDetails.trim()
-        ? 'Tulis langkah reproduksi.'
-        : null;
+      : !scope
+        ? 'Pilih scope rilis (in scope / out of scope).'
+        : !bugDetails.trim()
+          ? 'Tulis langkah reproduksi.'
+          : null;
   const changesBlocker =
     reviewTargets.length === 0
       ? 'Tidak ada subtask Developer yang sedang menunggu review QA, jadi tidak bisa diminta revisi. Laporkan sebagai bug.'
@@ -183,13 +182,14 @@ export const TestCaseFollowUpPanel: React.FC<TestCaseFollowUpPanelProps> = ({
               value={severity}
               onChange={(event) => setSeverity(event.target.value as BugSeverity)}
             >
-              {SEVERITY_OPTIONS.map((option) => (
+              {BUG_SEVERITY_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </Select>
           </div>
+          <BugScopeSelect id="followup-bug-scope" value={scope} onChange={setScope} />
           {developers.length === 0 && (
             <p className="text-xs text-stone-600 dark:text-stone-400">
               Belum ada Developer di Workspace ini. Minta Owner atau Admin menambahkan anggota
@@ -214,6 +214,7 @@ export const TestCaseFollowUpPanel: React.FC<TestCaseFollowUpPanelProps> = ({
                   title: title.trim(),
                   assigneeId,
                   severity,
+                  scope: scope as BugScope,
                   reproductionDetails: bugDetails.trim(),
                 });
                 const name = developers.find((item) => item.userId === assigneeId)?.name;

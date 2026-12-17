@@ -50,7 +50,7 @@ describe('BugHubList (BUG-SOURCES BI-P3)', () => {
     render(<BugHubList {...base} bugs={[item()]} onOpen={onOpen} />);
     const row = screen.getByRole('button', { name: 'Login gagal — triase' });
     expect(row).toHaveTextContent('Production');
-    expect(row).toHaveTextContent('Kritis?');
+    expect(row).toHaveTextContent('Critical?');
     expect(row).toHaveTextContent('Login');
     expect(row).toHaveTextContent('Belum ditugaskan');
     expect(row).toHaveTextContent('5 j');

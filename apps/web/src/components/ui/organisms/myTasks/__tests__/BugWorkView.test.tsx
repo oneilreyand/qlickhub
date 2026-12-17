@@ -132,4 +132,18 @@ describe('BugWorkView', () => {
     setup('verified');
     expect(screen.queryByRole('button', { name: 'Buka kembali' })).not.toBeInTheDocument();
   });
+
+  it('shows an undecided scope read-only without onSetScope (QA-KPI-DATA AC-2.3)', () => {
+    setup('open');
+    expect(screen.getByText('Belum ditentukan')).toBeInTheDocument();
+  });
+
+  it('calls onSetScope when QA picks a scope', async () => {
+    const onSetScope = vi.fn().mockResolvedValue(undefined);
+    setup('open', { onSetScope });
+    fireEvent.change(screen.getByLabelText('Scope rilis'), {
+      target: { value: 'out_of_scope' },
+    });
+    await waitFor(() => expect(onSetScope).toHaveBeenCalledWith('out_of_scope'));
+  });
 });

@@ -6,6 +6,7 @@ import {
   McpCreateBugInputSchema,
   McpCreateQaTestCycleInputSchema,
   McpCreateTestCaseInputSchema,
+  McpUpdateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
@@ -300,6 +301,19 @@ export async function createTestCaseMcp(
   });
 }
 
+export async function updateTestCaseMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TestCase> {
+  const input = parseOrBadRequest(McpUpdateTestCaseInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return testManagementService.updateTestCase(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
 export async function startTestRunMcp(
   actorId: string,
   rawInput: unknown,
@@ -374,6 +388,7 @@ export async function triageBugMcp(
     triagePayload = {
       outcome: 'accept',
       severity: input.severity!,
+      scope: input.scope!,
       assigneeId: input.assigneeId!,
       ...(input.requirementId !== undefined ? { requirementId: input.requirementId } : {}),
     };

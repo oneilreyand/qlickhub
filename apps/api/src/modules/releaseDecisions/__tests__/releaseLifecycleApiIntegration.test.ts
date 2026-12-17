@@ -484,6 +484,7 @@ describe('clean release lifecycle HTTP/PostgreSQL validation (AGY-7.2)', () => {
           assigneeId: dev.id,
           title: 'Saved-card confirmation renders twice',
           severity: 'high',
+          scope: 'in_scope' as const,
           reproductionDetails:
             'On staging rc1, submit one saved-card payment and observe two confirmations.',
         },

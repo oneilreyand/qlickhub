@@ -4,6 +4,7 @@ import type {
   BugActivity,
   BugActivityAction,
   BugEvidenceLink,
+  BugScope,
   BugSource,
   BugTriageOptions,
   TriageBugInput,
@@ -89,6 +90,7 @@ function formatBug(bug: BugModel): Bug {
     severity: bug.severity,
     status: bug.status,
     source: bug.source || 'qa_test',
+    scope: bug.scope || null,
     releaseId: bug.releaseId || null,
     triageOutcome: bug.triageOutcome || null,
     duplicateOfBugId: bug.duplicateOfBugId || null,
@@ -1226,6 +1228,7 @@ export class BugService {
     if (query.environment) where.environment = query.environment;
     if (query.source) where.source = query.source;
     if (query.severity) where.severity = query.severity;
+    if (query.scope) where.scope = query.scope === 'unset' ? null : query.scope;
 
     if (query.queue === 'assigned_work') {
       if (membership.role !== 'dev') {
@@ -1370,6 +1373,7 @@ export class BugService {
       ...(query.featureTaskId ? { featureTaskId: query.featureTaskId } : {}),
       ...(query.source ? { source: query.source } : {}),
       ...(query.severity ? { severity: query.severity } : {}),
+      ...(query.scope ? { scope: query.scope === 'unset' ? null : query.scope } : {}),
       ...(query.environment ? { environment: query.environment } : {}),
     };
     const base: WhereOptions = { [Op.and]: [{ [Op.or]: scopes }, filters] };
@@ -1446,6 +1450,10 @@ export class BugService {
     const assigneeId = input.assigneeId || null;
 
     if (!needsTriage) {
+      // QA-012 (ADR-054): QA decides at creation whether the Bug is inside the release scope.
+      if (!input.scope) {
+        throw new Error('BAD_REQUEST: Choose a scope (in scope or out of scope) for this Bug.');
+      }
       if (!assigneeId) {
         throw new Error('BAD_REQUEST: An assignee Developer is required for this Bug.');
       }
@@ -1478,6 +1486,7 @@ export class BugService {
         severity: input.severity,
         status,
         source,
+        scope: needsTriage ? null : input.scope || null,
         releaseId: input.releaseId || null,
         reproductionDetails: input.reproductionDetails,
         createdBy: actorId,
@@ -1499,6 +1508,7 @@ export class BugService {
             testResultId: input.testResultId,
             severity: input.severity,
             source,
+            ...(!needsTriage && input.scope ? { scope: input.scope } : {}),
             environment: input.environment || 'staging',
             ...(input.releaseId ? { releaseId: input.releaseId } : {}),
             ...(options?.auditMetadata ?? {}),
@@ -1697,6 +1707,7 @@ export class BugService {
           outcome: 'accept',
           severity: input.severity,
           previousSeverity: bug.severity,
+          scope: input.scope,
           assigneeId: input.assigneeId,
           requirementId,
         };
@@ -1704,6 +1715,7 @@ export class BugService {
           {
             status: 'open',
             severity: input.severity,
+            scope: input.scope,
             assigneeId: input.assigneeId,
             requirementId,
             ...triage,
@@ -1893,11 +1905,13 @@ export class BugService {
 
       const previousStatus = bug.status;
       const previousAssigneeId = bug.assigneeId;
+      const previousScope = bug.scope ?? null;
       const changedFields: string[] = [];
       const update: Partial<{
         assigneeId: string;
         title: string;
         severity: typeof bug.severity;
+        scope: BugScope;
         reproductionDetails: string;
         status: BugStatus;
         resolutionNotes: string | null;
@@ -1909,6 +1923,7 @@ export class BugService {
         'assigneeId',
         'title',
         'severity',
+        'scope',
         'reproductionDetails',
         'resolutionNotes',
       ] as const) {
@@ -2021,6 +2036,7 @@ export class BugService {
             metadata: {
               changedFields: metadataChangedFields,
               ...(input.severity ? { severity: input.severity } : {}),
+              ...(input.scope ? { scope: input.scope, previousScope } : {}),
               ...(input.title ? { title: input.title } : {}),
             },
           },

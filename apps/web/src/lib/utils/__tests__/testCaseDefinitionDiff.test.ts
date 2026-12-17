@@ -7,6 +7,7 @@ const base: TestCaseEditorValues = {
   criterionIds: ['ac-1'],
   scenarioKind: 'positive',
   priority: 'medium',
+  criticalRisk: false,
   preconditions: '',
   testData: '',
   steps: ['Buka halaman bayar', 'Pilih QRIS'],
@@ -14,6 +15,12 @@ const base: TestCaseEditorValues = {
 };
 
 describe('diffTestCaseDefinition', () => {
+  it('sends criticalRisk only when the flag changed (QA-012)', () => {
+    expect(diffTestCaseDefinition(base, { ...base, criticalRisk: true })).toEqual({
+      criticalRisk: true,
+    });
+  });
+
   it('returns nothing when the definition is unchanged, so no revision is created', () => {
     expect(diffTestCaseDefinition(base, { ...base, steps: [...base.steps] })).toEqual({});
   });

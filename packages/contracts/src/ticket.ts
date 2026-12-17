@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BugSeveritySchema, BugStatusSchema } from './bug.js';
+import { BugScopeSchema, BugSeveritySchema, BugStatusSchema } from './bug.js';
 import { TicketChannelSchema } from './ticketChannel.js';
 
 export { TicketChannelSchema, type TicketChannel } from './ticketChannel.js';
@@ -137,6 +137,8 @@ export const TicketToBugSchema = z
     useProductionFixes: z.boolean().optional(),
     requirementId: z.string().uuid().nullable().optional(),
     severity: BugSeveritySchema,
+    /** QA-012: the new `user_ticket` Bug needs a scope like any QA-created Bug. */
+    scope: BugScopeSchema,
     assigneeId: z.string().uuid(),
     title: NonBlank(255).optional(),
     reproductionDetails: NonBlank(20000).optional(),

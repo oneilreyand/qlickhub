@@ -65,6 +65,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
       title,
       description: `${title}: terjadi setelah update aplikasi.`,
       severity: 'high',
+      scope: 'in_scope' as const,
       channel: 'whatsapp',
       receivedAt: '2026-12-11T03:00:00.000Z',
       reporterName: 'Rahasia Pelapor',
@@ -142,6 +143,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
       title: 'Bug lain',
       assigneeId: users.owner.id,
       severity: 'low',
+      scope: 'in_scope' as const,
       status: 'open',
       source: 'production',
       environment: 'production',
@@ -159,6 +161,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const converted = await api('POST', `${ticketsPath()}/${ticket.number}/to-bug`, cookies.qa, {
       useProductionFixes: true,
       severity: 'critical',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     assert.strictEqual(converted.status, 201, JSON.stringify(converted.json));
@@ -189,6 +192,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
         api('POST', `${ticketsPath()}/${t.number}/to-bug`, cookies.owner, {
           useProductionFixes: true,
           severity: 'medium',
+          scope: 'in_scope' as const,
           assigneeId: users.dev.id,
         }),
       ),
@@ -221,6 +225,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
       featureTaskId: feature.id,
       requirementId: requirement.id,
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
       title: 'Saldo top up tidak bertambah',
     });
@@ -236,12 +241,14 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
       featureTaskId: feature.id,
       useProductionFixes: true,
       severity: 'low',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     assert.strictEqual(both.status, 400);
     const notDev = await api('POST', `${ticketsPath()}/${invalid.number}/to-bug`, cookies.qa, {
       useProductionFixes: true,
       severity: 'low',
+      scope: 'in_scope' as const,
       assigneeId: users.qa.id,
     });
     assert.strictEqual(notDev.status, 400, JSON.stringify(notDev.json));
@@ -252,6 +259,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const closed = await api('POST', `${ticketsPath()}/${invalid.number}/to-bug`, cookies.qa, {
       useProductionFixes: true,
       severity: 'low',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     assert.strictEqual(closed.status, 409);
@@ -262,6 +270,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const converted = await api('POST', `${ticketsPath()}/${first.number}/to-bug`, cookies.qa, {
       useProductionFixes: true,
       severity: 'high',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     const bugId = (converted.json.ticket as Detail).linkedBugs[0].id;
@@ -304,6 +313,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
       const toBug = await api('POST', `${ticketsPath()}/${ticket.number}/to-bug`, cookies[key], {
         useProductionFixes: true,
         severity: 'low',
+        scope: 'in_scope' as const,
         assigneeId: users.dev.id,
       });
       assert.strictEqual(toBug.status, 403, `${key} to-bug`);
@@ -322,6 +332,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const converted = await api('POST', `${ticketsPath()}/${ticket.number}/to-bug`, cookies.qa, {
       featureTaskId: feature.id,
       severity: 'medium',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     const bugId = (converted.json.ticket as Detail).linkedBugs[0].id;
@@ -354,6 +365,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const converted = await api('POST', `${ticketsPath()}/${ticket.number}/to-bug`, cookies.qa, {
       featureTaskId: feature.id,
       severity: 'medium',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     const detail = converted.json.ticket as Detail;
@@ -370,6 +382,7 @@ describe('USER-TICKETS TK-P2/TK-P3 HTTP API Integration Tests', () => {
     const secondBug = await api('POST', `${ticketsPath()}/${second.number}/to-bug`, cookies.qa, {
       featureTaskId: feature.id,
       severity: 'low',
+      scope: 'in_scope' as const,
       assigneeId: users.dev.id,
     });
     const secondBugId = (secondBug.json.ticket as Detail).linkedBugs[0].id;

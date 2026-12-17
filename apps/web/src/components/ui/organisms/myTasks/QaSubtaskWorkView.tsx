@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import type {
   ParentTaskDeliveryTrace,
   QaTestCycle,
@@ -8,6 +8,7 @@ import type {
 } from '@qlick/contracts';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
+import { Checkbox } from '../../atoms/Checkbox';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { getAreaLabel, getInitials } from '../../../../lib/utils/featureDisplay';
 
@@ -171,21 +172,30 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
     [executions],
   );
 
+  // QA-012: QA can narrow the list to Test Cases flagged as covering a critical risk.
+  const [onlyCriticalRisk, setOnlyCriticalRisk] = useState(false);
+  const criticalRiskCount = numbered.filter((item) => item.execution.testCase.criticalRisk).length;
+  const visible = useMemo(
+    () =>
+      onlyCriticalRisk ? numbered.filter((item) => item.execution.testCase.criticalRisk) : numbered,
+    [numbered, onlyCriticalRisk],
+  );
+
   const groups = useMemo(() => {
     const knownIds = new Set(requirementNodes.map((node) => node.requirement.id));
     const result = requirementNodes.map((node) => ({
       key: node.requirement.id,
       code: node.requirement.code,
-      items: numbered.filter((item) =>
+      items: visible.filter((item) =>
         item.execution.testCase.requirementIds.includes(node.requirement.id),
       ),
     }));
-    const orphans = numbered.filter(
+    const orphans = visible.filter(
       (item) => !item.execution.testCase.requirementIds.some((id) => knownIds.has(id)),
     );
     if (orphans.length > 0) result.push({ key: 'lain', code: '', items: orphans });
-    return result.length > 0 ? result : [{ key: 'semua', code: '', items: numbered }];
-  }, [numbered, requirementNodes]);
+    return result.length > 0 ? result : [{ key: 'semua', code: '', items: visible }];
+  }, [visible, requirementNodes]);
 
   const area = getAreaLabel(subtask.deliveryArea);
   const requirementCodes = requirementNodes.map((node) => node.requirement.code);
@@ -351,6 +361,12 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                 size="sm"
                 variant={executionStats.failed > 0 ? 'amber' : 'emerald'}
               />
+              <Checkbox
+                id="qa-only-critical-risk"
+                label={`Hanya risiko kritis (${criticalRiskCount})`}
+                checked={onlyCriticalRisk}
+                onChange={(event) => setOnlyCriticalRisk(event.target.checked)}
+              />
             </section>
           )}
           {onImportSpreadsheet && (
@@ -402,9 +418,16 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                           className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 px-5 py-4 last:border-b-0 dark:border-stone-800"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs text-stone-500 dark:text-stone-400">
-                              {code}
-                              {acCodes.length > 0 && ` · ${acCodes.join(', ')}`}
+                            <p className="flex flex-wrap items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
+                              <span>
+                                {code}
+                                {acCodes.length > 0 && ` · ${acCodes.join(', ')}`}
+                              </span>
+                              {execution.testCase.criticalRisk && (
+                                <Badge variant="blocked" size="sm">
+                                  Risiko kritis
+                                </Badge>
+                              )}
                             </p>
                             <button
                               type="button"

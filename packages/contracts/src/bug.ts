@@ -18,6 +18,21 @@ const NonBlankTextSchema = z.string().trim().min(1);
 export const BugSeveritySchema = z.enum(['critical', 'high', 'medium', 'low']);
 export type BugSeverity = z.infer<typeof BugSeveritySchema>;
 
+/**
+ * KPI labels for the stored severities (QA-KPI-DATA D1, ADR-054): values stay as stored; only the
+ * displayed name follows the QA KPI 2027 classification.
+ */
+export const BUG_SEVERITY_KPI_LABELS: Record<BugSeverity, string> = {
+  critical: 'Critical',
+  high: 'Major',
+  medium: 'Minor',
+  low: 'Trivial',
+};
+
+/** Whether a Bug is inside the release scope (QA-012). `null` on older Bugs = not decided yet. */
+export const BugScopeSchema = z.enum(['in_scope', 'out_of_scope']);
+export type BugScope = z.infer<typeof BugScopeSchema>;
+
 export const BugStatusSchema = z.enum([
   'needs_triage',
   'open',
@@ -85,6 +100,8 @@ export const TriageBugSchema = z.discriminatedUnion('outcome', [
   z.object({
     outcome: z.literal('accept'),
     severity: BugSeveritySchema,
+    /** QA-012: the triager decides whether the Bug is in the release scope. */
+    scope: BugScopeSchema,
     assigneeId: z.string().uuid(),
     /** Required for `dev_finding` and `qa_test` Bugs; optional for `production`/`user_ticket`. */
     requirementId: z.string().uuid().nullable().optional(),
@@ -199,6 +216,8 @@ export const BugSchema = z.object({
   severity: BugSeveritySchema,
   status: BugStatusSchema,
   source: BugSourceSchema.default('qa_test'),
+  /** QA-012: `null` only for `dev_finding` Bugs before triage and Bugs created before KD-P1. */
+  scope: BugScopeSchema.nullable().default(null),
   /** Approved, not cancelled release decision on the same Feature (production Bugs only). */
   releaseId: z.string().uuid().nullable().default(null),
   triageOutcome: BugTriageOutcomeSchema.nullable().default(null),
@@ -319,6 +338,8 @@ export const CreateBugSchema = z.object({
   severity: BugSeveritySchema.default('high'),
   reproductionDetails: NonBlankTextSchema.max(20000),
   source: BugSourceSchema.optional(),
+  /** QA-012: required unless `source = dev_finding` (decided at triage). */
+  scope: BugScopeSchema.optional(),
   releaseId: z.string().uuid().nullable().optional(),
 });
 export type CreateBugInput = z.infer<typeof CreateBugSchema>;
@@ -330,6 +351,7 @@ export const UpdateBugSchema = z
     assigneeId: z.string().uuid().optional(),
     title: NonBlankTextSchema.max(255).optional(),
     severity: BugSeveritySchema.optional(),
+    scope: BugScopeSchema.optional(),
     environment: BugEnvironmentSchema.optional(),
     reproductionDetails: NonBlankTextSchema.max(20000).optional(),
     status: BugStatusSchema.optional(),
@@ -340,6 +362,10 @@ export const UpdateBugSchema = z
   });
 export type UpdateBugInput = z.infer<typeof UpdateBugSchema>;
 
+/** List filter: a stored scope, or `unset` for Bugs whose scope is not decided yet (AC-2.3). */
+export const BugScopeFilterSchema = z.enum(['in_scope', 'out_of_scope', 'unset']);
+export type BugScopeFilter = z.infer<typeof BugScopeFilterSchema>;
+
 export const ListBugsQuerySchema = z.object({
   featureTaskId: z.string().uuid().optional(),
   requirementId: z.string().uuid().optional(),
@@ -349,6 +375,7 @@ export const ListBugsQuerySchema = z.object({
   environment: BugEnvironmentSchema.optional(),
   source: BugSourceSchema.optional(),
   severity: BugSeveritySchema.optional(),
+  scope: BugScopeFilterSchema.optional(),
   queue: z.enum(['assigned_work', 'retest']).optional(),
 });
 export type ListBugsQuery = z.infer<typeof ListBugsQuerySchema>;
@@ -360,6 +387,7 @@ export const ListMyBugsQuerySchema = z.object({
   status: BugStatusSchema.optional(),
   source: BugSourceSchema.optional(),
   severity: BugSeveritySchema.optional(),
+  scope: BugScopeFilterSchema.optional(),
   environment: BugEnvironmentSchema.optional(),
   limit: z.coerce.number().int().min(1).max(500).default(200),
 });

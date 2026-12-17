@@ -238,4 +238,20 @@ describe('QaSubtaskWorkView (desain 08)', () => {
     expect(screen.getByText('Belum ada Test Case untuk requirement ini.')).toBeInTheDocument();
     expect(screen.getByText('Belum dimulai')).toBeInTheDocument();
   });
+
+  it('marks critical-risk Test Cases and can show only those (QA-KPI-DATA AC-1.2)', () => {
+    const risky = execution('tc-3', 'Refund di atas nominal ditolak', '2026-10-01T03:00:00Z', null);
+    (risky.testCase as { criticalRisk?: boolean }).criticalRisk = true;
+    setup({
+      executions: [
+        risky,
+        execution('tc-1', 'Feature dengan 25 subtask', '2026-10-01T01:00:00Z', 'passed'),
+      ],
+    });
+    expect(screen.getAllByText('Risiko kritis')).toHaveLength(1);
+    expect(screen.getByText('Feature dengan 25 subtask')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Hanya risiko kritis (1)'));
+    expect(screen.getByText('Refund di atas nominal ditolak')).toBeInTheDocument();
+    expect(screen.queryByText('Feature dengan 25 subtask')).not.toBeInTheDocument();
+  });
 });

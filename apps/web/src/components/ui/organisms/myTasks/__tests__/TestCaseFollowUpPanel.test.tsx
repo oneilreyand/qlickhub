@@ -37,10 +37,13 @@ describe('TestCaseFollowUpPanel (AC-3.5)', () => {
     expect(details.value).toContain('1. Buka Task Hub');
     expect(details.value).toContain('Hasil aktual: Halaman 2 kosong');
 
+    expect(screen.getByRole('button', { name: 'Kirim bug ke Developer' })).toBeDisabled();
+    expect(screen.getByText('Pilih scope rilis (in scope / out of scope).')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'in_scope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kirim bug ke Developer' }));
     await waitFor(() =>
       expect(props.onReportBug).toHaveBeenCalledWith(
-        expect.objectContaining({ assigneeId: 'dev-1', severity: 'high' }),
+        expect.objectContaining({ assigneeId: 'dev-1', severity: 'high', scope: 'in_scope' }),
       ),
     );
     expect(await screen.findByText(/Bug dikirim ke Dina/)).toBeInTheDocument();
@@ -91,6 +94,7 @@ describe('TestCaseFollowUpPanel (AC-3.5)', () => {
 
   it('shows the error and keeps the form when sending fails', async () => {
     setup({ onReportBug: vi.fn().mockRejectedValue(new Error('Bug gagal dibuat.')) });
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'in_scope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kirim bug ke Developer' }));
     expect(await screen.findByText('Bug gagal dibuat.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Kirim bug ke Developer' })).toBeEnabled();

@@ -292,6 +292,7 @@ test('one Feature runs from idea to Release Decision through the UI (E2E-SDLC-FL
     await expect(qa.page.getByRole('heading', { name: 'Tindak lanjut' })).toBeVisible();
     await qa.page.getByLabel('Judul bug').fill(titles.bug);
     await qa.page.getByLabel('Developer penerima').selectOption(fixture.devBe.id);
+    await qa.page.getByLabel('Scope rilis').selectOption('in_scope');
     await qa.page.getByLabel('Langkah reproduksi').fill('Isi form, tekan Simpan, buka daftar.');
     await qa.page.getByRole('button', { name: 'Kirim bug ke Developer' }).click();
     await expect(qa.page.getByText(/Bug dikirim ke/).first()).toBeVisible();

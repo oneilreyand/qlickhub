@@ -28,10 +28,14 @@ describe('BugTriagePanel (BUG-SOURCES BI-P2)', () => {
     fireEvent.change(screen.getByLabelText('Requirement'), {
       target: { value: base.requirements[0].id },
     });
+    expect(submit).toBeDisabled();
+    // QA-012: no default scope — QA must choose before accepting.
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'out_of_scope' } });
     fireEvent.click(submit);
     expect(onSubmit).toHaveBeenCalledWith({
       outcome: 'accept',
       severity: 'high',
+      scope: 'out_of_scope',
       assigneeId: base.developers[0].id,
       requirementId: base.requirements[0].id,
     });
@@ -44,6 +48,7 @@ describe('BugTriagePanel (BUG-SOURCES BI-P2)', () => {
       target: { value: base.developers[0].id },
     });
     expect(screen.getByLabelText('Requirement (opsional)')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Scope rilis'), { target: { value: 'in_scope' } });
     fireEvent.click(screen.getByRole('button', { name: 'Terima & tugaskan' }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({ outcome: 'accept', requirementId: null }),

@@ -1,6 +1,6 @@
 # QA-KPI-DATA — Tahap 2: PRD (Product Requirements)
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui — G2 Owner (reyand), 2026-12-17
 **Gerbang:** G2 — disetujui oleh PO/Owner
 **Solusi terpilih:** [solution.md](solution.md)
 **Applicable Policy IDs:** DOC-005, UI-001, UI-002, SDLC-001, QA-011, QA-012, RELEASE-002, RELEASE-005, AI-001, AI-021
@@ -121,7 +121,7 @@ SLA QA, impor data dari Sheets, UAT/deploy/smoke (F4), pemantauan rilis (SIMPLE-
 
 ## 7. Unknown yang tersisa
 
-| Pertanyaan                                                    | Memengaruhi AC | Status                                |
-| ------------------------------------------------------------- | -------------- | ------------------------------------- |
-| Jalur "Jadikan bug" dari tiket memakai `createBug` yang sama? | AC-2.1         | Dicek saat KD-P1 (inspeksi `tickets`) |
-| Isi balik Rilis/bug sebelum fitur ini dirilis                 | —              | Terbuka, di luar scope                |
+| Pertanyaan                                                    | Memengaruhi AC | Status                                                                                |
+| ------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------- |
+| Jalur "Jadikan bug" dari tiket memakai `createBug` yang sama? | AC-2.1         | Ya — `ticketService.toBug` → `createBugRecord`; `TicketToBugSchema` + `scope` (KD-P1) |
+| Isi balik Rilis/bug sebelum fitur ini dirilis                 | —              | Terbuka, di luar scope                                                                |

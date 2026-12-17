@@ -119,6 +119,7 @@ test('Owner turns a ticket into a Bug, adds a reply, and the Bug shows the compl
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Feature')).toHaveValue('production_fixes');
   await dialog.getByLabel('Developer').selectOption({ label: 'Dewi Developer' });
+  await dialog.getByLabel('Scope rilis').selectOption('in_scope');
   await dialog.getByRole('button', { name: 'Buat bug' }).click();
 
   await expect(page.getByRole('heading', { name: 'Bug tertaut (1)' })).toBeVisible();

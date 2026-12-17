@@ -106,6 +106,7 @@ describe('MCP P8b v3 QA/Bug tool input validation (no database)', () => {
           bugId: validUuid,
           outcome: 'accept',
           severity: 'high',
+          scope: 'in_scope' as const,
         }),
       /BAD_REQUEST:/,
     );
@@ -116,6 +117,7 @@ describe('MCP P8b v3 QA/Bug tool input validation (no database)', () => {
           bugId: validUuid,
           outcome: 'duplicate',
           severity: 'medium',
+          scope: 'in_scope' as const,
           duplicateOfBugId: validUuid,
         }),
       /BAD_REQUEST:/,

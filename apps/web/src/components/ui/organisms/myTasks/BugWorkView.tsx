@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type {
   BugRetestHistory,
+  BugScope,
   BugStatus,
   BugWithContext,
   TestResultEvidenceLink,
@@ -10,11 +11,13 @@ import { Button } from '../../atoms/Button';
 import { FormattedText } from '../../atoms/FormattedText';
 import { Input } from '../../atoms/Input';
 import { Textarea } from '../../atoms/Textarea';
+import { BugScopeSelect } from '../../molecules/BugScopeSelect';
 import { EvidenceCard } from '../../molecules/EvidenceCard';
 import { EvidencePreviewModal } from '../EvidencePreviewModal';
 import {
   BUG_ENVIRONMENT_LABELS,
   BUG_SEVERITY_LABELS,
+  bugScopeLabel,
   BUG_STATUS_LABELS,
   TICKET_CHANNEL_LABELS,
 } from '../../../../lib/utils/bugLabels';
@@ -65,6 +68,8 @@ export interface BugWorkViewProps {
   onResolve: (values: BugResolveValues) => Promise<void>;
   onStartRetest: () => void;
   onReopen?: (reason: string) => Promise<void>;
+  /** QA/Owner/Admin (QA-012): set the release scope; omitted = read-only. */
+  onSetScope?: (scope: BugScope) => Promise<void>;
 }
 
 function formatDate(value: string | null | undefined): string {
@@ -94,6 +99,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
   onResolve,
   onStartRetest,
   onReopen,
+  onSetScope,
 }) => {
   const [isResolving, setIsResolving] = useState(false);
   const [values, setValues] = useState<BugResolveValues>({
@@ -486,6 +492,22 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
             <dd>{bug.assignee?.name ?? 'Belum ditugaskan'}</dd>
             <dt className="text-stone-600 dark:text-stone-400">Tingkat</dt>
             <dd>{BUG_SEVERITY_LABELS[bug.severity]}</dd>
+            <dt className="text-stone-600 dark:text-stone-400">Scope</dt>
+            <dd>
+              {onSetScope ? (
+                <BugScopeSelect
+                  id="bug-work-scope"
+                  label=""
+                  value={bug.scope ?? ''}
+                  disabled={isBusy}
+                  onChange={(value) => {
+                    if (value) void onSetScope(value).catch(() => undefined);
+                  }}
+                />
+              ) : (
+                bugScopeLabel(bug.scope)
+              )}
+            </dd>
             <dt className="text-stone-600 dark:text-stone-400">Requirement</dt>
             <dd className="font-semibold text-[#3F6212] dark:text-[#B1E743]">
               {bug.requirement?.code ?? 'Belum dipilih'}

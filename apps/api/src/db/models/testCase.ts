@@ -15,6 +15,7 @@ export interface TestCaseAttributes {
   expectedResult?: string | null;
   testData?: string | null;
   scenarioKind: 'positive' | 'negative' | 'edge';
+  criticalRisk: boolean;
   source: 'native' | 'spreadsheet_import';
   createdBy: string;
   createdAt?: Date;
@@ -34,6 +35,7 @@ type TestCaseCreationAttributes = Optional<
   | 'expectedResult'
   | 'testData'
   | 'scenarioKind'
+  | 'criticalRisk'
   | 'source'
   | 'createdAt'
   | 'updatedAt'
@@ -56,6 +58,7 @@ export class TestCaseModel
   declare expectedResult: string | null;
   declare testData: string | null;
   declare scenarioKind: 'positive' | 'negative' | 'edge';
+  declare criticalRisk: boolean;
   declare source: 'native' | 'spreadsheet_import';
   declare createdBy: string;
   declare readonly createdAt: Date;
@@ -90,6 +93,12 @@ TestCaseModel.init(
       allowNull: false,
       defaultValue: 'positive',
       field: 'scenario_kind',
+    },
+    criticalRisk: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: 'critical_risk',
     },
     source: { type: DataTypes.STRING(32), allowNull: false, defaultValue: 'native' },
     createdBy: { type: DataTypes.UUID, allowNull: false, field: 'created_by' },

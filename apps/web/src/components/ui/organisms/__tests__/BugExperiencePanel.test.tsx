@@ -43,6 +43,7 @@ const bugFixture = (status: BugStatus = 'open'): BugWithContext => ({
   requirementId: ids.requirement,
   testResultId: ids.result,
   environment: 'staging',
+  scope: 'in_scope',
   assigneeId: ids.dev,
   title: 'Checkout request returns 500',
   severity: 'critical',

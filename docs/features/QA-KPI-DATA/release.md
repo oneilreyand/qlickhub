@@ -6,9 +6,10 @@
 
 ## 1. Merge dan deploy
 
-| Phase | PR  | Tier | File Tier 2 | Merge commit | Memicu deploy Production? | Deployment ID / waktu |
-| ----- | --- | ---- | ----------- | ------------ | ------------------------- | --------------------- |
-| KD-P0 |     | 2    |             |              | ya — Vercel auto-deploy   |                       |
+| Phase | PR   | Tier | File Tier 2             | Merge commit | Memicu deploy Production? | Deployment ID / waktu                             |
+| ----- | ---- | ---- | ----------------------- | ------------ | ------------------------- | ------------------------------------------------- |
+| KD-P0 | #215 | 2    | dokumen                 | `3b5c3dc5`   | ya — Vercel auto-deploy   | 2026-12-17 12:06 WIB; tanpa migrasi               |
+| KD-P1 |      | 2    | migrasi `000109` + kode |              | ya — Vercel auto-deploy   | migrasi Production dijalankan Owner sebelum merge |
 
 Merge ke `main` otomatis men-deploy Production; migrasi tiap phase dijalankan Owner sebelum merge
 (ADR-029 butir 5).
