@@ -50,32 +50,32 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
   onInvolvementFilterChange,
 }) => {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {/* Active Folder Scope Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 pb-3.5 dark:border-stone-800">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-900/60">
+      <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-amber-200/70 bg-amber-50 text-amber-600 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-400">
             <Folder className="h-4 w-4" />
           </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               Cakupan Folder
-            </div>
-            <h2 className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100 truncate">
+            </span>
+            <h2 className="truncate text-sm font-extrabold text-stone-900 dark:text-stone-100 sm:text-base">
               {selectedFolderName}
             </h2>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-semibold text-stone-500 dark:text-stone-400 shrink-0">
+        <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-stone-500 dark:text-stone-400">
           {viewMode === 'timeline' && onToggleExpand && (
             <button
               type="button"
               onClick={onToggleExpand}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold transition-all border ${
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all ${
                 isExpanded
-                  ? 'bg-[#B1E743]/20 dark:bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border-[#B1E743]/40 dark:border-[#B1E743]/40 shadow-xs'
-                  : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200/70 dark:hover:bg-stone-700 border-stone-200/80 dark:border-stone-700/80'
+                  ? 'border-[#B1E743]/40 bg-[#B1E743]/20 text-[#141413] shadow-xs dark:border-[#B1E743]/40 dark:bg-[#B1E743]/20 dark:text-[#B1E743]'
+                  : 'border-stone-200/80 bg-stone-100 text-stone-600 hover:bg-stone-200/70 dark:border-stone-700/80 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700'
               }`}
               title={
                 isExpanded
@@ -98,138 +98,133 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
             </button>
           )}
 
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-bold text-xs border border-stone-200/70 dark:border-stone-700/70">
+          <span className="inline-flex items-center rounded-full border border-stone-200/70 bg-stone-100 px-2.5 py-0.5 text-xs font-bold text-stone-700 dark:border-stone-700/70 dark:bg-stone-800 dark:text-stone-300">
             <AnimatedCounter value={visibleTasksCount} suffix=" Feature" />
           </span>
         </div>
       </div>
 
-      {/* View tabs & filters cleanly grouped into 2 aligned rows */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+      {/* ClickUp-style underline view tabs + involvement scope */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-stone-200 dark:border-stone-800">
+        <div role="tablist" aria-label="Tampilan Task Hub" className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onViewModeChange('table')}
+            aria-pressed={viewMode === 'table'}
+            role="tab"
+            aria-selected={viewMode === 'table'}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+              viewMode === 'table'
+                ? 'border-[#B1E743] text-stone-900 dark:text-white'
+                : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+            }`}
+          >
+            <TableIcon className="h-3.5 w-3.5" />
+            <span>Daftar</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewModeChange('kanban')}
+            aria-pressed={viewMode === 'kanban'}
+            role="tab"
+            aria-selected={viewMode === 'kanban'}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+              viewMode === 'kanban'
+                ? 'border-[#B1E743] text-stone-900 dark:text-white'
+                : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+            }`}
+          >
+            <KanbanSquare className="h-3.5 w-3.5" />
+            <span>Kanban</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewModeChange('timeline')}
+            aria-label="Jadwal Feature"
+            title="Lihat parent Feature per folder dan buka untuk melihat Subtask setiap peran"
+            aria-pressed={viewMode === 'timeline'}
+            role="tab"
+            aria-selected={viewMode === 'timeline'}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-bold transition-colors ${
+              viewMode === 'timeline'
+                ? 'border-[#B1E743] text-stone-900 dark:text-white'
+                : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
+            }`}
+          >
+            <CalendarRange className="h-3.5 w-3.5 text-amber-500" />
+            <span>Jadwal</span>
+          </button>
+        </div>
+
+        {/* Involvement Scope Toggle: Semua Feature vs Melibatkan Saya */}
+        {onInvolvementFilterChange && (
           <div
-            role="tablist"
-            aria-label="Tampilan Task Hub"
-            className="flex items-center rounded-xl bg-stone-100 dark:bg-stone-800/80 p-1 border border-stone-200/80 dark:border-stone-700/80 shrink-0"
+            role="group"
+            aria-label="Filter keterlibatan feature"
+            className="mb-1.5 flex shrink-0 items-center rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 dark:border-stone-700/80 dark:bg-stone-800/80"
           >
             <button
               type="button"
-              onClick={() => onViewModeChange('table')}
-              aria-pressed={viewMode === 'table'}
-              role="tab"
-              aria-selected={viewMode === 'table'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'table'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+              onClick={() => onInvolvementFilterChange('all')}
+              aria-pressed={involvementFilter === 'all'}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+                involvementFilter === 'all'
+                  ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-900 dark:text-white'
+                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
               }`}
             >
-              <TableIcon className="h-3.5 w-3.5" />
-              <span>Daftar</span>
+              <span>Semua Feature</span>
             </button>
             <button
               type="button"
-              onClick={() => onViewModeChange('kanban')}
-              aria-pressed={viewMode === 'kanban'}
-              role="tab"
-              aria-selected={viewMode === 'kanban'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'kanban'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+              onClick={() => onInvolvementFilterChange('mine')}
+              aria-label="Filter Feature yang melibatkan saya"
+              aria-pressed={involvementFilter === 'mine'}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+                involvementFilter === 'mine'
+                  ? 'bg-[#B1E743] text-[#141413] shadow-xs'
+                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
               }`}
             >
-              <KanbanSquare className="h-3.5 w-3.5" />
-              <span>Kanban</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onViewModeChange('timeline')}
-              aria-label="Jadwal Feature"
-              title="Lihat parent Feature per folder dan buka untuk melihat Subtask setiap peran"
-              aria-pressed={viewMode === 'timeline'}
-              role="tab"
-              aria-selected={viewMode === 'timeline'}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                viewMode === 'timeline'
-                  ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              <CalendarRange className="h-3.5 w-3.5 text-amber-500" />
-              <span>Jadwal</span>
+              <span>Melibatkan Saya</span>
             </button>
           </div>
+        )}
+      </div>
 
-          {/* Involvement Scope Toggle: Semua Feature vs Melibatkan Saya */}
-          {onInvolvementFilterChange && (
-            <div
-              role="group"
-              aria-label="Filter keterlibatan feature"
-              className="flex items-center rounded-xl bg-stone-100 dark:bg-stone-800/80 p-1 border border-stone-200/80 dark:border-stone-700/80 shrink-0"
-            >
-              <button
-                type="button"
-                onClick={() => onInvolvementFilterChange('all')}
-                aria-pressed={involvementFilter === 'all'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  involvementFilter === 'all'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-                }`}
-              >
-                <span>Semua Feature</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onInvolvementFilterChange('mine')}
-                aria-label="Filter Feature yang melibatkan saya"
-                aria-pressed={involvementFilter === 'mine'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  involvementFilter === 'mine'
-                    ? 'bg-[#B1E743] text-[#141413] shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-                }`}
-              >
-                <span>Melibatkan Saya</span>
-              </button>
-            </div>
-          )}
+      {/* Compact single-line filter row */}
+      <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <SearchInput
+            aria-label="Filter feature"
+            value={searchQuery}
+            onChange={(event) => onSearchChange(event.target.value)}
+            onClear={onSearchClear}
+            placeholder="Cari feature berdasarkan ID atau judul..."
+          />
         </div>
-
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <SearchInput
-              aria-label="Filter feature"
-              value={searchQuery}
-              onChange={(event) => onSearchChange(event.target.value)}
-              onClear={onSearchClear}
-              placeholder="Cari feature berdasarkan ID atau judul..."
-            />
-          </div>
-          <div className="w-full min-w-0 sm:w-56 shrink-0">
-            <DateRangePicker
-              value={dateRange}
-              onChange={onDateRangeChange}
-              placeholder="Rentang khusus"
-              className="w-full"
-            />
-          </div>
-          <div className="w-full sm:w-40 shrink-0">
-            <Select
-              id="task-status-filter"
-              aria-label="Filter task berdasarkan status"
-              value={statusFilter}
-              onChange={(event) => onStatusFilterChange(event.target.value)}
-              className="w-full"
-            >
-              {statusFilters.map((status) => (
-                <option key={status.value} value={status.value}>
-                  {status.value === 'ALL' ? 'Semua status' : status.label}
-                </option>
-              ))}
-            </Select>
-          </div>
+        <div className="w-full shrink-0 sm:w-56">
+          <DateRangePicker
+            value={dateRange}
+            onChange={onDateRangeChange}
+            placeholder="Rentang khusus"
+            className="w-full"
+          />
+        </div>
+        <div className="w-full shrink-0 sm:w-40">
+          <Select
+            id="task-status-filter"
+            aria-label="Filter task berdasarkan status"
+            value={statusFilter}
+            onChange={(event) => onStatusFilterChange(event.target.value)}
+            className="w-full"
+          >
+            {statusFilters.map((status) => (
+              <option key={status.value} value={status.value}>
+                {status.value === 'ALL' ? 'Semua status' : status.label}
+              </option>
+            ))}
+          </Select>
         </div>
       </div>
     </div>
