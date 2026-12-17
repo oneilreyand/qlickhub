@@ -1352,13 +1352,16 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     else commitTabChange(pending.tabId);
   };
 
+  const showFeatureSplitRail = layout === 'page' && !isSubtask;
   const discussionBox = (
     <TaskCommentBox
       comments={comments}
       currentUserId={currentUserId || undefined}
       members={members}
       variant="stream"
+      compact={showFeatureSplitRail}
       title="Diskusi Task"
+      placeholder={showFeatureSplitRail ? 'Tulis pesan atau mention tim…' : undefined}
       showMentionChips={true}
       emptyIllustrationUrl={EMPTY_DISCUSSION_ILLUSTRATION_URL}
       isLoading={isLoadingComments}
@@ -1376,13 +1379,21 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   const discussionWithHandoffs = task.parentTaskId ? (
     discussionBox
   ) : (
-    <div className="space-y-6">
+    <div className={showFeatureSplitRail ? 'space-y-4' : 'space-y-6'}>
       {discussionBox}
-      <HandoffTimeline
-        workspaceId={effectiveWorkspaceId}
-        featureTaskId={task.id}
-        currentUserId={currentUserId}
-      />
+      <div
+        className={
+          showFeatureSplitRail
+            ? 'rounded-xl border border-stone-200/80 bg-stone-50/50 p-3 dark:border-stone-800 dark:bg-stone-900/30'
+            : undefined
+        }
+      >
+        <HandoffTimeline
+          workspaceId={effectiveWorkspaceId}
+          featureTaskId={task.id}
+          currentUserId={currentUserId}
+        />
+      </div>
     </div>
   );
 
@@ -1528,7 +1539,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       </>
     ) : undefined;
 
-  const showFeatureSplitRail = layout === 'page' && !isSubtask;
   const activeBugCount = bugInitialState ? summarizeFeatureBugs(bugInitialState.bugs).active : 0;
   const stageRailNode = showFeatureSplitRail ? (
     activeTab === 'prd-summary' && (!featureSpec || featureSpec.status === 'applied') ? (

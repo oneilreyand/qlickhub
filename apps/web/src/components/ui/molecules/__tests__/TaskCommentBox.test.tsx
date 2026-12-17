@@ -610,4 +610,30 @@ describe('TaskCommentBox Molecule Component', () => {
       screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!'),
     ).toBeInTheDocument();
   });
+
+  it('stacks the compact stream composer cleanly with full-width textarea and unified action row', () => {
+    const onPost = vi.fn();
+    render(
+      <TaskCommentBox
+        variant="stream"
+        compact
+        comments={[]}
+        currentUserId="user-2"
+        members={mockMembers}
+        placeholder="Tulis pesan atau mention tim…"
+        onPostComment={onPost}
+      />,
+    );
+
+    const textarea = screen.getByPlaceholderText('Tulis pesan atau mention tim…');
+    expect(textarea).toHaveClass('w-full');
+    expect(screen.getByRole('button', { name: '@channel' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Image Link' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+ Video Link' })).toBeInTheDocument();
+    expect(screen.queryByText(/untuk kirim/)).not.toBeInTheDocument();
+
+    fireEvent.change(textarea, { target: { value: 'Halo dari rail sempit' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim' }));
+    expect(onPost).toHaveBeenCalledWith('Halo dari rail sempit', null, []);
+  });
 });

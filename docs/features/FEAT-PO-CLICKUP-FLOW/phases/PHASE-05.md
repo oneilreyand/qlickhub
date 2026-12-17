@@ -21,6 +21,8 @@
 5. **Global Command Palette `⌘K` (`CommandPaletteModal`, `Header`, `AppLayout`)**
    - Menambahkan `CommandPaletteModal` dengan pencarian real-time untuk rute navigasi sesuai peran (`ADR-049` untuk `support`), Feature aktif yang sudah dimuat di workspace, serta dukungan keyboard `ArrowUp` / `ArrowDown` / `Enter` / `Escape`.
    - Menambahkan tombol `Cari Cepat (⌘K)` di `Header` dan listener shortcut global `⌘K` / `Ctrl+K` di `AppLayout` (mengabaikan shortcut saat fokus di dalam `input`, `textarea`, `select`, atau editor rich-text agar `Ctrl+K` sisip tautan di `RichTextEditor` tetap bekerja).
+6. **Follow-up Compact Rail Diskusi (`TaskCommentBox` mode `compact`, `TaskDetailDrawer`)**
+   - Menambahkan prop `compact` pada `TaskCommentBox` (`variant="stream"`) dan membungkus `HandoffTimeline` pada panel kanan `320px` agar textarea tampil lebar penuh dengan 1 baris bar aksi terpadu (`@channel`, `Gambar`, `Video`, `Kirim`) tanpa terpotong.
 
 ## 2. File berubah (Tier 1)
 
