@@ -7,6 +7,7 @@ import {
   BugRetestRunSchema,
   BugScopeSchema,
   BugSeveritySchema,
+  BugStatusSchema,
   BugWithContextSchema,
   CreateBugRetestAttemptSchema,
   CreateBugRetestRunSchema,
@@ -391,10 +392,40 @@ export const MCP_KPI_DATA_TOOL_VISIBILITY: ReadonlyArray<{
   isVisible: (capabilities: McpRoleCapabilities) => boolean;
 }> = [{ name: 'update_test_case', isVisible: (c) => c.isQa }];
 
+/** Wave 2 P11 (`REQ-11`, `bugPolicy.ts`): Bug edit tool bounded by REST/AI-021 rules. */
+export const McpUpdateBugInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    bugId: z.string().uuid(),
+    assigneeId: z.string().uuid().optional(),
+    title: z.string().trim().min(1).max(255).optional(),
+    severity: BugSeveritySchema.optional(),
+    scope: BugScopeSchema.optional(),
+    reproductionDetails: z.string().trim().min(1).max(20000).optional(),
+    status: BugStatusSchema.optional(),
+    resolutionNotes: z.string().trim().max(20000).nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      ['assigneeId', 'title', 'severity', 'scope', 'reproductionDetails', 'status', 'resolutionNotes'].some(
+        (key) => value[key as keyof typeof value] !== undefined,
+      ),
+    { message: 'At least one Bug field must be provided.' },
+  );
+export type McpUpdateBugInput = z.infer<typeof McpUpdateBugInputSchema>;
+export const McpUpdateBugResultSchema = BugWithContextSchema;
+
+export const MCP_P11_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [{ name: 'update_bug', isVisible: (c) => c.isQa || c.isLeader || c.isDeveloper }];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
   ...MCP_KPI_DATA_TOOL_VISIBILITY,
+  ...MCP_P11_TOOL_VISIBILITY,
 ] as const;
 
 /**

@@ -74,14 +74,14 @@ tetapi belum diverifikasi end-to-end terhadap Qlick Hub sehingga tidak diklaim t
 
 Hasil uji nyata di client mana pun dicatat di [testing.md](testing.md) dan [release.md](release.md).
 
-## Katalog Tool (`v1`–`v3`) & MCP Prompts (`K8`) Per Role
+## Katalog Tool (`v1`–`v3` + Wave 2 `P11`) & MCP Prompts (`K8`) Per Role
 
 | Role Workspace Aktif       | Total Tool (`Read + Write`)  | MCP Prompts (`K8`, terfilter `K4`)    | Panduan SSoT Peran                                             |
 | -------------------------- | ---------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| **Owner / Admin**          | `34` (`22` read, `12` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
-| **PO**                     | `25` (`18` read, `7` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
-| **Developer**              | `22` (`13` read, `9` write)  | `developer_subtask`                   | [Developer](roles/developer.md)                                |
-| **QA**                     | `35` (`18` read, `17` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
+| **Owner / Admin**          | `41` (`28` read, `13` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
+| **PO**                     | `30` (`23` read, `7` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
+| **Developer**              | `28` (`18` read, `10` write) | `developer_subtask`                   | [Developer](roles/developer.md)                                |
+| **QA**                     | `43` (`24` read, `19` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
 | **`support`-only / Arsip** | `3` read dasar (write `0`)   | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
 
 Rincian endpoint/kontrak tiap tool berada di [contracts.md](contracts.md) dan matriks akses berada

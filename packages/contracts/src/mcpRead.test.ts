@@ -2,10 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   deriveMcpRoleCapabilities,
+  McpGetBugInputSchema,
+  McpGetBugRetestHistoryInputSchema,
+  McpGetBugTriageOptionsInputSchema,
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
   McpGetTaskTestExecutionsInputSchema,
+  McpListBugActivityInputSchema,
+  McpListBugsInputSchema,
+  McpListMyBugsInputSchema,
   McpListSubtasksInputSchema,
   McpListTestCaseVersionsInputSchema,
 } from './mcpRead.js';
@@ -127,5 +133,33 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       }).success,
       false,
     );
+  });
+
+  test('P11 bug read contracts enforce strict inputs, valid filters, and bounds', () => {
+    const wsId = '11111111-1111-4111-8111-111111111111';
+    const bugId = '22222222-2222-4222-8222-222222222222';
+    const myBugs = McpListMyBugsInputSchema.parse({ scope: 'unset' });
+    assert.equal(myBugs.limit, 200);
+    assert.equal(McpListMyBugsInputSchema.safeParse({ limit: 501 }).success, false);
+    assert.equal(McpListMyBugsInputSchema.safeParse({ unknown: true }).success, false);
+
+    assert.equal(
+      McpListBugsInputSchema.safeParse({ workspaceId: wsId, queue: 'assigned_work' }).success,
+      true,
+    );
+    assert.equal(
+      McpListBugsInputSchema.safeParse({ workspaceId: wsId, queue: 'invalid' }).success,
+      false,
+    );
+
+    for (const schema of [
+      McpGetBugInputSchema,
+      McpGetBugTriageOptionsInputSchema,
+      McpGetBugRetestHistoryInputSchema,
+      McpListBugActivityInputSchema,
+    ]) {
+      assert.equal(schema.safeParse({ workspaceId: wsId, bugId }).success, true);
+      assert.equal(schema.safeParse({ workspaceId: wsId, bugId, extra: 1 }).success, false);
+    }
   });
 });

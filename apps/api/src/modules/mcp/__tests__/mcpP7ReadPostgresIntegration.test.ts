@@ -865,17 +865,26 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
 
     assert.ok(poNames.includes('publish_feature'));
     assert.ok(poNames.includes('get_feature'));
+    assert.ok(poNames.includes('list_bugs'));
+    assert.ok(poNames.includes('get_bug'));
+    assert.ok(!poNames.includes('get_bug_triage_options'), 'PO must not triage bugs');
+    assert.ok(!poNames.includes('update_bug'), 'PO has read-only Bug access');
     assert.ok(!poNames.includes('get_leader_pipeline'), 'PO must not see Leader tools');
     assert.ok(!poNames.includes('get_developer_readiness'));
     assert.ok(!poNames.includes('get_qa_workflow_summary'));
 
     assert.ok(devNames.includes('get_developer_readiness'));
     assert.ok(devNames.includes('get_requirements_with_ac'));
+    assert.ok(devNames.includes('list_my_bugs'));
+    assert.ok(devNames.includes('update_bug'));
+    assert.ok(!devNames.includes('get_bug_triage_options'), 'Dev must not see triage-options');
     assert.ok(!devNames.includes('publish_feature'));
     assert.ok(!devNames.includes('get_qa_workflow_summary'));
     assert.ok(!devNames.includes('get_leader_pipeline'));
 
     assert.ok(qaNames.includes('get_qa_workflow_summary'));
+    assert.ok(qaNames.includes('get_bug_triage_options'));
+    assert.ok(qaNames.includes('update_bug'));
     assert.ok(qaNames.includes('list_test_cases'));
     assert.ok(qaNames.includes('get_test_case'));
     assert.ok(qaNames.includes('list_test_runs'));

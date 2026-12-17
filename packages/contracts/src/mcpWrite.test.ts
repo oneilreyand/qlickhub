@@ -4,6 +4,7 @@ import {
   deriveMcpRoleCapabilities,
   MCP_P8A_TOOL_VISIBILITY,
   MCP_P8B_TOOL_VISIBILITY,
+  MCP_P11_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
@@ -25,6 +26,7 @@ import {
   McpStartTestRunInputSchema,
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
+  McpUpdateBugInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   MCP_KPI_DATA_TOOL_VISIBILITY,
   McpUpdateTestCaseInputSchema,
@@ -395,7 +397,38 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 22);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 23);
+  });
+
+  test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
+    const p11NamesFor = (roles: Parameters<typeof deriveMcpRoleCapabilities>[0]) => {
+      const caps = deriveMcpRoleCapabilities(roles);
+      return MCP_P11_TOOL_VISIBILITY.filter((t) => t.isVisible(caps)).map((t) => t.name);
+    };
+    assert.deepEqual(p11NamesFor([{ role: 'po' }, { role: 'support' }]), []);
+    assert.deepEqual(p11NamesFor([{ role: 'qa', archived: true }]), []);
+    assert.deepEqual(p11NamesFor([{ role: 'owner' }]), ['update_bug']);
+    assert.deepEqual(p11NamesFor([{ role: 'qa' }]), ['update_bug']);
+    assert.deepEqual(p11NamesFor([{ role: 'dev' }]), ['update_bug']);
+
+    assert.throws(() => McpUpdateBugInputSchema.parse({ workspaceId: UUID_1, bugId: UUID_2 }));
+    assert.throws(() =>
+      McpUpdateBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        title: 'Valid title',
+        kpiScore: 1,
+      }),
+    );
+    assert.equal(
+      McpUpdateBugInputSchema.parse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        status: 'in_progress',
+        resolutionNotes: '  Investigating  ',
+      }).resolutionNotes,
+      'Investigating',
+    );
   });
 
   test('QA-KPI-DATA: update_test_case is QA-only and AI-021 refuses KPI-figure inputs', () => {
