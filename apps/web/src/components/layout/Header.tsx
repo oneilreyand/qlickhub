@@ -20,8 +20,10 @@ import {
   setShowOnboardingModal,
 } from '../../store/authSlice';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Button } from '../ui/atoms/Button';
 import { IconButton } from '../ui/atoms/IconButton';
-import { NotificationBell, useNotifications } from '../../features/notifications';
+import { NotificationBell } from '../ui/organisms/notifications/NotificationBell';
+import { useNotifications } from '../../features/notifications';
 
 import { UserProfileModal } from '../ui/organisms/UserProfileModal';
 import { MyCapacitySettings } from '../ui/organisms/capacity/MyCapacitySettings';
@@ -122,18 +124,22 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right section: Quick Search (⌘K), Notifications & User profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {onOpenCommandPalette && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               onClick={onOpenCommandPalette}
               aria-label="Cari Cepat (⌘K)"
-              className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-stone-200/90 bg-white px-3 py-1.5 text-xs font-medium text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
+              className="min-h-[36px] rounded-full px-3 py-1.5 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-white"
             >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Cari Cepat</span>
-              <kbd className="hidden rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 md:inline-block dark:bg-stone-800 dark:text-stone-400">
-                ⌘K
-              </kbd>
-            </button>
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Cari Cepat</span>
+                <kbd className="hidden rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] text-stone-500 md:inline-block dark:bg-stone-800 dark:text-stone-400">
+                  ⌘K
+                </kbd>
+              </span>
+            </Button>
           )}
           {featureVisibility.userFlowGuide && (
             <IconButton
@@ -166,12 +172,14 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* User Profile Avatar Pill */}
           <div className="relative" ref={profileMenuRef}>
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="outline"
               onClick={() => setIsProfileOpen(!isProfileOpen)}
               aria-label="Menu profil pengguna"
               aria-expanded={isProfileOpen}
-              className="flex items-center gap-2 p-0.5 rounded-full border border-stone-200/90 bg-white hover:bg-stone-100 focus:outline-none transition-all dark:border-stone-800 dark:bg-stone-900"
+              className="min-h-0 rounded-full p-0.5 hover:bg-stone-100 focus:ring-0"
             >
               <div className="relative">
                 <div className="grid h-9 w-9 place-items-center rounded-full bg-[#B1E743] text-xs font-bold text-[#141413] shadow-xs">
@@ -179,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-[#B1E743] ring-2 ring-white dark:ring-stone-900" />
               </div>
-            </button>
+            </Button>
 
             {/* Profile Menu Dropdown */}
             {isProfileOpen && (
@@ -194,80 +202,92 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 <div className="py-1">
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="ghost"
+                    leftIcon={<UserIcon className="h-4 w-4 text-stone-400" />}
                     onClick={() => {
                       setIsProfileOpen(false);
                       setShowProfileModal(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                    className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                   >
-                    <UserIcon className="h-4 w-4 text-stone-400" />
-                    <span>Pengaturan Akun & Profil</span>
-                  </button>
+                    Pengaturan Akun &amp; Profil
+                  </Button>
 
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="ghost"
+                    leftIcon={<Laptop className="h-4 w-4 text-stone-400" />}
                     onClick={() => {
                       setIsProfileOpen(false);
                       setShowSessionsModal(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                    className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                   >
-                    <Laptop className="h-4 w-4 text-stone-400" />
-                    <span>Perangkat & Sesi Aktif</span>
-                  </button>
+                    Perangkat &amp; Sesi Aktif
+                  </Button>
 
                   {featureVisibility.userFlowGuide && (
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="ghost"
+                      leftIcon={<BookOpen className="h-4 w-4 text-[#B1E743] dark:text-[#B1E743]" />}
                       onClick={() => {
                         setIsProfileOpen(false);
                         navigate('/user-flows');
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                      className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                     >
-                      <BookOpen className="h-4 w-4 text-[#B1E743] dark:text-[#B1E743]" />
-                      <span>Panduan Alur &amp; Peran</span>
-                    </button>
+                      Panduan Alur &amp; Peran
+                    </Button>
                   )}
 
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="ghost"
+                    leftIcon={<Sparkles className="h-4 w-4 text-amber-500" />}
                     onClick={() => {
                       setIsProfileOpen(false);
                       dispatch(setShowOnboardingModal(true));
                     }}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                    className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                   >
-                    <Sparkles className="h-4 w-4 text-amber-500" />
-                    <span>Mulai Ulang Onboarding</span>
-                  </button>
+                    Mulai Ulang Onboarding
+                  </Button>
 
                   {canAccessSettings && (
-                    <button
+                    <Button
                       type="button"
+                      size="sm"
+                      variant="ghost"
+                      leftIcon={<Building2 className="h-4 w-4 text-stone-400" />}
                       onClick={() => {
                         setIsProfileOpen(false);
                         navigate('/workspaces/settings');
                       }}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
+                      className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-medium text-stone-700 hover:bg-stone-50 dark:text-stone-300 dark:hover:bg-stone-800"
                     >
-                      <Building2 className="h-4 w-4 text-stone-400" />
-                      <span>Pengaturan Workspace</span>
-                    </button>
+                      Pengaturan Workspace
+                    </Button>
                   )}
                 </div>
 
                 <div className="border-t border-stone-100 pt-1 dark:border-stone-800">
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="ghost"
+                    leftIcon={<LogOut className="h-4 w-4" />}
                     onClick={onLogout}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                    className="min-h-0 w-full justify-start rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
                   >
-                    <LogOut className="h-4 w-4" />
-                    <span>Keluar</span>
-                  </button>
+                    Keluar
+                  </Button>
                 </div>
               </div>
             )}

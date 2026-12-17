@@ -258,7 +258,8 @@ backend; tidak menghitung tahap di React). Keduanya memakai atom/theme yang ada.
 | `FeatureStageStepper`      | `molecules/FeatureStageStepper.tsx`      | Stepper tahap Feature Plan · PRD · Task · Apply: tahap saat ini, tahap yang dilihat, dan tahap yang belum bisa dibuka.                      |
 | `QaWorkflowSummaryWidget`  | `molecules/QaWorkflowSummaryWidget.tsx`  | Widget 3-tile Traffic Light Quality Gate (Cakupan & Siklus Uji, Langkah Kerja Selanjutnya, Status Prasyarat Kesiapan).                      |
 | `QaExecutionFilterToolbar` | `molecules/QaExecutionFilterToolbar.tsx` | Toolbar filter eksekusi Test Case (Quick Progress Bar, Status Tabs Lulus/Gagal/Terblokir, Toggle Split/List View).                          |
-| `FormattedText`            | `molecules/FormattedText.tsx`            | Renderer Markdown aman dengan preview media (`MediaLightboxModal`), diagram Mermaid (`MermaidViewer`), dan chart metric (`PrdMetricChartViewer`). |
+| `FormattedText`            | `molecules/FormattedText.tsx`                | Renderer Markdown aman dengan preview media (`MediaLightboxModal`), diagram Mermaid (`MermaidViewer`), dan chart metric (`PrdMetricChartViewer`). |
+| `NotificationItem`         | `molecules/notifications/NotificationItem.tsx` | Item kartu notifikasi in-app (`NotificationDropdown`) dengan indikator status belum dibaca dan navigasi keyboard. |
 
 ### 🟣 Organisms
 
@@ -296,6 +297,8 @@ PRD/Task/Apply tercatat di phase P5e–P5g Feature SIMPLE-UI-DELIVERY-FLOW.
 | `DevWorkingDesk`            | `organisms/myTasks/DevWorkingDesk.tsx`               | Meja kerja Developer untuk mengelola subtask aktif dan perbaikan bug.                                                                                                                                                          |
 | `TestCaseImportWizardModal` | `organisms/myTasks/TestCaseImportWizardModal.tsx`    | Wizard 3-langkah untuk impor Test Case dari spreadsheet CSV/XLSX.                                                                                                                                                              |
 | `WorkspaceMembersTable`     | `organisms/WorkspaceMembersTable.tsx`                | Tabel manajemen anggota workspace, peran, dan spesialisasi dev.                                                                                                                                                                |
+| `NotificationBell`          | `organisms/notifications/NotificationBell.tsx`       | Tombol lonceng notifikasi di Header beserta indikator unread count dan kontrol buka-tutup panel notifikasi.                                                                                                                   |
+| `NotificationDropdown`      | `organisms/notifications/NotificationDropdown.tsx`   | Panel daftar notifikasi tim dengan filter (`Semua`, `Belum Dibaca`, `Sebutan`, `Tenggat`), status Web Push FCM, dan aksi baca/hapus semua.                                                                                    |
 
 Direncanakan oleh ADR-035 (belum ada di kode): `HandoffTimeline` (riwayat serah-terima antar peran)
 dan `WorkQueueItem` bila audit reuse membuktikan belum ada. Baris katalog ditambahkan saat komponennya dibangun.

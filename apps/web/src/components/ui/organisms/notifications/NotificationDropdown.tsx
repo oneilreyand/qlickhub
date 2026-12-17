@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { Bell, CheckCheck, Trash2, Sparkles, ExternalLink } from 'lucide-react';
-import { LoadingSpinner } from '../../../components/ui/atoms/LoadingSpinner';
 import { useNavigate } from 'react-router-dom';
 import type { InAppNotification } from '@qlick/contracts';
-import type { FcmRegistrationStatus } from '../../../hooks/useFcmNotifications';
-import { NotificationItem } from './NotificationItem';
+import type { FcmRegistrationStatus } from '../../../../hooks/useFcmNotifications';
+import { Button } from '../../atoms/Button';
+import { IconButton } from '../../atoms/IconButton';
+import { LoadingSpinner } from '../../atoms/LoadingSpinner';
+import { NotificationItem } from '../../molecules/notifications/NotificationItem';
 
 interface NotificationDropdownProps {
   notifications: InAppNotification[];
@@ -64,27 +66,29 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
 
         <div className="flex items-center gap-1.5">
           {unreadCount > 0 && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="secondary"
               onClick={onMarkAllAsRead}
-              className="px-2.5 py-1 min-h-[32px] rounded-lg text-stone-600 hover:text-stone-900 bg-stone-100/70 hover:bg-stone-100 dark:text-stone-300 dark:bg-stone-800/60 dark:hover:text-stone-100 dark:hover:bg-stone-800 text-xs font-semibold flex items-center gap-1.5 transition-colors focus:outline-hidden focus:ring-2 focus:ring-[#B1E743]"
+              leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
+              className="min-h-[32px] rounded-lg px-2.5 py-1 text-xs"
               title="Tandai semua sudah dibaca"
               aria-label="Tandai semua notifikasi sudah dibaca"
             >
-              <CheckCheck className="h-3.5 w-3.5" />
-              <span>Baca semua</span>
-            </button>
+              Baca semua
+            </Button>
           )}
           {notifications.length > 0 && (
-            <button
-              type="button"
+            <IconButton
+              label="Hapus semua notifikasi"
+              size="sm"
+              variant="ghost"
               onClick={onClearAll}
-              className="p-1.5 min-h-[32px] min-w-[32px] grid place-items-center rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 dark:hover:text-rose-300 transition-colors focus:outline-hidden focus:ring-2 focus:ring-rose-500"
-              title="Hapus semua notifikasi"
-              aria-label="Hapus semua notifikasi"
+              className="h-8 w-8 rounded-lg text-stone-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
             >
               <Trash2 className="h-3.5 w-3.5" />
-            </button>
+            </IconButton>
           )}
         </div>
       </div>
@@ -96,20 +100,23 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
           { id: 'unread', label: `Belum Dibaca (${unreadCount})` },
           { id: 'mentions', label: 'Sebutan' },
           { id: 'deadlines', label: 'Tenggat' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setNotifFilter(tab.id as typeof notifFilter)}
-            className={`px-3 py-1.5 min-h-[32px] rounded-lg text-xs font-bold transition-all shrink-0 ${
-              notifFilter === tab.id
-                ? 'bg-[#B1E743] text-[#141413] font-extrabold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-300 dark:hover:text-stone-100 dark:hover:bg-stone-800'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        ].map((tab) => {
+          const isActive = notifFilter === tab.id;
+          return (
+            <Button
+              key={tab.id}
+              type="button"
+              size="sm"
+              variant={isActive ? 'primary' : 'ghost'}
+              onClick={() => setNotifFilter(tab.id as typeof notifFilter)}
+              className={`min-h-[32px] shrink-0 rounded-lg px-3 py-1.5 text-xs ${
+                isActive ? 'font-extrabold' : 'font-bold'
+              }`}
+            >
+              {tab.label}
+            </Button>
+          );
+        })}
       </div>
 
       {/* FCM Push Notification Status / Prompt Banner */}
@@ -144,14 +151,16 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
           <span className="text-[11px] font-medium leading-tight">
             {fcmRegistrationError || 'Perangkat belum berhasil didaftarkan untuk Web Push.'}
           </span>
-          <button
+          <Button
             type="button"
+            size="sm"
+            variant="destructive"
             onClick={onRequestFcmPermission}
             disabled={isFcmRegistering || fcmPermission !== 'granted'}
-            className="min-h-11 shrink-0 rounded-lg bg-red-700 px-3 py-1 text-[10px] font-bold text-white transition-colors hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-500 dark:text-stone-950"
+            className="shrink-0 rounded-lg px-3 py-1 text-[10px] font-bold"
           >
             Coba lagi
-          </button>
+          </Button>
         </div>
       )}
 
@@ -186,17 +195,19 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
 
       {/* Footer */}
       <div className="mt-3 pt-2.5 border-t border-stone-100 dark:border-stone-800 flex justify-between items-center text-xs">
-        <button
+        <Button
           type="button"
+          size="sm"
+          variant="link"
           onClick={() => {
             navigate('/my-tasks');
             onClose();
           }}
-          className="font-bold text-stone-700 hover:text-stone-950 dark:text-[#B1E743] dark:hover:text-[#B1E743]/80 flex items-center gap-1.5 transition-colors focus:outline-hidden focus:underline"
+          rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
+          className="font-bold text-stone-700 hover:text-stone-950 dark:text-[#B1E743] dark:hover:text-[#B1E743]/80"
         >
-          <span>Buka Tugas Saya</span>
-          <ExternalLink className="h-3.5 w-3.5" />
-        </button>
+          Buka Tugas Saya
+        </Button>
         <span className="text-stone-500 dark:text-stone-400 text-[11px]">Pusat Kolaborasi</span>
       </div>
     </div>
