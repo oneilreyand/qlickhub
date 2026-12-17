@@ -345,12 +345,12 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
                 variant="ghost"
                 size="sm"
                 onClick={toggleExpandAll}
-                className="h-7 text-xs px-2 text-stone-600 dark:text-stone-400"
+                className="min-h-[34px] text-xs px-2.5 text-stone-600 dark:text-stone-400"
                 leftIcon={<ChevronsUpDown className="h-3.5 w-3.5" />}
               >
                 {expandedIds.length === filteredSubtasks.length && filteredSubtasks.length > 0
-                  ? 'Collapse All'
-                  : 'Expand All'}
+                  ? 'Tutup Semua'
+                  : 'Buka Semua'}
               </Button>
             )}
 
@@ -360,7 +360,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
                 size="sm"
                 leftIcon={<Plus className="h-3.5 w-3.5" />}
                 onClick={onOpenCreateModal}
-                className="h-7 text-xs px-3"
+                className="min-h-[34px] text-xs px-3"
               >
                 + Subtask
               </Button>
@@ -381,7 +381,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
                     : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100'
                 }`}
               >
-                All ({subtasks.length})
+                Semua ({subtasks.length})
               </button>
               {activeAreaFilters.map((chip) => (
                 <button
@@ -491,7 +491,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
                 aria-hidden="true"
                 className="hidden sm:flex items-center justify-between rounded-xl border border-stone-200/80 bg-stone-50/80 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-400"
               >
-                <span>Area · Subtask · Requirement · Jadwal</span>
+                <span>Daftar Subtask · Area &amp; Jadwal</span>
                 <span>PIC · Status · Halaman</span>
               </div>
               <Accordion value={expandedIds} onValueChange={setExpandedIds} allowMultiple={true}>

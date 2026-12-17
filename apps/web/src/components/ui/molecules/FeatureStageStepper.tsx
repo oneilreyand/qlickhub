@@ -47,7 +47,7 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
 
   return (
     <nav aria-label="Tahap Feature" className={className}>
-      <ol className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {ORDER.map((stage, index) => {
           const isDisabled = disabledStages.includes(stage);
           const isSelected = selectedStage === stage;

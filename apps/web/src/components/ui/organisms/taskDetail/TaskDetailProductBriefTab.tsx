@@ -31,6 +31,8 @@ export interface TaskDetailProductBriefTabProps {
   onDirtyChange?: (isDirty: boolean) => void;
   /** Tampilan sederhana (halaman Feature): satu kolom, tanpa judul, teks biasa dulu. */
   simple?: boolean;
+  /** Disematkan inline di dalam kartu Product Brief agar tidak menampilkan border ganda. */
+  embedded?: boolean;
   onCancel?: () => void;
 }
 
@@ -52,6 +54,7 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
   onSaved,
   onDirtyChange,
   simple = false,
+  embedded = false,
   onCancel,
 }) => {
   const [advanced, setAdvanced] = useState(false);
@@ -353,12 +356,18 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
   }
 
   if (simple) {
-    return (
-      <Card className="space-y-4 border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900/90">
+    const simpleContent = (
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[15px] font-semibold text-stone-900 dark:text-stone-100">
-            Product Brief
-          </h2>
+          {embedded ? (
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              Mode Penyuntingan Inline
+            </span>
+          ) : (
+            <h2 className="text-[15px] font-semibold text-stone-900 dark:text-stone-100">
+              Product Brief
+            </h2>
+          )}
           <div className="flex items-center gap-2">
             <span className="text-xs text-stone-500 dark:text-stone-400">
               {currentBrief
@@ -483,6 +492,13 @@ export const TaskDetailProductBriefTab: React.FC<TaskDetailProductBriefTabProps>
             disabled={!canPlan || isSaving}
           />
         )}
+      </div>
+    );
+    return embedded ? (
+      simpleContent
+    ) : (
+      <Card className="border-stone-200 bg-white p-5 dark:border-stone-800 dark:bg-stone-900/90">
+        {simpleContent}
       </Card>
     );
   }

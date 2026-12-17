@@ -1877,6 +1877,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                             }}
                             onDirtyChange={setIsProductBriefDirty}
                             simple
+                            embedded
                             onCancel={() => {
                               setIsProductBriefDirty(false);
                               setInlinePrdEditor(null);

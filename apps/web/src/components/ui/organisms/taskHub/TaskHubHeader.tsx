@@ -20,16 +20,16 @@ export const TaskHubHeader: React.FC<TaskHubHeaderProps> = ({
   onOpenMobileFolders,
 }) => {
   return (
-    <div className="space-y-3 border-b border-stone-200 pb-5 dark:border-slate-700">
+    <div className="space-y-3 border-b border-stone-200 pb-5 dark:border-stone-800">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-slate-400">
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
             Workspace / {workspaceName}
           </p>
           <h1 className="text-3xl font-extrabold tracking-tight text-[#22201F] dark:text-white">
             Task Hub
           </h1>
-          <p className="mt-1 text-sm font-medium text-stone-500 dark:text-slate-400">
+          <p className="mt-1 text-sm font-medium text-stone-500 dark:text-stone-400">
             Satu tempat untuk memahami dan melanjutkan delivery.
           </p>
         </div>

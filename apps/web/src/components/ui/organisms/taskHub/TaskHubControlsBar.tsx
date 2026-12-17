@@ -104,54 +104,9 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
         </div>
       </div>
 
-      {/* View tabs and filters deliberately share one responsive row. */}
+      {/* View tabs & filters cleanly grouped into 2 aligned rows */}
       <div className="flex flex-col gap-3">
-        <div className="flex-1 min-w-0">
-          <SearchInput
-            aria-label="Filter feature"
-            value={searchQuery}
-            onChange={(event) => onSearchChange(event.target.value)}
-            onClear={onSearchClear}
-            placeholder="Cari feature berdasarkan ID atau judul..."
-          />
-        </div>
-
-        <div className="flex w-full flex-wrap items-start gap-2">
-          {/* Involvement Scope Toggle: Semua Feature vs Melibatkan Saya */}
-          {onInvolvementFilterChange && (
-            <div
-              role="group"
-              aria-label="Filter keterlibatan feature"
-              className="flex items-center rounded-xl bg-stone-100 dark:bg-stone-800/80 p-1 border border-stone-200/80 dark:border-stone-700/80 shrink-0"
-            >
-              <button
-                type="button"
-                onClick={() => onInvolvementFilterChange('all')}
-                aria-pressed={involvementFilter === 'all'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  involvementFilter === 'all'
-                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-                }`}
-              >
-                <span>Semua Feature</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => onInvolvementFilterChange('mine')}
-                aria-label="Filter Feature yang melibatkan saya"
-                aria-pressed={involvementFilter === 'mine'}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  involvementFilter === 'mine'
-                    ? 'bg-[#B1E743] text-[#141413] shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
-                }`}
-              >
-                <span>Melibatkan Saya</span>
-              </button>
-            </div>
-          )}
-
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div
             role="tablist"
             aria-label="Tampilan Task Hub"
@@ -206,30 +161,74 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
             </button>
           </div>
 
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <div className="w-full min-w-0 sm:w-64">
-              <DateRangePicker
-                value={dateRange}
-                onChange={onDateRangeChange}
-                placeholder="Rentang khusus"
-                className="w-full"
-              />
-            </div>
-            <div className="w-full sm:w-36 shrink-0">
-              <Select
-                id="task-status-filter"
-                aria-label="Filter task berdasarkan status"
-                value={statusFilter}
-                onChange={(event) => onStatusFilterChange(event.target.value)}
-                className="w-full"
+          {/* Involvement Scope Toggle: Semua Feature vs Melibatkan Saya */}
+          {onInvolvementFilterChange && (
+            <div
+              role="group"
+              aria-label="Filter keterlibatan feature"
+              className="flex items-center rounded-xl bg-stone-100 dark:bg-stone-800/80 p-1 border border-stone-200/80 dark:border-stone-700/80 shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => onInvolvementFilterChange('all')}
+                aria-pressed={involvementFilter === 'all'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  involvementFilter === 'all'
+                    ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-white shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                }`}
               >
-                {statusFilters.map((status) => (
-                  <option key={status.value} value={status.value}>
-                    {status.value === 'ALL' ? 'Semua status' : status.label}
-                  </option>
-                ))}
-              </Select>
+                <span>Semua Feature</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onInvolvementFilterChange('mine')}
+                aria-label="Filter Feature yang melibatkan saya"
+                aria-pressed={involvementFilter === 'mine'}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  involvementFilter === 'mine'
+                    ? 'bg-[#B1E743] text-[#141413] shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                <span>Melibatkan Saya</span>
+              </button>
             </div>
+          )}
+        </div>
+
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <SearchInput
+              aria-label="Filter feature"
+              value={searchQuery}
+              onChange={(event) => onSearchChange(event.target.value)}
+              onClear={onSearchClear}
+              placeholder="Cari feature berdasarkan ID atau judul..."
+            />
+          </div>
+          <div className="w-full min-w-0 sm:w-56 shrink-0">
+            <DateRangePicker
+              value={dateRange}
+              onChange={onDateRangeChange}
+              placeholder="Rentang khusus"
+              className="w-full"
+            />
+          </div>
+          <div className="w-full sm:w-40 shrink-0">
+            <Select
+              id="task-status-filter"
+              aria-label="Filter task berdasarkan status"
+              value={statusFilter}
+              onChange={(event) => onStatusFilterChange(event.target.value)}
+              className="w-full"
+            >
+              {statusFilters.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.value === 'ALL' ? 'Semua status' : status.label}
+                </option>
+              ))}
+            </Select>
           </div>
         </div>
       </div>
