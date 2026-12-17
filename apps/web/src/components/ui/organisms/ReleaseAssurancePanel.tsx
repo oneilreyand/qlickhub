@@ -50,6 +50,8 @@ export interface ReleaseAssurancePanelProps {
   qaWorkflowSummaryError?: string | null;
   /** `simple` hides the duplicate metric tiles and blocker list; used on the QA work page. */
   variant?: 'default' | 'simple';
+  /** Stacks header/metrics vertically so the panel fits cleanly inside a narrow sticky right rail. */
+  compact?: boolean;
   /** Ubah nilainya untuk memuat ulang catatan dan gate kesiapan tanpa mengosongkan panel. */
   refreshToken?: number;
 }
@@ -88,8 +90,11 @@ const actorLabel = (actorId: string, members: RootState['workspace']['members'])
   return member?.user?.name || member?.user?.email || `Member ${actorId.slice(0, 8)}`;
 };
 
-const SnapshotFacts: React.FC<{ snapshot: ReadinessSnapshot }> = ({ snapshot }) => (
-  <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+const SnapshotFacts: React.FC<{ snapshot: ReadinessSnapshot; compact?: boolean }> = ({
+  snapshot,
+  compact = false,
+}) => (
+  <dl className={`grid grid-cols-2 gap-2 text-xs ${compact ? '' : 'sm:grid-cols-4'}`}>
     <div className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 dark:border-stone-800 dark:bg-stone-950/40">
       <dt className="text-stone-500 dark:text-stone-400">
         {snapshot.schemaVersion !== 1 ? 'Development selesai' : 'Subtask selesai'}
@@ -181,6 +186,7 @@ export const ReleaseAssurancePanel: React.FC<ReleaseAssurancePanelProps> = ({
   userRole,
   mode,
   variant = 'default',
+  compact = false,
   onDataChanged,
   focusWhenReady = false,
   qaWorkflowSummary,
@@ -484,7 +490,13 @@ export const ReleaseAssurancePanel: React.FC<ReleaseAssurancePanelProps> = ({
       className="space-y-4 border-stone-200/80 p-4 dark:border-stone-800"
       aria-label={`${title} records`}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        className={
+          compact
+            ? 'flex flex-col items-stretch gap-3'
+            : 'flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between'
+        }
+      >
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             {mode === 'qa' ? (
@@ -504,7 +516,7 @@ export const ReleaseAssurancePanel: React.FC<ReleaseAssurancePanelProps> = ({
           <Button
             variant="primary"
             size="sm"
-            className="w-full sm:w-auto"
+            className={compact ? 'w-full' : 'w-full sm:w-auto'}
             onClick={openDecisionModal}
             disabled={buttonDisabled}
             // E2E-SDLC-FLOW P7: penjelasan prasyarat hanya muncul saat tombol tidak bisa dipakai
@@ -656,7 +668,7 @@ export const ReleaseAssurancePanel: React.FC<ReleaseAssurancePanelProps> = ({
               {latestRecord.overrideReason}
             </Alert>
           )}
-          {snapshot && !isSimple && <SnapshotFacts snapshot={snapshot} />}
+          {snapshot && !isSimple && <SnapshotFacts snapshot={snapshot} compact={compact} />}
           {snapshot?.schemaVersion === 3 && !isSimple && (
             <p className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-xs text-stone-600 dark:border-stone-800 dark:bg-stone-950/40 dark:text-stone-400">
               Cakupan bukti:{' '}

@@ -1676,6 +1676,11 @@ describe('TaskDetailDrawer UI Component', () => {
       expect(screen.getByRole('tab', { name: /Timeline/i })).toBeInTheDocument();
       expect(screen.getByRole('tab', { name: /Handoff/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Kelola' })).not.toBeInTheDocument();
+
+      // Bug Feature lives only inside the Aktivitas & Bug rail tab, never duplicated in Rilis & Gate.
+      expect(screen.queryByRole('complementary', { name: 'Bug Feature' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('tab', { name: /Aktivitas & Bug/ }));
+      expect(screen.getByRole('complementary', { name: 'Bug Feature' })).toBeInTheDocument();
     });
 
     test('tahap PRD mengedit Brief & Requirement secara inline tanpa meninggalkan prd-summary', async () => {

@@ -1539,14 +1539,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         onContinue={() => handleTabChange('task-summary')}
       />
     ) : activeTab === 'task-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
-      <>
-        <FeatureTaskRail
-          trace={traceForPage}
-          specApplied={featureSpec?.status === 'applied'}
-          canEdit={canPlan}
-        />
-        <FeatureBugRail state={bugInitialState} onOpenBugs={() => handleTabChange('bugs')} />
-      </>
+      <FeatureTaskRail
+        trace={traceForPage}
+        specApplied={featureSpec?.status === 'applied'}
+        canEdit={canPlan}
+      />
     ) : activeTab === 'discussion' ? (
       featureSpec ? (
         <FeatureSpecPlanRail spec={featureSpec} onOpenPrd={() => handleTabChange('prd-summary')} />
