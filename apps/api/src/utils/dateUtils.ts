@@ -3,7 +3,7 @@
  *
  * Canonical implementations — do not redeclare these in individual service files.
  * Import from here:
- *   import { iso, addDays, addDaysToIsoDate } from '../../utils/dateUtils.js';
+ *   import { iso, isoDate, addDays, addDaysToIsoDate } from '../../utils/dateUtils.js';
  */
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -21,6 +21,16 @@ export function iso(value?: Date | string | null): string {
   if (!value) return new Date().toISOString();
   const d = new Date(value);
   return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
+
+/**
+ * Converts a date-like value (or epoch milliseconds) to a UTC calendar date string (`YYYY-MM-DD`).
+ * Nullish or unparseable values fall back to today's UTC date.
+ */
+export function isoDate(value?: Date | number | string | null): string {
+  if (value === null || value === undefined) return new Date().toISOString().slice(0, 10);
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
 }
 
 /**

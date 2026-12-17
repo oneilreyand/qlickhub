@@ -570,7 +570,7 @@ class TaskDiscussionService {
 
       const formatted = formatComment(comment);
       if (!formatted.deletedAt) {
-        formatted.deletedAt = new Date().toISOString();
+        formatted.deletedAt = iso();
       }
       return formatted;
     });

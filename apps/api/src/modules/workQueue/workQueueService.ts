@@ -33,9 +33,9 @@ import {
 import type { WorkspaceMemberModel } from '../../db/models/index.js';
 import { claimableDeliveryAreas } from '../../policies/taskPolicy.js';
 import { developerReadinessFor, describeReadiness } from '../testManagement/developerReadiness.js';
+import { iso, isoDate } from '../../utils/dateUtils.js';
 import { bugService } from '../bugs/bugService.js';
 import { evaluateQaCompletionGate } from '../releaseDecisions/qaEvidenceCompletionGate.js';
-import { iso } from '../../utils/dateUtils.js';
 import {
   areaLabel,
   bugSeverityLabel,
@@ -286,7 +286,7 @@ async function plannerBuckets(
   const requirementItems: WorkQueueItem[] = [];
   const releaseItems: WorkQueueItem[] = [];
   const timelineItems: WorkQueueItem[] = [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoDate();
 
   for (const feature of features) {
     const linkedIds = [...(requirementIdsByFeatureId.get(feature.id) || [])];
@@ -1024,7 +1024,7 @@ class WorkQueueService {
         actorId,
         membershipRole: membership.role,
         queueRole,
-        generatedAt: new Date().toISOString(),
+        generatedAt: iso(),
         buckets,
       });
     });

@@ -33,6 +33,11 @@ export class WorkspaceMemberModel
   declare readonly updatedAt: Date;
   declare deletedAt: Date | null;
   declare expiresAt: Date | null;
+
+  // Navigation properties (populated by eager loading)
+  declare user?: import('./user.js').UserModel;
+  declare workspace?: import('./workspace.js').WorkspaceModel;
+  declare specialties?: import('./workspaceMemberSpecialty.js').WorkspaceMemberSpecialtyModel[];
 }
 
 WorkspaceMemberModel.init(

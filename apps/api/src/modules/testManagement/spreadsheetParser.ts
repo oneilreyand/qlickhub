@@ -331,8 +331,8 @@ export function parseXlsxContent(
     }
 
     return parsedRows;
-  } catch (err: any) {
-    if (err.message?.includes('exceeds maximum limit')) {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message.includes('exceeds maximum limit')) {
       throw err;
     }
     return parseCsvContent(buffer.toString('utf8'), columnMapping);

@@ -28,7 +28,7 @@ import {
   UpsertProductBriefInput,
 } from '@qlick/contracts';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Transaction } from 'sequelize';
+import type { Transaction, WhereOptions } from 'sequelize';
 import { iso } from '../../utils/dateUtils.js';
 import { MODERN_UUID_PATTERN } from '../../utils/validation.js';
 
@@ -87,15 +87,31 @@ function formatScopeItems(
   items: unknown,
 ): ProductBriefScopeItem[] {
   if (!Array.isArray(items)) return [];
-  return items.map((item: any, index: number) =>
-    typeof item?.id === 'string' && UUID_PATTERN.test(item.id)
+  return items.map((rawItem, index) => {
+    const item = rawItem as ProductBriefScopeItem;
+    return typeof item?.id === 'string' && UUID_PATTERN.test(item.id)
       ? item
-      : { ...item, id: legacyScopeItemId(versionId, list, index, item?.id) },
-  );
+      : { ...item, id: legacyScopeItemId(versionId, list, index, item?.id) };
+  });
 }
 
-function formatVersion(v: QaDocumentVersionModel | Record<string, any>): QaDocumentVersion {
-  const json = typeof (v as any).toJSON === 'function' ? (v as any).toJSON() : v;
+interface QaDocumentVersionJson {
+  id: string;
+  workspaceId: string;
+  documentId: string;
+  version: number;
+  title: string;
+  contentMarkdown: string;
+  inScope?: unknown;
+  outScope?: unknown;
+  acceptanceCriteria?: unknown;
+  changelog?: string | null;
+  createdBy: string;
+  createdAt?: Date | string | null;
+}
+
+function formatVersion(v: QaDocumentVersionModel | QaDocumentVersionJson): QaDocumentVersion {
+  const json: QaDocumentVersionJson = 'toJSON' in v ? (v.toJSON() as QaDocumentVersionJson) : v;
   return {
     id: json.id,
     workspaceId: json.workspaceId,
@@ -108,12 +124,12 @@ function formatVersion(v: QaDocumentVersionModel | Record<string, any>): QaDocum
     acceptanceCriteria: formatScopeItems(json.id, 'acceptanceCriteria', json.acceptanceCriteria),
     changelog: json.changelog || null,
     createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
+    createdAt: iso(json.createdAt),
   };
 }
 
 function formatTaskDocumentLink(l: TaskDocumentModel): TaskDocumentLink {
-  const json: any = l.toJSON();
+  const json = l.toJSON() as TaskDocumentModel;
   const docObj = l.document || json.document;
   return {
     id: json.id,
@@ -122,7 +138,7 @@ function formatTaskDocumentLink(l: TaskDocumentModel): TaskDocumentLink {
     documentId: json.documentId,
     linkType: json.linkType || 'reference',
     linkedBy: json.linkedBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
+    createdAt: iso(json.createdAt),
     document: docObj ? formatDocument(docObj) : undefined,
   };
 }
@@ -160,7 +176,7 @@ export class QaDocumentService {
     const member = await requireActiveMember(workspaceId, actorId);
     assertCanReadQaDocuments(member.role);
 
-    const where: Record<string, any> = { workspaceId };
+    const where: WhereOptions<QaDocumentModel> = { workspaceId };
     if (folderId) {
       where.folderId = folderId;
     }

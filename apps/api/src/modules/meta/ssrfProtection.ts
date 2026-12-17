@@ -528,7 +528,7 @@ export interface SafeFetchOptions {
 export interface SafeFetchResponse {
   ok: boolean;
   html?: string;
-  jsonData?: any;
+  jsonData?: unknown;
   finalUrl?: string;
   statusCode?: number;
   contentType?: string;
@@ -627,18 +627,19 @@ export async function safeFetch(
     const port = parsedUrl.port ? parseInt(parsedUrl.port, 10) : defaultPort;
 
     // Custom DNS lookup that always returns the validated pinned IP without network DNS query
-    const customLookup: any = (
+    type LookupCallback = (
+      err: NodeJS.ErrnoException | null,
+      address: string | dns.LookupAddress[],
+      family?: number,
+    ) => void;
+    const customLookup = (
       _hostname: string,
-      lookupOpts: any,
-      callback: (err: NodeJS.ErrnoException | null, address: any, family?: number) => void,
+      lookupOpts: dns.LookupOptions | number | LookupCallback,
+      callback?: LookupCallback,
     ) => {
-      let cb = callback;
-      let opts = lookupOpts;
-      if (typeof opts === 'function') {
-        cb = opts;
-        opts = {};
-      }
-      if (opts && (opts as any).all) {
+      const cb = typeof lookupOpts === 'function' ? lookupOpts : callback!;
+      const opts = typeof lookupOpts === 'object' && lookupOpts !== null ? lookupOpts : {};
+      if (opts.all) {
         cb(null, [{ address: pinnedIp, family: pinnedFamily }]);
       } else {
         cb(null, pinnedIp, pinnedFamily);
@@ -839,7 +840,7 @@ export async function safeFetch(
               });
             });
 
-            res.on('error', (err: any) => {
+            res.on('error', (err: NodeJS.ErrnoException) => {
               if (err?.message === 'TIMEOUT' || err?.code === 'ETIMEDOUT') {
                 safeResolve({ ok: false, error: 'TIMEOUT' });
               } else {
@@ -857,7 +858,7 @@ export async function safeFetch(
           safeResolve({ ok: false, error: 'TIMEOUT' });
         });
 
-        req.on('error', (err: any) => {
+        req.on('error', (err: NodeJS.ErrnoException) => {
           if (err?.message === 'TIMEOUT' || err?.code === 'ETIMEDOUT') {
             safeResolve({ ok: false, error: 'TIMEOUT' });
           } else {

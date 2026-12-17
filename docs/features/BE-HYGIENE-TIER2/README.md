@@ -14,9 +14,9 @@
 | 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner (oneilreyand) / 2026-12-17 | Refactor internal tanpa ubah perilaku    |
 | 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner (oneilreyand) / 2026-12-17 | Jalur: Standar (WRA 5/16)                |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner (oneilreyand) / 2026-12-17 | Tidak mengubah contract atau aturan RBAC |
-| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Draft     | dalam window G3 | —                                | Branch `refactor/be-hygiene-tier2`       |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | —                                | Verifikasi lokal dijalankan; tunggu CI   |
-| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | —                                | Tier 2: wajib label `owner-approved`     |
+| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai   | dalam window G3 | Owner (oneilreyand) / 2026-12-17 | PR #225 (`ea5ec549`)                     |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Selesai   | G5              | Owner (oneilreyand) / 2026-12-17 | CI `verify` & `owner-gate` hijau         |
+| 6 Release & Close | [release.md](release.md)                                                               | Selesai   | G6              | Owner (oneilreyand) / 2026-12-17 | Merged via PR #225 (`ea5ec549`)          |
 
 ## 1. Tujuan dan Pengguna
 

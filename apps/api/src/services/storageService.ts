@@ -192,8 +192,8 @@ class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAdapter {
         fields: 'id,trashed',
         supportsAllDrives: true,
       });
-    } catch (error: any) {
-      if (error?.code !== 404) throw error;
+    } catch (error: unknown) {
+      if ((error as { code?: number })?.code !== 404) throw error;
     }
   }
 
@@ -202,8 +202,8 @@ class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAdapter {
     if (!folderId) return;
     try {
       await this.drive.files.delete({ fileId: folderId, supportsAllDrives: true });
-    } catch (error: any) {
-      if (error?.code !== 404) throw error;
+    } catch (error: unknown) {
+      if ((error as { code?: number })?.code !== 404) throw error;
     } finally {
       this.workspaceFolderIds.delete(workspaceId);
     }

@@ -21,6 +21,7 @@ import { taskDiscussionService } from './taskDiscussionService.js';
 import { taskAcceptanceCheckService } from './taskAcceptanceCheckService.js';
 import { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { sendProblemDetails, toProblemDetail } from '../../http/problemDetails.js';
+import type { WorkspaceRequest } from '../../policies/workspacePolicy.js';
 
 function formatTaskProblemDetails(error: unknown, res: Response): void {
   if (error instanceof FeatureScheduleError) {
@@ -32,7 +33,7 @@ function formatTaskProblemDetails(error: unknown, res: Response): void {
 }
 
 class TaskController {
-  async listTasks(req: AuthenticatedRequest, res: Response, _next: NextFunction): Promise<void> {
+  async listTasks(req: WorkspaceRequest, res: Response, _next: NextFunction): Promise<void> {
     try {
       const workspaceId = req.params.workspaceId || (req.query.workspaceId as string);
       const query = TaskListQuerySchema.parse({
@@ -40,7 +41,7 @@ class TaskController {
         workspaceId,
       });
 
-      const membership = (req as any).workspaceMembership;
+      const membership = req.workspaceMembership;
       const result = await taskService.listTasks(
         workspaceId,
         query,
@@ -53,14 +54,14 @@ class TaskController {
     }
   }
 
-  async listSubtasks(req: AuthenticatedRequest, res: Response, _next: NextFunction): Promise<void> {
+  async listSubtasks(req: WorkspaceRequest, res: Response, _next: NextFunction): Promise<void> {
     try {
       const workspaceId = req.params.workspaceId;
       const parentTaskId = req.params.taskId;
       const page = req.query.page ? Number(req.query.page) : 1;
       const limit = req.query.limit ? Number(req.query.limit) : 50;
 
-      const membership = (req as any).workspaceMembership;
+      const membership = req.workspaceMembership;
       const result = await taskService.listSubtasks(
         workspaceId,
         parentTaskId,
@@ -332,11 +333,11 @@ class TaskController {
     }
   }
 
-  async getTask(req: AuthenticatedRequest, res: Response, _next: NextFunction): Promise<void> {
+  async getTask(req: WorkspaceRequest, res: Response, _next: NextFunction): Promise<void> {
     try {
       const workspaceId = req.params.workspaceId;
       const taskId = req.params.taskId;
-      const membership = (req as any).workspaceMembership;
+      const membership = req.workspaceMembership;
 
       const task = await taskService.getTask(
         workspaceId,

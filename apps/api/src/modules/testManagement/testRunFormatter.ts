@@ -1,6 +1,28 @@
-import type { TestResult, TestRun } from '@qlick/contracts';
-import type { TestRunModel } from '../../db/models/index.js';
+import type { TestResult, TestResultEvidenceLink, TestRun } from '@qlick/contracts';
+import type { TestResultEvidenceLinkModel, TestRunModel } from '../../db/models/index.js';
 import { iso } from '../../utils/dateUtils.js';
+
+/**
+ * Formats a persisted `TestResultEvidenceLinkModel` row into the shared contract shape.
+ * Shared across `testManagementService` and `bugService` to avoid duplicate mappers.
+ */
+export function formatExternalEvidenceLink(
+  link: TestResultEvidenceLinkModel,
+): TestResultEvidenceLink {
+  return {
+    id: link.id,
+    workspaceId: link.workspaceId,
+    testResultId: link.testResultId,
+    url: link.url,
+    provider: link.provider,
+    mediaKind: link.mediaKind,
+    label: link.label || null,
+    addedBy: link.addedBy,
+    addedAt: iso(link.addedAt),
+    normalizedUrl: link.normalizedUrl,
+    previewStatus: link.previewStatus,
+  };
+}
 
 /**
  * Formats a persisted `TestRunModel` row into the shared `TestRun` contract shape.

@@ -14,6 +14,7 @@ import {
 } from '../../policies/attachmentPolicy.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { AttachmentCategory, TaskAttachment } from '@qlick/contracts';
+import { iso } from '../../utils/dateUtils.js';
 
 function formatAttachment(a: TaskAttachmentModel): TaskAttachment {
   const json = a.toJSON();
@@ -28,8 +29,8 @@ function formatAttachment(a: TaskAttachmentModel): TaskAttachment {
     category: json.category,
     caption: json.caption || null,
     uploaderId: json.uploaderId,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    createdAt: iso(json.createdAt),
+    updatedAt: iso(json.updatedAt),
   };
 }
 

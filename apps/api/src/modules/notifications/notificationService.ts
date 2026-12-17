@@ -278,7 +278,7 @@ export class NotificationService {
     userId: string,
     query: ListNotificationsQuery,
   ): Promise<ListNotificationsResponse> {
-    const where: any = { userId };
+    const where: WhereOptions<NotificationModel> = { userId };
 
     if (query.workspaceId) {
       where.workspaceId = query.workspaceId;
@@ -304,7 +304,7 @@ export class NotificationService {
     });
 
     // Unread count specifically for the user (and workspace if filtered)
-    const unreadWhere: any = { userId, isRead: false };
+    const unreadWhere: WhereOptions<NotificationModel> = { userId, isRead: false };
     if (query.workspaceId) {
       unreadWhere.workspaceId = query.workspaceId;
     }
@@ -346,7 +346,7 @@ export class NotificationService {
     userId: string,
     workspaceId?: string,
   ): Promise<{ success: boolean; updatedCount: number }> {
-    const where: any = { userId, isRead: false };
+    const where: WhereOptions<NotificationModel> = { userId, isRead: false };
     if (workspaceId) {
       where.workspaceId = workspaceId;
     }
@@ -384,7 +384,7 @@ export class NotificationService {
     userId: string,
     workspaceId?: string,
   ): Promise<{ success: boolean; deletedCount: number }> {
-    const where: any = { userId };
+    const where: WhereOptions<NotificationModel> = { userId };
     if (workspaceId) {
       where.workspaceId = workspaceId;
     }

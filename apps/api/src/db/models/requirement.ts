@@ -14,8 +14,10 @@ export interface RequirementAttributes {
   updatedAt?: Date;
 }
 
-export interface RequirementCreationAttributes
-  extends Optional<RequirementAttributes, 'id' | 'description' | 'url' | 'status' | 'createdAt' | 'updatedAt'> {}
+export interface RequirementCreationAttributes extends Optional<
+  RequirementAttributes,
+  'id' | 'description' | 'url' | 'status' | 'createdAt' | 'updatedAt'
+> {}
 
 export class RequirementModel
   extends Model<RequirementAttributes, RequirementCreationAttributes>
@@ -31,6 +33,9 @@ export class RequirementModel
   declare createdBy: string;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
+
+  // Navigation properties (populated by eager loading)
+  declare testCases?: import('./requirementTestCase.js').RequirementTestCaseModel[];
 }
 
 RequirementModel.init(
@@ -77,5 +82,5 @@ RequirementModel.init(
     tableName: 'requirements',
     timestamps: true,
     underscored: true,
-  }
+  },
 );

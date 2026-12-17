@@ -11,11 +11,10 @@ export interface TaskCreationPermissionAttributes {
   updatedAt?: Date;
 }
 
-export interface TaskCreationPermissionCreationAttributes
-  extends Optional<
-    TaskCreationPermissionAttributes,
-    'id' | 'expiresAt' | 'createdAt' | 'updatedAt'
-  > {}
+export interface TaskCreationPermissionCreationAttributes extends Optional<
+  TaskCreationPermissionAttributes,
+  'id' | 'expiresAt' | 'createdAt' | 'updatedAt'
+> {}
 
 export class TaskCreationPermissionModel
   extends Model<TaskCreationPermissionAttributes, TaskCreationPermissionCreationAttributes>
@@ -28,6 +27,10 @@ export class TaskCreationPermissionModel
   declare expiresAt: Date | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
+
+  // Navigation properties (populated by eager loading)
+  declare user?: import('./user.js').UserModel;
+  declare granter?: import('./user.js').UserModel;
 }
 
 TaskCreationPermissionModel.init(
@@ -84,5 +87,5 @@ TaskCreationPermissionModel.init(
         fields: ['workspace_id'],
       },
     ],
-  }
+  },
 );

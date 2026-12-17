@@ -41,6 +41,7 @@ import {
   GeminiFeatureSpecAiClient,
 } from './featureSpecAiClient.js';
 import { featureSpecService } from './featureSpecService.js';
+import { isoDate } from '../../utils/dateUtils.js';
 
 /** Required questions without an answer block Plan generation (400, `questionIds`). */
 export class FeatureSpecQuestionsUnansweredError extends Error {
@@ -209,9 +210,7 @@ async function loadAssigneeCandidates(workspaceId: string): Promise<AssigneeCand
   return members.map((member) => ({
     userId: member.userId,
     role: member.role as 'dev' | 'qa',
-    specialties: (
-      (member as unknown as { specialties?: WorkspaceMemberSpecialtyModel[] }).specialties ?? []
-    ).map((row) => row.specialty),
+    specialties: (member.specialties ?? []).map((row) => row.specialty),
     activeSubtasks: load.get(member.userId) ?? 0,
   }));
 }
@@ -409,7 +408,7 @@ export const featureSpecAiService = {
       throw new FeatureSpecQuestionsUnansweredError(unanswered.map((q) => q.id));
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = isoDate();
     const answers = questions
       .filter((q) => !isBlank(q.answer))
       .map((q) => `- ${q.text}\n  Jawaban: ${q.answer}`)

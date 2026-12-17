@@ -253,7 +253,7 @@ class CapacityService {
     let totalOutsideWindowSubtasks = 0;
 
     for (const wm of workspaceMembers) {
-      const user = (wm as unknown as { user?: { name?: string; email?: string } }).user;
+      const user = wm.user;
       const userSubtasks = subtasksByAssignee.get(wm.userId) || [];
 
       const scheduled: TimelineSubtaskItem[] = [];
@@ -323,9 +323,7 @@ class CapacityService {
       totalUnscheduledSubtasks += unscheduled.length;
       totalOutsideWindowSubtasks += outsideWindowSubtaskCount;
 
-      const specialtiesList = (
-        (wm as unknown as { specialties?: WorkspaceMemberSpecialtyModel[] }).specialties || []
-      ).map((s) => s.specialty);
+      const specialtiesList = (wm.specialties || []).map((s) => s.specialty);
 
       members.push({
         userId: wm.userId,

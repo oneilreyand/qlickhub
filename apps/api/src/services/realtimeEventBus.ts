@@ -1,5 +1,6 @@
 import { Response } from 'express';
 import EventEmitter from 'node:events';
+import { iso } from '../utils/dateUtils.js';
 
 export interface RealtimeClient {
   id: string;
@@ -67,7 +68,7 @@ class RealtimeEventBus extends EventEmitter {
       event: 'notification:new' as RealtimeEventType,
       workspaceId,
       data: { system: true, message: 'Connected to Qlick Hub Realtime Stream', clientId },
-      timestamp: new Date().toISOString(),
+      timestamp: iso(),
     });
   }
 
@@ -91,7 +92,7 @@ class RealtimeEventBus extends EventEmitter {
       event,
       workspaceId,
       data,
-      timestamp: new Date().toISOString(),
+      timestamp: iso(),
     };
 
     for (const client of this.clients.values()) {

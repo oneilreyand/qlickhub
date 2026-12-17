@@ -9,6 +9,7 @@ import {
   FolderTreeNode,
   Folder,
 } from '@qlick/contracts';
+import { iso } from '../../utils/dateUtils.js';
 
 function formatFolder(f: WorkFolderModel): Folder {
   const json = f.toJSON();
@@ -19,9 +20,9 @@ function formatFolder(f: WorkFolderModel): Folder {
     name: json.name,
     position: json.position,
     createdBy: json.createdBy,
-    archivedAt: json.archivedAt ? new Date(json.archivedAt).toISOString() : null,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    archivedAt: json.archivedAt ? iso(json.archivedAt) : null,
+    createdAt: iso(json.createdAt),
+    updatedAt: iso(json.updatedAt),
   };
 }
 

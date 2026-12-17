@@ -20,6 +20,7 @@ import { TaskModel } from '../../../db/models/index.js';
 import { listMemberSpecialties } from '../../../db/repositories/workspaceMemberRepository.js';
 import { isPlanner } from '../../../policies/shared.js';
 import { claimableDeliveryAreas } from '../../../policies/taskPolicy.js';
+import { iso } from '../../../utils/dateUtils.js';
 import {
   assertAssigneeBelongsToWorkspace,
   assertRoleMatchesDeliveryArea,
@@ -58,7 +59,7 @@ function assertNotClosed(task: TaskModel): void {
 }
 
 function assertExpectedVersion(task: TaskModel, input: TaskAssignmentMutation): void {
-  if (new Date(task.updatedAt).toISOString() !== new Date(input.expectedUpdatedAt).toISOString()) {
+  if (iso(task.updatedAt) !== iso(input.expectedUpdatedAt)) {
     throw new Error('CONFLICT: This subtask changed since it was loaded. Reload and try again.');
   }
 }

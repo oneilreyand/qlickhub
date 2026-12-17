@@ -69,7 +69,7 @@ import { fcmService } from '../../services/fcmService.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { evaluateQaCompletionGate } from '../releaseDecisions/qaEvidenceCompletionGate.js';
 import { iso } from '../../utils/dateUtils.js';
-import { formatTestRun } from './testRunFormatter.js';
+import { formatExternalEvidenceLink, formatTestRun } from './testRunFormatter.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { developerReadinessForOne } from './developerReadiness.js';
@@ -302,20 +302,28 @@ function formatTestCase(testCase: TestCaseWithLinks): TestCase {
   };
 }
 
+function findAssignedQaSubtaskForUpdate(
+  workspaceId: string,
+  featureTaskId: string,
+  qaSubtaskId: string,
+  actorId: string,
+  transaction: Transaction,
+): Promise<TaskModel | null> {
+  return TaskModel.findOne({
+    where: {
+      id: qaSubtaskId,
+      workspaceId,
+      parentTaskId: featureTaskId,
+      deliveryArea: 'qa',
+      assigneeId: actorId,
+    },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+}
+
 function formatEvidenceLink(link: TestResultEvidenceLinkModel): TestResultEvidenceLink {
-  return {
-    id: link.id,
-    workspaceId: link.workspaceId,
-    testResultId: link.testResultId,
-    url: link.url,
-    provider: link.provider,
-    mediaKind: link.mediaKind,
-    label: link.label || null,
-    addedBy: link.addedBy,
-    addedAt: iso(link.addedAt),
-    normalizedUrl: link.normalizedUrl,
-    previewStatus: link.previewStatus,
-  };
+  return formatExternalEvidenceLink(link);
 }
 
 function attachmentEvidenceMediaKind(
@@ -723,17 +731,13 @@ class TestManagementService {
           transaction,
           lock: transaction.LOCK.UPDATE,
         }),
-        TaskModel.findOne({
-          where: {
-            id: input.qaSubtaskId,
-            workspaceId: input.workspaceId,
-            parentTaskId: input.featureTaskId,
-            deliveryArea: 'qa',
-            assigneeId: actorId,
-          },
+        findAssignedQaSubtaskForUpdate(
+          input.workspaceId,
+          input.featureTaskId,
+          input.qaSubtaskId,
+          actorId,
           transaction,
-          lock: transaction.LOCK.UPDATE,
-        }),
+        ),
         FeatureReadinessBaselineModel.findOne({
           where: { workspaceId: input.workspaceId, featureTaskId: input.featureTaskId },
           order: [['sequence', 'DESC']],
@@ -1065,7 +1069,7 @@ class TestManagementService {
     const membership = await requireActiveMember(workspaceId, actorId);
     assertCanReadTestManagement(membership.role);
 
-    const where: Record<string, unknown> = { workspaceId };
+    const where: Record<string | symbol, unknown> = { workspaceId };
     if (query?.status) {
       where.status = query.status;
     }
@@ -1073,7 +1077,7 @@ class TestManagementService {
       where.criticalRisk = query.criticalRisk;
     }
     if (query?.search) {
-      where[Op.or as unknown as string] = [
+      where[Op.or] = [
         { title: { [Op.iLike]: `%${query.search}%` } },
         { externalReference: { [Op.iLike]: `%${query.search}%` } },
       ];
@@ -1564,17 +1568,13 @@ class TestManagementService {
           transaction,
           lock: transaction.LOCK.UPDATE,
         }),
-        TaskModel.findOne({
-          where: {
-            id: input.qaSubtaskId,
-            workspaceId: input.workspaceId,
-            parentTaskId: input.featureTaskId,
-            deliveryArea: 'qa',
-            assigneeId: actorId,
-          },
+        findAssignedQaSubtaskForUpdate(
+          input.workspaceId,
+          input.featureTaskId,
+          input.qaSubtaskId,
+          actorId,
           transaction,
-          lock: transaction.LOCK.UPDATE,
-        }),
+        ),
         TestCaseVersionModel.findOne({
           where: {
             id: input.testCaseVersionId,
@@ -1913,8 +1913,8 @@ class TestManagementService {
               { transaction },
             );
             createdExternalEvidenceLinks.push(createdExternalEvidenceLink);
-          } catch (err: any) {
-            if (err.name === 'SequelizeUniqueConstraintError') {
+          } catch (err: unknown) {
+            if ((err as { name?: string })?.name === 'SequelizeUniqueConstraintError') {
               throw new Error(
                 'CONFLICT: This evidence link is already attached to this Test Result.',
                 { cause: err },
@@ -2154,8 +2154,8 @@ class TestManagementService {
       });
 
       return formatEvidenceLink(created);
-    } catch (err: any) {
-      if (err.name === 'SequelizeUniqueConstraintError') {
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'SequelizeUniqueConstraintError') {
         throw new Error('CONFLICT: This evidence link is already attached to this Test Result.', {
           cause: err,
         });

@@ -31,8 +31,20 @@ import {
   DeliveryTraceExecutionStatus,
 } from '@qlick/contracts';
 
-function formatTestCase(tc: RequirementTestCaseModel | Record<string, any>): RequirementTestCase {
-  const json = typeof (tc as any).toJSON === 'function' ? (tc as any).toJSON() : tc;
+type TestCaseLike =
+  | RequirementTestCaseModel
+  | (Pick<
+      RequirementTestCaseModel,
+      'id' | 'workspaceId' | 'requirementId' | 'title' | 'testType' | 'status' | 'createdBy'
+    > & {
+      executionDetails?: string | null;
+      createdAt?: Date | string | null;
+      updatedAt?: Date | string | null;
+    });
+
+function formatTestCase(tc: TestCaseLike): RequirementTestCase {
+  const json: Omit<TestCaseLike, 'toJSON'> =
+    'toJSON' in tc && typeof tc.toJSON === 'function' ? tc.toJSON() : tc;
   return {
     id: json.id,
     workspaceId: json.workspaceId,
@@ -42,8 +54,8 @@ function formatTestCase(tc: RequirementTestCaseModel | Record<string, any>): Req
     status: json.status,
     executionDetails: json.executionDetails || null,
     createdBy: json.createdBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    createdAt: iso(json.createdAt),
+    updatedAt: iso(json.updatedAt),
   };
 }
 
@@ -492,7 +504,7 @@ export class TraceabilityService {
 
     const matrix: TraceabilityMatrixNode[] = requirements.map((req) => {
       const tasks = reqTasksMap.get(req.id) || [];
-      const testCases = ((req as any).testCases || []) as RequirementTestCaseModel[];
+      const testCases = req.testCases || [];
 
       // Collect documents linked via tasks
       const docSet = new Map<string, QaDocumentModel>();

@@ -19,6 +19,7 @@ import { isPlanner } from '../../../policies/shared.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { logActivity } from './taskLifecycle.js';
 import { requireTask } from './taskAccess.js';
+import { iso } from '../../../utils/dateUtils.js';
 
 /**
  * WORK-FOUNDATION P5 (ADR-045): open and resolve blockers on a task. Read access is enforced by
@@ -241,7 +242,7 @@ export async function pingTaskBlockerPic(
   if (result.outboxIds.length) void reliableNotificationOutboxService.dispatch(result.outboxIds);
   return {
     blockerId,
-    pingedAt: result.pingedAt.toISOString(),
-    nextPingAvailableAt: new Date(result.pingedAt.getTime() + COOLDOWN_MS).toISOString(),
+    pingedAt: iso(result.pingedAt),
+    nextPingAvailableAt: iso(new Date(result.pingedAt.getTime() + COOLDOWN_MS)),
   };
 }
