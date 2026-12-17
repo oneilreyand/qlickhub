@@ -114,6 +114,8 @@ export interface ErrorBoundaryProps {
   fallback?: React.ReactNode | ((props: { error: Error; reset: () => void }) => React.ReactNode);
   onReset?: () => void;
   onError?: (error: Error, errorInfo: React.ErrorInfo) => void;
+  /** Clears an active error state when a route/query identifier changes without remounting healthy children. */
+  resetKey?: string;
 }
 
 interface ErrorBoundaryState {
@@ -129,6 +131,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return { hasError: true, error };
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, error: null });
+    }
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {

@@ -77,4 +77,47 @@ describe('ErrorBoundary & ErrorBoundaryFallback Organism', () => {
     expect(reloadPage).toHaveBeenCalledTimes(1);
     expect(handleReset).not.toHaveBeenCalled();
   });
+
+  it('recovers from an active error when resetKey changes without remounting healthy children', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onMount = vi.fn();
+    const TrackedChild: React.FC<{ shouldThrow?: boolean }> = ({ shouldThrow }) => {
+      React.useEffect(() => {
+        onMount();
+      }, []);
+      if (shouldThrow) throw new Error('Crash');
+      return <div>Healthy After Reset</div>;
+    };
+
+    const { rerender } = render(
+      <ErrorBoundary resetKey="?tahap=task">
+        <TrackedChild shouldThrow={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Healthy After Reset')).toBeInTheDocument();
+    expect(onMount).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ErrorBoundary resetKey="">
+        <TrackedChild shouldThrow={false} />
+      </ErrorBoundary>,
+    );
+    expect(onMount).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <ErrorBoundary resetKey="?tahap=broken">
+        <TrackedChild shouldThrow={true} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Terjadi Kesalahan')).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKey="?tahap=ok">
+        <TrackedChild shouldThrow={false} />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByText('Healthy After Reset')).toBeInTheDocument();
+
+    spy.mockRestore();
+  });
 });
