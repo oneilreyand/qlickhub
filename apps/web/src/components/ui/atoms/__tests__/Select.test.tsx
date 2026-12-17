@@ -23,7 +23,7 @@ describe('Select', () => {
 
   it('merges overriding classes cleanly with twMerge without leaving conflicting min-h-[44px]', () => {
     render(
-      <Select aria-label="Compact status" className="min-h-0 border-0 bg-transparent pr-5">
+      <Select aria-label="Compact status" className="min-h-0 border-0 bg-transparent py-0 pr-5">
         <option value="todo">To Do</option>
       </Select>,
     );
@@ -31,7 +31,9 @@ describe('Select', () => {
     const select = screen.getByLabelText('Compact status');
     expect(select.className).toContain('block');
     expect(select.className).toContain('min-h-0');
+    expect(select.className).toContain('py-0');
     expect(select.className).not.toContain('min-h-[44px]');
+    expect(select.className).not.toContain('py-[13px]');
     expect(select.className).not.toContain('bg-white');
   });
 });

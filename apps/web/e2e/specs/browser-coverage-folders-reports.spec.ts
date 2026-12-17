@@ -218,11 +218,11 @@ test('H09 H10 /reports redirects to Laporan Saya which renders the backend work 
 test('H05 K07 Leader Hub shows the backend pipeline to a Workspace Admin and is denied to a Developer', async ({
   page,
 }, testInfo) => {
+  await login(page, leaderAdmin.email);
   const pipelineResponse = page.waitForResponse(
     (response) =>
       response.url().includes('/leader/pipeline') && response.request().method() === 'GET',
   );
-  await login(page, leaderAdmin.email);
   await page.goto('/leader-hub');
   const response = await pipelineResponse;
   expect(response.status()).toBe(200);
@@ -234,6 +234,7 @@ test('H05 K07 Leader Hub shows the backend pipeline to a Workspace Admin and is 
   }
   await page.screenshot({ path: testInfo.outputPath('leader-hub-admin.png'), fullPage: true });
 
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, fixture.dev.email);
   await page.goto('/leader-hub');

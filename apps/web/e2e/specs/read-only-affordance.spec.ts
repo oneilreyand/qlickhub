@@ -61,6 +61,7 @@ test('Developer sees viewing actions on the Feature page; PO keeps edit actions'
   });
   await expect(requirements.getByRole('button', { name: 'Kelola' })).toHaveCount(0);
 
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, pageUsers.po.email);
   await page.goto(`/work/features/${featureId}?tahap=task`);
