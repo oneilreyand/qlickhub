@@ -18,7 +18,8 @@ import type {
 import { sequelize } from '../../../db/sequelize.js';
 import { TaskModel } from '../../../db/models/index.js';
 import { listMemberSpecialties } from '../../../db/repositories/workspaceMemberRepository.js';
-import { claimableDeliveryAreas, isPlanner } from '../../../policies/taskPolicy.js';
+import { isPlanner } from '../../../policies/shared.js';
+import { claimableDeliveryAreas } from '../../../policies/taskPolicy.js';
 import {
   assertAssigneeBelongsToWorkspace,
   assertRoleMatchesDeliveryArea,

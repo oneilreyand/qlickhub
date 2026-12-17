@@ -22,6 +22,7 @@ import {
   loginPage,
   type InteractionClientDisplay,
 } from './mcpInteractionViews.js';
+import { guardEnabled as wrapIfEnabled } from './mcpGuards.js';
 
 export interface McpOAuthRateLimiters {
   login: RequestHandler;
@@ -196,15 +197,8 @@ export function createMcpOAuthRouter(
       });
     };
 
-  const guardEnabled =
-    (middleware: RequestHandler): RequestHandler =>
-    (req, res, next) => {
-      if (!resolveServer(req)) {
-        next();
-        return;
-      }
-      middleware(req, res, next);
-    };
+  const guardEnabled = (middleware: RequestHandler): RequestHandler =>
+    wrapIfEnabled(resolveServer, middleware);
 
   router.use(
     '/oauth/interaction',

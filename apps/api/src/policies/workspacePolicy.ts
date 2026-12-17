@@ -2,21 +2,24 @@ import { Response, NextFunction } from 'express';
 import { AuthenticatedRequest } from '../http/middleware/authenticate.js';
 import { WorkspaceMemberModel } from '../db/models/workspaceMember.js';
 import { UserRole, WorkspaceRole } from '@qlick/contracts';
+import { sendProblem } from '../http/problemDetails.js';
+import { PLANNER_ROLES } from './shared.js';
 
 export interface WorkspaceRequest extends AuthenticatedRequest {
   workspaceMembership?: WorkspaceMemberModel;
 }
 
-const workspaceCreationRoles: readonly UserRole[] = ['owner', 'admin', 'po'];
-
 export function canCreateWorkspace(userRole: UserRole | null | undefined): boolean {
-  return Boolean(userRole && workspaceCreationRoles.includes(userRole));
+  return Boolean(userRole && (PLANNER_ROLES as readonly string[]).includes(userRole));
 }
 
 /**
  * Checks if a workspace role matches an allowed role list.
  */
-export function hasWorkspaceRole(userRole: WorkspaceRole, allowedRoles: WorkspaceRole[]): boolean {
+export function hasWorkspaceRole(
+  userRole: WorkspaceRole,
+  allowedRoles: readonly WorkspaceRole[],
+): boolean {
   return allowedRoles.includes(userRole);
 }
 
@@ -34,7 +37,7 @@ export function canUpdateQaAssuranceRollout(userRole: WorkspaceRole): boolean {
 /**
  * Express middleware to enforce workspace membership and optional role checks.
  */
-export const requireWorkspaceMember = (allowedRoles?: WorkspaceRole[]) => {
+export const requireWorkspaceMember = (allowedRoles?: readonly WorkspaceRole[]) => {
   return async (req: WorkspaceRequest, res: Response, next: NextFunction) => {
     const userId = req.user?.userId;
     const workspaceId =
@@ -46,23 +49,11 @@ export const requireWorkspaceMember = (allowedRoles?: WorkspaceRole[]) => {
       (typeof req.query?.projectId === 'string' ? req.query.projectId : undefined);
 
     if (!userId) {
-      return res.status(401).json({
-        type: 'https://api.qa-hub.com/errors/unauthorized',
-        title: 'Unauthorized',
-        status: 401,
-        detail: 'Authentication required.',
-        code: 'UNAUTHORIZED',
-      });
+      return sendProblem(res, 401, 'Unauthorized', 'Authentication required.', 'UNAUTHORIZED');
     }
 
     if (!workspaceId) {
-      return res.status(400).json({
-        type: 'https://api.qa-hub.com/errors/bad-request',
-        title: 'Bad Request',
-        status: 400,
-        detail: 'Workspace ID is required.',
-        code: 'BAD_REQUEST',
-      });
+      return sendProblem(res, 400, 'Bad Request', 'Workspace ID is required.', 'BAD_REQUEST');
     }
 
     try {
@@ -77,15 +68,15 @@ export const requireWorkspaceMember = (allowedRoles?: WorkspaceRole[]) => {
           where: { workspaceId, userId },
           attributes: ['id', 'expiresAt'],
         });
-        return res.status(403).json({
-          type: 'https://api.qa-hub.com/errors/forbidden',
-          title: 'Forbidden',
-          status: 403,
-          detail: expired?.expiresAt
+        return sendProblem(
+          res,
+          403,
+          'Forbidden',
+          expired?.expiresAt
             ? 'Akses Anda ke Workspace ini sudah berakhir. Hubungi Owner atau Admin Workspace.'
             : 'You are not a member of this workspace.',
-          code: expired?.expiresAt ? 'MEMBERSHIP_EXPIRED' : 'FORBIDDEN',
-        });
+          expired?.expiresAt ? 'MEMBERSHIP_EXPIRED' : 'FORBIDDEN',
+        );
       }
 
       // ADR-049: `support` is denied everywhere unless a route lists it explicitly.
@@ -94,13 +85,13 @@ export const requireWorkspaceMember = (allowedRoles?: WorkspaceRole[]) => {
         supportDenied ||
         (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(membership.role))
       ) {
-        return res.status(403).json({
-          type: 'https://api.qa-hub.com/errors/forbidden',
-          title: 'Forbidden',
-          status: 403,
-          detail: `Role '${membership.role}' does not have permission for this action.`,
-          code: 'FORBIDDEN',
-        });
+        return sendProblem(
+          res,
+          403,
+          'Forbidden',
+          `Role '${membership.role}' does not have permission for this action.`,
+          'FORBIDDEN',
+        );
       }
 
       req.workspaceMembership = membership;
@@ -120,21 +111,15 @@ export const requireWorkspaceCreationPermission = () => {
     const userRole = req.user?.role;
 
     if (!canCreateWorkspace(userRole)) {
-      return res.status(403).json({
-        type: 'https://api.qa-hub.com/errors/forbidden',
-        title: 'Forbidden',
-        status: 403,
-        detail:
-          'Only workspace owners, admins, and product owners are authorized to create new workspaces.',
-        code: 'FORBIDDEN',
-      });
+      return sendProblem(
+        res,
+        403,
+        'Forbidden',
+        'Only workspace owners, admins, and product owners are authorized to create new workspaces.',
+        'FORBIDDEN',
+      );
     }
 
     return next();
   };
 };
-
-/**
- * Middleware requiring owner or admin role in workspace.
- */
-export const requireWorkspaceAdmin = requireWorkspaceMember(['owner', 'admin']);

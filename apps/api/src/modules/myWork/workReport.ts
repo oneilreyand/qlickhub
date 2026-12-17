@@ -8,6 +8,7 @@ import {
   type WorkPunctuality,
 } from '@qlick/contracts';
 import { Op, QueryTypes } from 'sequelize';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import { sequelize } from '../../db/sequelize.js';
 import { UserTimeOffModel, WorkspaceHolidayModel } from '../../db/models/index.js';
 import { getEffectiveWeeklyCapacities } from '../capacity/internal/personalCapacity.js';
@@ -117,7 +118,7 @@ export async function getMyWorkReport(
 
   const workspaceIds = scoped.map((ws) => ws.id);
   const plannerWorkspaceIds = scoped
-    .filter((ws) => ['owner', 'admin', 'po'].includes(ws.role))
+    .filter((ws) => (PLANNER_ROLES as readonly string[]).includes(ws.role))
     .map((ws) => ws.id);
 
   const [rows, holidays, timeOffRows] = await Promise.all([

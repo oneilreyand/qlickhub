@@ -165,8 +165,30 @@ export function sendProblemDetails(
 }
 
 /**
- * Alias supporting (err, res, options) parameter order for backward compatibility
- * with taskController and notificationController.
+ * Sends a canonical RFC 9457 Problem Details response with explicit HTTP status, title,
+ * detail, and machine-readable code (for non-exception guard/route responses).
+ */
+export function sendProblem(
+  res: Response,
+  status: number,
+  title: string,
+  detail: string,
+  code: string,
+): Response {
+  const problem = ProblemDetailSchema.parse({
+    type: RFC9457_TYPE,
+    title,
+    status,
+    detail,
+    code,
+  });
+  return res.status(status).json(problem);
+}
+
+/**
+ * Legacy alias supporting `(err, res, options)` parameter order.
+ * New code should call `sendProblemDetails(res, err, options)` directly;
+ * kept until `problemDetails.test.ts` and external consumers retire it.
  */
 export function formatProblemDetails(
   err: unknown,

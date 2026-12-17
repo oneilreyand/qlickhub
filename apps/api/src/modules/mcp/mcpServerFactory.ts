@@ -7,6 +7,7 @@ import {
 import { deriveMcpRoleCapabilities } from '@qlick/contracts';
 import { UserModel } from '../../db/models/user.js';
 import { isPlanner } from '../../policies/shared.js';
+import { UUID_PATTERN as UUID_REGEX } from '../../utils/validation.js';
 import { workspaceService } from '../workspaces/workspaceService.js';
 import { workQueueService } from '../workQueue/workQueueService.js';
 import {
@@ -36,8 +37,6 @@ const PUBLISH_IDEMPOTENT = {
   idempotentHint: true,
   openWorldHint: false,
 };
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function ok(data: unknown): CallToolResult {
   return { content: [{ type: 'text', text: JSON.stringify(data) }] };

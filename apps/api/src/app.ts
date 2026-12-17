@@ -32,6 +32,7 @@ import { leaderPipelineRoutes } from './modules/leader/leaderPipelineRoutes.js';
 import { corsOptions, enforceTrustedOrigin } from './http/middleware/origin.js';
 import { apiRateLimiter } from './http/middleware/rateLimit.js';
 import { assignRequestId, logServerError } from './http/errorLog.js';
+import { sendProblem } from './http/problemDetails.js';
 import { rejectArchivedWorkspaceMutation } from './http/middleware/workspaceArchive.js';
 import { configureProxyTrust } from './http/middleware/proxyTrust.js';
 import { initMcpOAuthRuntime } from './modules/mcp/mcpAuthServer.js';
@@ -120,25 +121,19 @@ export const createApp = () => {
 
   // 404 Route Handler
   app.use((_req: Request, res: Response) => {
-    res.status(404).json({
-      type: 'https://api.qa-hub.com/errors/not-found',
-      title: 'Not Found',
-      status: 404,
-      detail: 'The requested API route does not exist',
-      code: 'NOT_FOUND',
-    });
+    sendProblem(res, 404, 'Not Found', 'The requested API route does not exist', 'NOT_FOUND');
   });
 
   // Global Error Handler Middleware
   app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
     logServerError(err, req, 500, 'INTERNAL_SERVER_ERROR');
-    res.status(500).json({
-      type: 'https://api.qa-hub.com/errors/internal-error',
-      title: 'Internal Server Error',
-      status: 500,
-      detail: env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
-      code: 'INTERNAL_SERVER_ERROR',
-    });
+    sendProblem(
+      res,
+      500,
+      'Internal Server Error',
+      env.NODE_ENV === 'production' ? 'Internal server error' : err.message,
+      'INTERNAL_SERVER_ERROR',
+    );
   });
 
   return app;

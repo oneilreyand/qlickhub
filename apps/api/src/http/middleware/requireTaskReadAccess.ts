@@ -2,9 +2,8 @@ import type { NextFunction, Response } from 'express';
 import { TaskModel } from '../../db/models/index.js';
 import { assertTaskAccessForActor } from '../../modules/tasks/internal/taskAccess.js';
 import type { WorkspaceRequest } from '../../policies/workspacePolicy.js';
-import { formatProblemDetails } from '../problemDetails.js';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { sendProblemDetails } from '../problemDetails.js';
+import { UUID_PATTERN } from '../../utils/validation.js';
 
 /**
  * Applies task-level read access (AUTH-013, ADR-043) to a task-scoped route.
@@ -34,7 +33,7 @@ export const requireTaskReadAccess = (taskParam: 'taskId' | 'featureTaskId' = 't
       await assertTaskAccessForActor(membership.workspaceId, task, actorId, membership.role);
       return next();
     } catch (error) {
-      return formatProblemDetails(error, res);
+      return sendProblemDetails(res, error);
     }
   };
 };

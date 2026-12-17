@@ -1,3 +1,9 @@
+export const UUID_PROP = (description: string) => ({
+  type: 'string',
+  format: 'uuid',
+  description,
+});
+
 /**
  * Shared Zod input validator for MCP tool services, preserving Qlick Hub's `BAD_REQUEST:` error
  * prefix so `mcpServerFactory` surfaces structured field-level issues cleanly.

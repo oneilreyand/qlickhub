@@ -18,6 +18,7 @@ import { mcpApiRateLimiter } from '../../http/middleware/rateLimit.js';
 import type { McpResourceRuntime } from './mcpAuthServer.js';
 import { buildMcpServer } from './mcpServerFactory.js';
 import { toSdkTokenVerifier } from './mcpTokenVerifier.js';
+import { guardEnabled as wrapIfEnabled } from './mcpGuards.js';
 
 export type McpAuthenticatedRequest = Request & { auth?: AuthInfo };
 
@@ -56,15 +57,8 @@ export function createMcpRouter(
   const handler = createMcpHandler(buildMcpServer, { legacy: 'stateless', responseMode: 'json' });
   const nodeHandler = toNodeHandler(handler);
 
-  const guardEnabled =
-    (middleware: RequestHandler): RequestHandler =>
-    (req, res, next) => {
-      if (!resolveRuntime(req)) {
-        next();
-        return;
-      }
-      middleware(req, res, next);
-    };
+  const guardEnabled = (middleware: RequestHandler): RequestHandler =>
+    wrapIfEnabled(resolveRuntime, middleware);
 
   const handleMcp = async (req: McpAuthenticatedRequest, res: Response, next: NextFunction) => {
     const runtime = resolveRuntime(req);

@@ -15,7 +15,7 @@ import {
   UserModel,
   WorkspaceMemberModel,
 } from '../../../db/models/index.js';
-import { isPlanner } from '../../../policies/taskPolicy.js';
+import { isPlanner } from '../../../policies/shared.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { logActivity } from './taskLifecycle.js';
 import { requireTask } from './taskAccess.js';

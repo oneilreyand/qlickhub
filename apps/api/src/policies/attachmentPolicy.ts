@@ -1,8 +1,6 @@
 import { AttachmentCategory, WorkspaceRole } from '@qlick/contracts';
 import { isPlanner } from './shared.js';
 
-export { isPlanner };
-
 export function assertCanReadAttachments(role: WorkspaceRole): void {
   // All workspace members can read/list/download task attachments in their workspace
   if (!role) {

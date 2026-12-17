@@ -1,25 +1,12 @@
 import { Router } from 'express';
-import type { NextFunction, Request, Response } from 'express';
-import { z } from 'zod';
 import { authenticate } from '../../http/middleware/authenticate.js';
+import { validateWorkspaceId } from '../../http/middleware/validateParams.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import { getTeamTimeline, previewAssignmentConflict } from './capacityController.js';
 import { personalCapacityController as personal } from './personalCapacityController.js';
 
 export const capacityRoutes = Router({ mergeParams: true });
-
-function validateWorkspaceId(req: Request, res: Response, next: NextFunction) {
-  if (!z.string().uuid().safeParse(req.params.workspaceId).success) {
-    return res.status(400).json({
-      type: 'https://api.qa-hub.com/errors/bad-request',
-      title: 'Bad Request',
-      status: 400,
-      detail: 'Workspace ID must be a valid UUID.',
-      code: 'BAD_REQUEST',
-    });
-  }
-  return next();
-}
 
 capacityRoutes.use(authenticate);
 
@@ -27,7 +14,7 @@ capacityRoutes.use(authenticate);
 capacityRoutes.post(
   '/workspaces/:workspaceId/capacity/assignment-preview',
   validateWorkspaceId,
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   previewAssignmentConflict,
 );
 

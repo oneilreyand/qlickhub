@@ -105,7 +105,7 @@ function buildPromptText(
     .trim();
 }
 
-export function parseMcpPromptArguments(
+function parseMcpPromptArguments(
   promptName: McpPromptName,
   schema: ZodType<ParsedPromptArgs, ZodTypeDef, unknown>,
   rawArgs: unknown,

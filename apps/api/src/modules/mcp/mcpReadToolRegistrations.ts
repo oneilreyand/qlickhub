@@ -1,4 +1,5 @@
 import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
+import { UUID_PROP } from './mcpValidation.js';
 import {
   LEADER_PIPELINE_WEEKS,
   WORK_PUNCTUALITIES,
@@ -44,12 +45,6 @@ interface ReadToolSpec {
   schema: JsonSchema;
   run: (userId: string, args: Record<string, unknown>) => Promise<unknown>;
 }
-
-const UUID_PROP = (description: string) => ({
-  type: 'string',
-  format: 'uuid',
-  description,
-});
 
 const WORKSPACE_AND_TASK_SCHEMA: JsonSchema = {
   type: 'object',

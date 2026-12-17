@@ -1,7 +1,7 @@
 import type { WorkspaceRole } from '@qlick/contracts';
+import { isPlanner } from './shared.js';
 
 const qaSignOffRoles: readonly WorkspaceRole[] = ['qa'];
-const releaseDecisionRoles: readonly WorkspaceRole[] = ['owner', 'admin', 'po'];
 
 export function assertCanCreateQaSignOff(role: WorkspaceRole): void {
   if (!qaSignOffRoles.includes(role)) {
@@ -10,7 +10,7 @@ export function assertCanCreateQaSignOff(role: WorkspaceRole): void {
 }
 
 export function assertCanCreateReleaseDecision(role: WorkspaceRole): void {
-  if (!releaseDecisionRoles.includes(role)) {
+  if (!isPlanner(role)) {
     throw new Error(
       'FORBIDDEN: Only Owner, Admin, or Product Owner can record a Release Decision.',
     );
@@ -45,7 +45,7 @@ export function assertCanCancelQaSignOff(
 }
 
 export function assertCanCancelReleaseDecision(role: WorkspaceRole): void {
-  if (['owner', 'admin', 'po'].includes(role)) {
+  if (isPlanner(role)) {
     return;
   }
   throw new Error(
