@@ -45,6 +45,9 @@ import { EmptyState } from '../components/ui/molecules/EmptyState';
 import { SearchInput } from '../components/ui/molecules/SearchInput';
 import { ReleaseReadinessSignal } from '../components/ui/molecules/ReleaseReadinessSignal';
 import { EvidenceCard } from '../components/ui/molecules/EvidenceCard';
+import { TaskStatusBadge } from '../components/ui/molecules/TaskStatusBadge';
+import { BugStatusBadge } from '../components/ui/molecules/BugStatusBadge';
+import { FeatureStageStepper } from '../components/ui/molecules/FeatureStageStepper';
 import {
   EvidencePreviewModal,
   EvidencePreviewItem,
@@ -675,6 +678,39 @@ export const ComponentGalleryPage: React.FC = () => {
                   ⚡ Run API Failure Thunk
                 </Button>
               </div>
+            </div>
+          </Section>
+
+          <Section
+            category="Molecules"
+            title="Status Badges & Feature Stage Stepper"
+            description="Standardized task/bug status badges and 4-stage Feature delivery stepper (Plan · PRD · Task · Apply)."
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <TaskStatusBadge state="todo" />
+                <TaskStatusBadge state="in_progress" />
+                <TaskStatusBadge state="in_review" />
+                <TaskStatusBadge state="changes_requested" />
+                <TaskStatusBadge state="done" />
+                <BugStatusBadge status="open" />
+                <BugStatusBadge status="resolved" />
+                <BugStatusBadge status="verified" />
+              </div>
+              <FeatureStageStepper
+                currentStage="prd"
+                currentStageInProgress
+                selectedStage="prd"
+                disabledStages={['task', 'apply']}
+                hasSpec
+                summaries={{
+                  plan: 'Ide awal',
+                  prd: '2 requirement · 4 AC',
+                  task: 'Root task + subtask',
+                  apply: 'Terapkan eksplisit',
+                }}
+                onSelect={() => undefined}
+              />
             </div>
           </Section>
         </div>

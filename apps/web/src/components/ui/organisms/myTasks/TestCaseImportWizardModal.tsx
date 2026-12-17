@@ -25,6 +25,7 @@ import { MAX_IMPORT_ROWS } from '@qlick/contracts';
 import { testManagementService } from '../../../../lib/api/testManagementService';
 import { Button } from '../../atoms/Button';
 import { IconButton } from '../../atoms/IconButton';
+import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Modal } from '../../molecules/Modal';
 
@@ -420,15 +421,17 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                 saja yang memiliki link" sebagai Pelihat.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="google-sheet-url"
-                  type="url"
-                  value={googleSheetUrl}
-                  onChange={(event) => setGoogleSheetUrl(event.target.value)}
-                  placeholder="https://docs.google.com/spreadsheets/d/…"
-                  disabled={loading}
-                  className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-100"
-                />
+                <div className="min-w-0 flex-1">
+                  <Input
+                    id="google-sheet-url"
+                    type="url"
+                    value={googleSheetUrl}
+                    onChange={(event) => setGoogleSheetUrl(event.target.value)}
+                    placeholder="https://docs.google.com/spreadsheets/d/…"
+                    disabled={loading}
+                    className="bg-white dark:bg-[#1C1A19]"
+                  />
+                </div>
                 <Button
                   variant="primary"
                   onClick={() => void handleFetchGoogleSheet()}
@@ -440,14 +443,16 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={loadHistory}
-                className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200 transition-colors"
+                leftIcon={<History className="w-4 h-4" />}
+                className="text-xs text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
               >
-                <History className="w-4 h-4" />
                 Lihat Riwayat Audit Impor
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -977,14 +982,16 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                         </td>
                         <td className="px-3 py-2">
                           {a.failedRows > 0 ? (
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="sm"
                               onClick={() => handleDownloadErrorReport(a.id)}
-                              className="text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 inline-flex items-center gap-1 font-medium"
+                              leftIcon={<Download className="w-3.5 h-3.5" />}
+                              className="!min-h-0 h-auto px-1 py-0.5 text-rose-600 hover:bg-transparent hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300"
                             >
-                              <Download className="w-3.5 h-3.5" />
                               CSV Error
-                            </button>
+                            </Button>
                           ) : (
                             <span className="text-stone-400 dark:text-stone-500">-</span>
                           )}
