@@ -31,9 +31,13 @@ route dan tetap berlaku.
 | Test case, cycle, run, hasil, evidence               | Tidak                         | Tidak           | Tidak                           | Ya                              | `testManagementRoutes.ts` qa (`P8b`: `create_qa_test_cycle`, dll.)         |
 | Ringkasan Leader                                     | Ya                            | Tidak           | Tidak                           | Tidak                           | `leaderPipeline.ts`, `leaderService.ts`: Owner/Admin                       |
 | Beban poin/kapasitas orang lain                      | Ya (Leader)                   | Tidak (K9 = a)  | Tidak                           | Tidak                           | `personalCapacity.ts`: pemilik akun atau Owner/Admin Workspace sama        |
+| Bug: baca (`list_my_bugs`, `list_bugs`, `get_bug`, retest, activity) [Wave 2 `S2`] | Ya | Ya | `AUTH-013` (assign/lapor/Feature readable) | Ya | `bugService.ts`, `bugPolicy.ts` `assertCanReadBug` |
+| Bug: `triage-options` & `update_bug` [Wave 2 `S2`]   | Ya                            | Tidak           | `update_bug` (`status`/`resolutionNotes` assigned saja) | Ya | `bugPolicy.ts` (`assertCanTriageBug`, `assertCanUpdateBug`) |
+| Task Links (`PO` vs `K10 = a` Dev) [Wave 2 `S3`]     | Baca & kelola                 | Baca & kelola   | Baca saja (`K10 = a`)           | Baca saja                       | `taskRoutes.ts` (`owner`/`admin`/`po` untuk mutasi link)                   |
+| Tiket Support (`USER-TICKETS`) [Wave 2 `S7`]         | Baca, status, jadikan bug     | Tidak (tanpa PII di Hub bug saja) | Tidak (`tickets` bug tanpa PII saja) | Baca, status, jadikan bug | `ticketRoutes.ts`, `ADR-049` (role `support` diizinkan khusus modul tiket) |
 | Sign-off, rilis, governance, delete, anggota, deploy | Tidak lewat MCP               | Tidak lewat MCP | Tidak lewat MCP                 | Tidak lewat MCP                 | K6; tetap di UI                                                            |
 
-Tool tiket Support belum ada karena role `support` masih menunggu BUG-INTAKE-SLA D3.
+Modul [USER-TICKETS](../../features/USER-TICKETS/README.md) (`role support`) kini berstatus `Active` (`PR #170`, 2026-12-13); tool tiket `support` dijadwalkan di Wave 2 **`S7` (`P16`)**, sedangkan metrik `TICKET-SLA` / integrasi eksternal tetap menunggu program `BUG-INTAKE-SLA`. Seluruh tool `QA-KPI-DATA` (`KD-P2`/`KD-P3`) mematuhi pagar `AI-021`.
 
 ## Visibilitas tool & prompt (`K4`, `K8`)
 

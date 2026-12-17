@@ -1,8 +1,8 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 3: Breakdown
 
 **Status:** Disetujui
-**Gerbang:** G3 — disetujui Owner pada 2026-12-15 untuk irisan Breakdown v1 (`P1a`–`P6`, setiap slice `WRA ≤ 8/16`) beserta Approval Window slice pertama **`P1a`** (opsi 1: migrasi additive `mcp_oauth_store` tanpa `DROP TABLE mcp_spike_oidc_store`)
-**Applicable Policy IDs:** AI-002, AI-005, AI-009, AI-013, AI-014, SDLC-001, SDLC-002, DATA-007
+**Gerbang:** G3 — disetujui Owner pada 2026-12-15 (`P1a`–`P6`)–2026-12-17 (`P7`–`P9`), dan diperluas untuk **Wave 2 (`P10`–`P16` / `S1`–`S7`)** lewat pilihan `pilih b` (2026-12-17) beserta Approval Window slice **`P10`** (`S1`) & **`P11`** (`S2`)
+**Applicable Policy IDs:** AI-002, AI-005, AI-009, AI-013, AI-014, AI-021, SDLC-001, SDLC-002, DATA-007
 
 ## WRA dan capability
 
@@ -39,11 +39,23 @@ menjadi vertical slice berikut agar setiap phase memiliki **WRA ≤ 8/16**:
 | P7    | v2 baca semua role + Leader; AC-6.x, 7.1, 9.x     | Kontrak `mcpRead.ts` + 18 tool read di `mcpReadService.ts` + filter `K4` `tools/list` (`PHASE-07`) | N/A                                    | E2 + E3 akses ADR-043, Leader Owner/Admin, `tools/list` per role            | Disetujui `ok jalankan` (Opsi 1, WRA 6/16)                  |
 | P8a   | v3 write Shared, Planner assign & Dev; AC-8.1/8.3 | Kontrak `mcpWrite.ts` + `11` tool write di `mcpWriteService.ts` + guard `archivedAt` (`PHASE-08A`) | N/A                                    | E2 + E3 transisi, race claim `409`, `ADR-043`/`ADR-052`, audit `via: 'mcp'` | Merged `PR #203` (`600809f6`, WRA 7/16)                     |
 | P8b   | v3 write QA & Bug + 2 read prasyarat; AC-8.2/8.3  | `get_task_test_executions`, `list_test_case_versions`, & 10 tool write QA/Bug (`PHASE-08B`)        | N/A                                    | E2 + E3 siklus QA/Evidence/`ADR-041`/Bug/`ADR-048`/audit `via: 'mcp'`       | Merged `PR #206` (`a8449844`, WRA 6/16)                     |
-| P9    | Prompts per role (K8) + setup v1–v3 + ceklist E4  | Kontrak `mcpPrompts.ts` + 4 prompts `K8` (`mcpPromptRegistrations.ts`) + `listChanged: false`      | Panduan `setup.md` `v1`–`v3`           | E2 + E3 `listPrompts`/`getPrompt` `K4`; persiapan E4 Claude/Codex/AGY       | Disetujui `ok jalankan` (Opsi 1, WRA 4/16)                  |
+| P9    | Prompts per role (K8) + setup v1–v3 + ceklist E4  | Kontrak `mcpPrompts.ts` + 4 prompts `K8` (`mcpPromptRegistrations.ts`) + `listChanged: false`      | Panduan `setup.md` `v1`–`v3`           | E2 + E3 `listPrompts`/`getPrompt` `K4`; persiapan E4 Claude/Codex/AGY       | Merged (`AC-8`/`P9`, WRA 4/16)                              |
 
-Ini roadmap dependency, bukan fase yang telah Ready. Estimasi WRA P9 dihitung ulang sebelum Approval Window.
-Tiket Support menunggu BUG-INTAKE-SLA; K9 dan K10 diputuskan opsi a (tanpa perubahan authorization). Auth/publish tidak dipaksa menjadi WRA ≤8
-dengan mengabaikan persistence atau UAT. Breakdown task rinci dan WRA setiap slice menjadi syarat G3.
+### Roadmap Wave 2 (`P10`–`P16`, G3 disetujui Owner 2026-12-17 via `pilih b`, tiap slice `WRA ≤ 8/16`)
+
+Tool di [QA-KPI-DATA](../QA-KPI-DATA/breakdown.md) (`KD-P2`: `update_bug_kpi_fields`, `mark_prd_received`, `mark_prd_reviewed`; `KD-P3`: `list_releases`, `get_release`) tidak diulang di sini agar bebas konflik. Larangan `K6` / `AI-013` / `AI-021`, `K9 = a`, dan Dev `K10 = a` tetap berlaku.
+
+| Phase / Slice | Scope | Area BE / Kontrak / UI | Est. WRA | Bukti minimum | Status |
+| --- | --- | --- | --- | --- | --- |
+| **P10 (`S1`)** | OAuth multi-akun (`Masuk dengan akun lain` di `/oauth/interaction/:uid` + kelola/cabut grant OAuth user) (`REQ-10`) | `mcpOAuthRoutes.ts`, `mcpInteractionViews.ts`, `mcpAuthServer.ts`, revokasi grant di `mcp_oauth_store` (`0` migrasi) | `5/16` | E2 CSRF + CSP + E3 switch akun A→B tanpa mutus sesi web + cabut grant `401` | Approval Window `pilih b` aktif (`Ready`) |
+| **P11 (`S2`)** | Bug Read & Edit Pack: `list_my_bugs`, `list_bugs`, `get_bug`, `get_bug_triage_options`, `get_bug_retest_history`, `list_bug_activity`, `update_bug` (`REQ-11`) | `mcpRead.ts`, `mcpWrite.ts`, `mcpReadService.ts`, `mcpWriteService.ts`, `bugService.updateBug` audit `via: 'mcp'` (`0` migrasi) | `6/16` | E2 schema + pagar `AI-021` + E3 `AUTH-013`, `triage-options`, arsip `CONFLICT`, & parity REST | Approval Window `pilih b` aktif (`Ready`) |
+| **P12 (`S3`)** | Task/Subtask CRUD langsung, edit komentar sendiri, Task links PO (`K10 = a` Dev tetap), relasi, & Readiness findings/handoffs/`remind_po` (`REQ-12`) | `mcpRead*`, `mcpWrite*`, `taskService`, `featureReadinessService`, `workQueueService` | `7/16` | E2 + E3 `ADR-043`, `K10 = a` Dev ditolak link, audit `via: 'mcp'` | Planned G3 (butuh slice build window pasca `P11`) |
+| **P13 (`S4`)** | Folders, Feature Spec sections/questions/generate, Requirements/AC/bulk-correction, Product Brief, QA Docs, & Traceability (`REQ-13`) | `mcpRead*`, `mcpWrite*`, `folderService`, `featureSpecService`, `requirementService`, `qaDocumentService`, `traceabilityService` | `7/16` | E2 + E3 role Planner/QA + transaksi & audit | Planned G3 |
+| **P14 (`S5`)** | QA Test Management lanjutan (`list_qa_test_cycles`, AC versi Test Case, `test_case_activity`, `validate_test_scope`) (`REQ-14`) | `mcpRead*`, `mcpWrite*`, `testManagementService` | `5/16` | E2 + E3 `qa`-only & `AI-021` | Planned G3 |
+| **P15 (`S6`)** | Leader Hub lengkap (`flow`, `quality-board`, `workload`, `blockers`, `feature`, `team-report`), `effort-baseline`, detail Workspace/activities/rollout, Work Calendar, `/me/capacity`, notifikasi, & metadata attachment (`REQ-15`) | `mcpRead*`, `mcpWrite*`, `leaderPipeline`, `workspace`, `personalCapacity`, `notification`, `attachment` (`0` upload binary) | `6/16` | E2 + E3 fail-closed Leader, `K9 = a`, & milik sendiri (`/me/*`) | Planned G3 |
+| **P16 (`S7`)** | Tiket User / Support (`USER-TICKETS` sudah `Active` `#170`): `list_tickets`, `create_ticket`, `get_ticket`, `update_ticket_status`, `convert_ticket_to_bug`, `link_ticket_bug`, `add_ticket_note` (`REQ-16`) | `mcpRead*`, `mcpWrite*`, `ticketService`, pelonggaran `K4` terkontrol khusus tool tiket untuk role `support` | `6/16` | E2 + E3 role `support`/QA/Owner, tanpa PII ke Dev/PO | Planned G3 |
+
+Tiket Support (`S7`) kini memakai `USER-TICKETS` yang telah `Active` (`PR #170`); `TICKET-SLA` & integrasi tetap di `BUG-INTAKE-SLA`. `K9 = a` dan `K10 = a` Developer tetap tidak berubah. Target PR per phase adalah PR terpisah dari worktree `origin/main` agar tetap Tier 2 reviewable.
 
 ## Change Impact Map dan berkas calon
 
@@ -132,7 +144,9 @@ buang branch/worktree tersebut atau tutup/revert PR Tier 1.
 
 2026-12-17: Owner menyetujui **Approval Window slice `P9`** (`ok jalankan`, Opsi 1, WRA `4/16` `Ready` untuk E2 + E3, `0` migrasi database, `0` perubahan UI, pembersihan worktree merged `.worktrees/wt-mcp-p8b-qa-write`): kontrak [mcpPrompts.ts](../../../packages/contracts/src/mcpPrompts.ts), registrasi `4` MCP Prompts `K8 = A` terfilter `K4` (`planner_grooming`, `developer_subtask`, `qa_verification`, `leader_overview`) di [mcpPromptRegistrations.ts](../../../apps/api/src/modules/mcp/mcpPromptRegistrations.ts) & [mcpServerFactory.ts](../../../apps/api/src/modules/mcp/mcpServerFactory.ts) (`capabilities.tools.listChanged = false`, `capabilities.prompts.listChanged = false`), pembaruan panduan [setup.md](setup.md) (`v1`–`v3` + reconnect), unit/PostgreSQL integration test `P9`, dan ceklis E4 UAT nyata client Tier A/B. Lihat [phases/PHASE-09.md](phases/PHASE-09.md).
 
+2026-12-17: Owner menyetujui **Perluasan Wave 2 G0–G3 (`P10`–`P16` / `S1`–`S7`)** serta **Approval Window slice `P10` (`S1`)** dan **`P11` (`S2`)** (`pilih b`, masing-masing sebagai PR Tier 2 terpisah dari worktree bersih `origin/main` @ `6e42c9a0` dengan `0` migrasi database dan tanpa tumpang tindih 5 tool `QA-KPI-DATA` `KD-P2`/`KD-P3`): (a) pembaruan dokumen G0–G3 Wave 2 (`problem.md`, `solution.md`, `product.md`, `breakdown.md`, `contracts.md`, `authorization.md`, `README.md`, `FEATURE_CATALOG.md`, `TODO.md`), (b) `P10` (`S1`, WRA `5/16` `Ready`) untuk tombol *"Masuk dengan akun lain"* + pengelolaan/revokasi grant OAuth per user, dan (c) `P11` (`S2`, WRA `6/16` `Ready`) untuk `6` tool read Bug + `update_bug` dengan audit `{ actorType: 'agent', via: 'mcp', clientId }` dan pagar `AI-021`/`AUTH-013`.
+
 ## Decision Snapshot dan stop conditions
 
-Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (G1/G2
-`Accepted`, 2026-12-15). Aktivasi `docs/5` tetap tidak masuk scope. Tiap slice selanjutnya (`P9` & UAT E4) tetap meminta Approval Window konkret sebelum implementasi.
+Alternatif material di [solution.md](solution.md) dan ADR terkait telah diputuskan Owner (`G1`/`G2`
+`Accepted` 2026-12-15 dan Wave 2 `pilih b` 2026-12-17). Aktivasi `docs/5` tetap tidak masuk scope. Tiap slice `P12`–`P16` (`S3`–`S7`) akan meminta konfirmasi sebelum masuk build window berikutnya atau saat menyentuh boundary baru, dan setiap PR Tier 2 menunggu label `owner-approved` sebelum auto-merge.
