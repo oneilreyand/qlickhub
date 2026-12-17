@@ -53,6 +53,8 @@ export interface TaskCommentBoxProps {
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
   variant?: 'thread' | 'bubble' | 'stream';
+  /** Mode padat untuk panel kanan sempit (320px FeatureContextRail). */
+  compact?: boolean;
   maxHeight?: string;
 }
 
@@ -74,6 +76,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
   onLoadMore,
   isLoadingMore = false,
   variant = 'thread',
+  compact = false,
   maxHeight = 'max-h-[340px]',
 }) => {
   const isBubble = variant === 'bubble';
@@ -457,10 +460,78 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
   // VARIANT: STREAM (Unified Team Stream - Linear / Slack / GitHub Style)
   // ==========================================
   if (isStream) {
+    const streamQuickActionChips = (
+      <div className={compact ? 'flex min-w-0 flex-wrap items-center gap-1' : 'flex items-center gap-1.5 flex-wrap'}>
+        <button
+          type="button"
+          onClick={() => {
+            if (!commentText.includes('@channel')) {
+              setCommentText((prev) => (prev ? `@channel ${prev}` : '@channel '));
+            }
+          }}
+          className={`flex items-center gap-1 font-bold transition-all ${
+            compact
+              ? 'min-h-[30px] rounded-lg px-2 py-1 text-[11px]'
+              : 'rounded-full px-2.5 py-1 text-xs'
+          } ${
+            commentText.includes('@channel')
+              ? 'bg-amber-500 text-white shadow-xs'
+              : 'border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300'
+          }`}
+          title="Broadcast ke semua anggota tim"
+        >
+          <Volume2 className={compact ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5'} />
+          <span>@channel</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label="+ Image Link"
+          title="Sisipkan tautan gambar"
+          onClick={() => openMediaLinkDialog('image', 'comment')}
+          className={`flex items-center gap-1 bg-stone-100 font-semibold text-stone-700 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 ${
+            compact
+              ? 'min-h-[30px] rounded-lg border border-stone-200/80 px-2 py-1 text-[11px] dark:border-stone-700'
+              : 'min-h-[28px] rounded-full px-2.5 py-1 text-xs'
+          }`}
+        >
+          <ImageIcon
+            className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} shrink-0 text-emerald-600 dark:text-emerald-400`}
+          />
+          <span>{compact ? 'Gambar' : '+ Image Link'}</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label="+ Video Link"
+          title="Sisipkan tautan video"
+          onClick={() => openMediaLinkDialog('video', 'comment')}
+          className={`flex items-center gap-1 bg-stone-100 font-semibold text-stone-700 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 ${
+            compact
+              ? 'min-h-[30px] rounded-lg border border-stone-200/80 px-2 py-1 text-[11px] dark:border-stone-700'
+              : 'min-h-[28px] rounded-full px-2.5 py-1 text-xs'
+          }`}
+        >
+          <VideoIcon className={`${compact ? 'h-3 w-3' : 'h-3.5 w-3.5'} shrink-0 text-rose-500`} />
+          <span>{compact ? 'Video' : '+ Video Link'}</span>
+        </button>
+      </div>
+    );
+
     return (
-      <div className="flex flex-col rounded-2xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-[#1C1A19] overflow-hidden shadow-xs">
+      <div
+        className={`flex flex-col overflow-hidden bg-white dark:bg-[#1C1A19] ${
+          compact
+            ? 'rounded-xl border border-stone-200/80 dark:border-stone-800'
+            : 'rounded-2xl border border-stone-200/80 shadow-xs dark:border-stone-800'
+        }`}
+      >
         {/* Header Bar */}
-        <div className="px-4 py-3 border-b border-stone-200/80 dark:border-stone-800 bg-stone-50/80 dark:bg-stone-900/60 flex items-center justify-between gap-3 flex-wrap">
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 bg-stone-50/80 dark:border-stone-800 dark:bg-stone-900/60 ${
+            compact ? 'px-3 py-2.5' : 'px-4 py-3 gap-3'
+          }`}
+        >
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-stone-700 dark:text-[#B1E743]" />
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-stone-900 dark:text-stone-100">
@@ -481,7 +552,9 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         {/* Messages Stream Area */}
         <div
           ref={chatScrollContainerRef}
-          className={`flex-1 p-3 sm:p-4 overflow-y-auto ${maxHeight} space-y-3.5 bg-stone-50/50 dark:bg-[#141413]`}
+          className={`flex-1 overflow-y-auto space-y-3 bg-stone-50/50 dark:bg-[#141413] ${
+            compact ? 'p-2.5 max-h-[260px]' : `p-3 sm:p-4 ${maxHeight}`
+          }`}
         >
           {/* Pagination: Load Older Comments at Top */}
           {hasMore && (
@@ -527,9 +600,13 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
               </div>
             </Alert>
           ) : rootComments.length === 0 ? (
-            <div className="py-10 sm:py-12 px-4 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 space-y-4 animate-fadeIn">
+            <div
+              className={`animate-fadeIn rounded-xl border border-dashed border-stone-200 bg-stone-50/50 text-center dark:border-stone-800 dark:bg-stone-900/30 ${
+                compact ? 'space-y-2.5 px-3 py-5' : 'space-y-4 rounded-2xl px-4 py-10 sm:py-12'
+              }`}
+            >
               <div className="flex justify-center">
-                {emptyIllustrationUrl && !emptyIllustrationFailed ? (
+                {emptyIllustrationUrl && !emptyIllustrationFailed && !compact ? (
                   <img
                     src={emptyIllustrationUrl}
                     alt="Belum ada pesan diskusi"
@@ -540,18 +617,28 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
                 ) : null}
                 <div
                   className={
-                    emptyIllustrationFailed || !emptyIllustrationUrl
-                      ? 'flex items-center justify-center py-2'
+                    compact || emptyIllustrationFailed || !emptyIllustrationUrl
+                      ? 'flex items-center justify-center py-1'
                       : 'hidden dark:flex items-center justify-center py-2'
                   }
                 >
-                  <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-inner">
-                    <div className="absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg pointer-events-none" />
-                    <MessageSquare className="h-7 w-7 text-stone-700 dark:text-[#B1E743]" />
+                  <div
+                    className={`relative grid place-items-center rounded-2xl border border-stone-200 bg-stone-100 shadow-inner dark:border-stone-800 dark:bg-stone-900 ${
+                      compact ? 'h-11 w-11' : 'h-16 w-16'
+                    }`}
+                  >
+                    <div className="pointer-events-none absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg" />
+                    <MessageSquare
+                      className={
+                        compact
+                          ? 'h-5 w-5 text-stone-700 dark:text-[#B1E743]'
+                          : 'h-7 w-7 text-stone-700 dark:text-[#B1E743]'
+                      }
+                    />
                   </div>
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-medium max-w-sm mx-auto leading-relaxed">
+              <p className="mx-auto max-w-sm text-xs leading-relaxed font-medium text-stone-600 dark:text-stone-300">
                 Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!
               </p>
             </div>
@@ -913,88 +1000,88 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         </div>
 
         {/* Sticky Bottom Input Dock */}
-        <div className="p-3 sm:p-3.5 border-t border-stone-200/80 dark:border-stone-800 bg-white/95 dark:bg-[#1C1A19]/95 backdrop-blur-xs space-y-2">
-          {/* Quick Tools Bar */}
-          <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!commentText.includes('@channel')) {
-                    setCommentText((prev) => (prev ? `@channel ${prev}` : '@channel '));
-                  }
-                }}
-                className={`text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1 transition-all ${
-                  commentText.includes('@channel')
-                    ? 'bg-amber-500 text-white shadow-xs'
-                    : 'bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700/60'
-                }`}
-                title="Broadcast ke semua anggota tim"
-              >
-                <Volume2 className="h-3.5 w-3.5" />
-                <span>@channel</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openMediaLinkDialog('image', 'comment')}
-                className="text-xs px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-semibold transition-colors flex items-center gap-1 min-h-[28px]"
-              >
-                <ImageIcon className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>+ Image Link</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => openMediaLinkDialog('video', 'comment')}
-                className="text-xs px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 font-semibold transition-colors flex items-center gap-1 min-h-[28px]"
-              >
-                <VideoIcon className="h-3.5 w-3.5 text-red-500" />
-                <span>+ Video Link</span>
-              </button>
-            </div>
-
-            <span className="text-xs text-stone-400 dark:text-stone-500 hidden sm:inline">
-              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
-                Ctrl
-              </kbd>{' '}
-              /{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
-                ⌘
-              </kbd>{' '}
-              +{' '}
-              <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
-                Enter
-              </kbd>{' '}
-              untuk kirim
-            </span>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSendRoot} className="flex items-end gap-2">
-            <div className="flex-1 min-w-0">
+        <div
+          className={`border-t border-stone-200/80 bg-white/95 backdrop-blur-xs dark:border-stone-800 dark:bg-[#1C1A19]/95 ${
+            compact ? 'space-y-2 p-2.5' : 'space-y-2 p-3 sm:p-3.5'
+          }`}
+        >
+          {compact ? (
+            <form onSubmit={handleSendRoot} className="space-y-2">
               <Textarea
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={defaultPlaceholder}
                 rows={2}
-                className="text-xs sm:text-sm resize-none bg-stone-50 dark:bg-stone-900 border-stone-200 dark:border-stone-800 focus:border-[#B1E743] dark:focus:border-[#B1E743]"
+                aria-label="Tulis pesan diskusi"
+                className="w-full resize-none rounded-xl border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-[#B1E743] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#B1E743]"
               />
-            </div>
+              <div className="flex items-center justify-between gap-1.5">
+                {streamQuickActionChips}
 
-            <Button
-              size="sm"
-              variant="primary"
-              type="submit"
-              isLoading={isSubmitting}
-              disabled={!commentText.trim()}
-              className="h-9 px-3.5 sm:px-4 shrink-0 rounded-xl font-bold min-h-[44px] sm:min-h-[36px]"
-              rightIcon={<Send className="h-3.5 w-3.5" />}
-            >
-              Kirim
-            </Button>
-          </form>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  type="submit"
+                  isLoading={isSubmitting}
+                  disabled={!commentText.trim()}
+                  title="Kirim pesan (Ctrl / ⌘ + Enter)"
+                  className="min-h-[34px] shrink-0 rounded-xl px-3 font-bold"
+                  rightIcon={<Send className="h-3.5 w-3.5" />}
+                >
+                  Kirim
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <>
+              {/* Quick Tools Bar */}
+              <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
+                {streamQuickActionChips}
+
+                <span className="text-xs text-stone-400 dark:text-stone-500 hidden sm:inline">
+                  <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
+                    Ctrl
+                  </kbd>{' '}
+                  /{' '}
+                  <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
+                    ⌘
+                  </kbd>{' '}
+                  +{' '}
+                  <kbd className="px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono">
+                    Enter
+                  </kbd>{' '}
+                  untuk kirim
+                </span>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSendRoot} className="flex items-end gap-2">
+                <div className="flex-1 min-w-0">
+                  <Textarea
+                    value={commentText}
+                    onChange={(e) => setCommentText(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={defaultPlaceholder}
+                    rows={2}
+                    className="text-xs sm:text-sm resize-none bg-stone-50 dark:bg-stone-900 border-stone-200 dark:border-stone-800 focus:border-[#B1E743] dark:focus:border-[#B1E743]"
+                  />
+                </div>
+
+                <Button
+                  size="sm"
+                  variant="primary"
+                  type="submit"
+                  isLoading={isSubmitting}
+                  disabled={!commentText.trim()}
+                  className="h-9 px-3.5 sm:px-4 shrink-0 rounded-xl font-bold min-h-[44px] sm:min-h-[36px]"
+                  rightIcon={<Send className="h-3.5 w-3.5" />}
+                >
+                  Kirim
+                </Button>
+              </form>
+            </>
+          )}
         </div>
         {renderMediaLinkModal()}
         {renderDeleteConfirmationModal()}
