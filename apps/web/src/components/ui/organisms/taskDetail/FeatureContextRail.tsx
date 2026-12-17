@@ -103,6 +103,7 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
   const tabs: Array<{
     id: FeatureContextRailTab;
     label: string;
+    shortLabel?: string;
     icon: React.ReactNode;
     badge?: string | number;
   }> = [
@@ -120,6 +121,7 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
     {
       id: 'aktivitas',
       label: 'Aktivitas & Bug',
+      shortLabel: 'Aktivitas',
       icon: <History className="h-3.5 w-3.5" aria-hidden="true" />,
       badge: activeBugCount > 0 ? activeBugCount : undefined,
     },
@@ -144,6 +146,7 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
                 type="button"
                 role="tab"
                 id={`rail-tab-${tab.id}`}
+                aria-label={tab.label}
                 aria-selected={isSelected}
                 aria-controls={`rail-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
@@ -154,7 +157,7 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
                 }`}
               >
                 {tab.icon}
-                <span>{tab.label}</span>
+                <span>{tab.shortLabel ?? tab.label}</span>
                 {tab.badge !== undefined && (
                   <span className="rounded-full bg-[#B1E743] px-1.5 py-0.5 text-[10px] font-extrabold text-[#141413]">
                     {tab.badge}

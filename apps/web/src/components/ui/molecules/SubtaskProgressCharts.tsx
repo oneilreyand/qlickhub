@@ -323,7 +323,7 @@ export const SubtaskProgressCharts: React.FC<SubtaskProgressChartsProps> = ({
                   }`}
                 >
                   <span
-                    className={`inline-flex w-20 shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${area.badgeClass}`}
+                    className={`inline-flex w-28 shrink-0 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold ${area.badgeClass}`}
                   >
                     {area.icon}
                     <span className="truncate">{area.label}</span>

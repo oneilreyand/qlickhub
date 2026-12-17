@@ -147,6 +147,7 @@ export const FeatureDetailPage: React.FC = () => {
       currentUserId={currentUserId ?? undefined}
       userRole={workspaceRole}
       mode="release"
+      compact
       focusWhenReady={focusRelease}
       onDataChanged={handleDataChanged}
     />
