@@ -70,6 +70,9 @@ vi.mock('../../components/ui/organisms/TaskDetailDrawer', () => ({
       <button type="button" onClick={() => onTabChange?.('subtasks')}>
         ke Subtask
       </button>
+      <button type="button" onClick={() => onTabChange?.('activity')}>
+        ke Aktivitas
+      </button>
       {releasePanel}
     </div>
   ),
@@ -167,6 +170,12 @@ describe('FeatureDetailPage', () => {
         `/work/features/${featureId}?tahap=task`,
       ),
     );
+
+    fireEvent.click(screen.getByRole('button', { name: 'ke Aktivitas' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(`/work/features/${featureId}`),
+    );
+    expect(screen.getByTestId('location').textContent).not.toContain('tahap=');
   });
 
   it('mengabaikan tahap yang tidak dikenal', async () => {

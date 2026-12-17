@@ -69,9 +69,14 @@ export const FeatureDetailPage: React.FC = () => {
   const handleTabChange = useCallback(
     (tabId: string) => {
       const stage = stageForTab(tabId);
-      if (!stage) return;
       setSearchParams(
         (current) => {
+          if (!stage) {
+            if (!current.has('tahap')) return current;
+            const next = new URLSearchParams(current);
+            next.delete('tahap');
+            return next;
+          }
           if (current.get('tahap') === stage) return current;
           const next = new URLSearchParams(current);
           next.set('tahap', stage);
@@ -149,6 +154,7 @@ export const FeatureDetailPage: React.FC = () => {
 
   return (
     <TaskDetailDrawer
+      key={task.id}
       layout="page"
       backLabel="Task Hub"
       initialTab={initialTab}

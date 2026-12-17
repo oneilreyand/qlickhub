@@ -50,18 +50,21 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
       <ol className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         {ORDER.map((stage, index) => {
           const isDisabled = disabledStages.includes(stage);
-          const isSelected = selectedStage === stage;
+          const isSelected = !isDisabled && selectedStage === stage;
           const isDone =
             !pendingStages.includes(stage) &&
             (index < currentIndex ||
               (index === currentIndex && !currentStageInProgress) ||
               (stage === 'apply' && applied));
           const isCurrent = index === currentIndex;
+          const isActiveInProgress = isCurrent && !isDone && !applied;
           const tone = isSelected
             ? 'border-2 border-stone-900 bg-white dark:border-[#B1E743] dark:bg-stone-900'
             : isDone
               ? 'border border-[#B1E743]/70 bg-[#F1F9DC] dark:border-[#3F6212] dark:bg-[#253014]'
-              : 'border border-dashed border-stone-300 bg-transparent dark:border-stone-700';
+              : isActiveInProgress
+                ? 'border border-stone-400 bg-stone-50 dark:border-[#B1E743]/60 dark:bg-stone-900/70'
+                : 'border border-dashed border-stone-300 bg-transparent dark:border-stone-700';
           return (
             <li key={stage}>
               <button
@@ -74,7 +77,9 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
                       ? applied
                         ? 'Sudah diterapkan'
                         : hasSpec
-                          ? 'Lengkapi Plan dan PRD dulu, lalu terapkan dari tahap Task'
+                          ? currentStage === 'task'
+                            ? 'Lengkapi draf Task dulu, lalu terapkan dari tahap Task'
+                            : 'Lengkapi Plan dan PRD dulu, lalu terapkan dari tahap Task'
                           : 'Apply hanya untuk Feature yang dimulai dari Plan (Plan → PRD → Task)'
                       : 'Lengkapi tahap sebelumnya dulu'
                     : undefined
@@ -89,7 +94,9 @@ export const FeatureStageStepper: React.FC<FeatureStageStepperProps> = ({
                       ? 'bg-[#7CB518] text-white'
                       : isSelected
                         ? 'bg-stone-900 text-white dark:bg-[#B1E743] dark:text-[#141413]'
-                        : 'border border-stone-300 text-stone-500 dark:border-stone-600 dark:text-stone-400'
+                        : isActiveInProgress
+                          ? 'border-2 border-stone-700 text-stone-900 dark:border-[#B1E743] dark:text-[#B1E743]'
+                          : 'border border-stone-300 text-stone-500 dark:border-stone-600 dark:text-stone-400'
                   }`}
                 >
                   {isDone ? <Check className="h-4 w-4" /> : index + 1}

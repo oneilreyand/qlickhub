@@ -40,6 +40,8 @@ import { DropdownMenu } from '../molecules/DropdownMenu';
 import {
   FEATURE_STAGE_TABS,
   FEATURE_SUMMARY_TAB,
+  firstTabForStage,
+  resolveFeatureStepperState,
   stageViewForPlanningStage,
   stageForTab,
   briefStatusNote,
@@ -287,7 +289,11 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     notify: notifyFeatureSpec,
   });
 
-  const [activeTab, setActiveTab] = useState<string>(initialTab ?? 'overview');
+  const initialStageView = stageViewForPlanningStage(task?.featureStage);
+  const [activeTab, setActiveTab] = useState<string>(
+    initialTab ??
+      (layout === 'page' && initialStageView ? firstTabForStage(initialStageView) : 'overview'),
+  );
   const [specDraftIsDirty, setSpecDraftIsDirty] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -495,7 +501,13 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         setFolderId(task.folderId || null);
         setStartDate(task.startDate || '');
         setDueDate(task.dueDate || '');
-        setActiveTab(layout === 'page' && initialTab ? initialTab : 'overview');
+        hasPickedInitialStage.current = Boolean(initialTab);
+        const nextStageView = stageViewForPlanningStage(task.featureStage);
+        setActiveTab(
+          layout === 'page'
+            ? (initialTab ?? (nextStageView ? firstTabForStage(nextStageView) : 'overview'))
+            : 'overview',
+        );
         setIsProductBriefDirty(false);
         setInlinePrdEditor(null);
         setPendingNavigation(null);
@@ -780,6 +792,15 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   }, [activeTab, layout]);
 
   const derivedStage = stageViewForPlanningStage(task?.featureStage);
+  // UXP-6 (F8): Brief yang belum disetujui tetap terlihat walau tahapnya sudah tercentang.
+  const briefNote = briefStatusNote(productBrief?.document?.status);
+  const stepperState = resolveFeatureStepperState({
+    taskFeatureStage: task?.featureStage,
+    taskFeatureStageSource: task?.featureStageSource,
+    taskStatus: task?.status,
+    featureSpec,
+    briefPending: Boolean(briefNote),
+  });
 
   // Tanpa tahap di URL, halaman Feature dibuka pada tahap Feature saat ini
   // setelah datanya selesai dimuat (sekali per halaman).
@@ -795,25 +816,34 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     )
       return;
     hasPickedInitialStage.current = true;
-    const current =
-      featureSpec && featureSpec.status !== 'applied'
-        ? featureSpec.status === 'plan'
-          ? 'plan'
-          : featureSpec.status === 'prd'
-            ? 'prd'
-            : 'task'
-        : derivedStage;
+    const current = stepperState.currentStage;
     const tabs = current ? FEATURE_STAGE_TABS[current] : ['overview'];
     const next = task?.parentTaskId ? tabs.find((id) => id !== 'brief') : tabs[0];
     if (next) setActiveTab(next);
   }, [
     layout,
     isDetailReady,
-    derivedStage,
+    stepperState.currentStage,
     task?.parentTaskId,
     isLoadingFeatureSpec,
     featureSpecError,
-    featureSpec,
+  ]);
+
+  // Cegah tab dari URL (`?tahap=`) atau state lama tetap aktif ketika tahap tersebut terkunci.
+  useEffect(() => {
+    if (layout !== 'page' || isLoadingFeatureSpec || featureSpecError || !stepperState.currentStage)
+      return;
+    const activeStage = stageForTab(activeTab);
+    if (activeStage && stepperState.disabledStages.includes(activeStage)) {
+      setActiveTab(firstTabForStage(stepperState.currentStage));
+    }
+  }, [
+    layout,
+    activeTab,
+    isLoadingFeatureSpec,
+    featureSpecError,
+    stepperState.currentStage,
+    stepperState.disabledStages,
   ]);
 
   if (!task) {
@@ -1277,23 +1307,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     }
   };
 
-  // Feature Spec: tahap tersimpan menentukan stepper. Tahap yang sedang dikerjakan tidak diberi centang.
-  const specStage: FeatureStageParam | null = featureSpec
-    ? featureSpec.status === 'plan'
-      ? 'plan'
-      : featureSpec.status === 'prd'
-        ? 'prd'
-        : 'task'
-    : null;
-  const STAGE_ORDER: FeatureStageParam[] = ['plan', 'prd', 'task'];
-  const stepperStage =
-    specStage &&
-    (!derivedStage || STAGE_ORDER.indexOf(specStage) > STAGE_ORDER.indexOf(derivedStage))
-      ? specStage
-      : derivedStage;
-  const stepperStageInProgress = Boolean(
-    featureSpec && featureSpec.status !== 'applied' && stepperStage === specStage,
-  );
+  const stepperStage = stepperState.currentStage;
+  const stepperStageInProgress = stepperState.currentStageInProgress;
 
   const handleTabChange = (tabId: string) => {
     if (tabId === activeTab) return;
@@ -1420,8 +1435,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     (sum, node) => sum + node.totalAcceptanceCriteria,
     0,
   );
-  // UXP-6 (F8): Brief yang belum disetujui tetap terlihat walau tahapnya sudah tercentang.
-  const briefNote = briefStatusNote(productBrief?.document?.status);
   const withBriefNote = (text: string) => (briefNote ? `${briefNote} · ${text}` : text);
   const stageSummaries = {
     plan: commentsTotal > 0 ? `Ide · ${commentsTotal} pesan diskusi` : 'Ide awal',
@@ -1661,20 +1674,12 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               <FeatureStageStepper
                 currentStage={stepperStage}
                 currentStageInProgress={stepperStageInProgress}
-                pendingStages={briefNote ? ['prd'] : []}
+                pendingStages={stepperState.pendingStages}
                 selectedStage={stageForTab(activeTab)}
                 summaries={stageSummaries}
-                disabledStages={
-                  featureSpec
-                    ? featureSpec.status === 'plan'
-                      ? ['prd', 'task', 'apply']
-                      : featureSpec.status === 'prd'
-                        ? ['task', 'apply']
-                        : []
-                    : ['apply']
-                }
-                applied={featureSpec ? featureSpec.status === 'applied' : false}
-                hasSpec={Boolean(featureSpec)}
+                disabledStages={stepperState.disabledStages}
+                applied={stepperState.applied}
+                hasSpec={stepperState.hasSpec}
                 onSelect={(stage) => {
                   if (stage === 'apply') {
                     handleTabChange('task-summary');
