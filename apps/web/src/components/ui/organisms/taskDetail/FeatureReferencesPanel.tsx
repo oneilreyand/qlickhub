@@ -17,6 +17,7 @@ import {
 import type { TaskLink, TaskLinkType } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
 import { Input } from '../../atoms/Input';
+import { Select } from '../../atoms/Select';
 import { Skeleton } from '../../atoms/Skeleton';
 import { Modal } from '../../molecules/Modal';
 import { taskLinkService } from '../../../../lib/api/taskLinkService';
@@ -443,12 +444,11 @@ export const FeatureReferencesPanel: React.FC<FeatureReferencesPanelProps> = ({
             >
               Jenis Referensi
             </label>
-            <select
+            <Select
               id="link-type-select"
               data-testid="link-type-select"
               value={formType}
               onChange={(e) => setFormType(e.target.value as TaskLinkType)}
-              className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-800 transition focus:border-[#B1E743] focus:outline-none focus:ring-2 focus:ring-[#B1E743]/20 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200"
             >
               <option value="figma">Figma / Desain</option>
               <option value="image">Gambar / Mockup (URL)</option>
@@ -456,7 +456,7 @@ export const FeatureReferencesPanel: React.FC<FeatureReferencesPanelProps> = ({
               <option value="sheet">Spreadsheet / Data</option>
               <option value="video">Video (YouTube / Loom / Drive)</option>
               <option value="other">Tautan Lainnya</option>
-            </select>
+            </Select>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2">

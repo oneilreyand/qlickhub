@@ -16,6 +16,7 @@ import { formatDateRange, getFolderPath } from '../../../../lib/utils/featureDis
 import { isReleaseRelevantStage } from '../../../../lib/utils/featureStages';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
+import { Select } from '../../atoms/Select';
 import { ReleaseReadinessSignal } from '../../molecules/ReleaseReadinessSignal';
 import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
 
@@ -181,14 +182,14 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
               aria-hidden="true"
               className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[task.status] ?? 'bg-stone-400'}`}
             />
-            <select
+            <Select
               aria-label="Ubah status Feature"
               value={task.status}
               disabled={isSaving}
               onChange={(event) =>
                 void onUpdateProperties({ status: event.target.value as TaskStatus })
               }
-              className="cursor-pointer appearance-none bg-transparent pr-4 text-xs font-semibold text-stone-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-stone-200"
+              className="min-h-0 cursor-pointer border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
             >
               {STATUS_OPTIONS.map((option) => (
                 <option
@@ -199,11 +200,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                   {option.label}
                 </option>
               ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-stone-400"
-            />
+            </Select>
           </div>
         ) : (
           <TaskStatusBadge state={task.status} size="md" />
@@ -215,14 +212,14 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
             className={`relative inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-colors ${priorityMeta.pillClass}`}
           >
             <Flame aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <select
+            <Select
               aria-label="Ubah prioritas Feature"
               value={task.priority}
               disabled={isSaving}
               onChange={(event) =>
                 void onUpdateProperties({ priority: event.target.value as TaskPriority })
               }
-              className="cursor-pointer appearance-none bg-transparent pr-4 text-xs font-bold focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-0 cursor-pointer border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-bold text-current shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-current dark:hover:bg-transparent"
             >
               {PRIORITY_OPTIONS.map((option) => (
                 <option
@@ -233,11 +230,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                   {option.label}
                 </option>
               ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 opacity-70"
-            />
+            </Select>
           </div>
         ) : (
           <span
@@ -360,14 +353,14 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
         {canPlan ? (
           <div className={pillShellClass}>
             <Folder aria-hidden="true" className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
-            <select
+            <Select
               aria-label="Ubah folder Feature"
               value={task.folderId || ''}
               disabled={isSaving}
               onChange={(event) =>
                 void onUpdateProperties({ folderId: event.target.value || null })
               }
-              className="max-w-[160px] cursor-pointer appearance-none truncate bg-transparent pr-4 text-xs font-semibold text-stone-800 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:text-stone-200"
+              className="min-h-0 max-w-[160px] cursor-pointer truncate border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
             >
               <option
                 value=""
@@ -385,11 +378,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                   {folder.name}
                 </option>
               ))}
-            </select>
-            <ChevronDown
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-stone-400"
-            />
+            </Select>
           </div>
         ) : (
           <span className={pillShellClass}>
