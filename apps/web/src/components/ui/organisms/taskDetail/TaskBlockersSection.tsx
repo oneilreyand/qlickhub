@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CreateTaskBlockerInput, TaskBlocker } from '@qlick/contracts';
-import { TaskBlockersPanel } from '../../components/ui/organisms/TaskBlockersPanel';
-import { taskService } from '../../lib/api/taskService';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectCurrentUserId } from '../../store/authSlice';
-import { enqueueSnackbar } from '../../store/uiSlice';
-import { selectActiveWorkspaceRole } from '../../store/workspaceSlice';
+import { TaskBlockersPanel } from '../TaskBlockersPanel';
+import { taskService } from '../../../../lib/api/taskService';
+import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
+import { selectCurrentUserId } from '../../../../store/authSlice';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
+import { selectActiveWorkspaceRole } from '../../../../store/workspaceSlice';
 
 /** WORK-FOUNDATION P5: loads, opens and resolves blockers of one task through the backend. */
 export const TaskBlockersSection: React.FC<{ workspaceId: string; taskId: string }> = ({

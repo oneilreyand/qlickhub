@@ -5,11 +5,11 @@ import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
-import uiReducer from '../../../store/uiSlice';
+import uiReducer from '../../../../../store/uiSlice';
 import { LeaderSummaryTab } from '../LeaderSummaryTab';
 
 const service = vi.hoisted(() => ({ getPipeline: vi.fn(), pingBlockerPic: vi.fn() }));
-vi.mock('../../../lib/api/leaderService', () => ({ leaderService: service }));
+vi.mock('../../../../../lib/api/leaderService', () => ({ leaderService: service }));
 
 const WS = '11111111-1111-4111-8111-111111111111';
 const FEATURE = '22222222-2222-4222-8222-222222222222';

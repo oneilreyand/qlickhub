@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { BugWithContext } from '@qlick/contracts';
-import { ReportBugPanel, type ReportBugDraft } from '../../components/ui/organisms/ReportBugPanel';
-import { bugService } from '../../lib/api/bugService';
-import { getBugWorkPath } from '../../lib/utils/taskRoutes';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectCurrentUserId } from '../../store/authSlice';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { ReportBugPanel, type ReportBugDraft } from '../ReportBugPanel';
+import { bugService } from '../../../../lib/api/bugService';
+import { getBugWorkPath } from '../../../../lib/utils/taskRoutes';
+import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
+import { selectCurrentUserId } from '../../../../store/authSlice';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 
 /**
  * BUG-SOURCES BI-P1: loads the findings the current Developer logged on a Feature and logs new

@@ -23,7 +23,7 @@ import {
   WorkspaceAuditLog,
 } from '../features/workspaces';
 import { resolveSettingsTab, visibleSettingsTabs } from '../features/workspaces/settingsTabs';
-import { WorkspaceSettingsNav } from '../features/workspaces/WorkspaceSettingsNav';
+import { WorkspaceSettingsNav } from '../components/ui/molecules/WorkspaceSettingsNav';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { Button } from '../components/ui/atoms/Button';
 import { Input } from '../components/ui/atoms/Input';

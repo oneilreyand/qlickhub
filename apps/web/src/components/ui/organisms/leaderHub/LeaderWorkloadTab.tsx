@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { leaderService } from '../../lib/api/leaderService';
+import { leaderService } from '../../../../lib/api/leaderService';
 import {
   LeaderWorkloadView,
   type LeaderWorkloadState,
-} from '../../components/ui/organisms/leaderHub/LeaderWorkloadView';
+} from './LeaderWorkloadView';
 
 /** LEADER-PIPELINE-HUB P8: "Beban kerja" tab — weekly load per member from the backend. */
 export const LeaderWorkloadTab: React.FC<{ workspaceIds?: string[] }> = ({ workspaceIds }) => {

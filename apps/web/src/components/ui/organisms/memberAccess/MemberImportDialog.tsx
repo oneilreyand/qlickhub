@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import type { MemberImportResult, MemberImportRowInput } from '@qlick/contracts';
-import { MemberImportModal } from '../../components/ui/organisms/MemberImportModal';
-import { memberAccessService } from '../../lib/api/memberAccessService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { MemberImportModal } from '../MemberImportModal';
+import { memberAccessService } from '../../../../lib/api/memberAccessService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 
 /** MEMBER-ACCESS-HUB P4: CSV import — preview on the server, then commit the valid rows. */
 export const MemberImportDialog: React.FC<{

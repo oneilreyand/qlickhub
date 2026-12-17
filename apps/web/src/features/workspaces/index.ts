@@ -10,5 +10,6 @@ export { EmptyWorkspaceOnboarding } from '../../components/ui/organisms/EmptyWor
 export { OnboardingStepIndicator } from '../../components/ui/organisms/onboarding/OnboardingStepIndicator';
 export { OnboardingWelcomeStep } from '../../components/ui/organisms/onboarding/OnboardingWelcomeStep';
 export { OnboardingWorkspaceStep } from '../../components/ui/organisms/onboarding/OnboardingWorkspaceStep';
-export { WorkCalendarSettings } from './WorkCalendarSettings';
-export { WorkspaceAuditLog } from './WorkspaceAuditLog';
+export { WorkCalendarSettings } from '../../components/ui/organisms/workspaces/WorkCalendarSettings';
+export { WorkspaceAuditLog } from '../../components/ui/organisms/workspaces/WorkspaceAuditLog';
+export { WorkspaceSettingsNav } from '../../components/ui/molecules/WorkspaceSettingsNav';

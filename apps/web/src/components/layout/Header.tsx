@@ -24,7 +24,7 @@ import { IconButton } from '../ui/atoms/IconButton';
 import { NotificationBell, useNotifications } from '../../features/notifications';
 
 import { UserProfileModal } from '../ui/organisms/UserProfileModal';
-import { MyCapacitySettings } from '../../features/capacity/MyCapacitySettings';
+import { MyCapacitySettings } from '../ui/organisms/capacity/MyCapacitySettings';
 import { ActiveSessionsModal } from '../auth/ActiveSessionsModal';
 import { useDismissableLayer } from '../../hooks/useDismissableLayer';
 import { getSectionLabel } from '../../lib/utils/sectionLabel';

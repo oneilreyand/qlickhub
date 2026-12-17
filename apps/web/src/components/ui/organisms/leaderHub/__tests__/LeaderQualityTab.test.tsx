@@ -6,7 +6,7 @@ import type { LeaderFlowMetrics, LeaderQualityBoard } from '@qlick/contracts';
 import { LeaderQualityTab } from '../LeaderQualityTab';
 
 const service = vi.hoisted(() => ({ getQualityBoard: vi.fn(), getFlow: vi.fn() }));
-vi.mock('../../../lib/api/leaderService', () => ({ leaderService: service }));
+vi.mock('../../../../../lib/api/leaderService', () => ({ leaderService: service }));
 
 const WS = '11111111-1111-4111-8111-111111111111';
 const ACTIVE = '22222222-2222-4222-a222-222222222222';
