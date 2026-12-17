@@ -311,6 +311,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   const [isDeleteConfirmationOpen, setIsDeleteConfirmationOpen] = useState(false);
   const [isDeletingTask, setIsDeletingTask] = useState(false);
   const [isProductBriefDirty, setIsProductBriefDirty] = useState(false);
+  const [inlinePrdEditor, setInlinePrdEditor] = useState<'brief' | 'requirements' | null>(null);
   const [pendingNavigation, setPendingNavigation] = useState<
     { type: 'tab'; tabId: string } | { type: 'close' } | { type: 'reloadSpec' } | null
   >(null);
@@ -496,6 +497,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         setDueDate(task.dueDate || '');
         setActiveTab(layout === 'page' && initialTab ? initialTab : 'overview');
         setIsProductBriefDirty(false);
+        setInlinePrdEditor(null);
         setPendingNavigation(null);
         setActivityPage(1);
         setCommentsPage(1);
@@ -1221,6 +1223,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
 
   const commitTabChange = (tabId: string) => {
     setActiveTab(tabId);
+    setInlinePrdEditor(null);
     if (tabId === 'discussion') {
       setHasUnreadDiscussion(false);
       setUnreadDiscussionCount(0);
@@ -1230,7 +1233,8 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   const activeSectionIsDirty =
     specDraftIsDirty ||
     (activeTab === 'overview' && taskDraftIsDirty) ||
-    (activeTab === 'brief' && isProductBriefDirty);
+    ((activeTab === 'brief' || (activeTab === 'prd-summary' && inlinePrdEditor === 'brief')) &&
+      isProductBriefDirty);
 
   /** Simpan bagian Plan Feature Spec. 409 memuat ulang Spec; 400 membawa `missingFields`. */
   const handleSaveFeatureSpecPlan = async (content: FeatureSpecPlan, complete: boolean) => {
@@ -1323,7 +1327,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       setStartDate(task.startDate || '');
       setDueDate(task.dueDate || '');
     }
-    if (activeTab === 'brief') setIsProductBriefDirty(false);
+    if (activeTab === 'brief' || inlinePrdEditor === 'brief') {
+      setIsProductBriefDirty(false);
+      setInlinePrdEditor(null);
+    }
 
     if (pending.type === 'close') onClose();
     else if (pending.type === 'reloadSpec') reloadFeatureSpec();
@@ -1838,14 +1845,70 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                       trace={traceForPage}
                       fallbackRequirements={featureEligibleRequirements}
                       showBrief={!task.parentTaskId}
-                      onEditBrief={() => handleTabChange('brief')}
-                      onManageRequirements={() => handleTabChange('prd')}
+                      onEditBrief={() =>
+                        setInlinePrdEditor((cur) => (cur === 'brief' ? null : 'brief'))
+                      }
+                      onManageRequirements={() =>
+                        setInlinePrdEditor((cur) =>
+                          cur === 'requirements' ? null : 'requirements',
+                        )
+                      }
                       canApproveBrief={canPlan}
                       onApproveBrief={handleApproveProductBrief}
                       workspaceId={effectiveWorkspaceId}
                       taskId={task.id}
                       canManageReferences={canPlan}
                       canEdit={canPlan}
+                      isEditingBrief={inlinePrdEditor === 'brief'}
+                      briefInlineEditor={
+                        inlinePrdEditor === 'brief' && !task.parentTaskId ? (
+                          <TaskDetailProductBriefTab
+                            task={task}
+                            workspaceId={activeWorkspaceId || task.workspaceId}
+                            userRole={userWorkspaceRole}
+                            productBrief={productBrief}
+                            loadError={productBriefError}
+                            onReload={() => void loadProductBrief()}
+                            onSaved={(brief) => {
+                              setProductBrief(brief);
+                              setIsProductBriefDirty(false);
+                              setInlinePrdEditor(null);
+                              void loadActivity(1);
+                            }}
+                            onDirtyChange={setIsProductBriefDirty}
+                            simple
+                            onCancel={() => {
+                              setIsProductBriefDirty(false);
+                              setInlinePrdEditor(null);
+                            }}
+                          />
+                        ) : undefined
+                      }
+                      isManagingRequirements={inlinePrdEditor === 'requirements'}
+                      requirementsInlineEditor={
+                        inlinePrdEditor === 'requirements' ? (
+                          <TaskDetailSpecsTab
+                            task={task}
+                            activeWorkspaceId={activeWorkspaceId}
+                            userRole={userWorkspaceRole}
+                            onRequirementChanged={() => {
+                              void loadActivity(1);
+                              void loadDeliveryTrace();
+                              void loadRequirements();
+                            }}
+                            simple
+                            onPlanSubtask={
+                              canPlan && !task.parentTaskId
+                                ? (requirement: Requirement) => {
+                                    setPlannedRequirementIds([requirement.id]);
+                                    setIsSubtaskModalOpen(true);
+                                  }
+                                : undefined
+                            }
+                            requirementInitialState={requirementInitialState}
+                          />
+                        ) : undefined
+                      }
                     />
                   </div>
                 ) : (

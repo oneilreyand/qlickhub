@@ -1600,5 +1600,36 @@ describe('TaskDetailDrawer UI Component', () => {
       expect(screen.getByRole('tab', { name: /Handoff/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Kelola' })).not.toBeInTheDocument();
     });
+
+    test('tahap PRD mengedit Brief & Requirement secara inline tanpa meninggalkan prd-summary', async () => {
+      renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          initialTab="prd-summary"
+          task={mockTask}
+          folders={[]}
+          onClose={vi.fn()}
+        />,
+        'po',
+      );
+
+      expect(await screen.findByRole('region', { name: 'Product Brief' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('region', { name: 'Requirement dan Acceptance Criteria' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      expect(screen.getByLabelText('Status Brief Produk')).toBeInTheDocument();
+      // Requirement section stays visible on the same screen!
+      expect(
+        screen.getByRole('region', { name: 'Requirement dan Acceptance Criteria' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+      expect(screen.queryByLabelText('Status Brief Produk')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Kelola' }));
+      expect(screen.getByText(/Kesiapan Fitur & Review Mutu/i)).toBeInTheDocument();
+    });
   });
 });

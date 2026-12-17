@@ -18,8 +18,8 @@ flowchart LR
 | Phase | Tujuan (hasil yang bisa dilihat user)                                | AC                     | WRA  | Bergantung pada | Status            |
 | ----- | -------------------------------------------------------------------- | ---------------------- | ---- | --------------- | ----------------- |
 | P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Selesai (PR #205) |
-| P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Berjalan          |
-| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Belum mulai       |
+| P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Selesai (PR #207) |
+| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Berjalan          |
 | P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Belum mulai       |
 | P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai       |
 
@@ -46,7 +46,11 @@ Lihat catatan build Phase 2 di [phases/PHASE-02.md](phases/PHASE-02.md).
 
 ### Phase 3 — ClickUp Doc Tahap Plan & Unified PRD
 
-P3-BE-1: `N/A` (reuse Brief, Requirement, FeatureSpec, dan Link API). P3-FE-1: Inline doc canvas + insert gambar/diagram/grafik/tabel (`AC-3.1`).
+- `P3-BE-1`: `N/A` (reuse Brief, Requirement, FeatureSpec, dan Link API existing).
+- `P3-FE-1`: Quick-insert Tabel, Grafik Metrik (`chart`), Diagram Mermaid (`mermaid`), dan Callout di [RichTextEditor](../../../apps/web/src/components/ui/molecules/RichTextEditor.tsx); kanvas Plan ClickUp-style di `FeaturePlanSummary` & `FeatureSpecPlanPanel`; serta Unified PRD (`FeaturePrdSummary` + `TaskDetailDrawer`) dengan strip cakupan AC, Scope 2-kolom, switcher `Daftar | Tabel Matriks`, dan editor Brief/Requirement inline (`AC-3.1`).
+- `P3-QA-1`: Unit test di `RichTextEditor.test.tsx`, `FeatureStagePanels.test.tsx`, `TaskDetailDrawer.test.tsx`, plus `theme:check`, `lint`, `typecheck`, `docs:check`, `build:web`.
+
+Lihat catatan build Phase 3 di [phases/PHASE-03.md](phases/PHASE-03.md).
 
 ### Phase 4 — Task Hub List, Kanban & Jadwal
 

@@ -164,6 +164,30 @@ describe('FeaturePrdSummary', () => {
     expect(onManage).toHaveBeenCalled();
   });
 
+  it('menampilkan ringkasan cakupan PRD, toggle Tabel Matriks, dan slot editor inline', () => {
+    render(
+      <FeaturePrdSummary
+        productBrief={brief}
+        trace={trace}
+        showBrief
+        onEditBrief={vi.fn()}
+        onManageRequirements={vi.fn()}
+        isEditingBrief
+        briefInlineEditor={<div data-testid="inline-brief-editor">Editor Brief Inline</div>}
+      />,
+    );
+
+    expect(screen.getByRole('region', { name: 'Ringkasan cakupan PRD' })).toHaveTextContent(
+      /2 Requirement.*100%/i,
+    );
+    expect(screen.getByTestId('inline-brief-editor')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tabel Matriks' }));
+    expect(screen.getByRole('columnheader', { name: 'Kode' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Acceptance Criteria' })).toBeInTheDocument();
+    expect(screen.getByText('1 subtask')).toBeInTheDocument();
+  });
+
   it('menyembunyikan brief untuk subtask dan menampilkan keadaan kosong', () => {
     render(
       <FeaturePrdSummary

@@ -147,10 +147,15 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
 
   return (
     <section aria-labelledby="feature-spec-plan" className={`${cardClass} p-5 sm:p-6`}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 id="feature-spec-plan" className={cardTitleClass}>
-          Plan Feature
-        </h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3 dark:border-stone-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="feature-spec-plan" className={cardTitleClass}>
+            Plan Feature
+          </h2>
+          <span className="rounded-full bg-[#F1F9DC] px-2 py-0.5 text-[11px] font-semibold text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]">
+            Dokumen Plan
+          </span>
+        </div>
         <span className="text-xs text-stone-600 dark:text-stone-400">
           Spec versi {spec.version}
         </span>
@@ -159,7 +164,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
       {saveError && <Alert tone="error">{saveError}</Alert>}
       <FeatureScheduleRange startDate={draft.startDate} dueDate={draft.dueDate} feature />
       <div className="space-y-5">
-        <div className="space-y-1.5">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50/40 p-4 space-y-2 dark:border-stone-800 dark:bg-stone-900/30">
           <label
             htmlFor="spec-idea"
             className="text-sm font-semibold text-stone-900 dark:text-stone-100"
@@ -174,6 +179,9 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
             onChange={(event) => setField('idea', event.target.value)}
             className={`${inputClass} border-stone-300 dark:border-stone-700`}
           />
+          <p className="text-[11px] text-stone-500 dark:text-stone-400">
+            Ringkas ide inti di sini untuk membantu penyusunan AI atau melengkapi dokumen di bawah.
+          </p>
         </div>
 
         {canEdit && ai && spec.status === 'plan' && (
@@ -233,91 +241,99 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
           );
         })}
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="spec-targetPlatform"
-              className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
-            >
-              Platform target <RequiredBadge /> {aiBadge('targetPlatform')}
-            </label>
-            <select
-              id="spec-targetPlatform"
-              disabled={disabled}
-              value={draft.targetPlatform ?? ''}
-              aria-invalid={Boolean(errorFor('targetPlatform'))}
-              onChange={(event) =>
-                setField(
-                  'targetPlatform',
-                  (event.target.value || null) as FeatureSpecPlan['targetPlatform'],
-                )
-              }
-              className={fieldClass('targetPlatform')}
-            >
-              <option value="">Pilih platform…</option>
-              {PLATFORM_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {errorFor('targetPlatform') && (
-              <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <label
-              htmlFor="spec-priority"
-              className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
-            >
-              Prioritas <RequiredBadge /> {aiBadge('priority')}
-            </label>
-            <select
-              id="spec-priority"
-              disabled={disabled}
-              value={draft.priority ?? ''}
-              aria-invalid={Boolean(errorFor('priority'))}
-              onChange={(event) =>
-                setField('priority', (event.target.value || null) as FeatureSpecPlan['priority'])
-              }
-              className={fieldClass('priority')}
-            >
-              <option value="">Pilih prioritas…</option>
-              {PRIORITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {errorFor('priority') && (
-              <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
-            )}
-          </div>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          {(['startDate', 'dueDate'] as const).map((key) => (
-            <div key={key} className="space-y-1.5">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50/40 p-4 space-y-4 dark:border-stone-800 dark:bg-stone-900/30">
+          <p className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            Target &amp; Jadwal Feature
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="space-y-1.5">
               <label
-                htmlFor={`spec-${key}`}
+                htmlFor="spec-targetPlatform"
                 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
               >
-                {key === 'startDate' ? 'Tanggal mulai' : 'Tenggat'} <RequiredBadge /> {aiBadge(key)}
+                Platform target <RequiredBadge /> {aiBadge('targetPlatform')}
               </label>
-              <input
-                id={`spec-${key}`}
-                type="date"
+              <select
+                id="spec-targetPlatform"
                 disabled={disabled}
-                value={draft[key] ?? ''}
-                aria-invalid={Boolean(errorFor(key))}
-                onChange={(event) => setField(key, event.target.value || null)}
-                className={fieldClass(key)}
-              />
-              {errorFor(key) && (
+                value={draft.targetPlatform ?? ''}
+                aria-invalid={Boolean(errorFor('targetPlatform'))}
+                onChange={(event) =>
+                  setField(
+                    'targetPlatform',
+                    (event.target.value || null) as FeatureSpecPlan['targetPlatform'],
+                  )
+                }
+                className={fieldClass('targetPlatform')}
+              >
+                <option value="">Pilih platform…</option>
+                {PLATFORM_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {errorFor('targetPlatform') && (
                 <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
               )}
             </div>
-          ))}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="spec-priority"
+                className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
+              >
+                Prioritas <RequiredBadge /> {aiBadge('priority')}
+              </label>
+              <select
+                id="spec-priority"
+                disabled={disabled}
+                value={draft.priority ?? ''}
+                aria-invalid={Boolean(errorFor('priority'))}
+                onChange={(event) =>
+                  setField('priority', (event.target.value || null) as FeatureSpecPlan['priority'])
+                }
+                className={fieldClass('priority')}
+              >
+                <option value="">Pilih prioritas…</option>
+                {PRIORITY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {errorFor('priority') && (
+                <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2">
+            {(['startDate', 'dueDate'] as const).map((key) => (
+              <div key={key} className="space-y-1.5">
+                <label
+                  htmlFor={`spec-${key}`}
+                  className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900 dark:text-stone-100"
+                >
+                  {key === 'startDate' ? 'Tanggal mulai' : 'Tenggat'} <RequiredBadge />{' '}
+                  {aiBadge(key)}
+                </label>
+                <input
+                  id={`spec-${key}`}
+                  type="date"
+                  disabled={disabled}
+                  value={draft[key] ?? ''}
+                  aria-invalid={Boolean(errorFor(key))}
+                  onChange={(event) => setField(key, event.target.value || null)}
+                  className={fieldClass(key)}
+                />
+                {errorFor(key) && (
+                  <p className="text-xs font-medium text-rose-700 dark:text-rose-300">
+                    Wajib diisi.
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
