@@ -189,7 +189,8 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
               onChange={(event) =>
                 void onUpdateProperties({ status: event.target.value as TaskStatus })
               }
-              className="min-h-0 cursor-pointer border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
+              chevronClassName="right-0.5"
+              className="min-h-0 cursor-pointer rounded-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:border-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
             >
               {STATUS_OPTIONS.map((option) => (
                 <option
@@ -219,7 +220,8 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
               onChange={(event) =>
                 void onUpdateProperties({ priority: event.target.value as TaskPriority })
               }
-              className="min-h-0 cursor-pointer border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-bold text-current shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-current dark:hover:bg-transparent"
+              chevronClassName="right-0.5"
+              className="min-h-0 cursor-pointer rounded-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-bold text-current shadow-none hover:bg-transparent focus:ring-0 dark:border-0 dark:bg-transparent dark:text-current dark:hover:bg-transparent"
             >
               {PRIORITY_OPTIONS.map((option) => (
                 <option
@@ -360,7 +362,8 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
               onChange={(event) =>
                 void onUpdateProperties({ folderId: event.target.value || null })
               }
-              className="min-h-0 max-w-[160px] cursor-pointer truncate border-0 bg-transparent py-0 pl-0 pr-7 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
+              chevronClassName="right-0.5"
+              className="min-h-0 max-w-[160px] cursor-pointer truncate rounded-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-semibold text-stone-800 shadow-none hover:bg-transparent focus:ring-0 dark:border-0 dark:bg-transparent dark:text-stone-200 dark:hover:bg-transparent"
             >
               <option
                 value=""

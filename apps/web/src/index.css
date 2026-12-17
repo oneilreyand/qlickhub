@@ -56,6 +56,15 @@
     background-color: var(--color-canvas);
     color: var(--color-foreground);
   }
+
+  select.appearance-none::-ms-expand {
+    display: none;
+  }
+
+  select.appearance-none::picker-icon {
+    display: none;
+    content: '';
+  }
 }
 
 @layer utilities {
