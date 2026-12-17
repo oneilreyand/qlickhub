@@ -208,3 +208,30 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
   [mcpPromptRegistrations.ts](../../../apps/api/src/modules/mcp/mcpPromptRegistrations.ts), dan deklarasi
   `capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } }` di
   [mcpServerFactory.ts](../../../apps/api/src/modules/mcp/mcpServerFactory.ts).
+
+## Katalog Usulan Wave 2 (`P10`–`P16` / `S1`–`S7` — Target Build)
+
+Kontrak executable Wave 2 ditambahkan bertahap per phase ke `packages/contracts/src/`. Setiap mutasi memakai `{ actorType: 'agent', via: 'mcp', clientId }` dan tunduk pada `AI-021` (`MCP_AGENT_FORBIDDEN_INPUT_FIELDS`) serta larangan `K6`:
+
+- **`P10` (`S1` — Multi-Akun & Grant OAuth):**
+  - Interaksi `POST /oauth/interaction/:uid/switch` + aksi *"Masuk dengan akun lain"* pada `continueAsPage`/`consentPage` ([mcpInteractionViews.ts](../../../apps/api/src/modules/mcp/mcpInteractionViews.ts), [mcpOAuthRoutes.ts](../../../apps/api/src/modules/mcp/mcpOAuthRoutes.ts)).
+  - Kelola & cabut grant OAuth milik akun terautentikasi tanpa menyentuh `mcp_spike_oidc_store` atau web `AuthSessionModel`.
+- **`P11` (`S2` — Bug Read & Edit Pack):**
+  - Read: `list_my_bugs` (`GET /v1/me/bugs`), `list_bugs` (`GET /bugs`), `get_bug` (`GET /bugs/:bugId`), `get_bug_triage_options` (`GET /bugs/:bugId/triage-options`), `get_bug_retest_history` (`GET /bugs/:bugId/retest-history`), `list_bug_activity` (`GET /bugs/:bugId/activity`).
+  - Write: `update_bug` (`PATCH /bugs/:bugId`, delegasi `bugService.updateBug` dengan audit `via: 'mcp'`; `owner`/`admin`/`qa` penuh sesuai REST, `dev` ter-assign hanya `status` & `resolutionNotes`).
+- **`P12` (`S3` — Task, Links & Readiness):**
+  - Task & komentar: `list_tasks`, `create_task`, `create_subtask`, `update_task`, `move_task`, `complete_task`, `complete_qa_review`, `get_acceptance_checks`, `update_comment`, `create_task_relation`, `list_task_links` (+ `add/update_task_link` khusus `owner`/`admin`/`po`; Developer tetap `K10 = a`).
+  - Readiness & handoff: `get_feature_readiness`, `list_readiness_findings`, `create_readiness_finding`, `clarify_readiness_finding`, `triage_readiness_finding`, `get_feature_handoffs`, `remind_po`.
+- **`P13` (`S4` — Folders, Feature Spec Sections, Requirements, Docs & Traceability):**
+  - Folders: `create_folder`, `update_folder`, `move_folder`, `archive_folder`.
+  - Feature Specs lanjutan: `list_feature_specs`, `create_feature_spec`, `update_feature_spec_section`, `apply_feature_spec`, `list/create/update_spec_questions`, `generate_spec_plan|prd|tasks`.
+  - Requirements & Docs: `list/get/create/update_requirements`, `create/update_acceptance_criteria`, `bulk_correct_task_requirements`, `get/update_product_brief`, `list/get/create_qa_document`, `add_qa_document_version`, `get_workspace_traceability`, `get_delivery_trace`, `list/create/update_requirement_test_cases`.
+- **`P14` (`S5` — Test Management Lanjutan):**
+  - `list_qa_test_cycles`, `get_test_case_version_ac`, `update_test_case_version_ac`, `get_test_case_activity`, `validate_test_scope` (tanpa import Sheet/CSV atau `qrisSandbox`).
+- **`P15` (`S6` — Leader Hub Lengkap, Kalender, Kapasitas Saya, Notifikasi & Metadata Lampiran):**
+  - Leader: `get_leader_flow`, `get_leader_quality_board`, `get_leader_workload`, `get_leader_blockers`, `get_leader_feature`, `get_leader_team_report`, `get_effort_baseline`, `get_workspace`, `list_workspace_activities`, `get_qa_assurance_rollout`.
+  - Operasional & pribadi: `get_work_calendar`, `get_my_capacity`, `update_my_capacity`, `add_my_time_off` (hanya akun sendiri, menjaga `K9 = a`), `list_notifications`, `mark_notification_read`, `mark_all_notifications_read`, `list_task_attachments` (`0` upload/download binary mentah).
+- **`P16` (`S7` — Tiket User / Support):**
+  - `list_tickets`, `create_ticket`, `get_ticket`, `update_ticket_status`, `convert_ticket_to_bug`, `link_ticket_bug`, `add_ticket_note` (menggunakan modul `USER-TICKETS` yang sudah `Active` di `main`).
+
+Catatan irisan: `update_bug_kpi_fields`, `mark_prd_received`, `mark_prd_reviewed`, `list_releases`, dan `get_release` dijadwalkan di [QA-KPI-DATA](../QA-KPI-DATA/breakdown.md) (`KD-P2`/`KD-P3`).

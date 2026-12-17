@@ -1,8 +1,8 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 1: Decision Snapshot
 
 **Status:** Disetujui
-**Gerbang:** G1 — disetujui Owner 2026-12-15 (`ADR-051` & `ADR-052` Accepted)
-**Applicable Policy IDs:** AI-001, AI-006, AI-011, DOC-002, SDLC-001
+**Gerbang:** G1 — disetujui Owner 2026-12-15 (`ADR-051` & `ADR-052` Accepted) & 2026-12-17 (Wave 2 `pilih b`)
+**Applicable Policy IDs:** AI-001, AI-006, AI-011, AI-021, DOC-002, SDLC-001
 
 ## Kondisi dan opsi
 
@@ -84,6 +84,14 @@ Leader. **K10 = a** — Developer tidak menambah tautan Task; link PR ditulis se
 perubahan authorization.
 
 Keputusan terbuka v1 (OAuth server, registrasi client, hosting, privacy, rate limit, semantik
-publish) di atas tetap berlaku untuk semua rilis. OAuth server, registrasi client, dan hosting akan
-dijawab lewat [rencana spike](../../plans/QLICKHUB_MCP_OAUTH_HOSTING_SPIKE_PLAN.md), yang juga memeriksa
-ulang K4 terhadap revisi MCP 2026-07-28.
+publish) di atas telah diselesaikan melalui build `P1a`–`P9`.
+
+## Perluasan Wave 2 (`P10`–`P16`, keputusan Owner 2026-12-17 `pilih b`)
+
+| Topik | Alternatif | Keputusan Owner (`pilih b`, 2026-12-17) |
+| --- | --- | --- |
+| Struktur & urutan pengerjaan (`WRA 13/16` keseluruhan) | A: satu PR besar sekaligus vs B: perluas `QLICKHUB-PRODUCT-MCP` menjadi 7 vertical slice (`S1`–`S7` / `P10`–`P16`, tiap PR `WRA ≤ 8/16`), mulai dokumen G0–G3 lalu `S1` & `S2` | **Pilih B (`S1`–`S7` bertahap)** sesuai `SDLC-001`/`AI-002` & PR Tier 2 `AI-020` |
+| Task Links (`POST/PATCH/PUT` vs `GET`) | A: buka tulis link untuk PO/Owner/Admin (sesuai REST), Dev tetap comment-only (`K10 = a`) vs B: semua role read-only | **Pilih A** — `PO`/`Owner`/`Admin` boleh kelola link Task (`S3`); `K10 = a` Dev tidak berubah |
+| Task, Feature Spec sections, Folder, Req/AC, Brief, & QA Docs (`S3`–`S4`) | A: ikuti hak REST penuh per role dengan konfirmasi eksplisit `K3 = a` & audit `actor=agent, via=mcp` vs B: sebagian read-only | **Pilih A** — konsisten `K3 = a` dan service policy REST |
+| Batas teknis stateless `/mcp` di Vercel | Upload raw binary lampiran `15 MB`, import CSV/Google Sheet OAuth eksternal, `qrisSandbox`, dan stateful SSE/`MCP Resources` (`listChanged`) membutuhkan batas/desain lain | **Tunda dari batch ini** — lampiran cukup read metadata (`list_task_attachments`) di `S6`; upload binary/import/SSE dipisah ke kajian khusus bila diperlukan |
+| Tiket Support (`USER-TICKETS`) & irisan `QA-KPI-DATA` | [USER-TICKETS](../../features/USER-TICKETS/README.md) sudah `Active` (`PR #170`); sementara [QA-KPI-DATA](../../features/QA-KPI-DATA/breakdown.md) sudah menjadwalkan `update_bug_kpi_fields`, `mark_prd_received`, `mark_prd_reviewed` (`KD-P2`) & `list_releases`, `get_release` (`KD-P3`) | **Sertakan Support Tickets (`S7`)** & **biarkan 5 tool `QA-KPI-DATA` tetap di PR `QA-KPI-DATA`** agar tidak bentrok (`AI-021`) |

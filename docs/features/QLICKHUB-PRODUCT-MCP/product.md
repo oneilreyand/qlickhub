@@ -1,8 +1,8 @@
 # QLICKHUB-PRODUCT-MCP — Tahap 2: PRD
 
 **Status:** Disetujui
-**Gerbang:** G2 — disetujui Owner 2026-12-15 (menunggu Breakdown G3 sebelum Build)
-**Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-001, AUTH-002, AUTH-011, FLOW-007, AI-001, AI-013, DATA-001, CONTRACT-001, TEST-001
+**Gerbang:** G2 — disetujui Owner 2026-12-15 (v1–v3) & 2026-12-17 (Wave 2 `pilih b`, `REQ-10`–`REQ-16`)
+**Applicable Policy IDs:** DOC-005, SDLC-001, AUTH-001, AUTH-002, AUTH-011, AUTH-013, FLOW-007, AI-001, AI-013, AI-021, DATA-001, CONTRACT-001, TEST-001
 
 ## Tujuan dan scope
 
@@ -33,6 +33,15 @@ ringkasan Leader. v3: tulis untuk Developer dan QA dengan konfirmasi eksplisit p
 | REQ-8  | Tolak di luar hak | AC-8.3 | Given role atau assignee yang tidak berhak, when write dicoba, then ditolak dengan error yang sama seperti REST dan 0 mutasi                                                                                                | Semua   | E3                  |
 | REQ-9  | Batas MCP         | AC-9.1 | Given katalog tool, when tools/list diambil oleh role apa pun, then tidak ada tool sign-off, keputusan rilis, governance, delete, anggota/role, atau deploy                                                                 | Semua   | E2 + E3             |
 | REQ-9  | Visibilitas role  | AC-9.2 | Given user dengan role berbeda per Workspace, when tools/list diambil, then hanya tool gabungan role-nya yang tampil dan setiap call tetap dicek per Workspace                                                              | Semua   | E3 + E4             |
+| REQ-10 | Multi-akun OAuth  | AC-10.1 | Given browser yang sudah login web/OIDC session sebagai akun A, when user menekan "Masuk dengan akun lain" pada `/oauth/interaction/:uid`, then form login akun B tervalidasi CSRF menggantikan sesi OAuth client tanpa memutus sesi web | Semua | E2 + E3 |
+| REQ-10 | Kelola grant OAuth | AC-10.2 | Given user terautentikasi, when melihat atau mencabut grant OAuth miliknya, then akses token/refresh token terkait client tersebut berhenti berlaku (`401 invalid_token`) | Semua | E2 + E3 |
+| REQ-11 | Baca & edit Bug   | AC-11.1 | Given member non-`support` (Developer tetap mengikuti `AUTH-013`), when membaca daftar Bug hub/Workspace, detail Bug, opsi triase (`QA`/Leader), riwayat retest, atau aktivitas Bug via MCP, then hasil & penolakan identik dengan REST | Semua (triase: QA/Leader) | E2 + E3 |
+| REQ-11 | Edit Bug via MCP  | AC-11.2 | Given Owner/Admin/QA/assigned Dev, when memanggil `update_bug` pasca-konfirmasi, then aturan `bugPolicy.ts`, Workspace arsip (`CONFLICT`), pagar `AI-021`, dan audit `actor=agent, via=mcp` tercatat atomik | Owner/Admin/QA/Dev | E2 + E3 |
+| REQ-12 | Task & Readiness  | AC-12.1 | Given role sesuai REST, when membaca/mengubah Task, Subtask, komentar sendiri, tautan Task PO (`K10 = a` Dev tetap), relasi, Readiness findings, handoffs, atau `remind_po`, then aturan REST & `ADR-043` berlaku | Sesuai REST | E2 + E3 |
+| REQ-13 | Specs, Req & Docs | AC-13.1 | Given Planner/QA sesuai hak REST, when mengelola Folder, Feature Spec sections/questions/generate, Requirements/AC, Product Brief, QA Documents, atau membaca Traceability, then aturan policy & audit berlaku | Planner/QA | E2 + E3 |
+| REQ-14 | QA Cycle lanjutan | AC-14.1 | Given QA, when membaca QA Test Cycle, activity Test Case, validasi scope, atau membaca/mengubah AC versi Test Case, then aturan `testManagementService` berlaku | QA | E2 + E3 |
+| REQ-15 | Leader, Kalender & Notif | AC-15.1 | Given role berwenang, when membaca seluruh board Leader/aktivitas/rollout, kalender kerja, effort baseline, metadata lampiran, kapasitas pribadi (`/me/capacity` tetap jaga `K9 = a`), atau notifikasi pribadi, then hak tetap identik REST | Sesuai REST | E2 + E3 |
+| REQ-16 | Tiket Support     | AC-16.1 | Given member `support`, QA, atau Owner/Admin pada Workspace aktif `USER-TICKETS`, when membaca/membuat/mengubah status tiket atau mengonversi/menautkan ke Bug, then PII pelapor & batas role `support` terjaga identik REST | Support/QA/Leader | E2 + E3 |
 
 ## User flow dan states
 
@@ -76,5 +85,4 @@ Domain hierarchy dan QA/release tetap mengikuti SSoT, bukan output bebas dari ag
 ## Di luar scope dan unknown
 
 Tidak mencakup deployment, QA sign-off, keputusan rilis, governance, delete, atau pengelolaan
-anggota/role (K6). Tool bug Developer dan tiket Support mengikuti BUG-INTAKE-SLA.
-Unknown material: [solution.md](solution.md). Semua AC belum diterima.
+anggota/role (`K6`), input angka KPI / Go-No-Go / tanggal rilis & PRD (`AI-021`), kapasitas orang lain bagi PO (`K9 = a`), tautan Task oleh Developer (`K10 = a`), maupun upload binary mentah, import Sheet eksternal, dan SSE stateful. Pembuktian Wave 2 dilakukan per slice (`P10`–`P16`).
