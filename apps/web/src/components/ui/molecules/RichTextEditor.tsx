@@ -22,12 +22,16 @@ import {
   Minimize2,
   X,
   GitFork,
+  Table2,
+  BarChart3,
+  Info,
 } from 'lucide-react';
 import { FormattedText } from '../atoms/FormattedText';
 
 export interface RichTextEditorProps {
   id?: string;
   label?: string;
+  ariaLabel?: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
@@ -46,6 +50,7 @@ export interface RichTextEditorProps {
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   id,
   label,
+  ariaLabel,
   value,
   onChange,
   placeholder = 'Tulis detail, Requirement, atau catatan berformat...',
@@ -114,6 +119,30 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     setImageUrlInput('');
     setImageAltInput('');
     setIsImageModalOpen(false);
+  };
+
+  const insertBlockSnippet = (snippet: string) => {
+    const textarea = textareaRef.current;
+    if (disabled) return;
+    const trimmedSnippet = snippet.trim();
+    const start = textarea ? textarea.selectionStart : value.length;
+    const end = textarea ? textarea.selectionEnd : value.length;
+    const before = value.substring(0, start);
+    const after = value.substring(end);
+    const needsLeadingNewline = before.length > 0 && !before.endsWith('\n');
+    const prefix = before.length === 0 ? '' : needsLeadingNewline ? '\n\n' : '\n';
+    const suffix = after.length > 0 && !after.startsWith('\n') ? '\n\n' : '\n';
+    const nextValue = `${before}${prefix}${trimmedSnippet}${suffix}${after}`;
+    onChange(nextValue);
+
+    if (textarea) {
+      setTimeout(() => {
+        textarea.focus();
+        const cursor = before.length + prefix.length + trimmedSnippet.length;
+        textarea.setSelectionRange(cursor, cursor);
+        adjustTextareaHeight();
+      }, 0);
+    }
   };
 
   const handleInsertUrlVideo = () => {
@@ -482,18 +511,71 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             >
               <VideoIcon className="h-3.5 w-3.5" />
             </button>
-            {onOpenDiagramStudio && (
-              <button
-                type="button"
-                disabled={disabled || activeTab === 'preview'}
-                onClick={onOpenDiagramStudio}
-                title="Studio Diagram & Grafik (Flowchart & Metric Chart)"
-                data-testid="rich-text-diagram-studio-btn"
-                className="p-1.5 rounded-lg text-[#166534] bg-[#B1E743]/15 hover:bg-[#B1E743]/25 dark:text-[#B1E743] dark:hover:bg-[#B1E743]/20 disabled:opacity-40 transition-colors"
-              >
-                <GitFork className="h-3.5 w-3.5" />
-              </button>
-            )}
+            <button
+              type="button"
+              disabled={disabled || activeTab === 'preview'}
+              onClick={() =>
+                insertBlockSnippet(
+                  '| Aspek | Target | Catatan |\n| :--- | :--- | :--- |\n| KPI 1 | 95% | Penjelasan singkat |',
+                )
+              }
+              title="Sisipkan Tabel"
+              aria-label="Sisipkan Tabel"
+              className="p-1.5 rounded-lg text-stone-600 hover:bg-stone-200 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 disabled:opacity-40 transition-colors"
+            >
+              <Table2 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={disabled || activeTab === 'preview'}
+              onClick={() =>
+                insertBlockSnippet(
+                  '```chart\n{\n  "type": "bar",\n  "title": "Target Metrik Feature",\n  "unit": "%",\n  "data": [\n    { "label": "Baseline", "value": 45 },\n    { "label": "Target", "value": 90 }\n  ]\n}\n```',
+                )
+              }
+              title="Sisipkan Grafik Metrik"
+              aria-label="Sisipkan Grafik Metrik"
+              className="p-1.5 rounded-lg text-[#3F6212] bg-[#F1F9DC] hover:bg-[#B1E743]/40 dark:bg-[#253014] dark:text-[#B1E743] dark:hover:bg-[#B1E743]/20 disabled:opacity-40 transition-colors"
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={disabled || activeTab === 'preview'}
+              onClick={() =>
+                onOpenDiagramStudio
+                  ? onOpenDiagramStudio()
+                  : insertBlockSnippet(
+                      '```mermaid\nflowchart LR\n  A["Ide / Kebutuhan"] --> B["Implementasi"]\n  B --> C["Verifikasi QA"]\n```',
+                    )
+              }
+              title={
+                onOpenDiagramStudio
+                  ? 'Studio Diagram & Grafik (Flowchart & Metric Chart)'
+                  : 'Sisipkan Diagram Mermaid'
+              }
+              aria-label="Sisipkan Diagram Mermaid"
+              data-testid={
+                onOpenDiagramStudio
+                  ? 'rich-text-diagram-studio-btn'
+                  : 'rich-text-mermaid-snippet-btn'
+              }
+              className="p-1.5 rounded-lg text-[#166534] bg-[#B1E743]/15 hover:bg-[#B1E743]/25 dark:text-[#B1E743] dark:hover:bg-[#B1E743]/20 disabled:opacity-40 transition-colors"
+            >
+              <GitFork className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              disabled={disabled || activeTab === 'preview'}
+              onClick={() =>
+                insertBlockSnippet('> **Catatan:** Tulis konteks penting atau asumsi di sini.')
+              }
+              title="Sisipkan Callout"
+              aria-label="Sisipkan Callout"
+              className="p-1.5 rounded-lg text-stone-600 hover:bg-stone-200 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-100 disabled:opacity-40 transition-colors"
+            >
+              <Info className="h-3.5 w-3.5" />
+            </button>
             <button
               type="button"
               disabled={disabled || activeTab === 'preview'}
@@ -564,6 +646,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           <textarea
             id={id}
             ref={textareaRef}
+            aria-label={ariaLabel}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -608,7 +691,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           <span className="italic">
             {isFullscreen
               ? 'Tekan Esc untuk keluar dari layar penuh'
-              : 'Tips: Sisipkan tautan media melalui tombol Gambar atau Video'}
+              : 'Tips: Sisipkan Tabel, Grafik Metrik, Diagram Mermaid, Gambar, atau Video dari toolbar'}
           </span>
           <span className="font-mono">
             {wordCount} {wordCount === 1 ? 'word' : 'words'} · {charCount} chars

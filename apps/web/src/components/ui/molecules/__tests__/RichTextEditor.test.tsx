@@ -186,8 +186,38 @@ describe('RichTextEditor Molecule', () => {
     fireEvent.click(studioBtn);
     expect(handleOpenStudio).toHaveBeenCalledTimes(1);
 
-    // When onOpenDiagramStudio is not passed, button should not render
+    // When onOpenDiagramStudio is not passed, studio button does not render, but starter Mermaid snippet button is available
     rerender(<RichTextEditor label="PRD Context" value="" onChange={vi.fn()} defaultTab="write" />);
     expect(screen.queryByTestId('rich-text-diagram-studio-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rich-text-mermaid-snippet-btn')).toBeInTheDocument();
+  });
+
+  it('inserts Markdown Table, Metric Chart JSON, starter Mermaid, and Callout snippets', () => {
+    const handleChange = vi.fn();
+    render(
+      <RichTextEditor
+        label="Plan Doc"
+        ariaLabel="Dokumen Plan"
+        value=""
+        onChange={handleChange}
+        defaultTab="write"
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Dokumen Plan' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sisipkan Tabel' }));
+    expect(handleChange).toHaveBeenLastCalledWith(
+      expect.stringContaining('| Aspek | Target | Catatan |'),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sisipkan Grafik Metrik' }));
+    expect(handleChange).toHaveBeenLastCalledWith(expect.stringContaining('```chart'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sisipkan Callout' }));
+    expect(handleChange).toHaveBeenLastCalledWith(expect.stringContaining('> **Catatan:**'));
+
+    fireEvent.click(screen.getByTestId('rich-text-mermaid-snippet-btn'));
+    expect(handleChange).toHaveBeenLastCalledWith(expect.stringContaining('```mermaid'));
   });
 });

@@ -1,9 +1,10 @@
 import { FeatureScheduleConstraintBadge } from '../../molecules/FeatureScheduleConstraint';
 import React from 'react';
-import { Check, ChevronDown, Circle, Hand } from 'lucide-react';
+import { Check, ChevronDown, Circle, FileText, Hand, LayoutList, Table2 } from 'lucide-react';
 import type { ParentTaskDeliveryTrace, ProductBrief, Requirement, Task } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
 import { FormattedText } from '../../atoms/FormattedText';
+import { RichTextEditor } from '../../molecules/RichTextEditor';
 import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
 import { FeatureReferencesAndMedia } from './FeatureReferencesAndMedia';
 import {
@@ -92,10 +93,16 @@ export const FeaturePlanSummary: React.FC<FeaturePlanSummaryProps> = ({
     <>
       {!hideIdea && (
         <section aria-labelledby="feature-plan-idea" className={`${cardClass} p-5`}>
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="feature-plan-idea" className={cardTitleClass}>
-              Ide awal
-            </h2>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-[#3F6212] dark:text-[#B1E743]" aria-hidden="true" />
+              <h2 id="feature-plan-idea" className={cardTitleClass}>
+                Ide awal
+              </h2>
+              <span className="hidden sm:inline-flex rounded-full bg-[#F1F9DC] px-2 py-0.5 text-[11px] font-semibold text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]">
+                Dokumen Konsep · Tabel, Grafik &amp; Diagram
+              </span>
+            </div>
             {canEdit && !isEditing && (
               <Button size="sm" variant="outline" onClick={startEditing}>
                 Ubah
@@ -104,12 +111,14 @@ export const FeaturePlanSummary: React.FC<FeaturePlanSummaryProps> = ({
           </div>
           {isEditing ? (
             <div className="space-y-3">
-              <textarea
-                aria-label="Ide awal"
+              <RichTextEditor
+                id="feature-plan-idea-editor"
+                ariaLabel="Ide awal"
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={6}
-                className="w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#141413] dark:text-stone-100"
+                onChange={setDraft}
+                defaultTab="write"
+                minRows={6}
+                placeholder="Tulis konteks ide, sisipkan tabel metrik, grafik JSON, atau diagram alur Mermaid..."
               />
               <div className="flex justify-end gap-2">
                 <Button
@@ -131,10 +140,12 @@ export const FeaturePlanSummary: React.FC<FeaturePlanSummaryProps> = ({
               </div>
             </div>
           ) : task.description?.trim() ? (
-            <FormattedText
-              content={task.description}
-              className="text-sm text-stone-700 dark:text-stone-300"
-            />
+            <div className="rounded-xl border border-stone-200/70 bg-stone-50/40 p-4 dark:border-stone-800 dark:bg-stone-900/30">
+              <FormattedText
+                content={task.description}
+                className="text-sm text-stone-700 dark:text-stone-300"
+              />
+            </div>
           ) : (
             <p className="text-sm text-stone-500 dark:text-stone-400">
               Belum ada ide yang ditulis untuk Feature ini.
@@ -230,6 +241,11 @@ export interface FeaturePrdSummaryProps {
   canManageReferences?: boolean;
   /** UXP-5 (F14): false untuk peran baca saja; tombol ubah menjadi "Lihat". */
   canEdit?: boolean;
+  /** Slot editor inline Product Brief & Requirement agar tetap berada di ?tahap=prd. */
+  isEditingBrief?: boolean;
+  briefInlineEditor?: React.ReactNode;
+  isManagingRequirements?: boolean;
+  requirementsInlineEditor?: React.ReactNode;
 }
 
 const BRIEF_STATUS_LABELS: Record<string, { label: string; className: string }> = {
@@ -261,11 +277,16 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
   taskId,
   canManageReferences,
   canEdit = true,
+  isEditingBrief = false,
+  briefInlineEditor,
+  isManagingRequirements = false,
+  requirementsInlineEditor,
 }) => {
   const version = productBrief?.currentVersion;
   const briefStatus = productBrief?.document?.status;
   const statusCopy = briefStatus ? BRIEF_STATUS_LABELS[briefStatus] : undefined;
   const [approving, setApproving] = React.useState(false);
+  const [reqViewMode, setReqViewMode] = React.useState<'list' | 'table'>('list');
   const canApprove =
     canApproveBrief && Boolean(onApproveBrief) && Boolean(version) && briefStatus !== 'approved';
   const handleApprove = async () => {
@@ -278,12 +299,51 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
     }
   };
   const nodes = trace?.requirements ?? [];
+  const totalRequirements = nodes.length || fallbackRequirements.length;
+  const requirementsWithAc = nodes.filter(
+    (node) => node.acceptanceCriteria.filter((c) => c.status === 'active').length > 0,
+  ).length;
+  const requirementsWithSubtasks = nodes.filter(
+    (node) => node.implementingSubtasks.length > 0,
+  ).length;
+  const acCoveragePct =
+    totalRequirements > 0 ? Math.round((requirementsWithAc / totalRequirements) * 100) : 0;
 
   return (
     <>
+      {totalRequirements > 0 && (
+        <section
+          aria-label="Ringkasan cakupan PRD"
+          className={`${cardClass} flex flex-wrap items-center justify-between gap-3 px-4 py-3`}
+        >
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="font-bold text-stone-900 dark:text-stone-100">
+              {totalRequirements} Requirement
+            </span>
+            <span className="text-stone-500 dark:text-stone-400">
+              • {requirementsWithAc}/{totalRequirements} punya AC ({acCoveragePct}%)
+            </span>
+            <span className="text-stone-500 dark:text-stone-400">
+              • {requirementsWithSubtasks}/{totalRequirements} punya Subtask
+            </span>
+          </div>
+          <div className="flex items-center gap-2 min-w-[140px]">
+            <div className="h-2 w-28 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800">
+              <div
+                style={{ width: `${acCoveragePct}%` }}
+                className="h-full rounded-full bg-[#7CB518] transition-all duration-300 dark:bg-[#B1E743]"
+              />
+            </div>
+            <span className="font-mono text-xs font-bold text-[#3F6212] dark:text-[#B1E743]">
+              {acCoveragePct}%
+            </span>
+          </div>
+        </section>
+      )}
+
       {showBrief && (
         <section aria-label="Product Brief" className={`${cardClass} p-5`}>
-          <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <h2 className={cardTitleClass}>Product Brief</h2>
               {statusCopy && (
@@ -302,37 +362,56 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
                 </Button>
               )}
               <Button variant="outline" size="sm" onClick={onEditBrief}>
-                {canEdit ? 'Edit' : 'Lihat'}
+                {isEditingBrief ? 'Tutup' : canEdit ? 'Edit' : 'Lihat'}
               </Button>
             </div>
           </div>
-          {canApprove && (
+          {canApprove && !isEditingBrief && (
             <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
               QA belum bisa memulai siklus uji sampai Brief disetujui.
             </p>
           )}
-          {briefError ? (
+          {isEditingBrief && briefInlineEditor ? (
+            <div className="mt-3 border-t border-stone-100 pt-4 dark:border-stone-800">
+              {briefInlineEditor}
+            </div>
+          ) : briefError ? (
             <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
               {briefError}
             </p>
           ) : version ? (
             <div className="space-y-4">
               {version.contentMarkdown.trim() && (
-                <FormattedText
-                  content={version.contentMarkdown}
-                  className="text-sm text-stone-700 dark:text-stone-300"
-                />
+                <div className="rounded-xl border border-stone-200/70 bg-stone-50/40 p-4 dark:border-stone-800 dark:bg-stone-900/30">
+                  <FormattedText
+                    content={version.contentMarkdown}
+                    className="text-sm text-stone-700 dark:text-stone-300"
+                  />
+                </div>
               )}
               {(version.inScope.length > 0 || version.outScope.length > 0) && (
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   {(
                     [
-                      ['Dalam scope', version.inScope],
-                      ['Di luar scope', version.outScope],
+                      ['in', 'Dalam scope', version.inScope],
+                      ['out', 'Di luar scope', version.outScope],
                     ] as const
-                  ).map(([label, items]) => (
-                    <div key={label}>
-                      <h3 className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#3F6212] dark:text-[#B1E743]">
+                  ).map(([kind, label, items]) => (
+                    <div
+                      key={label}
+                      className={`rounded-xl border p-3.5 ${
+                        kind === 'in'
+                          ? 'border-[#B1E743]/40 bg-[#F1F9DC]/35 dark:border-[#B1E743]/25 dark:bg-[#253014]/35'
+                          : 'border-stone-200/80 bg-stone-50/70 dark:border-stone-800 dark:bg-stone-900/40'
+                      }`}
+                    >
+                      <h3
+                        className={`mb-2 text-[11px] font-bold uppercase tracking-wide ${
+                          kind === 'in'
+                            ? 'text-[#3F6212] dark:text-[#B1E743]'
+                            : 'text-stone-600 dark:text-stone-400'
+                        }`}
+                      >
                         {label}
                       </h3>
                       {items.length > 0 ? (
@@ -366,46 +445,142 @@ export const FeaturePrdSummary: React.FC<FeaturePrdSummaryProps> = ({
       )}
 
       <section aria-label="Requirement dan Acceptance Criteria" className={cardClass}>
-        <div className="flex items-center justify-between gap-3 p-5">
-          <h2 className={cardTitleClass}>Requirement &amp; Acceptance Criteria</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className={cardTitleClass}>Requirement &amp; Acceptance Criteria</h2>
+            {nodes.length > 0 && !isManagingRequirements && (
+              <div
+                role="tablist"
+                aria-label="Tampilan Requirement"
+                className="flex items-center gap-0.5 rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 dark:border-stone-700 dark:bg-stone-800/80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={reqViewMode === 'list'}
+                  onClick={() => setReqViewMode('list')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                    reqViewMode === 'list'
+                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-900 dark:text-stone-100'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  }`}
+                >
+                  <LayoutList className="h-3 w-3" aria-hidden="true" />
+                  <span>Daftar</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={reqViewMode === 'table'}
+                  onClick={() => setReqViewMode('table')}
+                  className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                    reqViewMode === 'table'
+                      ? 'bg-white text-stone-900 shadow-xs dark:bg-stone-900 dark:text-stone-100'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  }`}
+                >
+                  <Table2 className="h-3 w-3" aria-hidden="true" />
+                  <span>Tabel Matriks</span>
+                </button>
+              </div>
+            )}
+          </div>
           <Button variant="outline" size="sm" onClick={onManageRequirements}>
-            {canEdit ? 'Kelola' : 'Lihat'}
+            {isManagingRequirements ? 'Tutup' : canEdit ? 'Kelola' : 'Lihat'}
           </Button>
         </div>
-        {nodes.length > 0 ? (
-          <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
-            {nodes.map((node) => (
-              <li key={node.requirement.id} className="px-5 py-4">
-                <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
-                  <span className="mr-2 text-[#3F6212] dark:text-[#B1E743]">
-                    {node.requirement.code}
-                  </span>
-                  {node.requirement.title}
-                </p>
-                {node.acceptanceCriteria.length > 0 ? (
-                  <ul className="mt-2 space-y-1.5">
-                    {node.acceptanceCriteria
-                      .filter((criterion) => criterion.status === 'active')
-                      .map((criterion) => (
-                        <li
-                          key={criterion.id}
-                          className="flex gap-3 text-sm text-stone-700 dark:text-stone-300"
-                        >
-                          <span className="w-12 shrink-0 text-xs font-semibold text-stone-500 dark:text-stone-400">
-                            {criterion.code}
-                          </span>
-                          <span>{criterion.text}</span>
-                        </li>
-                      ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
-                    Belum ada Acceptance Criteria.
+        {isManagingRequirements && requirementsInlineEditor ? (
+          <div className="border-t border-stone-100 p-5 dark:border-stone-800">
+            {requirementsInlineEditor}
+          </div>
+        ) : nodes.length > 0 ? (
+          reqViewMode === 'table' ? (
+            <div className="overflow-x-auto border-t border-stone-100 dark:border-stone-800">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-stone-200 bg-stone-50/80 text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:border-stone-800 dark:bg-stone-900/70 dark:text-stone-400">
+                    <th className="px-4 py-2.5">Kode</th>
+                    <th className="px-4 py-2.5">Requirement</th>
+                    <th className="px-4 py-2.5">Acceptance Criteria</th>
+                    <th className="px-4 py-2.5">Subtask</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
+                  {nodes.map((node) => {
+                    const activeCriteria = node.acceptanceCriteria.filter(
+                      (c) => c.status === 'active',
+                    );
+                    return (
+                      <tr
+                        key={node.requirement.id}
+                        className="align-top hover:bg-stone-50/70 dark:hover:bg-stone-900/40"
+                      >
+                        <td className="px-4 py-3 font-bold whitespace-nowrap text-[#3F6212] dark:text-[#B1E743]">
+                          {node.requirement.code}
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-stone-900 dark:text-stone-100">
+                          {node.requirement.title}
+                        </td>
+                        <td className="px-4 py-3 text-stone-700 dark:text-stone-300">
+                          {activeCriteria.length > 0 ? (
+                            <ul className="space-y-1">
+                              {activeCriteria.map((criterion) => (
+                                <li key={criterion.id} className="flex gap-2">
+                                  <span className="shrink-0 font-mono text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+                                    {criterion.code}
+                                  </span>
+                                  <span>{criterion.text}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span className="text-amber-700 dark:text-amber-300">Belum ada AC</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap font-mono font-semibold text-stone-700 dark:text-stone-300">
+                          {node.implementingSubtasks.length} subtask
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
+              {nodes.map((node) => (
+                <li key={node.requirement.id} className="px-5 py-4">
+                  <p className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                    <span className="mr-2 text-[#3F6212] dark:text-[#B1E743]">
+                      {node.requirement.code}
+                    </span>
+                    {node.requirement.title}
                   </p>
-                )}
-              </li>
-            ))}
-          </ul>
+                  {node.acceptanceCriteria.length > 0 ? (
+                    <ul className="mt-2 space-y-1.5">
+                      {node.acceptanceCriteria
+                        .filter((criterion) => criterion.status === 'active')
+                        .map((criterion) => (
+                          <li
+                            key={criterion.id}
+                            className="flex gap-3 text-sm text-stone-700 dark:text-stone-300"
+                          >
+                            <span className="w-12 shrink-0 text-xs font-semibold text-stone-500 dark:text-stone-400">
+                              {criterion.code}
+                            </span>
+                            <span>{criterion.text}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+                      Belum ada Acceptance Criteria.
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
         ) : fallbackRequirements.length > 0 ? (
           <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
             {fallbackRequirements.map((requirement) => (
