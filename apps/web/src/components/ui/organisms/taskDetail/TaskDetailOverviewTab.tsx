@@ -289,18 +289,17 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
               >
                 Prioritas
               </label>
-              <select
+              <Select
                 id="task-priority"
                 value={priority}
                 onChange={(event) => onPriorityChange(event.target.value as TaskPriority)}
                 disabled={!canEditPlanning}
-                className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
               >
                 <option value="low">Rendah</option>
                 <option value="medium">Sedang</option>
                 <option value="high">Tinggi</option>
                 <option value="urgent">Mendesak</option>
-              </select>
+              </Select>
             </div>
             <div className="space-y-1.5">
               <label
@@ -379,14 +378,13 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                       >
                         Lokasi folder
                       </label>
-                      <select
+                      <Select
                         id="task-folder"
                         value={folderId || ''}
                         onChange={(event) =>
                           onFolderIdChange(event.target.value ? event.target.value : null)
                         }
                         disabled={!canEditPlanning}
-                        className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
                       >
                         <option value="">Tanpa Folder (Root Workspace)</option>
                         {flatFolders.map((folder) => (
@@ -395,7 +393,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                             {folder.name}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   )}
                   <div className="space-y-1.5">
@@ -405,19 +403,18 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                     >
                       Status
                     </label>
-                    <select
+                    <Select
                       id="task-status"
                       value={status}
                       onChange={(event) => onStatusChange(event.target.value as TaskStatus)}
                       disabled={!canEditStatus}
-                      className="h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 outline-none transition focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
                     >
                       <option value="todo">Belum Dikerjakan</option>
                       <option value="in_progress">Sedang Dikerjakan</option>
                       <option value="in_review">Dalam Review</option>
                       <option value="done">Selesai</option>
                       <option value="canceled">Dibatalkan</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
               )}

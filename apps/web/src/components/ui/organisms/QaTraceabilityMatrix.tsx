@@ -4,6 +4,7 @@ import { WorkspaceTraceabilitySummary, TestCaseStatus } from '@qlick/contracts';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Input } from '../atoms/Input';
+import { Select } from '../atoms/Select';
 import { Skeleton } from '../atoms/Skeleton';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { traceabilityService } from '../../../lib/api/traceabilityService';
@@ -311,16 +312,17 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
                           onChange={(e) => setNewTcTitle(e.target.value)}
                         />
                         <div className="flex items-center gap-2">
-                          <select
+                          <Select
+                            aria-label="Tipe Test Case"
                             value={newTcType}
                             onChange={(e) => setNewTcType(e.target.value as any)}
-                            className="w-full rounded-lg border border-stone-200 bg-white p-1 text-xs dark:border-stone-800 dark:bg-stone-900 text-stone-800 dark:text-stone-200"
+                            className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs"
                           >
                             <option value="manual">Manual</option>
                             <option value="e2e">E2E Otomatis</option>
                             <option value="integration">Integrasi</option>
                             <option value="unit">Unit Test</option>
-                          </select>
+                          </Select>
                           <Button
                             size="sm"
                             variant="primary"
@@ -349,24 +351,27 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
                               <span className="font-semibold text-stone-900 dark:text-stone-100 flex-1 truncate">
                                 {tc.title}
                               </span>
-                              <select
-                                value={tc.status}
-                                onChange={(e) =>
-                                  handleUpdateStatus(tc.id, e.target.value as TestCaseStatus)
-                                }
-                                className={`text-[10px] font-bold rounded px-1.5 py-0.5 border ${
-                                  tc.status === 'passed'
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
-                                    : tc.status === 'failed'
-                                      ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-300'
-                                      : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300'
-                                }`}
-                              >
-                                <option value="pending">Menunggu</option>
-                                <option value="passed">Lulus</option>
-                                <option value="failed">Gagal</option>
-                                <option value="skipped">Dilewati</option>
-                              </select>
+                              <div className="shrink-0">
+                                <Select
+                                  aria-label={`Status ${tc.title}`}
+                                  value={tc.status}
+                                  onChange={(e) =>
+                                    handleUpdateStatus(tc.id, e.target.value as TestCaseStatus)
+                                  }
+                                  className={`min-h-[32px] py-0.5 pl-2 pr-7 text-[10px] font-bold ${
+                                    tc.status === 'passed'
+                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
+                                      : tc.status === 'failed'
+                                        ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-300'
+                                        : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300'
+                                  }`}
+                                >
+                                  <option value="pending">Menunggu</option>
+                                  <option value="passed">Lulus</option>
+                                  <option value="failed">Gagal</option>
+                                  <option value="skipped">Dilewati</option>
+                                </Select>
+                              </div>
                             </div>
                           </div>
                         ))}

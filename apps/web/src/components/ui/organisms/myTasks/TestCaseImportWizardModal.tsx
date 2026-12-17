@@ -25,6 +25,7 @@ import { MAX_IMPORT_ROWS } from '@qlick/contracts';
 import { testManagementService } from '../../../../lib/api/testManagementService';
 import { Button } from '../../atoms/Button';
 import { IconButton } from '../../atoms/IconButton';
+import { Select } from '../../atoms/Select';
 import { Modal } from '../../molecules/Modal';
 
 export interface TestCaseImportWizardModalProps {
@@ -479,19 +480,20 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                   <Layers className="w-4 h-4 text-[#141413] dark:text-[#B1E743]" />
                   <span className="font-semibold">Pilih Sheet / Tab:</span>
                 </div>
-                <select
-                  aria-label="Pilih sheet spreadsheet"
-                  value={selectedSheet}
-                  onChange={(e) => handleSheetChange(e.target.value)}
-                  disabled={loading}
-                  className="bg-white border border-stone-300 rounded-lg px-3 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#B1E743] min-h-[44px] dark:bg-stone-900 dark:border-stone-700 dark:text-stone-200"
-                >
-                  {previewData.availableSheets.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-[160px]">
+                  <Select
+                    aria-label="Pilih sheet spreadsheet"
+                    value={selectedSheet}
+                    onChange={(e) => handleSheetChange(e.target.value)}
+                    disabled={loading}
+                  >
+                    {previewData.availableSheets.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               </div>
             )}
 
@@ -515,7 +517,7 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                       {header}
                     </div>
                     <div>
-                      <select
+                      <Select
                         aria-label={`Field tujuan untuk kolom ${header}`}
                         value={currentTarget}
                         onChange={(e) => {
@@ -525,14 +527,13 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                             [header]: val,
                           }));
                         }}
-                        className="w-full bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#B1E743] min-h-[44px] dark:bg-stone-900 dark:border-stone-700 dark:text-stone-200"
                       >
                         {TARGET_FIELDS.map((f) => (
                           <option key={f.key} value={f.key}>
                             {f.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </div>
                 );
@@ -616,19 +617,21 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                       <label htmlFor="bulk-requirement" className="font-medium">
                         Ganti Requirement semua baris yang ditolak karena Requirement:
                       </label>
-                      <select
-                        id="bulk-requirement"
-                        value={bulkRequirement}
-                        onChange={(e) => setBulkRequirement(e.target.value)}
-                        className="rounded-md border border-amber-500/40 bg-white px-2 py-1 font-mono text-xs text-stone-800 dark:bg-stone-900 dark:text-stone-100"
-                      >
-                        <option value="">Pilih Requirement</option>
-                        {previewData.allowedRequirementCodes.map((code) => (
-                          <option key={code} value={code}>
-                            {code}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="min-w-[180px]">
+                        <Select
+                          id="bulk-requirement"
+                          value={bulkRequirement}
+                          onChange={(e) => setBulkRequirement(e.target.value)}
+                          className="min-h-[36px] border-amber-500/40 font-mono text-xs"
+                        >
+                          <option value="">Pilih Requirement</option>
+                          {previewData.allowedRequirementCodes.map((code) => (
+                            <option key={code} value={code}>
+                              {code}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                       <Button
                         size="sm"
                         variant="secondary"
@@ -660,19 +663,20 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                   <Layers className="w-4 h-4 text-[#141413] dark:text-[#B1E743]" />
                   <span className="font-semibold">Pilih Sheet / Tab:</span>
                 </div>
-                <select
-                  aria-label="Pilih sheet spreadsheet"
-                  value={selectedSheet}
-                  onChange={(e) => handleSheetChange(e.target.value)}
-                  disabled={loading}
-                  className="bg-white border border-stone-300 rounded-lg px-3 py-1.5 text-xs text-stone-800 focus:outline-none focus:ring-1 focus:ring-[#B1E743] min-h-[44px] dark:bg-stone-900 dark:border-stone-700 dark:text-stone-200"
-                >
-                  {previewData.availableSheets.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                <div className="min-w-[160px]">
+                  <Select
+                    aria-label="Pilih sheet spreadsheet"
+                    value={selectedSheet}
+                    onChange={(e) => handleSheetChange(e.target.value)}
+                    disabled={loading}
+                  >
+                    {previewData.availableSheets.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
               </div>
             )}
 
@@ -758,14 +762,14 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                             </span>
                             {previewData.allowedRequirementCodes.length > 0 &&
                               hasRequirementError(row) && (
-                                <select
+                                <Select
                                   aria-label={`Ganti Requirement baris ${row.sourceRowNumber}`}
                                   value=""
                                   disabled={loading}
                                   onChange={(e) =>
                                     void handleFixRequirement(e.target.value, [row.sourceRowNumber])
                                   }
-                                  className="rounded-md border border-stone-300 bg-white px-1.5 py-0.5 font-mono text-[11px] text-stone-800 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                                  className="min-h-[32px] py-0.5 pl-2 pr-7 font-mono text-[11px]"
                                 >
                                   <option value="">Pilih Requirement</option>
                                   {previewData.allowedRequirementCodes.map((code) => (
@@ -773,7 +777,7 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                                       {code}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                               )}
                           </div>
                         )}

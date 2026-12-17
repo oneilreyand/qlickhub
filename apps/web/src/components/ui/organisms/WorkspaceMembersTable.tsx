@@ -6,6 +6,7 @@ import { Button } from '../atoms/Button';
 import { Badge, BadgeProps } from '../atoms/Badge';
 import { Avatar } from '../atoms/Avatar';
 import { Skeleton } from '../atoms/Skeleton';
+import { Select } from '../atoms/Select';
 import { SearchInput } from '../molecules/SearchInput';
 import { WorkspaceMemberItem } from '../../../lib/api/workspaceService';
 import { deliveryAreaLabel } from '../../../lib/utils/workLabels';
@@ -277,18 +278,21 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                     {canManageMembers &&
                     member.role !== 'owner' &&
                     (managerRole === 'owner' || member.role !== 'admin') ? (
-                      <select
-                        value={member.role}
-                        onChange={(e) =>
-                          onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
-                        }
-                        className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:ring-2 focus:ring-[#22201F]/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                      >
-                        {managerRole === 'owner' && <option value="admin">Admin</option>}
-                        <option value="po">Product Owner (PO)</option>
-                        <option value="dev">Developer (Dev)</option>
-                        <option value="qa">QA Engineer (QA)</option>
-                      </select>
+                      <div className="min-w-[150px]">
+                        <Select
+                          aria-label={`Peran ${u?.name || member.userId}`}
+                          value={member.role}
+                          onChange={(e) =>
+                            onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
+                          }
+                          className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
+                        >
+                          {managerRole === 'owner' && <option value="admin">Admin</option>}
+                          <option value="po">Product Owner (PO)</option>
+                          <option value="dev">Developer (Dev)</option>
+                          <option value="qa">QA Engineer (QA)</option>
+                        </Select>
+                      </div>
                     ) : (
                       <Badge
                         variant={roleConfig.variant}
@@ -384,18 +388,21 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                       {canManageMembers &&
                       member.role !== 'owner' &&
                       (managerRole === 'owner' || member.role !== 'admin') ? (
-                        <select
-                          value={member.role}
-                          onChange={(e) =>
-                            onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
-                          }
-                          className="rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs font-semibold text-stone-800 outline-none focus:ring-2 focus:ring-[#22201F]/20 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
-                        >
-                          {managerRole === 'owner' && <option value="admin">Admin</option>}
-                          <option value="po">Product Owner (PO)</option>
-                          <option value="dev">Developer (Dev)</option>
-                          <option value="qa">QA Engineer (QA)</option>
-                        </select>
+                        <div className="min-w-[150px]">
+                          <Select
+                            aria-label={`Peran ${u?.name || member.userId}`}
+                            value={member.role}
+                            onChange={(e) =>
+                              onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
+                            }
+                            className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
+                          >
+                            {managerRole === 'owner' && <option value="admin">Admin</option>}
+                            <option value="po">Product Owner (PO)</option>
+                            <option value="dev">Developer (Dev)</option>
+                            <option value="qa">QA Engineer (QA)</option>
+                          </Select>
+                        </div>
                       ) : (
                         <Badge
                           variant={roleConfig.variant}

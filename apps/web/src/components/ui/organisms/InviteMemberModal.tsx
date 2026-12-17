@@ -321,27 +321,29 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                       >
                         Peran
                       </label>
-                      <select
-                        id={roleId}
-                        aria-label={`Peran di ${workspace.name}`}
-                        value={draft.role}
-                        onChange={(event) =>
-                          update(workspace.id, {
-                            role: event.target.value as DraftRole,
-                            specialties: event.target.value === 'dev' ? draft.specialties : [],
-                          })
-                        }
-                        className="min-h-[40px] rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
-                      >
-                        <option value="">Pilih peran</option>
-                        {ROLE_OPTIONS.filter(
-                          (option) => option.value !== 'admin' || canGrantAdmin(workspace.id),
-                        ).map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="min-w-[160px]">
+                        <Select
+                          id={roleId}
+                          aria-label={`Peran di ${workspace.name}`}
+                          value={draft.role}
+                          onChange={(event) =>
+                            update(workspace.id, {
+                              role: event.target.value as DraftRole,
+                              specialties: event.target.value === 'dev' ? draft.specialties : [],
+                            })
+                          }
+                          className="min-h-[40px]"
+                        >
+                          <option value="">Pilih peran</option>
+                          {ROLE_OPTIONS.filter(
+                            (option) => option.value !== 'admin' || canGrantAdmin(workspace.id),
+                          ).map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
                     </div>
                   ) : (
                     <span className="text-sm text-stone-500 dark:text-stone-400">

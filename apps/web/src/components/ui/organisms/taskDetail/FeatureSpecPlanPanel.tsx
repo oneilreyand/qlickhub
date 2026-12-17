@@ -9,6 +9,7 @@ import {
 } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
 import { ProgressBar } from '../../atoms/ProgressBar';
+import { Select } from '../../atoms/Select';
 import { FeatureSpecAiAssistant, type FeatureSpecAiAssistantProps } from './FeatureSpecAiAssistant';
 
 const cardClass =
@@ -253,7 +254,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
               >
                 Platform target <RequiredBadge /> {aiBadge('targetPlatform')}
               </label>
-              <select
+              <Select
                 id="spec-targetPlatform"
                 disabled={disabled}
                 value={draft.targetPlatform ?? ''}
@@ -272,7 +273,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errorFor('targetPlatform') && (
                 <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
               )}
@@ -284,7 +285,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
               >
                 Prioritas <RequiredBadge /> {aiBadge('priority')}
               </label>
-              <select
+              <Select
                 id="spec-priority"
                 disabled={disabled}
                 value={draft.priority ?? ''}
@@ -300,7 +301,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                     {option.label}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errorFor('priority') && (
                 <p className="text-xs font-medium text-rose-700 dark:text-rose-300">Wajib diisi.</p>
               )}
