@@ -98,6 +98,11 @@ Tampilkan ringkasan lengkap target & parameter dan tunggu konfirmasi eksplisit s
 Tindakan K6 (QA sign-off/pembatalan, keputusan rilis, governance, delete, perubahan anggota/role, kapasitas personal, deploy) tetap dilakukan langsung di UI Qlick Hub.
 ```
 
+## Ganti Akun (Multi-Akun QA / Dev / PO) & Cabut Akses (`P10`)
+
+- **Ganti akun saat otorisasi client baru / re-login:** Pada halaman OAuth Qlick Hub (`/oauth/interaction/:uid`, baik tampilan *"Lanjutkan sebagai …"* maupun halaman consent saat sesi OIDC aktif), klik **"Masuk dengan akun lain"** (`POST /oauth/interaction/:uid/switch`). Sesi interaksi OIDC browser dibersihkan agar Anda bisa login sebagai akun lain (mis. PO → QA atau Dev) **tanpa memutus token client/agent milik akun sebelumnya** dan tanpa mengganggu kuota sesi aplikasi web Qlick Hub.
+- **Tinjau & cabut koneksi agent:** Buka https://qlickhub.vercel.app/oauth/grants (tautan juga tersedia langsung dari halaman consent OAuth) saat login ke aplikasi web Qlick Hub untuk melihat daftar koneksi aktif per akun beserta scope dan masa berlaku, lalu klik **Cabut akses** untuk menonaktifkan `AccessToken` & `RefreshToken` grant tersebut segera (`401 invalid_token` pada pemanggilan `/mcp` berikutnya).
+
 ## Batas Keamanan & Pemulihan
 
 - Login OAuth hanyalah grant koneksi pribadi (token access/refresh di-hash di database dan tidak memakai slot web session Qlick Hub). Jangan pernah menaruh password, token, atau secret di prompt maupun repositori.

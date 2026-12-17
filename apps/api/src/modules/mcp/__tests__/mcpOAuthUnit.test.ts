@@ -8,6 +8,12 @@ import { createApp } from '../../../app.js';
 import { createMcpRateLimiter } from '../../../http/middleware/rateLimit.js';
 import { createVercelHandler } from '../../../http/vercelHandler.js';
 import { createMcpAuthServer } from '../mcpAuthServer.js';
+import {
+  consentPage,
+  continueAsPage,
+  grantsLoginRequiredPage,
+  grantsPage,
+} from '../mcpInteractionViews.js';
 import { readMcpOAuthConfig } from '../mcpOAuthConfig.js';
 import { hashOidcStorageId } from '../mcpOidcPostgresAdapter.js';
 
@@ -313,6 +319,110 @@ describe('MCP P1a OAuth security hardening (no database)', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       process.env = saved;
+    }
+  });
+});
+
+describe('MCP P10 OAuth multi-account views & grant endpoints (no database)', () => {
+  test('continueAsPage and consentPage render switch-account action and grants pages escape HTML safely', () => {
+    const client = {
+      name: '<script>Client</script>',
+      clientId: 'client-123',
+      isUnverifiedDcr: true,
+    };
+    const cont = continueAsPage('uid-1', client, 'Owner <One>', 'csrf-tok');
+    assert.match(cont, /action="\/oauth\/interaction\/uid-1\/switch"/);
+    assert.match(cont, /Masuk dengan akun lain/);
+    assert.ok(!cont.includes('<script>Client</script>'));
+
+    const consent = consentPage({
+      uid: 'uid-2',
+      client,
+      userName: 'Owner <One>',
+      redirectUri: 'http://127.0.0.1/cb',
+      scopes: ['mcp'],
+      csrfToken: 'csrf-2',
+    });
+    assert.match(consent, /action="\/oauth\/interaction\/uid-2\/switch"/);
+    assert.match(consent, /Masuk dengan akun lain/);
+    assert.match(consent, /href="\/oauth\/grants"/);
+
+    const unauth = grantsLoginRequiredPage('https://app.example/login?next=1');
+    assert.match(unauth, /href="https:\/\/app\.example\/login\?next=1"/);
+
+    const emptyGrants = grantsPage({
+      userName: 'QA <User>',
+      grants: [],
+      csrfToken: 'csrf-g',
+      revoked: true,
+    });
+    assert.match(emptyGrants, /Koneksi agent berhasil dicabut/);
+    assert.match(emptyGrants, /Belum ada koneksi agent MCP aktif/);
+    assert.ok(!emptyGrants.includes('QA <User>'));
+
+    const withGrants = grantsPage({
+      userName: 'QA User',
+      grants: [
+        {
+          grantId: 'grant-1',
+          clientId: 'https://claude.ai/client.json',
+          clientName: 'Claude',
+          isUnverifiedDcr: false,
+          scopes: ['openid', 'mcp'],
+          expiresAt: '2027-01-01T00:00:00.000Z',
+        },
+      ],
+      csrfToken: 'csrf-g2',
+      notFound: true,
+    });
+    assert.match(withGrants, /action="\/oauth\/grants\/revoke"/);
+    assert.match(withGrants, /name="grantId" value="grant-1"/);
+    assert.match(withGrants, /Koneksi agent tidak ditemukan/);
+  });
+
+  test('/oauth/grants returns 404 when disabled and 401 with strict CSP/no-store when unauthenticated', async () => {
+    const saved = { ...process.env };
+    delete process.env.MCP_OAUTH_ENABLED;
+    const disabledServer = createApp().listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => disabledServer.once('listening', resolve));
+    try {
+      const base = `http://127.0.0.1:${(disabledServer.address() as AddressInfo).port}`;
+      assert.equal((await fetch(`${base}/oauth/grants`)).status, 404);
+      assert.equal((await fetch(`${base}/oauth/grants/revoke`, { method: 'POST' })).status, 404);
+      assert.equal((await fetch(`${base}/oauth/interaction/uid/switch`, { method: 'POST' })).status, 404);
+    } finally {
+      await new Promise<void>((resolve) => disabledServer.close(() => resolve()));
+      if (saved.MCP_OAUTH_ENABLED !== undefined) {
+        process.env.MCP_OAUTH_ENABLED = saved.MCP_OAUTH_ENABLED;
+      }
+    }
+
+    const { router } = createMcpAuthServer({
+      issuer: new URL('http://localhost:4000/oauth'),
+      resource: new URL('http://localhost:4000/mcp'),
+      appLoginUrl: 'http://localhost:3000/login',
+    });
+    const app = express();
+    app.use(router);
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise<void>((resolve) => server.once('listening', resolve));
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+      const grantsRes = await fetch(`${base}/oauth/grants`);
+      assert.equal(grantsRes.status, 401);
+      assert.equal(grantsRes.headers.get('cache-control'), 'no-store');
+      assert.equal(grantsRes.headers.get('referrer-policy'), 'same-origin');
+      assert.match(grantsRes.headers.get('content-security-policy') ?? '', /default-src 'none'/);
+      assert.match(await grantsRes.text(), /http:\/\/localhost:3000\/login/);
+
+      const revokeRes = await fetch(`${base}/oauth/grants/revoke`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grantId: 'grant-1', _csrf: 'bad' }),
+      });
+      assert.equal(revokeRes.status, 401);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
 });

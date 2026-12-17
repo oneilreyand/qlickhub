@@ -57,6 +57,7 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
   let issuerUrl: string;
   let signingJwk: string;
   let user: UserModel;
+  let secondUser: UserModel;
   let browserSessionId: string;
   let secondDatabase: Sequelize;
   const saved = { ...process.env };
@@ -88,11 +89,18 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
     await secondDatabase.authenticate();
 
     const stamp = Date.now();
+    const passwordHash = await bcrypt.hash(password, 4);
     user = await UserModel.create({
       email: `mcp_p1a_${stamp}@example.com`,
-      passwordHash: await bcrypt.hash(password, 4),
+      passwordHash,
       name: 'MCP P1a Tester',
       role: 'dev',
+    });
+    secondUser = await UserModel.create({
+      email: `mcp_p10_alt_${stamp}@example.com`,
+      passwordHash,
+      name: 'MCP P10 QA Switch Tester',
+      role: 'qa',
     });
     browserSessionId = await sessionManager.createSession(
       user.id,
@@ -129,21 +137,23 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
     if (server?.listening) {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
-    if (user || createdClientIds.length > 0 || createdUids.length > 0) {
+    const cleanupUsers = [user, secondUser].filter(Boolean);
+    const cleanupUserIds = cleanupUsers.map((u) => u.id);
+    if (cleanupUserIds.length > 0 || createdClientIds.length > 0 || createdUids.length > 0) {
       await sequelize.query(
         `DELETE FROM public.mcp_oauth_store
          WHERE id = ANY($1::text[])
             OR payload->>'clientId' = ANY($1::text[])
-            OR payload->>'accountId' = $2
+            OR payload->>'accountId' = ANY($2::text[])
             OR grant_id IN (
               SELECT id FROM public.mcp_oauth_store
-              WHERE model = 'Grant' AND payload->>'accountId' = $2
+              WHERE model = 'Grant' AND payload->>'accountId' = ANY($2::text[])
             )
             OR uid = ANY($3::text[])
             OR id LIKE 'live-%'
             OR id LIKE 'trigger-%'
             OR id LIKE 'expired%'`,
-        { bind: [createdClientIds, user?.id ?? '', createdUids], logging: false },
+        { bind: [createdClientIds, cleanupUserIds, createdUids], logging: false },
       );
     }
     if (createdRateLimitKeys.length > 0) {
@@ -152,9 +162,9 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
         { bind: [createdRateLimitKeys], logging: false },
       );
     }
-    if (user) {
-      await AuthSessionModel.destroy({ where: { userId: user.id } });
-      await user.destroy({ force: true });
+    for (const u of cleanupUsers) {
+      await AuthSessionModel.destroy({ where: { userId: u.id } });
+      await u.destroy({ force: true });
     }
     if (secondDatabase) await secondDatabase.close();
     await sequelize.close();
@@ -523,5 +533,273 @@ describe('MCP P1a OAuth 2.1 + PG store + distributed rate limit integration (DAT
         new Promise<void>((r) => srvB.close(() => r())),
       ]);
     }
+  });
+
+  test('P10: switch-account works from continue-as and active OIDC consent without revoking previous account or touching web sessions', async () => {
+    const clientA = await registerClient('Client Account A');
+    const clientB = await registerClient('Client Account B');
+    const sessionsBeforeA = await AuthSessionModel.count({ where: { userId: user.id } });
+    const sessionsBeforeB = await AuthSessionModel.count({ where: { userId: secondUser.id } });
+    const verifierServer = createMcpAuthServer({
+      issuer: new URL(issuerUrl),
+      resource: new URL(resourceUrl),
+      cookieSecret: COOKIE_SECRET,
+      signingJwk,
+      store: 'postgres',
+    });
+
+    // 1. Browser has Qlick Hub web session for User A, connects Client A via continue-as.
+    const browserTokenA = signToken({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      sessionId: browserSessionId,
+    });
+    const jar = new Jar({ [accessTokenCookieName]: browserTokenA });
+    const codeA = pkce();
+    const callbackA = await authorize(jar, clientA, codeA.challenge, async (uid, page, csrf) => {
+      assert.match(page, /Lanjut sebagai MCP P1a Tester/);
+      assert.match(page, /Masuk dengan akun lain/);
+      return go(jar, `/oauth/interaction/${uid}/continue`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+        body: new URLSearchParams({ _csrf: csrf }),
+      });
+    });
+    const tokA = await exchangeToken({
+      grant_type: 'authorization_code',
+      code: callbackA.searchParams.get('code')!,
+      redirect_uri: REDIRECT_USED,
+      client_id: clientA,
+      code_verifier: codeA.verifier,
+      resource: resourceUrl,
+    });
+    assert.equal(tokA.status, 200);
+    assert.equal((await verifierServer.verifier.verifyAccessToken(tokA.body.access_token)).extra.userId, user.id);
+
+    // 2. Connect Client B in the SAME browser holding web cookie A + OIDC _session A -> lands on
+    //    consentPage for A, then click "Masuk dengan akun lain" (with CSRF rejection check first).
+    const codeB = pkce();
+    const qB = new URLSearchParams({
+      client_id: clientB,
+      response_type: 'code',
+      redirect_uri: REDIRECT_USED,
+      scope: 'mcp',
+      state: 'p10-switch-state',
+      code_challenge: codeB.challenge,
+      code_challenge_method: 'S256',
+      resource: resourceUrl,
+    });
+    let res = await go(jar, `/oauth/auth?${qB}`);
+    let loc = res.headers.get('location')!;
+    let uidMatch = /\/oauth\/interaction\/([^/?]+)$/.exec(new URL(loc, baseUrl).pathname);
+    assert.ok(uidMatch, 'expected interaction redirect');
+    createdUids.push(uidMatch[1]);
+
+    const consentForAPage = await (await go(jar, loc)).text();
+    assert.match(consentForAPage, /Izinkan Client Account B\?/);
+    assert.match(consentForAPage, /bertindak sebagai .*MCP P1a Tester/is);
+    assert.match(consentForAPage, /Masuk dengan akun lain/);
+    const consentCsrf = extractCsrf(consentForAPage);
+
+    // Missing CSRF on /switch must fail 403.
+    const badSwitch = await go(jar, `/oauth/interaction/${uidMatch[1]}/switch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+      body: new URLSearchParams({}),
+    });
+    assert.equal(badSwitch.status, 403);
+
+    // Valid switch resets only OIDC session and skips continue-as straight to login form.
+    res = await go(jar, `/oauth/interaction/${uidMatch[1]}/switch`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+      body: new URLSearchParams({ _csrf: consentCsrf }),
+    });
+    assert.equal(res.status, 303);
+    res = await go(jar, res.headers.get('location')!);
+    assert.equal(res.status, 303);
+    loc = res.headers.get('location')!;
+    uidMatch = /\/oauth\/interaction\/([^/?]+)$/.exec(new URL(loc, baseUrl).pathname);
+    assert.ok(uidMatch, 'expected fresh login interaction redirect');
+    createdUids.push(uidMatch[1]);
+
+    const loginHtml = await (await go(jar, loc)).text();
+    assert.match(loginHtml, /Masuk ke Qlick Hub/);
+    assert.ok(!loginHtml.includes('Lanjut sebagai MCP P1a Tester'));
+    const loginCsrf = extractCsrf(loginHtml);
+
+    res = await go(jar, `/oauth/interaction/${uidMatch[1]}/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+      body: new URLSearchParams({ email: secondUser.email, password, _csrf: loginCsrf }),
+    });
+    assert.equal(res.status, 303);
+    res = await go(jar, res.headers.get('location')!);
+    assert.equal(res.status, 303);
+    loc = res.headers.get('location')!;
+    uidMatch = /\/oauth\/interaction\/([^/?]+)$/.exec(new URL(loc, baseUrl).pathname);
+    assert.ok(uidMatch, 'expected consent prompt for switched user');
+    createdUids.push(uidMatch[1]);
+
+    const consentForBPage = await (await go(jar, loc)).text();
+    assert.match(consentForBPage, /MCP P10 QA Switch Tester/);
+    const confirmRes = await go(jar, `/oauth/interaction/${uidMatch[1]}/confirm`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+      body: new URLSearchParams({ _csrf: extractCsrf(consentForBPage) }),
+    });
+    assert.equal(confirmRes.status, 303);
+    const doneRes = await go(jar, confirmRes.headers.get('location')!);
+    const callbackB = new URL(doneRes.headers.get('location')!);
+    assert.equal(callbackB.searchParams.get('state'), 'p10-switch-state');
+
+    const tokB = await exchangeToken({
+      grant_type: 'authorization_code',
+      code: callbackB.searchParams.get('code')!,
+      redirect_uri: REDIRECT_USED,
+      client_id: clientB,
+      code_verifier: codeB.verifier,
+      resource: resourceUrl,
+    });
+    assert.equal(tokB.status, 200);
+    assert.equal((await verifierServer.verifier.verifyAccessToken(tokB.body.access_token)).extra.userId, secondUser.id);
+
+    // User A's Client A token stays valid, and web session counts stay untouched.
+    assert.equal((await verifierServer.verifier.verifyAccessToken(tokA.body.access_token)).extra.userId, user.id);
+    assert.equal(await AuthSessionModel.count({ where: { userId: user.id } }), sessionsBeforeA);
+    assert.equal(await AuthSessionModel.count({ where: { userId: secondUser.id } }), sessionsBeforeB);
+
+    // 3. Also test direct switch from continueAsPage when no OIDC _session exists.
+    const freshSwitchJar = new Jar({ [accessTokenCookieName]: browserTokenA });
+    const codeSwitchDirect = pkce();
+    let sawSwitchForm = false;
+    const cbDirect = await authorize(
+      freshSwitchJar,
+      clientB,
+      codeSwitchDirect.challenge,
+      async (uid, page, csrf) => {
+        if (page.includes('/continue')) {
+          sawSwitchForm = true;
+          return go(freshSwitchJar, `/oauth/interaction/${uid}/switch`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+            body: new URLSearchParams({ _csrf: csrf }),
+          });
+        }
+        assert.match(page, /Masuk ke Qlick Hub/);
+        return go(freshSwitchJar, `/oauth/interaction/${uid}/login`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded', origin: baseUrl },
+          body: new URLSearchParams({ email: secondUser.email, password, _csrf: csrf }),
+        });
+      },
+    );
+    assert.equal(sawSwitchForm, true);
+    const tokDirect = await exchangeToken({
+      grant_type: 'authorization_code',
+      code: cbDirect.searchParams.get('code')!,
+      redirect_uri: REDIRECT_USED,
+      client_id: clientB,
+      code_verifier: codeSwitchDirect.verifier,
+      resource: resourceUrl,
+    });
+    assert.equal(
+      (await verifierServer.verifier.verifyAccessToken(tokDirect.body.access_token)).extra.userId,
+      secondUser.id,
+    );
+
+    // 4. Grant management page lists only the signed-in user's grants, blocks cross-user revoke, and invalidates access + refresh tokens.
+    const grantsResA = await fetch(`${baseUrl}/oauth/grants`, {
+      headers: { cookie: `${accessTokenCookieName}=${browserTokenA}` },
+    });
+    assert.equal(grantsResA.status, 200);
+    const grantsHtmlA = await grantsResA.text();
+    assert.match(grantsHtmlA, /Client Account A/);
+    assert.ok(!grantsHtmlA.includes('Client Account B'));
+    const grantMatchA = /name="grantId" value="([^"]+)"/.exec(grantsHtmlA);
+    assert.ok(grantMatchA, 'expected grantId for Client Account A');
+    const grantIdA = grantMatchA[1];
+    const grantsCsrfA = extractCsrf(grantsHtmlA);
+
+    const sessionIdB = await sessionManager.createSession(
+      secondUser.id,
+      'P10 Browser B',
+      '127.0.0.1',
+    );
+    const browserTokenB = signToken({
+      userId: secondUser.id,
+      email: secondUser.email,
+      role: secondUser.role,
+      sessionId: sessionIdB,
+    });
+    const grantsHtmlB = await (
+      await fetch(`${baseUrl}/oauth/grants`, {
+        headers: { cookie: `${accessTokenCookieName}=${browserTokenB}` },
+      })
+    ).text();
+    const grantMatchB = /name="grantId" value="([^"]+)"/.exec(grantsHtmlB);
+    assert.ok(grantMatchB);
+    const grantsCsrfB = extractCsrf(grantsHtmlB);
+
+    // Account B cannot revoke Account A's grant.
+    const crossRevoke = await fetch(`${baseUrl}/oauth/grants/revoke`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        cookie: `${accessTokenCookieName}=${browserTokenB}`,
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: baseUrl,
+      },
+      body: new URLSearchParams({ grantId: grantIdA, _csrf: grantsCsrfB }),
+    });
+    assert.equal(crossRevoke.status, 303);
+    assert.equal(crossRevoke.headers.get('location'), '/oauth/grants?error=not_found');
+    assert.equal((await verifierServer.verifier.verifyAccessToken(tokA.body.access_token)).extra.userId, user.id);
+
+    // Missing CSRF fails 403.
+    const noCsrfRevoke = await fetch(`${baseUrl}/oauth/grants/revoke`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        cookie: `${accessTokenCookieName}=${browserTokenA}`,
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: baseUrl,
+      },
+      body: new URLSearchParams({ grantId: grantIdA }),
+    });
+    assert.equal(noCsrfRevoke.status, 403);
+
+    // Account A revokes Client Account A grant -> redirects with confirmation and kills access + refresh tokens, leaving Account B untouched.
+    const revokeA = await fetch(`${baseUrl}/oauth/grants/revoke`, {
+      method: 'POST',
+      redirect: 'manual',
+      headers: {
+        cookie: `${accessTokenCookieName}=${browserTokenA}`,
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: baseUrl,
+      },
+      body: new URLSearchParams({ grantId: grantIdA, _csrf: grantsCsrfA }),
+    });
+    assert.equal(revokeA.status, 303);
+    assert.equal(revokeA.headers.get('location'), '/oauth/grants?revoked=1');
+
+    const afterRevokeHtmlA = await (
+      await fetch(`${baseUrl}/oauth/grants?revoked=1`, {
+        headers: { cookie: `${accessTokenCookieName}=${browserTokenA}` },
+      })
+    ).text();
+    assert.match(afterRevokeHtmlA, /Koneksi agent berhasil dicabut/);
+    assert.ok(!afterRevokeHtmlA.includes(grantIdA));
+
+    await assert.rejects(() => verifierServer.verifier.verifyAccessToken(tokA.body.access_token));
+    const refreshAfterRevoke = await exchangeToken({
+      grant_type: 'refresh_token',
+      refresh_token: tokA.body.refresh_token,
+      client_id: clientA,
+      resource: resourceUrl,
+    });
+    assert.equal(refreshAfterRevoke.status, 400);
+    assert.equal((await verifierServer.verifier.verifyAccessToken(tokB.body.access_token)).extra.userId, secondUser.id);
   });
 });

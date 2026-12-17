@@ -214,8 +214,8 @@ wajib `mcp`), serta passthrough (`404`) bila `MCP_OAUTH_ENABLED=false`:
 Kontrak executable Wave 2 ditambahkan bertahap per phase ke `packages/contracts/src/`. Setiap mutasi memakai `{ actorType: 'agent', via: 'mcp', clientId }` dan tunduk pada `AI-021` (`MCP_AGENT_FORBIDDEN_INPUT_FIELDS`) serta larangan `K6`:
 
 - **`P10` (`S1` — Multi-Akun & Grant OAuth):**
-  - Interaksi `POST /oauth/interaction/:uid/switch` + aksi *"Masuk dengan akun lain"* pada `continueAsPage`/`consentPage` ([mcpInteractionViews.ts](../../../apps/api/src/modules/mcp/mcpInteractionViews.ts), [mcpOAuthRoutes.ts](../../../apps/api/src/modules/mcp/mcpOAuthRoutes.ts)).
-  - Kelola & cabut grant OAuth milik akun terautentikasi tanpa menyentuh `mcp_spike_oidc_store` atau web `AuthSessionModel`.
+  - Interaksi `POST /oauth/interaction/:uid/switch` + aksi *"Masuk dengan akun lain"* pada `continueAsPage`/`consentPage` ([mcpInteractionViews.ts](../../../apps/api/src/modules/mcp/mcpInteractionViews.ts), [mcpOAuthRoutes.ts](../../../apps/api/src/modules/mcp/mcpOAuthRoutes.ts)) beserta `expiresWithSession: false` pada [mcpAuthServer.ts](../../../apps/api/src/modules/mcp/mcpAuthServer.ts) agar token `mcp` akun sebelumnya tidak ikut mati saat OIDC browser session diganti atau habis 10 menit.
+  - Kelola & cabut grant OAuth milik akun terautentikasi via `GET /oauth/grants` dan `POST /oauth/grants/revoke` (`McpOidcPostgresAdapter.listGrantsByAccount`, `revokeAccountGrant`) di `mcp_oauth_store` tanpa menyentuh `mcp_spike_oidc_store` atau web `AuthSessionModel`.
 - **`P11` (`S2` — Bug Read & Edit Pack):**
   - Read: `list_my_bugs` (`GET /v1/me/bugs`), `list_bugs` (`GET /bugs`), `get_bug` (`GET /bugs/:bugId`), `get_bug_triage_options` (`GET /bugs/:bugId/triage-options`), `get_bug_retest_history` (`GET /bugs/:bugId/retest-history`), `list_bug_activity` (`GET /bugs/:bugId/activity`).
   - Write: `update_bug` (`PATCH /bugs/:bugId`, delegasi `bugService.updateBug` dengan audit `via: 'mcp'`; `owner`/`admin`/`qa` penuh sesuai REST, `dev` ter-assign hanya `status` & `resolutionNotes`).

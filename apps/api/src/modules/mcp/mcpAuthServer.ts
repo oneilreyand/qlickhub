@@ -7,8 +7,38 @@ import { McpOidcPostgresAdapter } from './mcpOidcPostgresAdapter.js';
 import {
   createMcpOAuthRouter,
   type McpAuthRuntime,
+  type McpOAuthGrantSummary,
   type McpOAuthRateLimiters,
+  type McpOidcGrant,
+  type McpOidcInteractionDetails,
 } from './mcpOAuthRoutes.js';
+
+function resolveDefaultAppLoginUrl(source: NodeJS.ProcessEnv = process.env): string {
+  const raw = source.APP_URL?.trim() || 'http://localhost:3000';
+  try {
+    return new URL('/login', raw).href;
+  } catch {
+    return 'http://localhost:3000/login';
+  }
+}
+
+function extractGrantScopes(payload: {
+  openid?: { scope?: string };
+  resources?: Record<string, string>;
+}): string[] {
+  const set = new Set<string>();
+  if (typeof payload.openid?.scope === 'string') {
+    for (const s of payload.openid.scope.split(/\s+/)) if (s) set.add(s);
+  }
+  if (payload.resources) {
+    for (const value of Object.values(payload.resources)) {
+      if (typeof value === 'string') {
+        for (const s of value.split(/\s+/)) if (s) set.add(s);
+      }
+    }
+  }
+  return [...set];
+}
 
 /**
  * QLICKHUB-PRODUCT-MCP P1a (ADR-051):
@@ -31,6 +61,7 @@ export interface McpAuthServerOptions {
   signingJwk?: string;
   store?: 'memory' | 'postgres';
   accessTokenTtlSeconds?: number;
+  appLoginUrl?: string;
   rateLimiters?: Partial<McpOAuthRateLimiters>;
 }
 
@@ -143,8 +174,14 @@ export function createMcpAuthServer(options: McpAuthServerOptions) {
   const cookieSecret = resolveCookieSecret(options);
   const signingJwk = resolveSigningJwk(options);
 
+  const signValue = (scope: string, key: string): string =>
+    createHmac('sha256', cookieSecret).update(`mcp-oauth:${scope}:${key}`).digest('hex');
+
+  const verifySignedValue = (candidate: string, scope: string, key: string): boolean =>
+    Boolean(candidate) && sameString(candidate, signValue(scope, key));
+
   const csrfTokenFor = (uid: string, promptName: string): string =>
-    createHmac('sha256', cookieSecret).update(`mcp-oauth-csrf:${uid}:${promptName}`).digest('hex');
+    signValue('csrf', `${uid}:${promptName}`);
 
   const verifyCsrf = (
     candidate: string,
@@ -160,8 +197,7 @@ export function createMcpAuthServer(options: McpAuthServerOptions) {
         (Boolean(reqHost) && origin === `${protocol}://${reqHost}`);
       if (!trusted) return false;
     }
-    if (!candidate) return false;
-    return sameString(candidate, csrfTokenFor(uid, promptName));
+    return verifySignedValue(candidate, 'csrf', `${uid}:${promptName}`);
   };
 
   const isHttpsIssuer = options.issuer.protocol === 'https:';
@@ -198,6 +234,9 @@ export function createMcpAuthServer(options: McpAuthServerOptions) {
     },
     pkce: { required: () => true },
     rotateRefreshToken: true,
+    // Ephemeral OIDC browser sessions last 10m and are cleared when switching accounts; keep
+    // issued MCP access/refresh tokens governed by explicit token/grant TTLs & explicit revocation.
+    expiresWithSession: async () => false,
     issueRefreshToken: async (_ctx: unknown, client: { grantTypeAllowed(t: string): boolean }) =>
       client.grantTypeAllowed('refresh_token'),
     ttl: {
@@ -250,14 +289,116 @@ export function createMcpAuthServer(options: McpAuthServerOptions) {
   };
 
   const oidcCallback = provider.callback() as unknown as RequestHandler;
+  const grantTtlSeconds = 30 * 24 * 3600;
+  const memoryGrants = new Map<
+    string,
+    { accountId: string; clientId: string; scopes: string[]; expiresAt: number }
+  >();
+
+  const toClientSummary = async (
+    grantId: string,
+    clientId: string,
+    scopes: string[],
+    expiresAt: string | null,
+  ): Promise<McpOAuthGrantSummary> => {
+    const client = await provider.Client.find(clientId).catch(() => undefined);
+    return {
+      grantId,
+      clientId,
+      clientName: client?.clientName || clientId,
+      isUnverifiedDcr: !clientId.startsWith('https://'),
+      scopes,
+      expiresAt,
+    };
+  };
 
   const runtime: McpAuthRuntime = {
     provider,
     issuerPath,
     interactionPrefix,
+    isHttpsIssuer,
+    appLoginUrl: options.appLoginUrl ?? resolveDefaultAppLoginUrl(),
     csrfTokenFor,
     verifyCsrf,
+    signValue,
+    verifySignedValue,
     oidcCallback,
+    recordAccountGrant(accountId: string, clientId: string, grantId: string, grant: McpOidcGrant) {
+      if (options.store === 'postgres') return;
+      const scopes = extractGrantScopes(grant as unknown as {
+        openid?: { scope?: string };
+        resources?: Record<string, string>;
+      });
+      const expSeconds =
+        typeof grant.exp === 'number' ? grant.exp : Math.floor(Date.now() / 1000) + grantTtlSeconds;
+      memoryGrants.set(grantId, {
+        accountId,
+        clientId,
+        scopes,
+        expiresAt: expSeconds * 1000,
+      });
+    },
+    async listAccountGrants(accountId: string): Promise<McpOAuthGrantSummary[]> {
+      if (options.store === 'postgres') {
+        const rows = await McpOidcPostgresAdapter.listGrantsByAccount(accountId);
+        return Promise.all(
+          rows.map((row) =>
+            toClientSummary(
+              row.id,
+              String(row.payload.clientId ?? ''),
+              extractGrantScopes(
+                row.payload as { openid?: { scope?: string }; resources?: Record<string, string> },
+              ),
+              row.expiresAt ? row.expiresAt.toISOString() : null,
+            ),
+          ),
+        );
+      }
+      const now = Date.now();
+      const items: McpOAuthGrantSummary[] = [];
+      for (const [grantId, entry] of memoryGrants.entries()) {
+        if (entry.accountId !== accountId || entry.expiresAt <= now) continue;
+        const found = await provider.Grant.find(grantId).catch(() => undefined);
+        if (!found || found.accountId !== accountId) {
+          memoryGrants.delete(grantId);
+          continue;
+        }
+        items.push(
+          await toClientSummary(
+            grantId,
+            entry.clientId,
+            entry.scopes,
+            new Date(entry.expiresAt).toISOString(),
+          ),
+        );
+      }
+      return items.sort((a, b) => (b.expiresAt ?? '').localeCompare(a.expiresAt ?? ''));
+    },
+    async revokeAccountGrant(accountId: string, grantId: string): Promise<boolean> {
+      const grant = await provider.Grant.find(grantId).catch(() => undefined);
+      if (!grant || grant.accountId !== accountId) return false;
+      await Promise.all([
+        provider.AccessToken.revokeByGrantId(grantId),
+        provider.RefreshToken.revokeByGrantId(grantId),
+        provider.AuthorizationCode.revokeByGrantId(grantId),
+        grant.destroy(),
+      ]);
+      memoryGrants.delete(grantId);
+      return true;
+    },
+    async clearInteractionSession(session?: McpOidcInteractionDetails['session']): Promise<void> {
+      if (!session) return;
+      const oidcSession = session.cookie
+        ? await provider.Session.find(session.cookie).catch(() => undefined)
+        : session.uid
+          ? await provider.Session.findByUid(session.uid).catch(() => undefined)
+          : undefined;
+      await oidcSession?.destroy();
+    },
+    async destroyInteraction(uid: string): Promise<void> {
+      const interaction = await provider.Interaction.find(uid).catch(() => undefined);
+      await interaction?.destroy();
+    },
   };
 
   const verifier: McpTokenVerifier = {

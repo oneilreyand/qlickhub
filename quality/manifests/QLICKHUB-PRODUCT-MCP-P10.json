@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P10",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpOAuthPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpOAuthUnit.test.ts",
+    "apps/api/src/modules/mcp/mcpAuthServer.ts",
+    "apps/api/src/modules/mcp/mcpInteractionViews.ts",
+    "apps/api/src/modules/mcp/mcpOAuthRoutes.ts",
+    "apps/api/src/modules/mcp/mcpOidcPostgresAdapter.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-10.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P10_OAUTH_SWITCH_2026-12-17.md",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P10.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P10_OAUTH_SWITCH_2026-12-17.md",
+        "apps/api/src/modules/mcp/__tests__/mcpOAuthPostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

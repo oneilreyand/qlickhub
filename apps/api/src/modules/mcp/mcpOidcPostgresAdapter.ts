@@ -143,6 +143,22 @@ export class McpOidcPostgresAdapter {
     );
   }
 
+  static async listGrantsByAccount(
+    accountId: string,
+    limit = 100,
+  ): Promise<Array<{ id: string; payload: Payload; expiresAt: Date | null }>> {
+    return sequelize.query<{ id: string; payload: Payload; expiresAt: Date | null }>(
+      `SELECT id, payload, expires_at AS "expiresAt"
+         FROM public.mcp_oauth_store
+        WHERE model = 'Grant'
+          AND payload->>'accountId' = :accountId
+          AND (expires_at IS NULL OR expires_at > now())
+        ORDER BY expires_at DESC NULLS LAST, id ASC
+        LIMIT :limit`,
+      { type: QueryTypes.SELECT, logging: false, replacements: { accountId, limit } },
+    );
+  }
+
   static async purgeExpired(): Promise<number> {
     const [, meta] = await sequelize.query(
       `DELETE FROM public.mcp_oauth_store WHERE expires_at IS NOT NULL AND expires_at <= now()`,
