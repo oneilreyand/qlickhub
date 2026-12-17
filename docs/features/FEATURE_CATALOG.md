@@ -107,6 +107,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [LEGACY-AI-GENERATOR-REMOVAL](LEGACY-AI-GENERATOR-REMOVAL/README.md) | Owner, Developer         | Hapus endpoint AI Task Generator lama; AI hanya di tahap Plan.                                          | Draft — G0–G3 disetujui                    |
 | [OWNER-ONLY-ADMIN-ROLE](OWNER-ONLY-ADMIN-ROLE/README.md)             | Owner, Admin             | Hanya Owner yang memberi, mengubah, atau menghapus peran Admin (AUTH-018).                              | Draft — G0–G3 disetujui                    |
 | [FEAT-PO-CLICKUP-FLOW](FEAT-PO-CLICKUP-FLOW/README.md)               | PO, Owner/Admin, Dev, QA | Redesign UI flow PO bergaya ClickUp: Feature Split-View, Task Hub, Subtask Detail & Beranda PO.         | Active — G0–G3 disetujui; Phase 1 berjalan |
+| [QA-KPI-DATA](QA-KPI-DATA/README.md)                                 | QA, PO, Owner/Admin      | Data kerja QA untuk KPI 2027: risiko kritis TC, scope bug, tanggal PRD, Rilis per produk.               | Draft — G0/G1 disetujui                    |
 
 ## Format Feature ke depan
 

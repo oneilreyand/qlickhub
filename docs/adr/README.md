@@ -62,3 +62,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-051](ADR-051-MCP-OAUTH-SERVER-AND-HOSTING.md)                            | MCP OAuth 2.1 (`oidc-provider`), Express hosting, hardening (Accepted) |
 | [ADR-052](ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md)                       | MCP agent confirmation & AI-001 / K3 = a boundaries (Accepted)         |
 | [ADR-053](ADR-053-OWNER-ONLY-ADMIN-ROLE.md)                                   | Only the Workspace Owner grants, changes or removes Admin (Accepted)   |
+| [ADR-054](ADR-054-QA-KPI-DATA-AND-PRODUCT-RELEASES.md)                        | QA KPI work data, product Releases (Proposed)                          |
