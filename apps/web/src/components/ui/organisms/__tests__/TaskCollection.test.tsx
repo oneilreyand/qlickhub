@@ -153,4 +153,76 @@ describe('TaskCollection Organism', () => {
     expect(onSelect).toHaveBeenCalledWith(mockTasks[0]);
     expect(screen.getAllByText('Design Wireframes').length).toBeGreaterThanOrEqual(1);
   });
+
+  it('switches Group By between Status, Folder, and Prioritas and expands nested subtasks', () => {
+    const onSelect = vi.fn();
+    const nestedChild: Task = {
+      id: 'sub-nested-1',
+      workspaceId: 'ws-1',
+      parentTaskId: 'task-1',
+      deliveryArea: 'frontend',
+      title: 'Nested Child UI',
+      status: 'in_progress',
+      priority: 'medium',
+      reporterId: 'user-1',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    };
+    const featureWithChildren: Task = {
+      ...mockTasks[0],
+      subtasks: [nestedChild],
+      subtaskSummary: {
+        total: 1,
+        completed: 0,
+        areas: {
+          frontend: { total: 1, completed: 0 },
+          backend: { total: 0, completed: 0 },
+          mobile: { total: 0, completed: 0 },
+          fullstack: { total: 0, completed: 0 },
+          qa: { total: 0, completed: 0 },
+        },
+      },
+    };
+
+    render(
+      <TaskCollection
+        tasks={[featureWithChildren, mockTasks[1]]}
+        folders={[
+          {
+            id: 'f-1',
+            workspaceId: 'ws-1',
+            name: 'Wave 5',
+            parentFolderId: null,
+            position: 0,
+            createdBy: 'user-1',
+            archivedAt: null,
+            createdAt: '2026-08-01T00:00:00Z',
+            updatedAt: '2026-08-01T00:00:00Z',
+            children: [],
+          },
+        ]}
+        isLoading={false}
+        onSelect={onSelect}
+      />,
+    );
+
+    // Switch Group By -> Prioritas
+    fireEvent.click(screen.getByRole('button', { name: 'Prioritas' }));
+    expect(screen.getAllByText(/Prioritas Tinggi/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Prioritas Mendesak/).length).toBeGreaterThanOrEqual(1);
+
+    // Switch Group By -> Folder
+    fireEvent.click(screen.getByRole('button', { name: 'Folder' }));
+    expect(screen.getAllByText(/Wave 5 \(2\)/).length).toBeGreaterThanOrEqual(1);
+
+    // Expand nested subtask row on desktop without opening parent
+    expect(screen.queryByText('Nested Child UI')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Design Wireframes' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByText('Nested Child UI')).toBeInTheDocument();
+
+    // Clicking nested child opens the subtask directly
+    fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Nested Child UI' }));
+    expect(onSelect).toHaveBeenCalledWith(nestedChild);
+  });
 });

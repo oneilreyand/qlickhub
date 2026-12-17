@@ -19,8 +19,8 @@ flowchart LR
 | ----- | -------------------------------------------------------------------- | ---------------------- | ---- | --------------- | ----------------- |
 | P1    | Feature Detail Split-View (Properties Bar, Stepper ringkas, Rail)    | AC-1.1, AC-1.2, AC-1.3 | 3/16 | —               | Selesai (PR #205) |
 | P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Selesai (PR #207) |
-| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Berjalan          |
-| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Belum mulai       |
+| P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Selesai (PR #208) |
+| P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Berjalan          |
 | P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Quick Modals/⌘K       | AC-5.1                 | 6/16 | P4              | Belum mulai       |
 
 ## 2. Task per phase
@@ -54,7 +54,11 @@ Lihat catatan build Phase 3 di [phases/PHASE-03.md](phases/PHASE-03.md).
 
 ### Phase 4 — Task Hub List, Kanban & Jadwal
 
-P4-BE-1: Evaluasi lazy load subtask jika diperlukan. P4-FE-1: Expandable nested list, Group by, Kanban mode Feature/Subtask, Gantt (`AC-4.1`).
+- `P4-BE-1`: `N/A` (reuse `fetchTasks` dengan `includeSubtasks` & `listSubtasks`).
+- `P4-FE-1`: [TaskCollection](../../../apps/web/src/components/ui/organisms/TaskCollection.tsx) (Group By `Status | Folder | Prioritas` & Expandable Nested Subtasks), [TaskHubKanbanBoard](../../../apps/web/src/components/ui/organisms/taskHub/TaskHubKanbanBoard.tsx) (mode `Semua Feature | Subtask Feature`), dan [TaskHubSchedule](../../../apps/web/src/components/ui/organisms/taskHub/TaskHubSchedule.tsx) (integrasi `TaskTimelineView` Gantt + `Ringkasan Kartu`) (`AC-4.1`).
+- `P4-QA-1`: Perbaikan selector baris pada `subtask-assignee-sync.spec.ts:82` (temuan E2E PR #207) serta unit test `TaskCollection.test.tsx` & `TaskHubViews.test.tsx`.
+
+Lihat catatan build Phase 4 di [phases/PHASE-04.md](phases/PHASE-04.md).
 
 ### Phase 5 — Detail Subtask, Beranda PO, PO Inbox & Quick Modals
 

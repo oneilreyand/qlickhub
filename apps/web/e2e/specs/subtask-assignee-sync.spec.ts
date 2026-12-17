@@ -76,10 +76,9 @@ test('reassigning a subtask updates every place that shows its assignee', async 
   expect(readback.assigneeId).toBe(fixture.second.id);
 
   // 1) The unified Subtask row updates in place without reloading.
-  await expect(
-    page.getByRole('button', { name: /Assignee sync subtask/ }).getByText('Budi Backend'),
-  ).toBeVisible();
-  await expect(summary.getByText('Andi Backend')).toHaveCount(0);
+  const subtaskRow = page.getByRole('button', { name: /Assignee sync subtask/ });
+  await expect(subtaskRow.getByText('Budi Backend')).toBeVisible();
+  await expect(subtaskRow.getByText('Andi Backend')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('after-save-summary.png'), fullPage: true });
 
   // 2) The subtask work page opened from the Subtask row.
