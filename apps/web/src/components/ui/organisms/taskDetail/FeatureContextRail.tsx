@@ -128,13 +128,13 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
   return (
     <div
       data-testid="feature-context-rail"
-      className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-6"
+      className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24"
     >
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]">
         <div
           role="tablist"
           aria-label="Panel konteks Feature"
-          className="flex overflow-x-auto border-b border-stone-200/80 px-2 pt-2 dark:border-stone-800"
+          className="flex items-stretch border-b border-stone-200/80 px-1.5 pt-1.5 dark:border-stone-800"
         >
           {tabs.map((tab) => {
             const isSelected = activeTab === tab.id;
@@ -147,7 +147,7 @@ export const FeatureContextRail: React.FC<FeatureContextRailProps> = ({
                 aria-selected={isSelected}
                 aria-controls={`rail-panel-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[44px] sm:min-h-[38px] shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7CB518] ${
+                className={`inline-flex min-h-[44px] sm:min-h-[38px] flex-1 items-center justify-center gap-1 border-b-2 px-1.5 py-2 text-[11px] font-bold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#7CB518] ${
                   isSelected
                     ? 'border-[#7CB518] text-stone-900 dark:border-[#B1E743] dark:text-stone-100'
                     : 'border-transparent text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200'

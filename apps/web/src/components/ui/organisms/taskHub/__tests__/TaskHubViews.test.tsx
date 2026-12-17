@@ -221,7 +221,7 @@ describe('Task Hub visual views', () => {
 
     expect(screen.getByRole('region', { name: 'Jadwal Feature' })).toHaveClass(
       'bg-white',
-      'dark:bg-[#151a20]',
+      'dark:bg-[#1C1A19]',
     );
     expect(screen.getByRole('tab', { name: 'Timeline Gantt' })).toHaveAttribute(
       'aria-selected',

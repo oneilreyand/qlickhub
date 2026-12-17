@@ -297,7 +297,7 @@ export const OverviewStoreDashboard: React.FC = () => {
       {/* 4 Core Real KPI Cards (Current Month Data) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Total Tasks Bulan Ini */}
-        <div className="rounded-[24px] bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
+        <div className="rounded-2xl bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-400">
               Total Tugas
@@ -329,7 +329,7 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
 
         {/* Card 2: In Progress WIP */}
-        <div className="rounded-[24px] bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
+        <div className="rounded-2xl bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-stone-700 dark:text-stone-300">
               Sedang Dikerjakan
@@ -352,7 +352,7 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
 
         {/* Card 3: QA & In Review */}
-        <div className="rounded-[24px] bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
+        <div className="rounded-2xl bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
               Menunggu Review QA
@@ -375,7 +375,7 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
 
         {/* Card 4: Completion Rate */}
-        <div className="rounded-[24px] bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
+        <div className="rounded-2xl bg-white p-6 border border-stone-200/80 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-stone-600 dark:text-stone-300">
               Tingkat Selesai
@@ -412,7 +412,7 @@ export const OverviewStoreDashboard: React.FC = () => {
         {/* Left Column: Progress & Attention Queues */}
         <div className="lg:col-span-4 space-y-5">
           {/* Card: Monthly Task Progress Donut Gauge */}
-          <div className="rounded-[24px] bg-white p-6 border border-stone-200/60 shadow-xs space-y-4 dark:bg-[#1C1A19] dark:border-stone-800">
+          <div className="rounded-2xl bg-white p-6 border border-stone-200/60 shadow-xs space-y-4 dark:bg-[#1C1A19] dark:border-stone-800">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-stone-700 dark:text-stone-300">
                 Progress Tugas Bulan Ini
@@ -502,7 +502,7 @@ export const OverviewStoreDashboard: React.FC = () => {
           </div>
 
           {/* Card: Urgent & Blocker Attention Queue */}
-          <div className="rounded-[24px] bg-white p-6 border border-stone-200/60 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
+          <div className="rounded-2xl bg-white p-6 border border-stone-200/60 shadow-xs space-y-3 dark:bg-[#1C1A19] dark:border-stone-800">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold text-stone-700 dark:text-stone-300">
                 Perhatian Khusus & Blocker
@@ -539,7 +539,7 @@ export const OverviewStoreDashboard: React.FC = () => {
         </div>
 
         {/* Right Column: Real Monthly Task Activity Distribution Chart */}
-        <div className="lg:col-span-8 rounded-[24px] bg-white p-6 sm:p-8 border border-stone-200/60 shadow-xs space-y-6 dark:bg-[#1C1A19] dark:border-stone-800">
+        <div className="lg:col-span-8 rounded-2xl bg-white p-6 sm:p-8 border border-stone-200/60 shadow-xs space-y-6 dark:bg-[#1C1A19] dark:border-stone-800">
           {/* Header & Legend */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -668,7 +668,7 @@ export const OverviewStoreDashboard: React.FC = () => {
       {/* Priority Active Features Widget (ClickUp-style Home list) */}
       <section
         aria-label="Feature Prioritas Aktif"
-        className="rounded-[24px] border border-stone-200/70 bg-white p-6 shadow-xs dark:border-stone-800 dark:bg-[#1C1A19]"
+        className="rounded-2xl border border-stone-200/70 bg-white p-6 shadow-xs dark:border-stone-800 dark:bg-[#1C1A19]"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>

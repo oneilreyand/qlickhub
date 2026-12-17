@@ -245,7 +245,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
     <div className="min-w-0 max-w-full space-y-3">
       {/* Group By + Collapse / Expand All Toolbar */}
       {!isLoading && !error && tasks.length > 0 && groupedTasks.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-2 dark:border-stone-800/80">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/70 bg-stone-50/70 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/40">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="text-xs text-stone-500 dark:text-stone-400 font-medium">
               <span className="font-bold text-stone-700 dark:text-stone-300">
@@ -292,7 +292,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
             variant="ghost"
             size="sm"
             onClick={toggleCollapseAll}
-            className="h-7 text-xs px-2.5 text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+            className="min-h-[34px] text-xs px-2.5 text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
             leftIcon={<ChevronsUpDown className="h-3.5 w-3.5" />}
             aria-label={isAllCollapsed ? 'Buka semua grup status' : 'Tutup semua grup status'}
           >
@@ -526,7 +526,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           >
                             <td className="py-3.5 px-3.5 max-w-xs md:max-w-md">
                               <div className="flex items-start gap-2">
-                                {nestedSubtasks.length > 0 && (
+                                {nestedSubtasks.length > 0 ? (
                                   <button
                                     type="button"
                                     aria-expanded={isNestedExpanded}
@@ -542,6 +542,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                       aria-hidden="true"
                                     />
                                   </button>
+                                ) : (
+                                  <span aria-hidden="true" className="w-6 shrink-0" />
                                 )}
                                 <div className="min-w-0 flex-1">
                                   <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400 block">
@@ -597,12 +599,10 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 error={deliveryTraceState?.error}
                                 permissionDenied={deliveryTraceState?.permissionDenied}
                               />
-                              {releaseReadinessStateByTaskId && isReleaseRelevantStage(task) ? (
+                              {releaseReadinessStateByTaskId && isReleaseRelevantStage(task) && (
                                 <ReleaseReadinessSignal
                                   state={releaseReadinessStateByTaskId[task.id]}
                                 />
-                              ) : (
-                                <span className="text-xs text-stone-400">—</span>
                               )}
                             </td>
                             <td className="py-3.5 px-3.5 whitespace-nowrap">

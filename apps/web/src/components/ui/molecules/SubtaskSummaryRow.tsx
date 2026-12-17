@@ -101,97 +101,108 @@ export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-      {/* Left side: Area badge, Title, and Indicators */}
-      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-        {renderDeliveryBadge(subtask.deliveryArea)}
-        <EffortBadge effort={subtask.effort} />
+      {/* Left side: Two tidy lines (Area + Effort + Title above metadata badges) */}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="flex items-center gap-2 min-w-0">
+          {renderDeliveryBadge(subtask.deliveryArea)}
+          <EffortBadge effort={subtask.effort} />
 
-        <span
-          className={`font-semibold text-xs sm:text-sm truncate max-w-full ${
-            isCompleted
-              ? 'line-through text-stone-400 dark:text-stone-500'
-              : 'text-stone-900 dark:text-stone-100'
-          }`}
-        >
-          {subtask.title}
-        </span>
+          <span
+            className={`font-semibold text-xs sm:text-sm truncate ${
+              isCompleted
+                ? 'line-through text-stone-400 dark:text-stone-500'
+                : 'text-stone-900 dark:text-stone-100'
+            }`}
+          >
+            {subtask.title}
+          </span>
+        </div>
 
-        <FeatureScheduleConstraintBadge constraint={subtask.featureScheduleConstraint} />
+        {(subtask.featureScheduleConstraint ||
+          requirementCodes.length > 0 ||
+          scheduleHealth.label ||
+          hasDescription ||
+          hasUnreadComment ||
+          commentCount > 0 ||
+          isChangesRequested ||
+          dateRangeDisplay) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FeatureScheduleConstraintBadge constraint={subtask.featureScheduleConstraint} />
 
-        {requirementCodes.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1 shrink-0">
-            {requirementCodes.map((code) => (
+            {requirementCodes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 shrink-0">
+                {requirementCodes.map((code) => (
+                  <span
+                    key={code}
+                    className="rounded-md bg-[#F1F9DC] px-1.5 py-0.5 text-[11px] font-bold text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]"
+                  >
+                    {code}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {/* Schedule Health Badge */}
+            <TaskScheduleHealthBadge
+              status={scheduleHealth.status}
+              label={scheduleHealth.label}
+              compact={false}
+            />
+
+            {/* Micro Indicators */}
+            {hasDescription && (
               <span
-                key={code}
-                className="rounded-md bg-[#F1F9DC] px-1.5 py-0.5 text-[11px] font-bold text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]"
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
+                title="Has technical description"
               >
-                {code}
+                <FileText className="h-3.5 w-3.5 text-stone-400" />
               </span>
-            ))}
+            )}
+
+            {hasUnreadComment ? (
+              <span
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 text-stone-950 shadow-xs ring-1 ring-amber-500/50 animate-pulse"
+                title={`${unreadCommentCount} pesan baru di subtask ini`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>{commentCount}</span>
+                <span className="text-xs font-bold uppercase">• +{unreadCommentCount} Baru</span>
+              </span>
+            ) : commentCount > 0 ? (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border border-[#B1E743]/50"
+                title={`${commentCount} discussion comments`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>{commentCount}</span>
+              </span>
+            ) : null}
+
+            {isChangesRequested && (
+              <span
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-900"
+                title="Changes requested by reviewer"
+              >
+                <AlertCircle className="h-3.5 w-3.5" />
+                <span>Perbaiki</span>
+              </span>
+            )}
+
+            {dateRangeDisplay && (
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${
+                  scheduleHealth.isOverdue
+                    ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold'
+                    : 'bg-stone-100 text-stone-600 dark:bg-stone-800/80 dark:text-stone-400'
+                }`}
+                title={dateRangeDisplay}
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                <span>{dateRangeDisplay}</span>
+              </span>
+            )}
           </div>
         )}
-
-        {/* Schedule Health Badge */}
-        <TaskScheduleHealthBadge
-          status={scheduleHealth.status}
-          label={scheduleHealth.label}
-          compact={false}
-        />
-
-        {/* Micro Indicators */}
-        <div className="flex items-center gap-1.5 ml-0 sm:ml-1 shrink-0">
-          {hasDescription && (
-            <span
-              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300"
-              title="Has technical description"
-            >
-              <FileText className="h-3.5 w-3.5 text-stone-400" />
-            </span>
-          )}
-
-          {hasUnreadComment ? (
-            <span
-              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-bold bg-gradient-to-r from-amber-400 to-amber-500 text-stone-950 shadow-xs ring-1 ring-amber-500/50 animate-pulse"
-              title={`${unreadCommentCount} pesan baru di subtask ini`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>{commentCount}</span>
-              <span className="text-xs font-bold uppercase">• +{unreadCommentCount} Baru</span>
-            </span>
-          ) : commentCount > 0 ? (
-            <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-semibold bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border border-[#B1E743]/50"
-              title={`${commentCount} discussion comments`}
-            >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>{commentCount}</span>
-            </span>
-          ) : null}
-
-          {isChangesRequested && (
-            <span
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-900"
-              title="Changes requested by reviewer"
-            >
-              <AlertCircle className="h-3.5 w-3.5" />
-              <span>Perbaiki</span>
-            </span>
-          )}
-
-          {dateRangeDisplay && (
-            <span
-              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${
-                scheduleHealth.isOverdue
-                  ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold'
-                  : 'bg-stone-100 text-stone-600 dark:bg-stone-800/80 dark:text-stone-400'
-              }`}
-              title={dateRangeDisplay}
-            >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>{dateRangeDisplay}</span>
-            </span>
-          )}
-        </div>
       </div>
 
       {/* Right side: Assignee & Static Status Badge (clicks bubble to AccordionTrigger) */}

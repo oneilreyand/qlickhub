@@ -426,7 +426,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
       {/* Desktop folder navigation lives in the global sidebar; the drawer remains for mobile. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 space-y-4 lg:col-span-12">
-          <Card className="space-y-5 border-stone-200/90 p-4 dark:border-slate-700 dark:bg-[#14181d] sm:p-6">
+          <Card className="space-y-5 border-stone-200/90 p-4 dark:border-stone-800 dark:bg-[#1C1A19] sm:p-6">
             <TaskHubControlsBar
               selectedFolderName={selectedFolderName}
               visibleTasksCount={visibleTasks.length}
