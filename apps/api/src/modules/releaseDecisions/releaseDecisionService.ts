@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Op, type Transaction } from 'sequelize';
+import { isPlanner } from '../../policies/shared.js';
 import type {
   CancelQaSignOffInput,
   CancelReleaseDecisionInput,
@@ -150,7 +151,7 @@ async function resolveReleaseNotificationRecipients(params: {
     ...(params.extraRecipientIds ?? []),
     ...developerSubtasks.map((task) => task.assigneeId),
     ...activeWorkspaceMembers
-      .filter((member) => ['owner', 'admin', 'po'].includes(member.role))
+      .filter((member) => isPlanner(member.role))
       .map((member) => member.userId),
   ].filter((recipientId): recipientId is string =>
     Boolean(recipientId && recipientId !== params.actorId && activeMemberIds.has(recipientId)),

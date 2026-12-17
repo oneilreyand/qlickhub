@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import { taskController } from './taskController.js';
 import { taskLinkController } from './taskLinkController.js';
 import { taskBlockerController } from './taskBlockerController.js';
@@ -26,17 +27,15 @@ taskRoutes.get(
   requireWorkspaceMember(['owner', 'admin', 'po', 'dev', 'qa']),
   (req, res, next) => taskController.getTask(req, res, next),
 );
-taskRoutes.delete('/:taskId', requireWorkspaceMember(['owner', 'admin', 'po']), (req, res, next) =>
+taskRoutes.delete('/:taskId', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
   taskController.deleteTask(req, res, next),
 );
 
 taskRoutes.get('/:taskId/subtasks', requireWorkspaceMember(), (req, res, next) =>
   taskController.listSubtasks(req, res, next),
 );
-taskRoutes.post(
-  '/:taskId/subtasks',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskController.createSubtask(req, res, next),
+taskRoutes.post('/:taskId/subtasks', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskController.createSubtask(req, res, next),
 );
 
 taskRoutes.get(
@@ -77,14 +76,12 @@ taskRoutes.get(
   requireTaskReadAccess(),
   (req, res) => taskRelationController.list(req, res),
 );
-taskRoutes.post(
-  '/:taskId/relations',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res) => taskRelationController.create(req, res),
+taskRoutes.post('/:taskId/relations', requireWorkspaceMember(PLANNER_ROLES), (req, res) =>
+  taskRelationController.create(req, res),
 );
 taskRoutes.delete(
   '/:taskId/relations/:relationId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   (req, res) => taskRelationController.remove(req, res),
 );
 
@@ -123,24 +120,20 @@ taskRoutes.get(
   requireTaskReadAccess(),
   (req, res, next) => taskLinkController.listTaskLinks(req, res, next),
 );
-taskRoutes.post(
-  '/:taskId/links',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskLinkController.createTaskLink(req, res, next),
+taskRoutes.post('/:taskId/links', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskLinkController.createTaskLink(req, res, next),
 );
-taskRoutes.put(
-  '/:taskId/links/reorder',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskLinkController.reorderTaskLinks(req, res, next),
+taskRoutes.put('/:taskId/links/reorder', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskLinkController.reorderTaskLinks(req, res, next),
 );
 taskRoutes.patch(
   '/:taskId/links/:linkId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   (req, res, next) => taskLinkController.updateTaskLink(req, res, next),
 );
 taskRoutes.delete(
   '/:taskId/links/:linkId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   (req, res, next) => taskLinkController.deleteTaskLink(req, res, next),
 );
 
@@ -154,10 +147,8 @@ taskRoutes.patch(
   requireWorkspaceMember(['owner', 'admin', 'po', 'dev', 'qa']),
   (req, res, next) => taskController.updateTaskStatus(req, res, next),
 );
-taskRoutes.put(
-  '/:taskId/move',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskController.moveTask(req, res, next),
+taskRoutes.put('/:taskId/move', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskController.moveTask(req, res, next),
 );
 taskRoutes.post(
   '/:taskId/complete',
@@ -175,13 +166,9 @@ taskRoutes.post('/:taskId/complete-qa-review', requireWorkspaceMember(['qa']), (
 taskRoutes.post('/:taskId/claim', requireWorkspaceMember(['dev', 'qa']), (req, res, next) =>
   taskController.claimTask(req, res, next),
 );
-taskRoutes.post(
-  '/:taskId/release',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskController.releaseTask(req, res, next),
+taskRoutes.post('/:taskId/release', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskController.releaseTask(req, res, next),
 );
-taskRoutes.post(
-  '/:taskId/reassign',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
-  (req, res, next) => taskController.reassignTask(req, res, next),
+taskRoutes.post('/:taskId/reassign', requireWorkspaceMember(PLANNER_ROLES), (req, res, next) =>
+  taskController.reassignTask(req, res, next),
 );

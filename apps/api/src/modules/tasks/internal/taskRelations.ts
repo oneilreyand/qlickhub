@@ -8,6 +8,7 @@ import {
   WorkspaceModel,
 } from '../../../db/models/index.js';
 import { assertTaskAccessForActor, requireTask } from './taskAccess.js';
+import { PLANNER_ROLES } from '../../../policies/shared.js';
 import { logActivity } from './taskLifecycle.js';
 
 /**
@@ -18,7 +19,8 @@ import { logActivity } from './taskLifecycle.js';
  *   when the reader may read that task too; otherwise only type and date range (AUTH-011).
  */
 
-const PLANNER = new Set(['owner', 'admin', 'po']);
+const isPlannerString = (role: string): boolean =>
+  (PLANNER_ROLES as readonly string[]).includes(role);
 const TASK_ATTRS = [
   'id',
   'workspaceId',
@@ -50,7 +52,7 @@ async function canActorReadTask(
 ): Promise<boolean> {
   const role = roles.get(task.workspaceId);
   if (!role) return false;
-  if (PLANNER.has(role)) return true;
+  if (isPlannerString(role)) return true;
   try {
     await assertTaskAccessForActor(task.workspaceId, task, actorId, role as 'dev' | 'qa');
     return true;
@@ -142,7 +144,7 @@ export async function listTaskRelations(
         direction: outgoing ? 'outgoing' : 'incoming',
         other: described.get(outgoing ? relation.targetTaskId : relation.sourceTaskId)!,
         createdAt: relation.createdAt.toISOString(),
-        canDelete: PLANNER.has(roles.get(relation.workspaceId) ?? ''),
+        canDelete: isPlannerString(roles.get(relation.workspaceId) ?? ''),
       };
     });
 }

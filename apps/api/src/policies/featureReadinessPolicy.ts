@@ -1,5 +1,5 @@
-import type { WorkspaceRole } from '@qlick/contracts';
-import type { RequirementFindingTriageGroup } from '@qlick/contracts';
+import type { RequirementFindingTriageGroup, WorkspaceRole } from '@qlick/contracts';
+import { isPlanner } from './shared.js';
 
 export function triageGroupForRole(role: WorkspaceRole): RequirementFindingTriageGroup {
   if (role === 'dev') return 'development';
@@ -15,7 +15,7 @@ export function assertCanGovernRequirementFindingDispute(role: WorkspaceRole): v
 }
 
 export function assertCanResolveRequirementFinding(role: WorkspaceRole): void {
-  if (['owner', 'admin', 'po'].includes(role)) return;
+  if (isPlanner(role)) return;
   throw new Error('FORBIDDEN: Only a Planner can resolve or reopen a Requirement finding.');
 }
 
@@ -31,7 +31,7 @@ export function assertCanSubmitFeatureReadinessReview(
 }
 
 export function assertCanEstablishFeatureReadinessBaseline(role: WorkspaceRole): void {
-  if (['owner', 'admin', 'po'].includes(role)) return;
+  if (isPlanner(role)) return;
   throw new Error('FORBIDDEN: Only a Planner can establish a Feature readiness baseline.');
 }
 

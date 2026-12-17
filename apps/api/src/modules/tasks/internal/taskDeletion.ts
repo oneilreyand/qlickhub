@@ -14,6 +14,7 @@
  */
 
 import { Op } from 'sequelize';
+import { isPlanner } from '../../../policies/shared.js';
 import { sequelize } from '../../../db/sequelize.js';
 import {
   TaskModel,
@@ -44,7 +45,7 @@ export async function deleteTaskImpl(
       transaction,
     });
 
-    if (!membership || !['owner', 'admin', 'po'].includes(membership.role)) {
+    if (!membership || !isPlanner(membership.role)) {
       throw new Error('FORBIDDEN: Only planners can delete tasks.');
     }
 

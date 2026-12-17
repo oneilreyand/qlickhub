@@ -42,10 +42,10 @@ export const loginRateLimiter = rateLimit({
 
 // Credential recovery (audit E4): limit unauthenticated forgot/reset attempts per client IP to slow
 // email flooding and reset-token guessing. Responses stay generic; only the 429 reveals throttling.
-export const FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-export const FORGOT_PASSWORD_RATE_LIMIT_PRODUCTION_MAX = 5;
-export const RESET_PASSWORD_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
-export const RESET_PASSWORD_RATE_LIMIT_PRODUCTION_MAX = 10;
+const FORGOT_PASSWORD_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const FORGOT_PASSWORD_RATE_LIMIT_PRODUCTION_MAX = 5;
+const RESET_PASSWORD_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const RESET_PASSWORD_RATE_LIMIT_PRODUCTION_MAX = 10;
 
 export interface CredentialRecoveryRateLimiterOptions {
   identifier: 'forgot-password' | 'reset-password';

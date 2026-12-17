@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { WorkspaceModel } from '../../db/models/workspace.js';
+import { sendProblem } from '../problemDetails.js';
 
 const workspacePath = /\/(?:workspaces|projects)\/([0-9a-f-]{36})(?:\/|$)/i;
 
@@ -20,13 +21,13 @@ export const rejectArchivedWorkspaceMutation = async (
       attributes: ['id', 'archivedAt'],
     });
     if (workspace?.archivedAt) {
-      return res.status(409).json({
-        type: 'https://api.qa-hub.com/errors/workspace-archived',
-        title: 'Workspace Archived',
-        status: 409,
-        detail: 'This Workspace is archived and read-only. Restore it before making changes.',
-        code: 'WORKSPACE_ARCHIVED',
-      });
+      return sendProblem(
+        res,
+        409,
+        'Workspace Archived',
+        'This Workspace is archived and read-only. Restore it before making changes.',
+        'WORKSPACE_ARCHIVED',
+      );
     }
     return next();
   } catch (error) {

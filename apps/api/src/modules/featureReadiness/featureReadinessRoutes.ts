@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import {
   createFeatureReadinessBaseline,
   createFeatureReadinessReview,
@@ -31,7 +32,7 @@ featureReadinessRoutes.post(
 );
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/baselines',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   createFeatureReadinessBaseline,
 );
 
@@ -63,6 +64,6 @@ featureReadinessRoutes.post(
 );
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/findings/:findingId/status-events',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   changeRequirementFindingStatus,
 );

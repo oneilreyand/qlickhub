@@ -1,6 +1,24 @@
+import type { Request, RequestHandler } from 'express';
 import { TaskModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
+
+/**
+ * Wraps an Express middleware so it only runs when `isEnabled(req)` returns a truthy value;
+ * otherwise passes straight through to `next()`.
+ */
+export function guardEnabled(
+  isEnabled: (req: Request) => unknown,
+  middleware: RequestHandler,
+): RequestHandler {
+  return (req, res, next) => {
+    if (!isEnabled(req)) {
+      next();
+      return;
+    }
+    middleware(req, res, next);
+  };
+}
 
 export interface McpMutationOptions {
   clientId?: string;

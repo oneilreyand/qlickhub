@@ -39,8 +39,8 @@ import {
   assertCanCreateTask,
   assertCanMutateTask,
   assertCanMoveTask,
-  isPlanner,
 } from '../../../policies/taskPolicy.js';
+import { isPlanner } from '../../../policies/shared.js';
 import { fcmService } from '../../../services/fcmService.js';
 import {
   CreateTaskInput,
@@ -150,7 +150,7 @@ export async function assertRoleMatchesDeliveryArea(
   const specialties = (
     (membership as unknown as { specialties?: WorkspaceMemberSpecialtyModel[] }).specialties || []
   ).map((row) => row.specialty);
-  const isPlannerRole = ['owner', 'admin', 'po'].includes(targetRole);
+  const isPlannerRole = isPlanner(targetRole);
   const isDevArea =
     deliveryArea === 'frontend' ||
     deliveryArea === 'backend' ||

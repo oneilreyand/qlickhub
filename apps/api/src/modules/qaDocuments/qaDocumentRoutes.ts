@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import {
   listWorkspaceDocuments,
@@ -52,7 +53,7 @@ qaDocumentRoutes.get(
 
 qaDocumentRoutes.put(
   '/workspaces/:workspaceId/tasks/:taskId/product-brief',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   upsertProductBrief,
 );
 

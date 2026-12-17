@@ -32,7 +32,7 @@ import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { folderService } from '../folders/folderService.js';
 import { parseOrBadRequest } from './mcpValidation.js';
 
-export async function requirePlannerMember(workspaceId: string, actorId: string) {
+async function requirePlannerMember(workspaceId: string, actorId: string) {
   const membership = await requireActiveMember(workspaceId, actorId);
   if (!isPlanner(membership.role)) {
     throw new Error('FORBIDDEN: Only a Planner (owner, admin, or po) can access planning tools.');

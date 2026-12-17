@@ -1,7 +1,7 @@
 import type { WorkspaceRole } from '@qlick/contracts';
 import { isPlanner } from './shared.js';
 
-export class TaskLinkAuthorizationError extends Error {
+class TaskLinkAuthorizationError extends Error {
   readonly status = 403;
   constructor(message: string) {
     super(message);

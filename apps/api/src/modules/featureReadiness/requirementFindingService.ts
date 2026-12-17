@@ -34,6 +34,7 @@ import {
   assertCanResolveRequirementFinding,
   triageGroupForRole,
 } from '../../policies/featureReadinessPolicy.js';
+import { isPlanner } from '../../policies/shared.js';
 import { iso } from '../../utils/dateUtils.js';
 
 const TRIAGE_GROUPS: RequirementFindingTriageGroup[] = ['product', 'development', 'qa'];
@@ -398,7 +399,7 @@ class RequirementFindingService {
         canParticipateTriage: true,
         triageGroup: triageGroupForRole(role),
         canGovernDispute: role === 'owner' || role === 'admin',
-        canResolve: ['owner', 'admin', 'po'].includes(role),
+        canResolve: isPlanner(role),
       },
     });
   }

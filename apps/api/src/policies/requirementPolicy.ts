@@ -1,8 +1,6 @@
 import { WorkspaceRole } from '@qlick/contracts';
 import { isPlanner } from './shared.js';
 
-export { isPlanner };
-
 export function assertCanReadRequirements(role: WorkspaceRole): void {
   if (!role) {
     throw new Error('FORBIDDEN: You must be a workspace member to view requirements.');

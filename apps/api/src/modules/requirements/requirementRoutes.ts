@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import {
   listWorkspaceRequirements,
   getRequirementDetail,
@@ -35,13 +36,13 @@ requirementRoutes.get(
 
 requirementRoutes.post(
   '/workspaces/:workspaceId/requirements',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   createRequirement,
 );
 
 requirementRoutes.patch(
   '/workspaces/:workspaceId/requirements/:requirementId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   updateRequirement,
 );
 
@@ -53,13 +54,13 @@ requirementRoutes.get(
 
 requirementRoutes.post(
   '/workspaces/:workspaceId/requirements/:requirementId/acceptance-criteria',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   createAcceptanceCriterion,
 );
 
 requirementRoutes.patch(
   '/workspaces/:workspaceId/requirements/:requirementId/acceptance-criteria/:criterionId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   updateAcceptanceCriterion,
 );
 
@@ -73,18 +74,18 @@ requirementRoutes.get(
 
 requirementRoutes.post(
   '/workspaces/:workspaceId/tasks/:taskId/requirements',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   linkRequirementToTask,
 );
 
 requirementRoutes.post(
   '/workspaces/:workspaceId/tasks/:taskId/requirements/bulk-correction',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   bulkCorrectTaskRequirements,
 );
 
 requirementRoutes.delete(
   '/workspaces/:workspaceId/tasks/:taskId/requirements/:requirementId',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   unlinkRequirementFromTask,
 );

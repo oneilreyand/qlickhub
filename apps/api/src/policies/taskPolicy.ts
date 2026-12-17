@@ -8,7 +8,19 @@ import {
 } from '@qlick/contracts';
 import { isPlanner } from './shared.js';
 
-export { isPlanner };
+function hasForbiddenPlanningFieldChange(input: UpdateTaskInput): boolean {
+  return (
+    input.title !== undefined ||
+    input.assigneeId !== undefined ||
+    input.priority !== undefined ||
+    input.deliveryArea !== undefined ||
+    input.effort !== undefined ||
+    input.folderId !== undefined ||
+    input.parentTaskId !== undefined ||
+    input.startDate !== undefined ||
+    input.dueDate !== undefined
+  );
+}
 
 /** ADR-038. Shared by the available queue and claim; legacy unclassified cannot self-claim. */
 export function claimableDeliveryAreas(
@@ -133,17 +145,7 @@ export function assertCanMutateTask(
     }
 
     // Check forbidden planning field changes for developers
-    if (
-      input.title !== undefined ||
-      input.assigneeId !== undefined ||
-      input.priority !== undefined ||
-      input.deliveryArea !== undefined ||
-      input.effort !== undefined ||
-      input.folderId !== undefined ||
-      input.parentTaskId !== undefined ||
-      input.startDate !== undefined ||
-      input.dueDate !== undefined
-    ) {
+    if (hasForbiddenPlanningFieldChange(input)) {
       throw new Error(
         'FORBIDDEN: Developers cannot modify subtask planning fields (title, assignee, priority, delivery area, effort, folder, or schedule dates).',
       );
@@ -181,17 +183,7 @@ export function assertCanMutateTask(
     }
 
     // Check forbidden planning field changes for QA
-    if (
-      input.title !== undefined ||
-      input.assigneeId !== undefined ||
-      input.priority !== undefined ||
-      input.deliveryArea !== undefined ||
-      input.effort !== undefined ||
-      input.folderId !== undefined ||
-      input.parentTaskId !== undefined ||
-      input.startDate !== undefined ||
-      input.dueDate !== undefined
-    ) {
+    if (hasForbiddenPlanningFieldChange(input)) {
       throw new Error(
         'FORBIDDEN: QA members cannot modify subtask planning fields (title, assignee, priority, delivery area, effort, folder, or schedule dates).',
       );

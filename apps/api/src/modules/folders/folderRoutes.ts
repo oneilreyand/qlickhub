@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import {
   getFolderTree,
   createFolder,
@@ -19,7 +20,7 @@ folderRoutes.get('/', requireWorkspaceMember(), getFolderTree);
 folderRoutes.get('/tree', requireWorkspaceMember(), getFolderTree);
 
 // Folder mutations (requires owner, admin, or po role)
-const requireFolderAdmin = requireWorkspaceMember(['owner', 'admin', 'po']);
+const requireFolderAdmin = requireWorkspaceMember(PLANNER_ROLES);
 
 folderRoutes.post('/', requireFolderAdmin, createFolder);
 folderRoutes.patch('/:folderId', requireFolderAdmin, updateFolder);

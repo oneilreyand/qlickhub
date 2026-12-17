@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../../http/middleware/authenticate.js';
 import { requireTaskReadAccess } from '../../http/middleware/requireTaskReadAccess.js';
 import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
+import { PLANNER_ROLES } from '../../policies/shared.js';
 import {
   cancelQaSignOff,
   cancelReleaseDecision,
@@ -39,11 +40,11 @@ releaseDecisionRoutes.post(
 );
 releaseDecisionRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/release-decisions',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   createReleaseDecision,
 );
 releaseDecisionRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/release-decisions/:releaseDecisionId/cancellation',
-  requireWorkspaceMember(['owner', 'admin', 'po']),
+  requireWorkspaceMember(PLANNER_ROLES),
   cancelReleaseDecision,
 );

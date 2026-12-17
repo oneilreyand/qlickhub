@@ -1,4 +1,5 @@
 import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
+import { UUID_PROP } from './mcpValidation.js';
 import {
   BUG_SEVERITY_KPI_LABELS,
   BugEnvironmentSchema,
@@ -77,12 +78,6 @@ const WRITE_IDEMPOTENT = {
   openWorldHint: false,
 };
 
-const UUID_PROP = (description: string) => ({
-  type: 'string',
-  format: 'uuid',
-  description,
-});
-
 const NULLABLE_UUID_PROP = (description: string) => ({
   anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
   description,
@@ -121,7 +116,7 @@ interface WriteToolSpec {
   ) => Promise<unknown>;
 }
 
-export const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
+const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
   {
     name: 'add_comment',
     title: 'Add comment on a Feature or Subtask',
