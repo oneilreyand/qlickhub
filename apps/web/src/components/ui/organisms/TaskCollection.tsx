@@ -1,7 +1,13 @@
 import React from 'react';
 import { FeaturePlanningStageBadge } from '../molecules/FeaturePlanningStageBadge';
 import { ChevronDown, ChevronRight, Calendar, Folder, ChevronsUpDown } from 'lucide-react';
-import type { Task, FolderTreeNode, TaskStatus, ParentTaskDeliveryTrace } from '@qlick/contracts';
+import type {
+  Task,
+  FolderTreeNode,
+  TaskStatus,
+  ParentTaskDeliveryTrace,
+  DeliveryArea,
+} from '@qlick/contracts';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Skeleton } from '../atoms/Skeleton';
@@ -11,6 +17,8 @@ import { DeliveryTraceSignal } from '../molecules/DeliveryTraceSignal';
 import { ReleaseReadinessSignal } from '../molecules/ReleaseReadinessSignal';
 import type { ReleaseReadinessStateMap } from '../../../lib/hooks/useReleaseReadinessMap';
 import { isReleaseRelevantStage } from '../../../lib/utils/featureStages';
+
+export type TaskCollectionGroupBy = 'status' | 'folder' | 'priority';
 
 export interface TaskDeliveryTraceRowState {
   trace: ParentTaskDeliveryTrace | null;
@@ -37,6 +45,21 @@ const statusGroups: { status: TaskStatus; label: string }[] = [
   { status: 'done', label: 'Selesai' },
   { status: 'canceled', label: 'Dibatalkan' },
 ];
+
+const priorityGroups: { priority: Task['priority']; label: string }[] = [
+  { priority: 'urgent', label: 'Prioritas Mendesak' },
+  { priority: 'high', label: 'Prioritas Tinggi' },
+  { priority: 'medium', label: 'Prioritas Sedang' },
+  { priority: 'low', label: 'Prioritas Rendah' },
+];
+
+const AREA_SHORT: Record<DeliveryArea, string> = {
+  backend: 'BE',
+  frontend: 'FE',
+  mobile: 'MOB',
+  fullstack: 'FS',
+  qa: 'QA',
+};
 
 function isActivationKey(event: React.KeyboardEvent) {
   return event.key === 'Enter' || event.key === ' ';
@@ -149,48 +172,121 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
   onSelect,
 }) => {
   const folderMap = React.useMemo(() => buildFolderMap(folders), [folders]);
-  const [collapsedStatuses, setCollapsedStatuses] = React.useState<Set<TaskStatus>>(new Set());
-  const groupedTasks = React.useMemo(
-    () =>
-      statusGroups
+  const [groupBy, setGroupBy] = React.useState<TaskCollectionGroupBy>('status');
+  const [collapsedGroups, setCollapsedGroups] = React.useState<Set<string>>(new Set());
+  const [expandedFeatureIds, setExpandedFeatureIds] = React.useState<Set<string>>(new Set());
+
+  const groupedTasks = React.useMemo(() => {
+    if (groupBy === 'priority') {
+      return priorityGroups
         .map((group) => ({
-          ...group,
-          tasks: tasks.filter((task) => task.status === group.status),
+          key: group.priority,
+          label: group.label,
+          tasks: tasks.filter((task) => task.priority === group.priority),
         }))
-        .filter((group) => group.tasks.length > 0),
-    [tasks],
-  );
+        .filter((group) => group.tasks.length > 0);
+    }
+
+    if (groupBy === 'folder') {
+      const buckets = new Map<string, { key: string; label: string; tasks: Task[] }>();
+      for (const task of tasks) {
+        const key = task.folderId || '__unfiled__';
+        const label = task.folderId ? folderMap.get(task.folderId) || 'Folder' : 'Tanpa Folder';
+        const existing = buckets.get(key);
+        if (existing) existing.tasks.push(task);
+        else buckets.set(key, { key, label, tasks: [task] });
+      }
+      return Array.from(buckets.values()).sort((a, b) => {
+        if (a.key === '__unfiled__') return 1;
+        if (b.key === '__unfiled__') return -1;
+        return a.label.localeCompare(b.label, 'id');
+      });
+    }
+
+    return statusGroups
+      .map((group) => ({
+        key: group.status,
+        label: group.label,
+        tasks: tasks.filter((task) => task.status === group.status),
+      }))
+      .filter((group) => group.tasks.length > 0);
+  }, [tasks, groupBy, folderMap]);
 
   const isAllCollapsed =
-    groupedTasks.length > 0 && groupedTasks.every((group) => collapsedStatuses.has(group.status));
+    groupedTasks.length > 0 && groupedTasks.every((group) => collapsedGroups.has(group.key));
 
   const toggleCollapseAll = () => {
     if (isAllCollapsed) {
-      setCollapsedStatuses(new Set());
+      setCollapsedGroups(new Set());
     } else {
-      setCollapsedStatuses(new Set(groupedTasks.map((group) => group.status)));
+      setCollapsedGroups(new Set(groupedTasks.map((group) => group.key)));
     }
   };
 
-  const toggleStatus = (status: TaskStatus) => {
-    setCollapsedStatuses((current) => {
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((current) => {
       const next = new Set(current);
-      if (next.has(status)) next.delete(status);
-      else next.add(status);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleNestedSubtasks = (featureId: string) => {
+    setExpandedFeatureIds((current) => {
+      const next = new Set(current);
+      if (next.has(featureId)) next.delete(featureId);
+      else next.add(featureId);
       return next;
     });
   };
 
   return (
     <div className="min-w-0 max-w-full space-y-3">
-      {/* Collapse / Expand All Toolbar */}
+      {/* Group By + Collapse / Expand All Toolbar */}
       {!isLoading && !error && tasks.length > 0 && groupedTasks.length > 0 && (
-        <div className="flex items-center justify-between border-b border-stone-200/80 pb-2 dark:border-stone-800/80">
-          <div className="text-xs text-stone-500 dark:text-stone-400 font-medium">
-            <span className="font-bold text-stone-700 dark:text-stone-300">
-              {groupedTasks.length}
-            </span>{' '}
-            grup status
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-2 dark:border-stone-800/80">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="text-xs text-stone-500 dark:text-stone-400 font-medium">
+              <span className="font-bold text-stone-700 dark:text-stone-300">
+                {groupedTasks.length}
+              </span>{' '}
+              {groupBy === 'status'
+                ? 'grup status'
+                : groupBy === 'folder'
+                  ? 'grup folder'
+                  : 'grup prioritas'}
+            </div>
+            <div
+              role="group"
+              aria-label="Kelompokkan Feature berdasarkan"
+              className="flex items-center gap-0.5 rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 dark:border-stone-700 dark:bg-stone-800/80"
+            >
+              {(
+                [
+                  ['status', 'Status'],
+                  ['folder', 'Folder'],
+                  ['priority', 'Prioritas'],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={groupBy === mode}
+                  onClick={() => {
+                    setGroupBy(mode);
+                    setCollapsedGroups(new Set());
+                  }}
+                  className={`rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                    groupBy === mode
+                      ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs'
+                      : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
           <Button
             variant="ghost"
@@ -215,13 +311,13 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
               </Card>
             ))
           : groupedTasks.map((group) => {
-              const isCollapsed = collapsedStatuses.has(group.status);
+              const isCollapsed = collapsedGroups.has(group.key);
               return (
-                <section key={group.status} className="space-y-2">
+                <section key={group.key} className="space-y-2">
                   <button
                     type="button"
                     className="flex min-h-11 w-full items-center justify-between rounded-xl bg-stone-100 px-3 text-left text-xs font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-200"
-                    onClick={() => toggleStatus(group.status)}
+                    onClick={() => toggleGroup(group.key)}
                     aria-expanded={!isCollapsed}
                   >
                     <span>
@@ -237,6 +333,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                         ? folderMap.get(task.folderId) || 'Folder'
                         : 'Tanpa Folder';
                       const deliveryTraceState = deliveryTraceStateByTaskId[task.id];
+                      const nestedSubtasks = task.subtasks ?? [];
+                      const isNestedExpanded = expandedFeatureIds.has(task.id);
                       return (
                         <Card
                           key={task.id}
@@ -266,6 +364,52 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                             {task.title}
                           </p>
                           {renderSubtaskSummary(task.subtaskSummary)}
+                          {nestedSubtasks.length > 0 && (
+                            <div>
+                              <button
+                                type="button"
+                                aria-expanded={isNestedExpanded}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleNestedSubtasks(task.id);
+                                }}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
+                              >
+                                <ChevronRight
+                                  className={`h-3.5 w-3.5 transition-transform ${isNestedExpanded ? 'rotate-90' : ''}`}
+                                  aria-hidden="true"
+                                />
+                                <span>
+                                  {isNestedExpanded ? 'Sembunyikan' : 'Lihat'}{' '}
+                                  {nestedSubtasks.length} subtask
+                                </span>
+                              </button>
+                              {isNestedExpanded && (
+                                <ul className="mt-2 space-y-1.5 border-l-2 border-[#B1E743]/60 pl-3">
+                                  {nestedSubtasks.map((sub) => (
+                                    <li key={sub.id}>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          onSelect(sub);
+                                        }}
+                                        className="flex w-full items-center justify-between gap-2 rounded-lg bg-stone-50/80 px-2.5 py-1.5 text-left text-xs hover:bg-stone-100 dark:bg-stone-900/60 dark:hover:bg-stone-800"
+                                      >
+                                        <span className="min-w-0 truncate font-medium text-stone-800 dark:text-stone-200">
+                                          {sub.deliveryArea
+                                            ? `[${AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}] `
+                                            : ''}
+                                          {sub.title}
+                                        </span>
+                                        <TaskStatusBadge state={sub.status} />
+                                      </button>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                          )}
                           <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-400">
                             <span>Tahap</span>
                             <FeaturePlanningStageBadge task={task} />
@@ -355,15 +499,17 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                   </tr>
                 ))
               : groupedTasks.flatMap((group) => {
-                  const isCollapsed = collapsedStatuses.has(group.status);
+                  const isCollapsed = collapsedGroups.has(group.key);
                   const taskRows = isCollapsed
                     ? []
-                    : group.tasks.map((task) => {
+                    : group.tasks.flatMap((task) => {
                         const folderName = task.folderId
                           ? folderMap.get(task.folderId) || 'Folder'
                           : 'Tanpa Folder';
                         const deliveryTraceState = deliveryTraceStateByTaskId[task.id];
-                        return (
+                        const nestedSubtasks = task.subtasks ?? [];
+                        const isNestedExpanded = expandedFeatureIds.has(task.id);
+                        const parentRow = (
                           <tr
                             key={task.id}
                             tabIndex={0}
@@ -379,22 +525,43 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                             }`}
                           >
                             <td className="py-3.5 px-3.5 max-w-xs md:max-w-md">
-                              <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400 block">
-                                {task.id.substring(0, 8)}
-                              </span>
-                              <p className="font-bold text-stone-900 dark:text-stone-100 leading-snug break-words text-sm">
-                                {task.title}
-                              </p>
-                              {task.description && (
-                                <p className="text-xs text-stone-600 dark:text-stone-400 truncate max-w-xs mt-0.5">
-                                  {stripMarkdown(task.description)}
-                                </p>
-                              )}
-                              {renderSubtaskSummary(task.subtaskSummary)}
-                              <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                                <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                                <span className="max-w-[180px] truncate">{folderName}</span>
-                              </span>
+                              <div className="flex items-start gap-2">
+                                {nestedSubtasks.length > 0 && (
+                                  <button
+                                    type="button"
+                                    aria-expanded={isNestedExpanded}
+                                    aria-label={`${isNestedExpanded ? 'Tutup' : 'Buka'} subtask ${task.title}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      toggleNestedSubtasks(task.id);
+                                    }}
+                                    className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-stone-200 bg-stone-50 text-stone-600 transition-colors hover:border-[#7CB518] hover:bg-[#F1F9DC] hover:text-[#141413] dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 dark:hover:border-[#B1E743] dark:hover:bg-[#253014] dark:hover:text-[#B1E743]"
+                                  >
+                                    <ChevronRight
+                                      className={`h-3.5 w-3.5 transition-transform ${isNestedExpanded ? 'rotate-90' : ''}`}
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400 block">
+                                    {task.id.substring(0, 8)}
+                                  </span>
+                                  <p className="font-bold text-stone-900 dark:text-stone-100 leading-snug break-words text-sm">
+                                    {task.title}
+                                  </p>
+                                  {task.description && (
+                                    <p className="text-xs text-stone-600 dark:text-stone-400 truncate max-w-xs mt-0.5">
+                                      {stripMarkdown(task.description)}
+                                    </p>
+                                  )}
+                                  {renderSubtaskSummary(task.subtaskSummary)}
+                                  <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                                    <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                                    <span className="max-w-[180px] truncate">{folderName}</span>
+                                  </span>
+                                </div>
+                              </div>
                             </td>
                             <td className="py-3.5 px-3.5 whitespace-nowrap">
                               {task.startDate || task.dueDate ? (
@@ -459,17 +626,64 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                             </td>
                           </tr>
                         );
+
+                        if (!isNestedExpanded || nestedSubtasks.length === 0) {
+                          return [parentRow];
+                        }
+
+                        const childRows = nestedSubtasks.map((sub) => (
+                          <tr
+                            key={`nested-${sub.id}`}
+                            onClick={() => onSelect(sub)}
+                            className="cursor-pointer bg-stone-50/50 transition hover:bg-[#F1F9DC]/40 dark:bg-stone-900/40 dark:hover:bg-[#253014]/40"
+                          >
+                            <td className="py-2 pl-10 pr-3.5">
+                              <div className="flex items-center gap-2 border-l-2 border-[#B1E743]/70 pl-3 text-xs">
+                                {sub.deliveryArea && (
+                                  <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+                                    {AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}
+                                  </span>
+                                )}
+                                <span className="font-semibold text-stone-800 dark:text-stone-200">
+                                  {sub.title}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-2 px-3.5 text-xs text-stone-500 dark:text-stone-400 whitespace-nowrap">
+                              {sub.startDate || sub.dueDate
+                                ? `${sub.startDate || '—'} → ${sub.dueDate || '—'}`
+                                : '—'}
+                            </td>
+                            <td className="py-2 px-3.5 text-xs text-stone-400">Subtask</td>
+                            <td className="py-2 px-3.5 text-xs text-stone-400">—</td>
+                            <td className="py-2 px-3.5 whitespace-nowrap">
+                              <TaskStatusBadge state={sub.status} />
+                            </td>
+                            <td className="py-2 px-2 text-right whitespace-nowrap">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                aria-label={`Buka subtask ${sub.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onSelect(sub);
+                                }}
+                              >
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </Button>
+                            </td>
+                          </tr>
+                        ));
+
+                        return [parentRow, ...childRows];
                       });
                   return [
-                    <tr
-                      key={`${group.status}-header`}
-                      className="bg-stone-50/70 dark:bg-stone-900/70"
-                    >
+                    <tr key={`${group.key}-header`} className="bg-stone-50/70 dark:bg-stone-900/70">
                       <td colSpan={6} className="p-0">
                         <button
                           type="button"
                           className="flex min-h-11 w-full items-center justify-between px-3.5 text-left text-xs font-bold text-stone-700 dark:text-stone-200"
-                          onClick={() => toggleStatus(group.status)}
+                          onClick={() => toggleGroup(group.key)}
                           aria-expanded={!isCollapsed}
                         >
                           <span>

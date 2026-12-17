@@ -471,12 +471,14 @@ export const TaskHubDashboardTemplate: React.FC = () => {
                 features={visibleTasks}
                 selectedFeatureId={kanbanFeatureId}
                 isLoadingFeatures={isTaskLoading}
+                defaultBoardMode={kanbanFeatureId ? 'subtasks' : 'features'}
                 onSelectFeature={(featureId) => updateTaskHubQuery({ kanbanFeatureId: featureId })}
                 onSelect={handleSelectTask}
               />
             ) : (
               <TaskHubSchedule
                 tasks={visibleTasks}
+                folders={folders}
                 isLoading={isTaskLoading}
                 onSelect={handleSelectTask}
               />
@@ -549,7 +551,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
           });
         }}
       />
-
     </div>
   );
 };

@@ -223,5 +223,38 @@ describe('Task Hub visual views', () => {
       'bg-white',
       'dark:bg-[#151a20]',
     );
+    expect(screen.getByRole('tab', { name: 'Timeline Gantt' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('tab', { name: 'Ringkasan Kartu' }));
+    expect(screen.getByText(/Mulai:/)).toBeInTheDocument();
+    expect(screen.getByText(/Tenggat:/)).toBeInTheDocument();
+  });
+
+  it('renders Feature Kanban cards in defaultBoardMode="features" and switches to subtask scope', () => {
+    const onSelectFeature = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <TaskHubKanbanBoard
+        workspaceId={feature.workspaceId}
+        features={[feature]}
+        selectedFeatureId={null}
+        isLoadingFeatures={false}
+        defaultBoardMode="features"
+        onSelectFeature={onSelectFeature}
+        onSelect={onSelect}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Semua Feature (1)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Sistem Manajemen Tugas/i }));
+    expect(onSelect).toHaveBeenCalledWith(feature);
+
+    fireEvent.click(screen.getByRole('button', { name: /Lihat Kanban Subtask/i }));
+    expect(onSelectFeature).toHaveBeenCalledWith(feature.id);
   });
 });
