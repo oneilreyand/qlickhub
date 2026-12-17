@@ -25,6 +25,7 @@ import { emailService } from '../../services/emailService.js';
 import { createPasswordResetToken, hashPasswordResetToken } from './passwordResetToken.js';
 import { sequelize } from '../../db/sequelize.js';
 import { authSecurityEventService } from './authSecurityEventService.js';
+import { isAdmin } from '../../policies/shared.js';
 
 export const authRouter = Router();
 
@@ -315,7 +316,7 @@ authRouter.post(
         const targetMembership = memberships.find(
           (membership) => membership.userId === targetUserId,
         );
-        const actorCanManage = actorMembership && ['owner', 'admin'].includes(actorMembership.role);
+        const actorCanManage = actorMembership && isAdmin(actorMembership.role);
         const targetRoleAllowed =
           targetMembership &&
           targetMembership.role !== 'owner' &&

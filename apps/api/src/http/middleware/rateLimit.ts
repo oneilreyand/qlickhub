@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { Redis } from '@upstash/redis';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 import type { RequestHandler } from 'express';
 import { env } from '../../config/env.js';
 import { DistributedRateLimiter, DistributedRateLimitStore } from './distributedRateLimitStore.js';
@@ -115,7 +115,7 @@ export const DEFAULT_LINK_PREVIEW_WINDOW_MS = 60 * 1000;
 export interface LinkPreviewRateLimiterOptions {
   windowMs?: number;
   limit?: number;
-  skip?: (req: any, res: any) => boolean;
+  skip?: Options['skip'];
   environment?: 'development' | 'production' | 'test';
   store?: 'memory' | 'upstash' | 'postgres';
   distributedLimiter?: DistributedRateLimiter;

@@ -53,6 +53,7 @@ import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
 import { assertTaskReadable } from './mcpGuards.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
 import { parseOrBadRequest } from './mcpValidation.js';
 
 /**
@@ -64,7 +65,7 @@ async function requireLeaderScope(
   requestedWorkspaceIds?: readonly string[],
 ): Promise<string[]> {
   const rows = await WorkspaceMemberModel.findAll({
-    where: { userId: actorId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId: actorId, role: { [Op.in]: ADMIN_ROLES } },
     include: [
       {
         model: WorkspaceModel,

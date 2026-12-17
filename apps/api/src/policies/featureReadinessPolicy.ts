@@ -1,5 +1,5 @@
 import type { RequirementFindingTriageGroup, WorkspaceRole } from '@qlick/contracts';
-import { isPlanner } from './shared.js';
+import { isAdmin, isPlanner } from './shared.js';
 
 export function triageGroupForRole(role: WorkspaceRole): RequirementFindingTriageGroup {
   if (role === 'dev') return 'development';
@@ -8,7 +8,7 @@ export function triageGroupForRole(role: WorkspaceRole): RequirementFindingTriag
 }
 
 export function assertCanGovernRequirementFindingDispute(role: WorkspaceRole): void {
-  if (role === 'owner' || role === 'admin') return;
+  if (isAdmin(role)) return;
   throw new Error(
     'FORBIDDEN: Only an active Workspace Owner or Admin can record a disputed triage classification.',
   );
@@ -36,7 +36,7 @@ export function assertCanEstablishFeatureReadinessBaseline(role: WorkspaceRole):
 }
 
 export function assertCanOverrideFeatureReadiness(role: WorkspaceRole): void {
-  if (['owner', 'admin'].includes(role)) return;
+  if (isAdmin(role)) return;
   throw new Error(
     'FORBIDDEN: Only an active Workspace Owner or Admin can create an emergency readiness exception.',
   );

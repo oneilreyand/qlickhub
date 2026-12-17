@@ -1,5 +1,7 @@
 import { Op, WhereOptions } from 'sequelize';
 import { getLeaderTeamLoad } from './teamLoad.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
+import { addDaysToIsoDate, DAY_MS, iso } from '../../utils/dateUtils.js';
 import type {
   LeaderTimelineQuery,
   LeaderTimelineResponse,
@@ -26,6 +28,13 @@ import {
 
 const ACTIVE_TASK_STATUSES = ['todo', 'in_progress', 'in_review', 'changes_requested'];
 
+type MemberWithRelations = WorkspaceMemberModel & {
+  workspace?: WorkspaceModel;
+  user?: UserModel;
+  specialties?: WorkspaceMemberSpecialtyModel[];
+};
+type BugWithAssignee = BugModel & { assignee?: UserModel | null };
+
 class LeaderService {
   /**
    * Retrieves all workspaces where the user has an active 'owner' or 'admin' membership.
@@ -34,7 +43,7 @@ class LeaderService {
     const leaderMemberships = await WorkspaceMemberModel.findAll({
       where: {
         userId: actorId,
-        role: { [Op.in]: ['owner', 'admin'] },
+        role: { [Op.in]: ADMIN_ROLES },
       },
       include: [
         {
@@ -49,7 +58,7 @@ class LeaderService {
     const workspaces: LeaderWorkspaceSummaryItem[] = await Promise.all(
       leaderMemberships.map(async (membership) => {
         const workspaceId = membership.workspaceId;
-        const workspace = (membership as any).workspace as WorkspaceModel;
+        const workspace = (membership as MemberWithRelations).workspace!;
 
         const [memberCount, activeFeatureCount, completedFeatureCount, openBugCount] =
           await Promise.all([
@@ -102,7 +111,7 @@ class LeaderService {
     const leaderMemberships = await WorkspaceMemberModel.findAll({
       where: {
         userId: actorId,
-        role: { [Op.in]: ['owner', 'admin'] },
+        role: { [Op.in]: ADMIN_ROLES },
       },
       include: [{ model: WorkspaceModel, as: 'workspace', where: { archivedAt: null } }],
     });
@@ -111,8 +120,8 @@ class LeaderService {
     if (authorizedWorkspaceIds.length === 0) {
       return {
         timeframe: {
-          startDate: query.startDate || new Date().toISOString().slice(0, 10),
-          endDate: query.endDate || new Date().toISOString().slice(0, 10),
+          startDate: query.startDate || iso().slice(0, 10),
+          endDate: query.endDate || iso().slice(0, 10),
         },
         totalWorkspaces: 0,
         totalMembers: 0,
@@ -132,7 +141,7 @@ class LeaderService {
 
     const workspaceMap = new Map<string, string>();
     for (const m of leaderMemberships) {
-      const ws = (m as any).workspace as WorkspaceModel;
+      const ws = (m as MemberWithRelations).workspace;
       if (ws) workspaceMap.set(ws.id, ws.name);
     }
 
@@ -163,9 +172,9 @@ class LeaderService {
     >();
 
     for (const row of membersInWorkspaces) {
-      const user = (row as any).user as UserModel;
-      const specialtiesList = (row as any).specialties as
-        WorkspaceMemberSpecialtyModel[] | undefined;
+      const member = row as MemberWithRelations;
+      const user = member.user!;
+      const specialtiesList = member.specialties;
       const spec = specialtiesList?.[0]?.specialty || 'fullstack';
       if (!uniqueMemberMap.has(row.userId)) {
         uniqueMemberMap.set(row.userId, {
@@ -178,10 +187,9 @@ class LeaderService {
       }
     }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = iso().slice(0, 10);
     const startDateRange = query.startDate || todayStr;
-    const endDateRange =
-      query.endDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const endDateRange = query.endDate || addDaysToIsoDate(todayStr, 30);
 
     let totalActiveSubtasks = 0;
     let totalConflicts = 0;
@@ -271,7 +279,7 @@ class LeaderService {
           workspaceId: task.workspaceId,
           workspaceName: workspaceMap.get(task.workspaceId) || 'Workspace',
           parentTaskId: task.parentTaskId || null,
-          parentTaskTitle: (task as any).parentTask?.title || null,
+          parentTaskTitle: task.parentTask?.title || null,
           deliveryArea: task.deliveryArea || 'general',
           status: task.status,
           startDate: task.startDate || null,
@@ -330,16 +338,16 @@ class LeaderService {
     const query = LeaderQualityQuerySchema.parse(rawQuery);
     const windowDays = LEADER_TIMEFRAME_DAYS[query.timeframe];
     const to = new Date();
-    const from = windowDays === null ? null : new Date(to.getTime() - windowDays * 86_400_000);
+    const from = windowDays === null ? null : new Date(to.getTime() - windowDays * DAY_MS);
     const timeframe = {
       key: query.timeframe,
-      from: from ? from.toISOString() : null,
-      to: to.toISOString(),
+      from: from ? iso(from) : null,
+      to: iso(to),
     };
     const leaderMemberships = await WorkspaceMemberModel.findAll({
       where: {
         userId: actorId,
-        role: { [Op.in]: ['owner', 'admin'] },
+        role: { [Op.in]: ADMIN_ROLES },
       },
     });
 
@@ -410,7 +418,7 @@ class LeaderService {
     >();
 
     for (const bug of bugs) {
-      const env = (bug as any).environment || 'staging';
+      const env = bug.environment || 'staging';
       if (env === 'production') {
         productionBugs++;
       } else {
@@ -424,7 +432,7 @@ class LeaderService {
       const assigneeId = bug.assigneeId;
       // Findings still waiting for triage have no Developer yet (BUG-SOURCES).
       if (!assigneeId) continue;
-      const assigneeUser = (bug as any).assignee as UserModel | undefined;
+      const assigneeUser = (bug as BugWithAssignee).assignee;
       const name = assigneeUser?.name || 'Assigned Developer';
       const email = assigneeUser?.email || '';
 
@@ -552,7 +560,7 @@ class LeaderService {
 
     return {
       type,
-      generatedAt: now.toISOString(),
+      generatedAt: iso(now),
       periodLabel,
       highlights: {
         featuresDelivered,

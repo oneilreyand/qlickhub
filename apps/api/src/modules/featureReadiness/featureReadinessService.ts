@@ -32,7 +32,7 @@ import {
   assertCanOverrideFeatureReadiness,
   assertCanSubmitFeatureReadinessReview,
 } from '../../policies/featureReadinessPolicy.js';
-import { isPlanner } from '../../policies/shared.js';
+import { isAdmin, isPlanner } from '../../policies/shared.js';
 import { iso } from '../../utils/dateUtils.js';
 
 const DEVELOPMENT_AREAS = ['frontend', 'backend', 'mobile', 'fullstack'];
@@ -274,7 +274,7 @@ class FeatureReadinessService {
             ? context.assignedReviewRole
             : null,
         canEstablishBaseline: isPlanner(role),
-        canOverride: ['owner', 'admin'].includes(role),
+        canOverride: isAdmin(role),
       },
     });
   }

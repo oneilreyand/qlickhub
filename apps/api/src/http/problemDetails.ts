@@ -184,16 +184,3 @@ export function sendProblem(
   });
   return res.status(status).json(problem);
 }
-
-/**
- * Legacy alias supporting `(err, res, options)` parameter order.
- * New code should call `sendProblemDetails(res, err, options)` directly;
- * kept until `problemDetails.test.ts` and external consumers retire it.
- */
-export function formatProblemDetails(
-  err: unknown,
-  res: Response,
-  options?: ProblemDetailsOptions,
-): Response {
-  return sendProblemDetails(res, err, options);
-}

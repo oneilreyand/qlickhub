@@ -4,6 +4,7 @@ import { TaskActivityModel } from '../../db/models/taskActivity.js';
 import { WorkspaceModel } from '../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../db/models/workspaceMember.js';
 import { realtimeEventBus } from '../../services/realtimeEventBus.js';
+import { ADMIN_ROLES } from '../../policies/shared.js';
 
 /**
  * LEADER-PIPELINE-HUB P5 (ADR-045): live refresh of the leader summary. Every recorded task
@@ -48,7 +49,7 @@ export function registerLeaderLiveHooks(): void {
 /** Workspaces the user leads (Owner/Admin, active membership, not archived). */
 export async function ledWorkspaceIds(userId: string): Promise<string[]> {
   const rows = await WorkspaceMemberModel.findAll({
-    where: { userId, role: { [Op.in]: ['owner', 'admin'] } },
+    where: { userId, role: { [Op.in]: ADMIN_ROLES } },
     attributes: ['workspaceId'],
     include: [
       {
