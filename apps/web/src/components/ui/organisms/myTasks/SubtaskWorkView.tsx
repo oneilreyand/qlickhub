@@ -9,7 +9,7 @@ import type {
 } from '@qlick/contracts';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
-import { FormattedText } from '../../atoms/FormattedText';
+import { FormattedText } from '../../molecules/FormattedText';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 import { DeveloperTestCasesSection } from './DeveloperTestCasesSection';

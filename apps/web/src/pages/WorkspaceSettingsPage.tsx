@@ -23,12 +23,14 @@ import {
   WorkspaceAuditLog,
 } from '../features/workspaces';
 import { resolveSettingsTab, visibleSettingsTabs } from '../features/workspaces/settingsTabs';
-import { WorkspaceSettingsNav } from '../features/workspaces/WorkspaceSettingsNav';
+import { WorkspaceSettingsNav } from '../components/ui/molecules/WorkspaceSettingsNav';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { Button } from '../components/ui/atoms/Button';
 import { Input } from '../components/ui/atoms/Input';
 import { Modal } from '../components/ui/molecules/Modal';
 import { Alert } from '../components/ui/atoms/Alert';
+import { Card } from '../components/ui/atoms/Card';
+import { LoadingSpinner } from '../components/ui/atoms/LoadingSpinner';
 
 const noop = () => undefined;
 
@@ -252,7 +254,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
         className="py-24 flex items-center justify-center"
         aria-label="Memuat pengaturan workspace"
       >
-        <div className="h-8 w-8 rounded-full border-2 border-stone-300 border-t-stone-800 dark:border-stone-700 dark:border-t-[#B1E743] animate-spin" />
+        <LoadingSpinner size="lg" variant="brand" />
       </div>
     );
   }
@@ -392,7 +394,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
             )}
 
             {activeTab === 'bahaya' && (
-              <section className="max-w-2xl space-y-3 rounded-2xl border border-red-200 bg-red-50/40 p-5 dark:border-red-900/60 dark:bg-red-950/20">
+              <Card className="max-w-2xl space-y-3 border-red-200 bg-red-50/40 p-5 shadow-none dark:border-red-900/60 dark:bg-red-950/20">
                 <h2 className="text-sm font-bold text-red-800 dark:text-red-300">Zona bahaya</h2>
                 <p className="text-xs text-stone-600 dark:text-stone-400">
                   {isArchived
@@ -415,7 +417,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
                     </Button>
                   )}
                 </div>
-              </section>
+              </Card>
             )}
           </div>
         </div>

@@ -20,9 +20,9 @@ import { fetchMembers, selectActiveWorkspaceRole } from '../store/workspaceSlice
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
 import { updateTask } from '../store/taskSlice';
-import { TaskBlockersSection } from '../features/tasks/TaskBlockersSection';
-import { TaskRelationsSection } from '../features/tasks/TaskRelationsSection';
-import { ReportBugSection } from '../features/bugs/ReportBugSection';
+import { TaskBlockersSection } from '../components/ui/organisms/taskDetail/TaskBlockersSection';
+import { TaskRelationsSection } from '../components/ui/organisms/taskDetail/TaskRelationsSection';
+import { ReportBugSection } from '../components/ui/organisms/bugs/ReportBugSection';
 import { addCommentToThread, replaceCommentInThread } from '../lib/utils/commentTree';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
 

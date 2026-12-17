@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Bell, CheckCheck, Trash2, Sparkles, Loader2, ExternalLink } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, Sparkles, ExternalLink } from 'lucide-react';
+import { LoadingSpinner } from '../../../components/ui/atoms/LoadingSpinner';
 import { useNavigate } from 'react-router-dom';
 import type { InAppNotification } from '@qlick/contracts';
 import type { FcmRegistrationStatus } from '../../../hooks/useFcmNotifications';
@@ -166,8 +167,8 @@ export const NotificationDropdown: React.FC<NotificationDropdownProps> = ({
       {/* Notification List */}
       <div className="mt-2 max-h-80 overflow-y-auto space-y-1.5 scrollbar-thin">
         {isLoading && notifications.length === 0 ? (
-          <div className="py-8 text-center text-xs text-stone-400 space-y-2">
-            <Loader2 className="mx-auto h-5 w-5 animate-spin text-stone-400" />
+          <div className="py-8 flex flex-col items-center justify-center gap-2 text-center text-xs text-stone-400">
+            <LoadingSpinner size="sm" variant="stone" />
             <p className="text-[11px]">Memuat notifikasi...</p>
           </div>
         ) : filteredNotifications.length === 0 ? (

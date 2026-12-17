@@ -11,7 +11,7 @@ import type {
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Skeleton } from '../atoms/Skeleton';
-import { stripMarkdown } from '../atoms/FormattedText';
+import { stripMarkdown } from '../molecules/FormattedText';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { DeliveryTraceSignal } from '../molecules/DeliveryTraceSignal';
 import { ReleaseReadinessSignal } from '../molecules/ReleaseReadinessSignal';

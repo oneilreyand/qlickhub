@@ -16,9 +16,9 @@ import {
   ClipboardCheck,
   Code2,
 } from 'lucide-react';
-import { MediaLightboxModal, MediaLightboxType } from '../molecules/MediaLightboxModal';
-import { MermaidViewer } from '../molecules/MermaidViewer';
-import { PrdMetricChartViewer } from '../molecules/PrdMetricChartViewer';
+import { MediaLightboxModal, MediaLightboxType } from './MediaLightboxModal';
+import { MermaidViewer } from './MermaidViewer';
+import { PrdMetricChartViewer } from './PrdMetricChartViewer';
 
 // Regex patterns to detect media URLs
 const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)(\?.*)?$/i;

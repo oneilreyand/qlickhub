@@ -3,10 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LeaderTeamReportTab } from '../LeaderTeamReportTab';
-import { teamReport } from '../__fixtures__/teamReport';
+import { teamReport } from '../../../../../features/leader/__fixtures__/teamReport';
 
 const service = vi.hoisted(() => ({ getTeamReport: vi.fn() }));
-vi.mock('../../../lib/api/leaderService', () => ({ leaderService: service }));
+vi.mock('../../../../../lib/api/leaderService', () => ({ leaderService: service }));
 
 const WS = '11111111-1111-4111-8111-111111111111';
 // The print-only copy (hidden on screen, aria-hidden) repeats the text; queries skip it.

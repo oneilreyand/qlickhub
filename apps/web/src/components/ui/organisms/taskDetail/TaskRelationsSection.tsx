@@ -4,11 +4,11 @@ import type { TaskRelation, TaskRelationType } from '@qlick/contracts';
 import {
   TaskRelationsPanel,
   type RelationCandidate,
-} from '../../components/ui/organisms/TaskRelationsPanel';
-import { taskService } from '../../lib/api/taskService';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
-import { selectActiveWorkspaceRole } from '../../store/workspaceSlice';
+} from '../TaskRelationsPanel';
+import { taskService } from '../../../../lib/api/taskService';
+import { useAppDispatch, useAppSelector } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
+import { selectActiveWorkspaceRole } from '../../../../store/workspaceSlice';
 
 /** MY-WORK-REPORT P4: loads, adds and removes relations of one task through the backend. */
 export const TaskRelationsSection: React.FC<{ workspaceId: string; taskId: string }> = ({

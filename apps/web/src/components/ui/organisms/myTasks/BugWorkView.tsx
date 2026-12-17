@@ -8,7 +8,7 @@ import type {
 } from '@qlick/contracts';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
-import { FormattedText } from '../../atoms/FormattedText';
+import { FormattedText } from '../../molecules/FormattedText';
 import { Input } from '../../atoms/Input';
 import { Textarea } from '../../atoms/Textarea';
 import { BugScopeSelect } from '../../molecules/BugScopeSelect';

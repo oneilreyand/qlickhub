@@ -6,13 +6,13 @@ import type {
   LeaderMetricsTimeframe,
   LeaderQualityBoard,
 } from '@qlick/contracts';
-import { leaderService } from '../../lib/api/leaderService';
-import { Alert } from '../../components/ui/atoms/Alert';
-import { Button } from '../../components/ui/atoms/Button';
-import { Skeleton } from '../../components/ui/atoms/Skeleton';
-import { AccessRestricted } from '../../components/ui/organisms/AccessRestricted';
-import { FlowMetricsPanel } from '../../components/ui/organisms/leaderHub';
-import { LeaderQualityBoardView } from '../../components/ui/organisms/leaderHub/LeaderQualityBoardView';
+import { leaderService } from '../../../../lib/api/leaderService';
+import { Alert } from '../../atoms/Alert';
+import { Button } from '../../atoms/Button';
+import { Skeleton } from '../../atoms/Skeleton';
+import { AccessRestricted } from '../AccessRestricted';
+import { FlowMetricsPanel } from './index';
+import { LeaderQualityBoardView } from './LeaderQualityBoardView';
 
 /** LEADER-PIPELINE-HUB P10 (AC-10.1): one period for flow (P6) and quality, desain 08. */
 const PERIODS: { value: LeaderMetricsTimeframe; label: string; window: string }[] = [

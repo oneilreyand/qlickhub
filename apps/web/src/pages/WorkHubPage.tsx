@@ -4,6 +4,7 @@ import { useAppSelector } from '../store/hooks';
 import { OverviewStoreDashboard } from '../features/reports';
 import { TaskHubDashboardTemplate } from '../features/tasks';
 import { EmptyWorkspaceOnboarding } from '../features/workspaces';
+import { LoadingSpinner } from '../components/ui/atoms/LoadingSpinner';
 import { Task } from '@qlick/contracts';
 import { isManagerRole, normalizeRole } from '../lib/utils/navAccess';
 
@@ -19,7 +20,7 @@ export const WorkHubPage: React.FC = () => {
   if (!isInitialized || isLoading) {
     return (
       <div className="py-24 flex items-center justify-center">
-        <div className="h-8 w-8 rounded-full border-2 border-stone-300 border-t-stone-800 dark:border-stone-700 dark:border-t-[#B1E743] animate-spin" />
+        <LoadingSpinner size="lg" variant="brand" />
       </div>
     );
   }

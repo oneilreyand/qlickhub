@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CreateUserTimeOffInput, UserCapacity } from '@qlick/contracts';
-import { PersonalCapacityPanel } from '../../components/ui/organisms/PersonalCapacityPanel';
-import { personalCapacityService } from '../../lib/api/personalCapacityService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { PersonalCapacityPanel } from '../PersonalCapacityPanel';
+import { personalCapacityService } from '../../../../lib/api/personalCapacityService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 
 /**
  * WORK-FOUNDATION P4: loads and saves capacity and time off — the caller's own, or (MEMBER-ACCESS-HUB

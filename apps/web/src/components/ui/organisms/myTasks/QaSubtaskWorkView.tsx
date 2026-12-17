@@ -223,14 +223,16 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   return (
     <article aria-label={`Kerjaan QA ${subtask.title}`} className="mx-auto w-full max-w-5xl">
       <div className="mb-6 flex items-center justify-between gap-3">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-lg py-1 pr-2 text-sm font-medium text-stone-700 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] dark:text-stone-300 dark:hover:text-white"
+          className="px-2 text-sm font-medium text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
         >
           <span aria-hidden="true">‹</span>
           Tugas Saya
-        </button>
+        </Button>
         <Button variant="outline" size="sm" onClick={onOpenActivity}>
           Aktivitas
         </Button>
@@ -247,13 +249,15 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
           {parentTask && (
             <>
               Bagian dari{' '}
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={onOpenFeature}
-                className="underline underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100"
+                className="!min-h-0 h-auto px-0 py-0 font-normal underline underline-offset-2 hover:bg-transparent hover:text-stone-900 dark:hover:text-stone-100"
               >
                 {featureHeading}
-              </button>
+              </Button>
             </>
           )}
           {requirementCodes.length > 0 && <> · {requirementCodes.join(', ')}</>}
@@ -429,13 +433,15 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                                 </Badge>
                               )}
                             </p>
-                            <button
+                            <Button
                               type="button"
+                              variant="ghost"
+                              size="sm"
                               onClick={() => onOpenRun(execution.testCase.id)}
-                              className="mt-0.5 break-words text-left text-sm font-medium text-stone-900 underline underline-offset-2 hover:text-stone-700 dark:text-stone-100 dark:hover:text-stone-300"
+                              className="!min-h-0 h-auto mt-0.5 justify-start px-0 py-0 break-words text-left text-sm font-medium text-stone-900 underline underline-offset-2 hover:bg-transparent hover:text-stone-700 dark:text-stone-100 dark:hover:text-stone-300"
                             >
                               {execution.testCase.title}
-                            </button>
+                            </Button>
                             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                               {isActive
                                 ? 'Buka untuk cara uji dan tautan bukti'
@@ -446,45 +452,53 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                             {!isActive &&
                               onActivateTestCase &&
                               canActivateTestCase?.(execution) && (
-                                <button
+                                <Button
                                   type="button"
+                                  variant="outline"
+                                  size="sm"
                                   onClick={() => onActivateTestCase(execution)}
                                   disabled={activatingTestCaseId === execution.testCase.id}
                                   aria-label={`Aktifkan Test Case ${execution.testCase.title}`}
-                                  className="rounded-lg border border-stone-300 px-3 py-1.5 text-[13px] font-semibold text-stone-900 hover:bg-stone-100 disabled:opacity-50 dark:border-stone-700 dark:text-stone-100 dark:hover:bg-stone-800"
+                                  className="!min-h-0 rounded-lg px-3 py-1.5 text-[13px]"
                                 >
                                   {activatingTestCaseId === execution.testCase.id
                                     ? 'Mengaktifkan...'
                                     : 'Aktifkan'}
-                                </button>
+                                </Button>
                               )}
                             {onEditTestCase && canEditTestCase?.(execution) && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => onEditTestCase(execution)}
                                 aria-label={`Ubah Test Case ${execution.testCase.title}`}
-                                className="rounded-lg px-2 py-1.5 text-[13px] text-stone-500 underline underline-offset-2 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
+                                className="!min-h-0 rounded-lg px-2 py-1.5 text-[13px] font-normal text-stone-500 underline underline-offset-2 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-200"
                               >
                                 Ubah
-                              </button>
+                              </Button>
                             )}
                             {onDeleteTestCase && canDeleteTestCase?.(execution) && (
-                              <button
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => onDeleteTestCase(execution)}
                                 aria-label={`Hapus Test Case ${execution.testCase.title}`}
-                                className="rounded-lg px-2 py-1.5 text-[13px] text-stone-500 underline underline-offset-2 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400"
+                                className="!min-h-0 rounded-lg px-2 py-1.5 text-[13px] font-normal text-stone-500 underline underline-offset-2 hover:text-red-600 dark:text-stone-400 dark:hover:text-red-400"
                               >
                                 Hapus
-                              </button>
+                              </Button>
                             )}
                             {isActive && (
                               <>
                                 {result ? (
-                                  <button
+                                  <Button
                                     type="button"
+                                    variant="outline"
+                                    size="sm"
                                     onClick={() => onOpenRun(execution.testCase.id)}
-                                    className={`rounded-lg border px-3 py-1.5 text-[13px] font-semibold ${
+                                    className={`!min-h-0 rounded-lg px-3 py-1.5 text-[13px] ${
                                       result.status === 'passed'
                                         ? passClass
                                         : result.status === 'failed'
@@ -493,27 +507,31 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                                     }`}
                                   >
                                     {RESULT_LABELS[result.status]}
-                                  </button>
+                                  </Button>
                                 ) : (
                                   <>
-                                    <button
+                                    <Button
                                       type="button"
+                                      variant="outline"
+                                      size="sm"
                                       onClick={() => onOpenRun(execution.testCase.id, 'passed')}
                                       disabled={Boolean(preparing)}
                                       title={preparing ? 'Menunggu Developer selesai' : undefined}
-                                      className={`rounded-lg border px-3 py-1.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${passClass}`}
+                                      className={`!min-h-0 rounded-lg px-3 py-1.5 text-[13px] ${passClass}`}
                                     >
                                       Lulus
-                                    </button>
-                                    <button
+                                    </Button>
+                                    <Button
                                       type="button"
+                                      variant="outline"
+                                      size="sm"
                                       onClick={() => onOpenRun(execution.testCase.id, 'failed')}
                                       disabled={Boolean(preparing)}
                                       title={preparing ? 'Menunggu Developer selesai' : undefined}
-                                      className={`rounded-lg border px-3 py-1.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${failClass}`}
+                                      className={`!min-h-0 rounded-lg px-3 py-1.5 text-[13px] ${failClass}`}
                                     >
                                       Gagal
-                                    </button>
+                                    </Button>
                                   </>
                                 )}
                               </>
@@ -609,13 +627,15 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
             <dd className="text-stone-900 dark:text-stone-100">
               {requirementCodes.length > 0 ? (
                 <>
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={onOpenFeature}
-                    className="font-semibold text-[#3F6212] underline underline-offset-2 dark:text-[#B1E743]"
+                    className="!min-h-0 h-auto px-0 py-0 font-semibold text-[#3F6212] underline underline-offset-2 hover:bg-transparent dark:text-[#B1E743]"
                   >
                     {requirementCodes.join(', ')}
-                  </button>
+                  </Button>
                   {` · ${acCount} AC`}
                 </>
               ) : (
@@ -632,13 +652,15 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
             </dd>
           </dl>
           {canExecute && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={onAddTestCase}
-              className="self-start text-sm text-stone-900 underline underline-offset-2 hover:text-stone-600 dark:text-stone-100 dark:hover:text-stone-300"
+              className="!min-h-0 h-auto self-start px-0 py-0 text-sm font-normal text-stone-900 underline underline-offset-2 hover:bg-transparent hover:text-stone-600 dark:text-stone-100 dark:hover:text-stone-300"
             >
               Tambah Test Case untuk AC ini
-            </button>
+            </Button>
           )}
         </aside>
       </div>

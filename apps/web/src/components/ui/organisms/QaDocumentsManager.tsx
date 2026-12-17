@@ -7,7 +7,7 @@ import { Input } from '../atoms/Input';
 import { Select } from '../atoms/Select';
 import { Skeleton } from '../atoms/Skeleton';
 import { Alert } from '../atoms/Alert';
-import { FormattedText } from '../atoms/FormattedText';
+import { FormattedText } from '../molecules/FormattedText';
 import { RichTextEditor } from '../molecules/RichTextEditor';
 import { Modal } from '../molecules/Modal';
 import { qaDocumentService } from '../../../lib/api/qaDocumentService';

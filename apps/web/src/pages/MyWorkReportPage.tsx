@@ -7,6 +7,7 @@ import {
   type MyWorkReportState,
   type WorkPunctuality,
 } from '../components/ui/organisms/myWorkReport';
+import { Button } from '../components/ui/atoms/Button';
 import { Modal } from '../components/ui/molecules/Modal';
 import { mapMyWorkReport, formatDayMonth } from '../features/myWork/mapMyWorkReport';
 import { buildReportPeriods } from '../features/myWork/reportPeriods';
@@ -144,16 +145,17 @@ export const MyWorkReportPage: React.FC = () => {
                   return (
                     <li key={taskId} className="text-sm text-stone-700 dark:text-stone-300">
                       {item ? (
-                        <button
+                        <Button
                           type="button"
-                          className="text-left underline-offset-2 hover:underline"
+                          variant="link"
+                          size="sm"
                           onClick={() => {
                             setShowCauses(false);
                             openItem(taskId);
                           }}
                         >
                           {item.title}
-                        </button>
+                        </Button>
                       ) : (
                         'Kerjaan di luar daftar periode ini'
                       )}
