@@ -19,10 +19,15 @@ import {
 import {
   consentPage,
   continueAsPage,
+  grantsLoginRequiredPage,
+  grantsPage,
   loginPage,
   type InteractionClientDisplay,
+  type McpOAuthGrantViewItem,
 } from './mcpInteractionViews.js';
 import { guardEnabled as wrapIfEnabled } from './mcpGuards.js';
+
+export type McpOAuthGrantSummary = McpOAuthGrantViewItem;
 
 export interface McpOAuthRateLimiters {
   login: RequestHandler;
@@ -31,16 +36,19 @@ export interface McpOAuthRateLimiters {
 }
 
 export interface McpOidcGrant {
+  accountId?: string;
+  exp?: number;
   addOIDCScope(scope: string): void;
   addResourceScope(resource: string, scope: string): void;
   save(): Promise<string>;
+  destroy(): Promise<void>;
 }
 
 export interface McpOidcInteractionDetails {
   uid: string;
   grantId?: string;
   params: Record<string, unknown>;
-  session?: { accountId?: string };
+  session?: { accountId?: string; uid?: string; cookie?: string };
   prompt: { name: string; details: Record<string, unknown> };
 }
 
@@ -58,13 +66,27 @@ export interface McpOidcProvider {
   Grant: {
     new (params: { accountId: string; clientId: string }): McpOidcGrant;
     find(grantId: string): Promise<McpOidcGrant | undefined>;
+    revokeByGrantId?: (grantId: string) => Promise<void>;
   };
+  AccessToken?: { revokeByGrantId(grantId: string): Promise<void> };
+  RefreshToken?: { revokeByGrantId(grantId: string): Promise<void> };
+  AuthorizationCode?: { revokeByGrantId(grantId: string): Promise<void> };
+  Session?: {
+    find(id: string): Promise<{ destroy(): Promise<void> } | undefined>;
+    findByUid(uid: string): Promise<{ destroy(): Promise<void> } | undefined>;
+  };
+  Interaction?: {
+    find(uid: string): Promise<{ destroy(): Promise<void> } | undefined>;
+  };
+  cookieName?: (type: 'session' | 'interaction' | 'resume') => string;
 }
 
 export interface McpAuthRuntime {
   provider: McpOidcProvider;
   issuerPath: string;
   interactionPrefix: string;
+  isHttpsIssuer: boolean;
+  appLoginUrl: string;
   csrfTokenFor(uid: string, promptName: string): string;
   verifyCsrf(
     candidate: string,
@@ -74,7 +96,65 @@ export interface McpAuthRuntime {
     uid: string,
     promptName: string,
   ): boolean;
+  signValue(scope: string, key: string): string;
+  verifySignedValue(candidate: string, scope: string, key: string): boolean;
   oidcCallback: RequestHandler;
+  recordAccountGrant(accountId: string, clientId: string, grantId: string, grant: McpOidcGrant): void;
+  listAccountGrants(accountId: string): Promise<McpOAuthGrantSummary[]>;
+  revokeAccountGrant(accountId: string, grantId: string): Promise<boolean>;
+  clearInteractionSession(session?: McpOidcInteractionDetails['session']): Promise<void>;
+  destroyInteraction(uid: string): Promise<void>;
+}
+
+const SWITCH_COOKIE_NAME = 'qlickhub_mcp_switch';
+
+function readCookie(req: Request, name: string): string | undefined {
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return undefined;
+  const prefix = `${name}=`;
+  const pair = cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  if (!pair) return undefined;
+  try {
+    return decodeURIComponent(pair.slice(prefix.length));
+  } catch {
+    return undefined;
+  }
+}
+
+function cookieSecurityOpts(runtime: McpAuthRuntime, path: string) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    path,
+    ...(runtime.isHttpsIssuer ? { secure: true } : {}),
+  };
+}
+
+function clearOidcBrowserSessionCookies(runtime: McpAuthRuntime, res: Response): void {
+  const baseNames = [
+    runtime.provider.cookieName?.('session') ?? '_session',
+    runtime.provider.cookieName?.('interaction') ?? '_interaction',
+    runtime.provider.cookieName?.('resume') ?? '_interaction_resume',
+  ];
+  const paths = [...new Set(['/', runtime.issuerPath, runtime.interactionPrefix])];
+  for (const name of baseNames) {
+    for (const cookiePath of paths) {
+      const opts = cookieSecurityOpts(runtime, cookiePath);
+      res.clearCookie(name, opts);
+      res.clearCookie(`${name}.sig`, opts);
+    }
+  }
+}
+
+function buildReauthParamsQuery(params: Record<string, unknown>): string {
+  const qs = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === 'string') qs.set(key, value);
+  }
+  return qs.toString();
 }
 
 function requestedScopesOf(details: {
@@ -215,7 +295,16 @@ export function createMcpOAuthRouter(
       const csrfToken = runtime.csrfTokenFor(details.uid, details.prompt.name);
       res.set('cache-control', 'no-store');
       if (details.prompt.name === 'login') {
-        const user = await browserSessionUser(req);
+        const switchCookie = readCookie(req, SWITCH_COOKIE_NAME);
+        const forceLogin = Boolean(
+          switchCookie &&
+            (runtime.verifySignedValue(switchCookie, 'switch', `login:${details.uid}`) ||
+              runtime.verifySignedValue(switchCookie, 'switch', `reauth:${clientId}`)),
+        );
+        if (forceLogin) {
+          res.clearCookie(SWITCH_COOKIE_NAME, cookieSecurityOpts(runtime, runtime.interactionPrefix));
+        }
+        const user = forceLogin ? null : await browserSessionUser(req);
         res.send(
           user
             ? continueAsPage(details.uid, client, user.name, csrfToken, runtime.interactionPrefix)
@@ -233,8 +322,49 @@ export function createMcpOAuthRouter(
           scopes: requestedScopesOf(details),
           csrfToken,
           interactionPrefix: runtime.interactionPrefix,
+          grantsPath: `${runtime.issuerPath}/grants`,
         }),
       );
+    }),
+  );
+
+  router.post(
+    '/oauth/interaction/:uid/switch',
+    guardEnabled(form),
+    withRuntime(async (runtime, req, res) => {
+      const details = await runtime.provider.interactionDetails(req, res);
+      if (!hasValidInteractionCsrf(runtime, req, details.uid, details.prompt.name)) {
+        res.status(403).send('Invalid CSRF token.');
+        return;
+      }
+      const clientId = String(details.params.client_id ?? '');
+      if (details.session?.accountId) {
+        // Clear only the ephemeral OIDC browser session so existing Grants/Tokens for the previous
+        // account remain active, and skip form_post end_session inline scripts blocked by Helmet CSP.
+        await runtime.clearInteractionSession(details.session);
+        await runtime.destroyInteraction(details.uid);
+        clearOidcBrowserSessionCookies(runtime, res);
+        res.cookie(
+          SWITCH_COOKIE_NAME,
+          runtime.signValue('switch', `reauth:${clientId}`),
+          {
+            ...cookieSecurityOpts(runtime, runtime.interactionPrefix),
+            maxAge: 300_000,
+          },
+        );
+        const query = buildReauthParamsQuery(details.params);
+        res.redirect(303, `${runtime.issuerPath}/auth${query ? `?${query}` : ''}`);
+        return;
+      }
+      res.cookie(
+        SWITCH_COOKIE_NAME,
+        runtime.signValue('switch', `login:${details.uid}`),
+        {
+          ...cookieSecurityOpts(runtime, runtime.interactionPrefix),
+          maxAge: 300_000,
+        },
+      );
+      res.redirect(303, `${runtime.interactionPrefix}/${details.uid}`);
     }),
   );
 
@@ -338,6 +468,7 @@ export function createMcpOAuthRouter(
         grant.addResourceScope(indicator, scopes.join(' '));
       }
       const grantId = await grant.save();
+      runtime.recordAccountGrant(session.accountId, clientId, grantId, grant);
       await runtime.provider.interactionFinished(
         req,
         res,
@@ -364,6 +495,68 @@ export function createMcpOAuthRouter(
       );
     }),
   );
+
+  const handleListGrants = withRuntime(async (runtime, req, res) => {
+    res.set('cache-control', 'no-store');
+    const user = await browserSessionUser(req);
+    if (!user) {
+      res.status(401).send(grantsLoginRequiredPage(runtime.appLoginUrl));
+      return;
+    }
+    const grants = await runtime.listAccountGrants(user.id);
+    res.send(
+      grantsPage({
+        userName: user.name,
+        grants,
+        csrfToken: runtime.csrfTokenFor(user.id, 'grants'),
+        grantsPath: `${runtime.issuerPath}/grants`,
+        revoked: req.query.revoked === '1',
+        notFound: req.query.error === 'not_found',
+      }),
+    );
+  });
+
+  const handleRevokeGrant = withRuntime(async (runtime, req, res) => {
+    res.set('cache-control', 'no-store');
+    const user = await browserSessionUser(req);
+    if (!user) {
+      res.status(401).send('Authentication required.');
+      return;
+    }
+    if (!hasValidInteractionCsrf(runtime, req, user.id, 'grants')) {
+      res.status(403).send('Invalid CSRF token.');
+      return;
+    }
+    const body = req.body as Record<string, unknown> | undefined;
+    const grantId = typeof body?.grantId === 'string' ? body.grantId.trim() : '';
+    const revoked = grantId ? await runtime.revokeAccountGrant(user.id, grantId) : false;
+    res.redirect(
+      303,
+      `${runtime.issuerPath}/grants?${revoked ? 'revoked=1' : 'error=not_found'}`,
+    );
+  });
+
+  router.use(
+    '/oauth/grants',
+    guardEnabled(limiters.endpoint),
+    guardEnabled(interactionSecurityHeaders),
+  );
+  router.get('/oauth/grants', (req, res, next) => {
+    const runtime = resolveServer(req);
+    if (!runtime || runtime.issuerPath !== '/oauth') {
+      next();
+      return;
+    }
+    handleListGrants(req, res, next);
+  });
+  router.post('/oauth/grants/revoke', guardEnabled(form), (req, res, next) => {
+    const runtime = resolveServer(req);
+    if (!runtime || runtime.issuerPath !== '/oauth') {
+      next();
+      return;
+    }
+    handleRevokeGrant(req, res, next);
+  });
 
   // RFC 8414 path-inserted authorization server metadata for MCP clients.
   router.get('/.well-known/oauth-authorization-server/oauth', (req, res, next) => {
@@ -397,6 +590,28 @@ export function createMcpOAuthRouter(
       return;
     }
     const subPath = req.path.slice(runtime.issuerPath.length) || '/';
+    if (req.method === 'GET' && subPath === '/grants') {
+      limiters.endpoint(req, res, (err) => {
+        if (err) {
+          next(err);
+          return;
+        }
+        interactionSecurityHeaders(req, res, () => handleListGrants(req, res, next));
+      });
+      return;
+    }
+    if (req.method === 'POST' && subPath === '/grants/revoke') {
+      limiters.endpoint(req, res, (err) => {
+        if (err) {
+          next(err);
+          return;
+        }
+        interactionSecurityHeaders(req, res, () =>
+          form(req, res, () => handleRevokeGrant(req, res, next)),
+        );
+      });
+      return;
+    }
     const forwardToOidc = () => {
       const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
       req.url = `${subPath}${qs}`;
