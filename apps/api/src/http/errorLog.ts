@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
+import { iso } from '../utils/dateUtils.js';
 
 // Structured server-error logging (audit F2, Owner decision 2026-10-16: logs only, no third party).
 // One JSON line per 5xx so Vercel Logs can be searched by requestId, route, or code. Request bodies,
@@ -80,7 +81,7 @@ export function buildServerErrorLogEntry(
   return {
     level: 'error',
     event: 'api.error',
-    timestamp: new Date().toISOString(),
+    timestamp: iso(),
     requestId: requestIdOf(req),
     vercelId: req?.get('x-vercel-id') ?? null,
     method: req?.method ?? null,

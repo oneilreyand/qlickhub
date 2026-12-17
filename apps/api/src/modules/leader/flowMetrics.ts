@@ -7,6 +7,7 @@ import {
   type LeaderMetricsTimeframe,
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
+import { DAY_MS, isoDate } from '../../utils/dateUtils.js';
 
 /**
  * LEADER-PIPELINE-HUB P6 (ADR-045): flow metrics for Subtasks completed in the window. Durations
@@ -14,7 +15,6 @@ import { sequelize } from '../../db/sequelize.js';
  * (`metadata_json.changes.status`). Nothing is estimated: Subtasks without status history are
  * left out of cycle and stage times and counted in `withoutStartEvent` (DATA-005).
  */
-const DAY_MS = 86_400_000;
 const STAGES: LeaderFlowStage['status'][] = [
   'todo',
   'in_progress',
@@ -60,7 +60,7 @@ export function durationStats(days: number[]): LeaderFlowDurationStats {
 export function weekStartOf(day: string): string {
   const date = new Date(`${day}T00:00:00Z`);
   const weekday = (date.getUTCDay() + 6) % 7;
-  return new Date(date.getTime() - weekday * DAY_MS).toISOString().slice(0, 10);
+  return isoDate(date.getTime() - weekday * DAY_MS);
 }
 
 /**

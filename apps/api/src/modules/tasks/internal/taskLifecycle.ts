@@ -147,9 +147,7 @@ export async function assertRoleMatchesDeliveryArea(
     throw new Error('BAD_REQUEST: Assigned user is not an active member of this Workspace.');
 
   const targetRole = membership.role;
-  const specialties = (
-    (membership as unknown as { specialties?: WorkspaceMemberSpecialtyModel[] }).specialties || []
-  ).map((row) => row.specialty);
+  const specialties = (membership.specialties || []).map((row) => row.specialty);
   const isPlannerRole = isPlanner(targetRole);
   const isDevArea =
     deliveryArea === 'frontend' ||
@@ -708,7 +706,7 @@ async function updateTaskInTransaction(
     throw new Error('BAD_REQUEST: Effort is allowed only for subtasks.');
   }
 
-  const changes: Record<string, { old: any; new: any }> = {};
+  const changes: Record<string, { old: unknown; new: unknown }> = {};
   let requiresSubtaskFolderMove = false;
 
   if (input.folderId !== undefined && input.folderId !== task.folderId) {

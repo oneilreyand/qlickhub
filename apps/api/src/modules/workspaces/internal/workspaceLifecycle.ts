@@ -150,8 +150,7 @@ export async function getUserWorkspaces(userId: string) {
 
   return memberships
     .map((m) => {
-      const item = m as unknown as { workspace?: WorkspaceModel };
-      const ws = item.workspace;
+      const ws = m.workspace;
       if (!ws) return null;
       return {
         id: ws.id,

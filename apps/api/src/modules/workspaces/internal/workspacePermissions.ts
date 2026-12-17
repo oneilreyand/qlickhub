@@ -1,6 +1,7 @@
 import { TaskCreationPermissionModel } from '../../../db/models/taskCreationPermission.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { UserModel } from '../../../db/models/user.js';
+import { iso } from '../../../utils/dateUtils.js';
 
 export async function listTaskCreationPermissions(workspaceId: string) {
   const permissions = await TaskCreationPermissionModel.findAll({
@@ -21,13 +22,13 @@ export async function listTaskCreationPermissions(workspaceId: string) {
   });
 
   return permissions.map((p) => {
-    const json = p.toJSON() as any;
+    const json = p.toJSON() as TaskCreationPermissionModel;
     return {
       id: json.id,
       workspaceId: json.workspaceId,
       userId: json.userId,
       grantedBy: json.grantedBy,
-      expiresAt: json.expiresAt ? new Date(json.expiresAt).toISOString() : null,
+      expiresAt: json.expiresAt ? iso(json.expiresAt) : null,
       user: json.user
         ? {
             id: json.user.id,
@@ -43,8 +44,8 @@ export async function listTaskCreationPermissions(workspaceId: string) {
             name: json.granter.name,
           }
         : undefined,
-      createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-      updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+      createdAt: iso(json.createdAt),
+      updatedAt: iso(json.updatedAt),
     };
   });
 }

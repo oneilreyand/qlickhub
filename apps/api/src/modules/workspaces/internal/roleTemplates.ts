@@ -7,6 +7,7 @@ import {
 import { CreateRoleTemplateSchema } from '@qlick/contracts';
 import { MemberRoleTemplateModel } from '../../../db/models/memberRoleTemplate.js';
 import { getActiveManagedWorkspaces } from './managedWorkspaces.js';
+import { iso } from '../../../utils/dateUtils.js';
 
 /**
  * MEMBER-ACCESS-HUB P4 (ADR-046): role templates. Owned by one person and visible only to them.
@@ -20,7 +21,7 @@ function toView(
   return {
     id: template.id,
     name: template.name,
-    createdAt: new Date(template.createdAt).toISOString(),
+    createdAt: iso(template.createdAt),
     entries: template.entries.map((entry) => ({
       workspaceId: entry.workspaceId,
       workspaceName: workspaceNames.get(entry.workspaceId) ?? null,

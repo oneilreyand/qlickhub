@@ -1,6 +1,6 @@
 # QUICK — BE-DRY-CLEANUP Pembersihan duplikasi, helper bersama, dan export berlebih (Tier 1)
 
-**Status:** Disetujui
+**Status:** Selesai
 **WRA:** 4/16 — Ketersinggungan: 2 (lintas modul di `apps/api/src`), Validasi: 2 (PostgreSQL integration test + lint/typecheck/build); Kejelasan: 0, Lapisan: 0 (hanya API), Data/migrasi: 0, Authorization: 0, Shared contract: 0, Ketergantungan eksternal: 0.
 
 ## Problem
@@ -41,5 +41,5 @@
   - `npm --prefix apps/api run db:migrate:test` — exit 0 (menerapkan migrasi tertunda `20261217000109-add-qa-kpi-scope-and-critical-risk.cjs` pada PostgreSQL lokal `qa_management_test`)
   - `npm --prefix apps/api run test:integration` — exit 1 (885 pass / 3 fail / 0 skip; seluruh 3 kegagalan adalah artefak lokal eksisting di luar scope Slice 1: 2 file `.js` usang di `apps/api/dist/modules/ai/__tests__/` yang sudah tidak ada di `src/`, dan tabel `requirement_code_renames` tertinggal di DB lokal `qa_management_test`)
   - Delta audit AST/klon: unused/internal-only exported values 59 → 10 (sisa di path Tier 2), exact duplicate function bodies 6 → 1 (`validateWorkspaceId` untuk Slice 2), logic code clones 14 → 4, explicit `any` 91 → 72, definisi regex UUID 11 → 5, inline `problem+json` 16 → 10.
-- PR dan tier: Tier 1 (`matchTier2` menghasilkan 0 file cocok); branch `refactor/be-dry-cleanup`, auto-merge diaktifkan setelah PR dibuat.
-- Gap: 3 kegagalan lokal pra-eksisting (bukan akibat Slice 1) dicatat di atas; item jalur Tier 2 dikerjakan pada Slice 2 (`BE-HYGIENE-TIER2`).
+- PR dan tier: Tier 1 (`matchTier2` menghasilkan 0 file cocok); branch `refactor/be-dry-cleanup`, **PR #224** (`MERGED` ke `main` pada `2026-12-17T08:38:27Z`, commit `23a68066`).
+- Gap: 3 kegagalan lokal pra-eksisting di `qa_management_test` / `dist` lokal dicatat di atas (CI `verify` pada GitHub lulus penuh); item jalur Tier 2 diselesaikan pada `BE-HYGIENE-TIER2` (PR #225).

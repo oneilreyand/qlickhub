@@ -15,7 +15,7 @@ import { attachFeatureScheduleConstraints } from './taskFeatureSchedule.js';
  * - Task activity / audit timeline
  */
 
-import { Op, Transaction } from 'sequelize';
+import { Op, QueryTypes, Transaction, type Includeable, type WhereOptions } from 'sequelize';
 import { sequelize } from '../../../db/sequelize.js';
 import {
   TaskModel,
@@ -38,6 +38,8 @@ import {
 } from '@qlick/contracts';
 import { getTaskScheduleHealth } from './taskScheduleHealth.js';
 import { attachPlanningStages } from './taskPlanningStage.js';
+import { isPlanner } from '../../../policies/shared.js';
+import { iso, isoDate } from '../../../utils/dateUtils.js';
 
 // ---------------------------------------------------------------------------
 // Formatting helper
@@ -73,9 +75,9 @@ function formatTaskJson(json: TaskJson): Task {
       status: json.status,
       dueDate: json.dueDate || null,
     }),
-    completedAt: json.completedAt ? new Date(json.completedAt).toISOString() : null,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
-    updatedAt: json.updatedAt ? new Date(json.updatedAt).toISOString() : new Date().toISOString(),
+    completedAt: json.completedAt ? iso(json.completedAt) : null,
+    createdAt: iso(json.createdAt),
+    updatedAt: iso(json.updatedAt),
     ...(json.subtasks && { subtasks: json.subtasks.map(formatTaskJson) }),
   } as Task;
 }
@@ -153,7 +155,8 @@ export async function listTasksImpl(
   const limit = query.limit || 50;
   const offset = (page - 1) * limit;
 
-  const where: any = { workspaceId };
+  const where: Record<string | symbol, unknown> = { workspaceId };
+  const andConditions: unknown[] = [];
 
   // `myTasksOnly + rootOnly` is the cross-role "Created by me" view. Keep
   // reporter scope explicit so later search filters cannot replace it.
@@ -161,7 +164,7 @@ export async function listTasksImpl(
     if (query.rootOnly) {
       where.reporterId = actorId;
       where.parentTaskId = null;
-    } else if (actorRole === 'owner' || actorRole === 'admin' || actorRole === 'po') {
+    } else if (actorRole && isPlanner(actorRole)) {
       where[Op.or] = [{ reporterId: actorId }, { assigneeId: actorId }];
       if (!query.parentTaskId) {
         where.parentTaskId = null;
@@ -183,12 +186,9 @@ export async function listTasksImpl(
             AND st.deleted_at IS NULL
         )`,
       );
-      where[Op.and] = [
-        ...(where[Op.and] || []),
-        {
-          [Op.or]: [subtaskCondition, { reporterId: actorId }],
-        },
-      ];
+      andConditions.push({
+        [Op.or]: [subtaskCondition, { reporterId: actorId }],
+      });
     } else if (!query.parentTaskId && !query.assigneeId) {
       // In general task queries (without explicit assignee or parent filter), executors default to their own tasks
       where.assigneeId = actorId;
@@ -215,7 +215,7 @@ export async function listTasksImpl(
     }
 
     if (query.includeDescendants) {
-      const [results] = (await sequelize.query(
+      const results = await sequelize.query<{ id: string }>(
         `WITH RECURSIVE folder_tree AS (
           SELECT id FROM work_folders WHERE id = :folderId AND workspace_id = :workspaceId AND archived_at IS NULL
           UNION ALL
@@ -225,18 +225,19 @@ export async function listTasksImpl(
         )
         SELECT id FROM folder_tree;`,
         {
+          type: QueryTypes.SELECT,
           replacements: { folderId: folder.id, workspaceId },
         },
-      )) as Array<{ id: string }[]>;
+      );
 
-      const descendantIds = results.map((row: any) => row.id);
+      const descendantIds = results.map((row) => row.id);
       where.folderId = { [Op.in]: descendantIds };
     } else {
       where.folderId = folder.id;
     }
   }
 
-  const include: any[] = [];
+  const include: Includeable[] = [];
   if (query.includeSubtasks) {
     include.push({ model: TaskModel, as: 'subtasks' });
   }
@@ -274,15 +275,12 @@ export async function listTasksImpl(
   }
 
   // Date filtering
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = isoDate();
   const addScheduleOverlap = (rangeStart: string, rangeEnd: string) => {
-    where[Op.and] = [
-      ...(where[Op.and] || []),
-      {
-        startDate: { [Op.lte]: rangeEnd },
-        dueDate: { [Op.gte]: rangeStart },
-      },
-    ];
+    andConditions.push({
+      startDate: { [Op.lte]: rangeEnd },
+      dueDate: { [Op.gte]: rangeStart },
+    });
   };
 
   if (query.datePreset) {
@@ -301,10 +299,8 @@ export async function listTasksImpl(
         sundayDate.toISOString().split('T')[0],
       );
     } else if (query.datePreset === 'this_month' || query.datePreset === 'month') {
-      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-        .toISOString()
-        .split('T')[0];
+      const firstDay = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
+      const lastDay = isoDate(new Date(now.getFullYear(), now.getMonth() + 1, 0));
       addScheduleOverlap(firstDay, lastDay);
     } else if (query.datePreset === 'overdue') {
       where.dueDate = { [Op.lt]: todayStr };
@@ -320,8 +316,12 @@ export async function listTasksImpl(
     }
   }
 
+  if (andConditions.length > 0) {
+    where[Op.and] = andConditions;
+  }
+
   const { rows, count } = await TaskModel.findAndCountAll({
-    where,
+    where: where as WhereOptions<TaskAttributes>,
     include,
     order: [['createdAt', 'DESC']],
     limit,
@@ -486,7 +486,10 @@ export async function listTaskActivityImpl(
     });
 
     const activities = rows.map((row) => {
-      const json = row.toJSON() as any;
+      const json = row.toJSON() as TaskActivityModel & {
+        task?: { title?: string; parentTaskId?: string | null; deliveryArea?: DeliveryArea | null };
+        actor?: { name?: string | null; email?: string | null };
+      };
       const taskInfo = json.task;
       const actorInfo = json.actor;
 
@@ -496,14 +499,12 @@ export async function listTaskActivityImpl(
         taskId: json.taskId,
         taskTitle: taskInfo?.title,
         isSubtask: Boolean(taskInfo?.parentTaskId),
-        deliveryArea: (taskInfo?.deliveryArea as DeliveryArea) || null,
+        deliveryArea: taskInfo?.deliveryArea || null,
         actorId: json.actorId || null,
         actorName: actorInfo?.name || actorInfo?.email || 'System',
         action: json.action,
         metadataJson: json.metadataJson || null,
-        createdAt: json.createdAt
-          ? new Date(json.createdAt).toISOString()
-          : new Date().toISOString(),
+        createdAt: iso(json.createdAt),
       };
     });
 

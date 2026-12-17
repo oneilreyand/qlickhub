@@ -97,7 +97,7 @@ export function formatAcceptanceCriterion(
 }
 
 function formatLink(l: TaskRequirementModel): TaskRequirementLink {
-  const json: any = l.toJSON();
+  const json = l.toJSON() as TaskRequirementModel;
   const reqObj = l.requirement || json.requirement;
   return {
     id: json.id,
@@ -105,7 +105,7 @@ function formatLink(l: TaskRequirementModel): TaskRequirementLink {
     taskId: json.taskId,
     requirementId: json.requirementId,
     linkedBy: json.linkedBy,
-    createdAt: json.createdAt ? new Date(json.createdAt).toISOString() : new Date().toISOString(),
+    createdAt: iso(json.createdAt),
     requirement: reqObj ? formatRequirement(reqObj) : undefined,
   };
 }

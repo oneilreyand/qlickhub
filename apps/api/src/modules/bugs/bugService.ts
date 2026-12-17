@@ -26,6 +26,7 @@ import type {
   BugRetestTimelineAttempt,
   CreateBugRetestRunInput,
   ReopenBugInput,
+  TestResultEvidenceManifestItem,
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
 import {
@@ -70,7 +71,7 @@ import {
 import { normalizeEvidenceUrl } from '../testManagement/evidenceNormalizer.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { iso } from '../../utils/dateUtils.js';
-import { formatTestRun } from '../testManagement/testRunFormatter.js';
+import { formatExternalEvidenceLink, formatTestRun } from '../testManagement/testRunFormatter.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
 import {
   assertTaskAccessForActor,
@@ -240,19 +241,7 @@ function formatBugWithContext(bug: ContextualBugModel): BugWithContext {
               linkedBy: link.linkedBy,
               linkedAt: iso(link.linkedAt),
             })),
-            evidenceLinks: (result?.externalEvidenceLinks || []).map((link) => ({
-              id: link.id,
-              workspaceId: link.workspaceId,
-              testResultId: link.testResultId,
-              url: link.url,
-              provider: link.provider,
-              mediaKind: link.mediaKind,
-              label: link.label || null,
-              addedBy: link.addedBy,
-              addedAt: iso(link.addedAt),
-              normalizedUrl: link.normalizedUrl,
-              previewStatus: link.previewStatus,
-            })),
+            evidenceLinks: (result?.externalEvidenceLinks || []).map(formatExternalEvidenceLink),
             testRun: {
               id: testRun?.id || '00000000-0000-0000-0000-000000000000',
               testCaseId: testRun?.testCaseId || '00000000-0000-0000-0000-000000000000',
@@ -493,19 +482,7 @@ class BugService {
                 linkedAt: iso(link.linkedAt),
               };
             }),
-            evidenceLinks: evidenceLinks.map((link) => ({
-              id: link.id,
-              workspaceId: link.workspaceId,
-              testResultId: link.testResultId,
-              url: link.url,
-              provider: link.provider,
-              mediaKind: link.mediaKind,
-              label: link.label || null,
-              addedBy: link.addedBy,
-              addedAt: iso(link.addedAt),
-              normalizedUrl: link.normalizedUrl,
-              previewStatus: link.previewStatus,
-            })),
+            evidenceLinks: evidenceLinks.map(formatExternalEvidenceLink),
           },
           evidenceManifests: manifests.map((manifest) => ({
             id: manifest.id,
@@ -518,7 +495,7 @@ class BugService {
             imageCount: manifest.imageCount,
             videoCount: manifest.videoCount,
             readyCount: manifest.readyCount,
-            evidenceSnapshot: manifest.evidenceSnapshot as any,
+            evidenceSnapshot: manifest.evidenceSnapshot as TestResultEvidenceManifestItem[],
             sealedBy: manifest.sealedBy,
             sealedAt: iso(manifest.sealedAt),
           })),
@@ -949,8 +926,11 @@ class BugService {
           testRun: formatTestRun(run),
         };
       });
-    } catch (error: any) {
-      if (error?.name === 'SequelizeUniqueConstraintError' && pendingResolutionEventId) {
+    } catch (error: unknown) {
+      if (
+        (error as { name?: string })?.name === 'SequelizeUniqueConstraintError' &&
+        pendingResolutionEventId
+      ) {
         const existingRun = await TestRunModel.findOne({
           where: {
             workspaceId: input.workspaceId,
@@ -2101,8 +2081,8 @@ class BugService {
       });
 
       return formatBugEvidenceLink(created);
-    } catch (err: any) {
-      if (err.name === 'SequelizeUniqueConstraintError') {
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'SequelizeUniqueConstraintError') {
         throw new Error('CONFLICT: This evidence link is already attached to this Bug.', {
           cause: err,
         });

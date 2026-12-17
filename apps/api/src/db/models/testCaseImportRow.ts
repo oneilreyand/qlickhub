@@ -1,12 +1,16 @@
 import { DataTypes, Model, Optional } from 'sequelize';
+import type { TestCaseImportDryRunRow } from '@qlick/contracts';
 import { sequelize } from '../sequelize.js';
+
+export type StoredImportRowPayload =
+  Record<string, unknown> | (TestCaseImportDryRunRow & { sheetName?: string });
 
 export interface TestCaseImportRowAttributes {
   id: string;
   importId: string;
   sourceRowNumber: number;
   externalReference?: string | null;
-  parsedPayload: Record<string, unknown>;
+  parsedPayload: StoredImportRowPayload;
   outcome: 'created' | 'updated' | 'skipped' | 'failed';
   validationErrors?: unknown[] | null;
   testCaseId?: string | null;
@@ -26,7 +30,7 @@ export class TestCaseImportRowModel
   declare importId: string;
   declare sourceRowNumber: number;
   declare externalReference: string | null;
-  declare parsedPayload: Record<string, unknown>;
+  declare parsedPayload: StoredImportRowPayload;
   declare outcome: 'created' | 'updated' | 'skipped' | 'failed';
   declare validationErrors: unknown[] | null;
   declare testCaseId: string | null;

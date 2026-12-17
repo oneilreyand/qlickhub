@@ -1,6 +1,7 @@
 import { TaskModel, TaskLinkModel } from '../../db/models/index.js';
 import { sequelize } from '../../db/sequelize.js';
 import type { CreateTaskLinkInput, TaskLink, UpdateTaskLinkInput } from '@qlick/contracts';
+import { iso } from '../../utils/dateUtils.js';
 
 export class TaskLinkNotFoundError extends Error {
   readonly status = 404;
@@ -29,8 +30,8 @@ function toContract(row: TaskLinkModel): TaskLink {
     linkType: row.linkType,
     sortOrder: row.sortOrder,
     createdBy: row.createdBy ?? null,
-    createdAt: new Date(row.createdAt).toISOString(),
-    updatedAt: new Date(row.updatedAt).toISOString(),
+    createdAt: iso(row.createdAt),
+    updatedAt: iso(row.updatedAt),
   };
 }
 

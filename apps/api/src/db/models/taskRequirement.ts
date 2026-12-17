@@ -10,8 +10,10 @@ export interface TaskRequirementAttributes {
   createdAt?: Date;
 }
 
-export interface TaskRequirementCreationAttributes
-  extends Optional<TaskRequirementAttributes, 'id' | 'createdAt'> {}
+export interface TaskRequirementCreationAttributes extends Optional<
+  TaskRequirementAttributes,
+  'id' | 'createdAt'
+> {}
 
 export class TaskRequirementModel
   extends Model<TaskRequirementAttributes, TaskRequirementCreationAttributes>
@@ -22,8 +24,8 @@ export class TaskRequirementModel
   declare taskId: string;
   declare requirementId: string;
   declare linkedBy: string;
-  declare requirement?: any;
-  declare task?: any;
+  declare requirement?: import('./requirement.js').RequirementModel | null;
+  declare task?: import('./task.js').TaskModel | null;
   declare readonly createdAt: Date;
 }
 
@@ -61,5 +63,5 @@ TaskRequirementModel.init(
     underscored: true,
     timestamps: true,
     updatedAt: false,
-  }
+  },
 );

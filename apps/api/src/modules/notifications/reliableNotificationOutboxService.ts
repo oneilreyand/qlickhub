@@ -133,11 +133,14 @@ class ReliableNotificationOutboxService {
   }
 
   async getDeliverySummary(): Promise<Record<NotificationDeliveryStatus, number>> {
-    const rows = await NotificationOutboxModel.findAll({
+    const rows = (await NotificationOutboxModel.findAll({
       attributes: ['deliveryStatus', [fn('COUNT', col('id')), 'count']],
       group: ['deliveryStatus'],
       raw: true,
-    });
+    })) as unknown as Array<{
+      deliveryStatus: NotificationDeliveryStatus;
+      count: string;
+    }>;
     const summary: Record<NotificationDeliveryStatus, number> = {
       pending: 0,
       processing: 0,
@@ -145,10 +148,7 @@ class ReliableNotificationOutboxService {
       failed: 0,
       dead_letter: 0,
     };
-    for (const row of rows as unknown as Array<{
-      deliveryStatus: NotificationDeliveryStatus;
-      count: string;
-    }>) {
+    for (const row of rows) {
       summary[row.deliveryStatus] = Number(row.count);
     }
     return summary;

@@ -15,8 +15,17 @@ export interface QaDocumentAttributes {
   updatedAt?: Date;
 }
 
-export interface QaDocumentCreationAttributes
-  extends Optional<QaDocumentAttributes, 'id' | 'folderId' | 'docType' | 'status' | 'ownerId' | 'currentVersion' | 'createdAt' | 'updatedAt'> {}
+export interface QaDocumentCreationAttributes extends Optional<
+  QaDocumentAttributes,
+  | 'id'
+  | 'folderId'
+  | 'docType'
+  | 'status'
+  | 'ownerId'
+  | 'currentVersion'
+  | 'createdAt'
+  | 'updatedAt'
+> {}
 
 export class QaDocumentModel
   extends Model<QaDocumentAttributes, QaDocumentCreationAttributes>
@@ -33,8 +42,8 @@ export class QaDocumentModel
   declare createdBy: string;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
-  declare versions?: any[];
-  declare currentVersionDetail?: any;
+  declare versions?: import('./qaDocumentVersion.js').QaDocumentVersionModel[];
+  declare currentVersionDetail?: import('./qaDocumentVersion.js').QaDocumentVersionModel | null;
 }
 
 QaDocumentModel.init(
@@ -91,5 +100,5 @@ QaDocumentModel.init(
     tableName: 'qa_documents',
     underscored: true,
     timestamps: true,
-  }
+  },
 );

@@ -1,4 +1,5 @@
 import { QueryTypes, Transaction, type Sequelize } from 'sequelize';
+import { iso } from '../../../utils/dateUtils.js';
 
 /**
  * WORK-FOUNDATION P1 (AC-1.1): read-only quality report of Subtask status history.
@@ -112,16 +113,14 @@ export async function auditStatusHistory(
     doneWithoutStartEvent: row.done_without_start_event,
     activeWithoutStartEvent: row.active_without_start_event,
     statusEvents: row.status_events,
-    firstStatusEventAt: row.first_status_event_at
-      ? new Date(row.first_status_event_at).toISOString()
-      : null,
+    firstStatusEventAt: row.first_status_event_at ? iso(row.first_status_event_at) : null,
   }));
 
   const sum = (key: keyof StatusHistoryAuditReport['totals']) =>
     workspaces.reduce((total, workspace) => total + workspace[key], 0);
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt: iso(),
     workspaces,
     totals: {
       subtasks: sum('subtasks'),

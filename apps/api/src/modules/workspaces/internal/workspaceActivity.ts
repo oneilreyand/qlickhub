@@ -8,12 +8,109 @@ import { TestCaseActivityModel } from '../../../db/models/testCaseActivity.js';
 import { WorkFolderModel } from '../../../db/models/workFolder.js';
 import { FolderActivityModel } from '../../../db/models/folderActivity.js';
 import { WorkspaceMembershipActivityModel } from '../../../db/models/workspaceMembershipActivity.js';
-import { Op } from 'sequelize';
+import { Op, type WhereOptions } from 'sequelize';
 import {
   WorkspaceActivityQuery,
   WorkspaceActivityListResponse,
   WorkspaceActivityItem,
 } from '@qlick/contracts';
+import { iso } from '../../../utils/dateUtils.js';
+
+interface ActivityActorJson {
+  name?: string | null;
+  email?: string | null;
+}
+
+interface ActivityTargetUserJson {
+  name?: string | null;
+  email?: string | null;
+}
+
+interface TaskActivityJson {
+  id: string;
+  workspaceId: string;
+  taskId: string;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  task?: { title?: string | null } | null;
+  action: string;
+  metadataJson?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}
+
+interface BugActivityJson {
+  id: string;
+  workspaceId: string;
+  bugId: string;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  bug?: { title?: string | null } | null;
+  action: string;
+  metadata?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}
+
+interface TestCaseActivityJson {
+  id: string;
+  workspaceId: string;
+  testCaseId: string;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  testCase?: { title?: string | null } | null;
+  action: string;
+  metadata?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}
+
+interface FolderActivityJson {
+  id: string;
+  workspaceId: string;
+  folderId: string;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  folder?: { name?: string | null } | null;
+  action: string;
+  metadataJson?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}
+
+interface MembershipActivityJson {
+  id: string;
+  workspaceId: string;
+  targetUserId: string;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  targetUser?: ActivityTargetUserJson | null;
+  action: string;
+  metadata?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}
+
+function buildWorkspaceActivityItem(params: {
+  id: string;
+  workspaceId: string;
+  entityType: WorkspaceActivityItem['entityType'];
+  entityId: string;
+  entityTitle?: string | null;
+  actorId?: string | null;
+  actor?: ActivityActorJson | null;
+  action: string;
+  metadataJson?: Record<string, unknown> | null;
+  createdAt?: Date | string | null;
+}): WorkspaceActivityItem {
+  return {
+    id: params.id,
+    workspaceId: params.workspaceId,
+    entityType: params.entityType,
+    entityId: params.entityId,
+    entityTitle: params.entityTitle || null,
+    actorId: params.actorId || null,
+    actorName: params.actor?.name || params.actor?.email || null,
+    action: params.action,
+    metadataJson: params.metadataJson || null,
+    createdAt: iso(params.createdAt),
+  };
+}
 
 export async function listWorkspaceActivities(
   workspaceId: string,
@@ -26,7 +123,7 @@ export async function listWorkspaceActivities(
 
   const items: WorkspaceActivityItem[] = [];
 
-  const dateWhere: Record<string, unknown> = {};
+  const dateWhere: WhereOptions = {};
   if (query.startDate && query.endDate) {
     dateWhere.createdAt = { [Op.between]: [new Date(query.startDate), new Date(query.endDate)] };
   } else if (query.startDate) {
@@ -36,153 +133,120 @@ export async function listWorkspaceActivities(
   }
 
   const actorFilter = query.actorId ? { actorId: query.actorId } : {};
+  const baseQuery = {
+    where: { workspaceId, ...actorFilter, ...dateWhere },
+    order: [['createdAt', 'DESC']] as [['createdAt', 'DESC']],
+    limit: limit * page,
+  };
 
-  // 1. Task activities
   if (!query.entityType || query.entityType === 'task') {
     const taskActivities = await TaskActivityModel.findAll({
-      where: { workspaceId, ...actorFilter, ...dateWhere },
+      ...baseQuery,
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: TaskModel, as: 'task', attributes: ['id', 'title'] },
       ],
-      order: [['createdAt', 'DESC']],
-      limit: limit * page,
     });
-
     for (const act of taskActivities) {
-      const json = act.toJSON() as any;
-      items.push({
-        id: json.id,
-        workspaceId: json.workspaceId,
-        entityType: 'task',
-        entityId: json.taskId,
-        entityTitle: json.task?.title || null,
-        actorId: json.actorId || null,
-        actorName: json.actor?.name || json.actor?.email || null,
-        action: json.action,
-        metadataJson: json.metadataJson || null,
-        createdAt: new Date(json.createdAt).toISOString(),
-      });
+      const json = act.toJSON() as TaskActivityJson;
+      items.push(
+        buildWorkspaceActivityItem({
+          ...json,
+          entityType: 'task',
+          entityId: json.taskId,
+          entityTitle: json.task?.title,
+        }),
+      );
     }
   }
 
-  // 2. Bug activities
   if (!query.entityType || query.entityType === 'bug') {
     const bugActivities = await BugActivityModel.findAll({
-      where: { workspaceId, ...actorFilter, ...dateWhere },
+      ...baseQuery,
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: BugModel, as: 'bug', attributes: ['id', 'title'] },
       ],
-      order: [['createdAt', 'DESC']],
-      limit: limit * page,
     });
-
     for (const act of bugActivities) {
-      const json = act.toJSON() as any;
-      items.push({
-        id: json.id,
-        workspaceId: json.workspaceId,
-        entityType: 'bug',
-        entityId: json.bugId,
-        entityTitle: json.bug?.title || null,
-        actorId: json.actorId || null,
-        actorName: json.actor?.name || json.actor?.email || null,
-        action: json.action,
-        metadataJson: json.metadata || null,
-        createdAt: new Date(json.createdAt).toISOString(),
-      });
+      const json = act.toJSON() as BugActivityJson;
+      items.push(
+        buildWorkspaceActivityItem({
+          ...json,
+          entityType: 'bug',
+          entityId: json.bugId,
+          entityTitle: json.bug?.title,
+          metadataJson: json.metadata,
+        }),
+      );
     }
   }
 
-  // 3. TestCase activities
   if (!query.entityType || query.entityType === 'test_case') {
     const testActivities = await TestCaseActivityModel.findAll({
-      where: { workspaceId, ...actorFilter, ...dateWhere },
+      ...baseQuery,
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: TestCaseModel, as: 'testCase', attributes: ['id', 'title'] },
       ],
-      order: [['createdAt', 'DESC']],
-      limit: limit * page,
     });
-
     for (const act of testActivities) {
-      const json = act.toJSON() as any;
-      items.push({
-        id: json.id,
-        workspaceId: json.workspaceId,
-        entityType: 'test_case',
-        entityId: json.testCaseId,
-        entityTitle: json.testCase?.title || null,
-        actorId: json.actorId || null,
-        actorName: json.actor?.name || json.actor?.email || null,
-        action: json.action,
-        metadataJson: json.metadata || null,
-        createdAt: new Date(json.createdAt).toISOString(),
-      });
+      const json = act.toJSON() as TestCaseActivityJson;
+      items.push(
+        buildWorkspaceActivityItem({
+          ...json,
+          entityType: 'test_case',
+          entityId: json.testCaseId,
+          entityTitle: json.testCase?.title,
+          metadataJson: json.metadata,
+        }),
+      );
     }
   }
 
-  // 4. Folder activities
   if (!query.entityType || query.entityType === 'folder') {
     const folderActivities = await FolderActivityModel.findAll({
-      where: { workspaceId, ...actorFilter, ...dateWhere },
+      ...baseQuery,
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: WorkFolderModel, as: 'folder', attributes: ['id', 'name'] },
       ],
-      order: [['createdAt', 'DESC']],
-      limit: limit * page,
     });
-
     for (const act of folderActivities) {
-      const json = act.toJSON() as any;
-      items.push({
-        id: json.id,
-        workspaceId: json.workspaceId,
-        entityType: 'folder',
-        entityId: json.folderId,
-        entityTitle: json.folder?.name || null,
-        actorId: json.actorId || null,
-        actorName: json.actor?.name || json.actor?.email || null,
-        action: json.action,
-        metadataJson: json.metadataJson || null,
-        createdAt: new Date(json.createdAt).toISOString(),
-      });
+      const json = act.toJSON() as FolderActivityJson;
+      items.push(
+        buildWorkspaceActivityItem({
+          ...json,
+          entityType: 'folder',
+          entityId: json.folderId,
+          entityTitle: json.folder?.name,
+        }),
+      );
     }
   }
 
-  // 5. Membership activities
   if (!query.entityType || query.entityType === 'workspace_membership') {
     const memberActivities = await WorkspaceMembershipActivityModel.findAll({
-      where: { workspaceId, ...actorFilter, ...dateWhere },
+      ...baseQuery,
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: UserModel, as: 'targetUser', attributes: ['id', 'name', 'email'] },
       ],
-      order: [['createdAt', 'DESC']],
-      limit: limit * page,
     });
-
     for (const act of memberActivities) {
-      const json = act.toJSON() as any;
-      items.push({
-        id: json.id,
-        workspaceId: json.workspaceId,
-        entityType: 'workspace_membership',
-        entityId: json.targetUserId,
-        entityTitle: json.targetUser?.name || json.targetUser?.email || null,
-        actorId: json.actorId || null,
-        actorName: json.actor?.name || json.actor?.email || null,
-        action: json.action,
-        metadataJson: json.metadata || null,
-        createdAt: new Date(json.createdAt).toISOString(),
-      });
+      const json = act.toJSON() as MembershipActivityJson;
+      items.push(
+        buildWorkspaceActivityItem({
+          ...json,
+          entityType: 'workspace_membership',
+          entityId: json.targetUserId,
+          entityTitle: json.targetUser?.name || json.targetUser?.email,
+          metadataJson: json.metadata,
+        }),
+      );
     }
   }
 
-  // Sort all merged activities by createdAt DESC
   items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
   const total = items.length;

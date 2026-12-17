@@ -46,9 +46,7 @@ realtimeRoutes.get(
         'X-Accel-Buffering': 'no',
       });
 
-      if (typeof (res as any).flushHeaders === 'function') {
-        (res as any).flushHeaders();
-      }
+      (res as Response & { flushHeaders?: () => void }).flushHeaders?.();
 
       const clientId = `${userId}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 

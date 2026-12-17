@@ -11,8 +11,10 @@ export interface TaskDocumentAttributes {
   createdAt?: Date;
 }
 
-export interface TaskDocumentCreationAttributes
-  extends Optional<TaskDocumentAttributes, 'id' | 'linkType' | 'createdAt'> {}
+export interface TaskDocumentCreationAttributes extends Optional<
+  TaskDocumentAttributes,
+  'id' | 'linkType' | 'createdAt'
+> {}
 
 export class TaskDocumentModel
   extends Model<TaskDocumentAttributes, TaskDocumentCreationAttributes>
@@ -25,7 +27,7 @@ export class TaskDocumentModel
   declare linkType: 'reference' | 'primary_prd';
   declare linkedBy: string;
   declare readonly createdAt: Date;
-  declare document?: any;
+  declare document?: import('./qaDocument.js').QaDocumentModel | null;
 }
 
 TaskDocumentModel.init(
@@ -68,5 +70,5 @@ TaskDocumentModel.init(
     underscored: true,
     timestamps: true,
     updatedAt: false,
-  }
+  },
 );

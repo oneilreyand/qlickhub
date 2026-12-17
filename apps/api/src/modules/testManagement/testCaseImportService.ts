@@ -402,7 +402,7 @@ class TestCaseImportService {
             parsedPayload: {
               ...row,
               sheetName: selectedSheet,
-            } as unknown as Record<string, unknown>,
+            },
             outcome: row.isValid ? (row.isDuplicate ? 'skipped' : 'created') : 'failed',
             validationErrors: row.validationErrors.length > 0 ? row.validationErrors : null,
             testCaseId: row.existingTestCaseId || null,
@@ -497,7 +497,7 @@ class TestCaseImportService {
       let duplicateRows = 0;
 
       for (const row of rows) {
-        const payload = row.parsedPayload as unknown as TestCaseImportDryRunRow;
+        const payload = row.parsedPayload as TestCaseImportDryRunRow;
         if (targets.has(row.sourceRowNumber)) {
           const remaining = (payload.validationErrors || []).filter(
             (message) => !message.startsWith('Requirement'),
@@ -512,7 +512,7 @@ class TestCaseImportService {
           };
           await row.update(
             {
-              parsedPayload: next as unknown as Record<string, unknown>,
+              parsedPayload: next,
               outcome: isValid ? (next.isDuplicate ? 'skipped' : 'created') : 'failed',
               validationErrors: remaining.length > 0 ? remaining : null,
             },
@@ -662,7 +662,7 @@ class TestCaseImportService {
         const errors: TestCaseImportRowError[] = [];
 
         for (const stagedRow of stagedRows) {
-          const payload = (stagedRow.parsedPayload || {}) as unknown as TestCaseImportDryRunRow;
+          const payload = (stagedRow.parsedPayload || {}) as TestCaseImportDryRunRow;
           const extRef = (payload.externalReference || '').trim() || null;
           const title = (payload.title || '').trim();
           const reqCode = (payload.requirementCode || '').trim();

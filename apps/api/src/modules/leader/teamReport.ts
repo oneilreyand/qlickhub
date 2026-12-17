@@ -13,6 +13,7 @@ import { addDays } from '../myWork/workReportRules.js';
 import { isoWeekday, todayInTimeZone } from '../workspaces/internal/workingDays.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
 import { getLeaderTeamLoadDetail } from './teamLoad.js';
+import { iso, isoDate } from '../../utils/dateUtils.js';
 
 /**
  * LEADER-PIPELINE-HUB P11 (AC-11.1, AC-11.2): facts for the "Laporan tim" tab. Everything is
@@ -48,7 +49,7 @@ export function reportPeriod(
   } else {
     from = `${anchor.slice(0, 7)}-01`;
     const [year, month] = [Number(anchor.slice(0, 4)), Number(anchor.slice(5, 7))];
-    to = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    to = isoDate(Date.UTC(year, month, 0));
   }
   if (from > today) {
     throw new Error('BAD_REQUEST: Periode laporan belum berjalan.');
@@ -234,7 +235,7 @@ export async function getLeaderTeamReport(
       featureId: row.feature_id,
       title: row.title,
       workspaceName: row.workspace_name,
-      releasedAt: new Date(row.released_at).toISOString(),
+      releasedAt: iso(row.released_at),
       productionBugsSinceRelease: Number(row.production_bugs),
     }))
     .sort((a, b) => a.releasedAt.localeCompare(b.releasedAt));

@@ -44,8 +44,8 @@ async function fetchPinterestOembed(pinUrl: string): Promise<ExtractedMetadata |
     allowedContentTypes: ['application/json', 'text/javascript'],
   });
 
-  if (!fetchRes.ok || !fetchRes.jsonData) return null;
-  const data = fetchRes.jsonData;
+  if (!fetchRes.ok || !fetchRes.jsonData || typeof fetchRes.jsonData !== 'object') return null;
+  const data = fetchRes.jsonData as Record<string, unknown>;
 
   return {
     url: pinUrl,

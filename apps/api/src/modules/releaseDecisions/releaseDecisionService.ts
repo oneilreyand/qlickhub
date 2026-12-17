@@ -159,6 +159,72 @@ async function resolveReleaseNotificationRecipients(params: {
   return { feature, recipientIds: [...new Set(candidates)] };
 }
 
+async function loadRequirementTestCoverage(
+  workspaceId: string,
+  requirementIds: string[],
+  transaction: Transaction,
+): Promise<{
+  activeTestCaseIds: Set<string>;
+  activeTestCaseIdsByRequirementId: Map<string, Set<string>>;
+  coveredRequirementIds: Set<string>;
+  latestRunByTestCaseId: Map<string, RunWithResult>;
+}> {
+  const testCaseLinks =
+    requirementIds.length > 0
+      ? await TestCaseRequirementModel.findAll({
+          where: { workspaceId, requirementId: { [Op.in]: requirementIds } },
+          attributes: ['testCaseId', 'requirementId'],
+          transaction,
+        })
+      : [];
+  const linkedTestCaseIds = [...new Set(testCaseLinks.map((link) => link.testCaseId))];
+  const activeTestCases =
+    linkedTestCaseIds.length > 0
+      ? await TestCaseModel.findAll({
+          where: { workspaceId, id: { [Op.in]: linkedTestCaseIds }, status: 'active' },
+          attributes: ['id'],
+          transaction,
+        })
+      : [];
+  const activeTestCaseIds = new Set(activeTestCases.map((testCase) => testCase.id));
+  const activeTestCaseIdsByRequirementId = new Map<string, Set<string>>();
+  const coveredRequirementIds = new Set<string>();
+  for (const link of testCaseLinks) {
+    if (!activeTestCaseIds.has(link.testCaseId)) continue;
+    coveredRequirementIds.add(link.requirementId);
+    const ids = activeTestCaseIdsByRequirementId.get(link.requirementId) || new Set<string>();
+    ids.add(link.testCaseId);
+    activeTestCaseIdsByRequirementId.set(link.requirementId, ids);
+  }
+
+  const runs =
+    activeTestCaseIds.size > 0
+      ? ((await TestRunModel.findAll({
+          where: { workspaceId, testCaseId: { [Op.in]: [...activeTestCaseIds] } },
+          include: [{ model: TestResultModel, as: 'result', required: false }],
+          order: [
+            ['startedAt', 'DESC'],
+            ['createdAt', 'DESC'],
+            ['id', 'DESC'],
+          ],
+          transaction,
+        })) as RunWithResult[])
+      : [];
+  const latestRunByTestCaseId = new Map<string, RunWithResult>();
+  for (const run of runs) {
+    if (!latestRunByTestCaseId.has(run.testCaseId)) {
+      latestRunByTestCaseId.set(run.testCaseId, run);
+    }
+  }
+
+  return {
+    activeTestCaseIds,
+    activeTestCaseIdsByRequirementId,
+    coveredRequirementIds,
+    latestRunByTestCaseId,
+  };
+}
+
 class ReleaseDecisionService {
   async listWorkspaceReleaseReadiness(
     workspaceId: string,
@@ -827,50 +893,8 @@ class ReleaseDecisionService {
       requirementIdsByFeatureId.set(featureTaskId, ids);
     }
     const allRequirementIds = [...new Set(taskRequirementLinks.map((link) => link.requirementId))];
-    const testCaseLinks =
-      allRequirementIds.length > 0
-        ? await TestCaseRequirementModel.findAll({
-            where: { workspaceId, requirementId: { [Op.in]: allRequirementIds } },
-            attributes: ['testCaseId', 'requirementId'],
-            transaction,
-          })
-        : [];
-    const linkedTestCaseIds = [...new Set(testCaseLinks.map((link) => link.testCaseId))];
-    const activeTestCases =
-      linkedTestCaseIds.length > 0
-        ? await TestCaseModel.findAll({
-            where: { workspaceId, id: { [Op.in]: linkedTestCaseIds }, status: 'active' },
-            attributes: ['id'],
-            transaction,
-          })
-        : [];
-    const activeTestCaseIds = new Set(activeTestCases.map((testCase) => testCase.id));
-    const activeTestCaseIdsByRequirementId = new Map<string, Set<string>>();
-    for (const link of testCaseLinks) {
-      if (!activeTestCaseIds.has(link.testCaseId)) continue;
-      const ids = activeTestCaseIdsByRequirementId.get(link.requirementId) || new Set<string>();
-      ids.add(link.testCaseId);
-      activeTestCaseIdsByRequirementId.set(link.requirementId, ids);
-    }
-
-    const runs =
-      activeTestCaseIds.size > 0
-        ? ((await TestRunModel.findAll({
-            where: { workspaceId, testCaseId: { [Op.in]: [...activeTestCaseIds] } },
-            include: [{ model: TestResultModel, as: 'result', required: false }],
-            order: [
-              ['startedAt', 'DESC'],
-              ['createdAt', 'DESC'],
-              ['id', 'DESC'],
-            ],
-            transaction,
-          })) as RunWithResult[])
-        : [];
-    const latestRunByTestCaseId = new Map<string, RunWithResult>();
-    for (const run of runs) {
-      if (!latestRunByTestCaseId.has(run.testCaseId))
-        latestRunByTestCaseId.set(run.testCaseId, run);
-    }
+    const { activeTestCaseIdsByRequirementId, latestRunByTestCaseId } =
+      await loadRequirementTestCoverage(workspaceId, allRequirementIds, transaction);
 
     // A Bug rejected at triage (duplicate / not a bug) never holds release readiness (ADR-048).
     const bugs = await BugModel.findAll({
@@ -996,49 +1020,12 @@ class ReleaseDecisionService {
       transaction,
     });
     const requirementIds = [...new Set(requirementLinks.map((link) => link.requirementId))];
-
-    const testCaseLinks =
-      requirementIds.length > 0
-        ? await TestCaseRequirementModel.findAll({
-            where: { workspaceId, requirementId: { [Op.in]: requirementIds } },
-            attributes: ['testCaseId', 'requirementId'],
-            transaction,
-          })
-        : [];
-    const linkedTestCaseIds = [...new Set(testCaseLinks.map((link) => link.testCaseId))];
-    const activeTestCases =
-      linkedTestCaseIds.length > 0
-        ? await TestCaseModel.findAll({
-            where: { workspaceId, id: { [Op.in]: linkedTestCaseIds }, status: 'active' },
-            attributes: ['id'],
-            transaction,
-          })
-        : [];
-    const activeTestCaseIds = new Set(activeTestCases.map((testCase) => testCase.id));
+    const {
+      activeTestCaseIds,
+      coveredRequirementIds,
+      latestRunByTestCaseId: latestRunByTestCase,
+    } = await loadRequirementTestCoverage(workspaceId, requirementIds, transaction);
     const testCaseIds = [...activeTestCaseIds];
-    const coveredRequirementIds = new Set(
-      testCaseLinks
-        .filter((link) => activeTestCaseIds.has(link.testCaseId))
-        .map((link) => link.requirementId),
-    );
-
-    const runs =
-      testCaseIds.length > 0
-        ? ((await TestRunModel.findAll({
-            where: { workspaceId, testCaseId: { [Op.in]: testCaseIds } },
-            include: [{ model: TestResultModel, as: 'result', required: false }],
-            order: [
-              ['startedAt', 'DESC'],
-              ['createdAt', 'DESC'],
-              ['id', 'DESC'],
-            ],
-            transaction,
-          })) as RunWithResult[])
-        : [];
-    const latestRunByTestCase = new Map<string, RunWithResult>();
-    for (const run of runs) {
-      if (!latestRunByTestCase.has(run.testCaseId)) latestRunByTestCase.set(run.testCaseId, run);
-    }
     const latestResults = [...latestRunByTestCase.values()]
       .map((run) => run.result || null)
       .filter((result): result is TestResultModel => Boolean(result));

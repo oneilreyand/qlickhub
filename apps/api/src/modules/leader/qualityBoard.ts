@@ -8,7 +8,7 @@ import {
 import { sequelize } from '../../db/sequelize.js';
 import { weekStartOf } from './flowMetrics.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
-import { addDaysToIsoDate as addDays } from '../../utils/dateUtils.js';
+import { addDaysToIsoDate as addDays, iso, isoDate } from '../../utils/dateUtils.js';
 
 /**
  * LEADER-PIPELINE-HUB P10 (AC-10.1, AC-10.2): quality for the "Alur & Kualitas" tab, using the same
@@ -56,8 +56,7 @@ const rate = (count: number, of: number) => ({
 });
 
 /** Calendar day in WIB (UTC+7, no daylight saving), the default Workspace timezone. */
-const jakartaDay = (date: Date) =>
-  new Date(date.getTime() + 7 * 3_600_000).toISOString().slice(0, 10);
+const jakartaDay = (date: Date) => isoDate(date.getTime() + 7 * 3_600_000);
 
 /** Every week (Monday) from `firstDay` to `lastDay`, keeping at most the last `MAX_WEEKS`. */
 export function weekRange(firstDay: string, lastDay: string): string[] {
@@ -207,7 +206,7 @@ export async function getLeaderQualityBoard(
   const rows: LeaderQualityFeatureRow[] = features.map((feature) => {
     const own = bugs.filter((bug) => bug.feature_task_id === feature.id);
     const staging = own.filter((bug) => bug.environment !== 'production').length;
-    const releasedAt = feature.released_at ? new Date(feature.released_at).toISOString() : null;
+    const releasedAt = feature.released_at ? iso(feature.released_at) : null;
     const status = qualityFeatureStatus(feature.status, releasedAt);
     return {
       featureId: feature.id,

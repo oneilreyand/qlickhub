@@ -84,6 +84,9 @@ export class BugModel extends Model<BugAttributes, BugCreationAttributes> implem
   declare verifiedAt: Date | null;
   declare readonly createdAt: Date;
   declare readonly updatedAt: Date;
+
+  // Navigation properties (populated by eager loading)
+  declare assignee?: import('./user.js').UserModel | null;
 }
 
 BugModel.init(
