@@ -313,3 +313,36 @@ describe('RoleAwareWorkQueuePanel riwayat serah-terima (P4d, AC-4.5)', () => {
     );
   });
 });
+
+describe('RoleAwareWorkQueuePanel quick bucket pills (Phase 5)', () => {
+  it('filters sections with quick bucket pills without using role=tab', () => {
+    const queue = createRoleAwareWorkQueueFixture('planner');
+    queue.buckets = [
+      ...queue.buckets,
+      {
+        code: 'waiting_on_others',
+        label: 'Menunggu Orang Lain',
+        total: 1,
+        items: [waitingItem({ workState: 'read_only' })],
+      },
+    ];
+    render(
+      <RoleAwareWorkQueuePanel
+        state={{ queue, isLoading: false, error: null, permissionDenied: false }}
+        onRefresh={vi.fn()}
+        onOpenItem={vi.fn()}
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: 'Filter cepat jenis pekerjaan' });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Mulai dari sini' })).toBeInTheDocument();
+
+    fireEvent.click(within(group).getByRole('button', { name: /Menunggu Orang Lain/i }));
+    expect(screen.getByRole('region', { name: 'Menunggu Orang Lain' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Mulai dari sini' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(group).getByRole('button', { name: /Semua/i }));
+    expect(screen.getByRole('region', { name: 'Mulai dari sini' })).toBeInTheDocument();
+  });
+});

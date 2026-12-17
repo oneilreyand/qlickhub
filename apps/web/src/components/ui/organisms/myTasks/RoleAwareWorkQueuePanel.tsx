@@ -524,50 +524,96 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
       )}
 
       {totalItems > 0 && (
-        <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Select
-            value={bucketFilter}
-            onChange={(event) => setBucketFilter(event.target.value)}
-            aria-label="Filter antrean kerja berdasarkan jenis pekerjaan"
-          >
-            <option value="all">Semua jenis pekerjaan</option>
-            {buckets
-              .filter((bucket) => bucket.total > 0)
-              .map((bucket) => (
-                <option key={bucket.code} value={bucket.code}>
-                  {bucketLabels[bucket.code]}
+        <div className="space-y-2.5">
+          {buckets.filter((bucket) => bucket.total > 0).length > 1 && (
+            <div
+              role="group"
+              aria-label="Filter cepat jenis pekerjaan"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <button
+                type="button"
+                aria-pressed={bucketFilter === 'all'}
+                onClick={() => setBucketFilter('all')}
+                className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] ${
+                  bucketFilter === 'all'
+                    ? 'border-[#B1E743] bg-[#F1F9DC] text-[#141413] dark:border-[#B1E743]/50 dark:bg-[#253014] dark:text-[#B1E743]'
+                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-300 dark:hover:bg-stone-800'
+                }`}
+              >
+                <span>Semua</span>
+                <span className="font-mono text-[11px]">{totalItems}</span>
+              </button>
+              {buckets
+                .filter((bucket) => bucket.total > 0)
+                .map((bucket) => {
+                  const active = bucketFilter === bucket.code;
+                  return (
+                    <button
+                      key={bucket.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setBucketFilter(active ? 'all' : bucket.code)}
+                      className={`inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7CB518] ${
+                        active
+                          ? 'border-[#B1E743] bg-[#F1F9DC] text-[#141413] dark:border-[#B1E743]/50 dark:bg-[#253014] dark:text-[#B1E743]'
+                          : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-300 dark:hover:bg-stone-800'
+                      }`}
+                    >
+                      {bucketIcons[bucket.code]}
+                      <span>{bucketLabels[bucket.code]}</span>
+                      <span className="font-mono text-[11px]">{bucket.total}</span>
+                    </button>
+                  );
+                })}
+            </div>
+          )}
+
+          <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Select
+              value={bucketFilter}
+              onChange={(event) => setBucketFilter(event.target.value)}
+              aria-label="Filter antrean kerja berdasarkan jenis pekerjaan"
+            >
+              <option value="all">Semua jenis pekerjaan</option>
+              {buckets
+                .filter((bucket) => bucket.total > 0)
+                .map((bucket) => (
+                  <option key={bucket.code} value={bucket.code}>
+                    {bucketLabels[bucket.code]}
+                  </option>
+                ))}
+            </Select>
+            <Select
+              value={dueFilter}
+              onChange={(event) => setDueFilter(event.target.value as DueFilter)}
+              aria-label="Filter antrean kerja berdasarkan tenggat"
+            >
+              {DUE_FILTER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
                 </option>
               ))}
-          </Select>
-          <Select
-            value={dueFilter}
-            onChange={(event) => setDueFilter(event.target.value as DueFilter)}
-            aria-label="Filter antrean kerja berdasarkan tenggat"
-          >
-            {DUE_FILTER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={priorityFilter}
-            onChange={(event) => setPriorityFilter(event.target.value)}
-            aria-label="Filter antrean kerja berdasarkan prioritas"
-          >
-            <option value="all">Semua prioritas</option>
-            <option value="urgent">Mendesak</option>
-            <option value="high">Tinggi</option>
-            <option value="medium">Sedang</option>
-            <option value="low">Rendah</option>
-          </Select>
-          <SearchInput
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            onClear={() => setSearchQuery('')}
-            placeholder="Cari judul, alasan, atau tindakan"
-            aria-label="Cari antrean kerja"
-          />
+            </Select>
+            <Select
+              value={priorityFilter}
+              onChange={(event) => setPriorityFilter(event.target.value)}
+              aria-label="Filter antrean kerja berdasarkan prioritas"
+            >
+              <option value="all">Semua prioritas</option>
+              <option value="urgent">Mendesak</option>
+              <option value="high">Tinggi</option>
+              <option value="medium">Sedang</option>
+              <option value="low">Rendah</option>
+            </Select>
+            <SearchInput
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onClear={() => setSearchQuery('')}
+              placeholder="Cari judul, alasan, atau tindakan"
+              aria-label="Cari antrean kerja"
+            />
+          </div>
         </div>
       )}
 

@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import type { Task } from '@qlick/contracts';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
@@ -15,8 +16,11 @@ import {
 import { IconButton } from '../ui/atoms/IconButton';
 import { SessionTimeoutModal } from '../auth/SessionTimeoutModal';
 import { RoleOnboardingModal } from '../ui/organisms/RoleOnboardingModal';
+import { CommandPaletteModal } from '../ui/molecules/CommandPaletteModal';
 import { isOnboardingDismissed } from '../../lib/storage/browserStorage';
 import { ErrorBoundary } from '../ui/organisms/ErrorBoundary';
+
+const EMPTY_TASKS: Task[] = [];
 
 export interface AppLayoutProps {
   children: React.ReactNode;
@@ -29,12 +33,14 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const mobileOpen = useAppSelector((state) => state.ui.mobileSidebarOpen);
   const currentUser = useAppSelector(selectCurrentUser);
   const showOnboardingModal = useAppSelector(selectShowOnboardingModal);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
 
   const userEmail = currentUser?.email || '';
+  const activeWorkspaceId = useAppSelector((state) => state.workspace.activeWorkspaceId);
+  const loadedTasks = useAppSelector((state) => state.task?.tasks ?? EMPTY_TASKS);
   const activeRole = useAppSelector((state) => {
-    const { workspaces, activeWorkspaceId } = state.workspace;
-    const active =
-      workspaces.find((workspace) => workspace.id === activeWorkspaceId) || workspaces[0];
+    const { workspaces, activeWorkspaceId: wsId } = state.workspace;
+    const active = workspaces.find((workspace) => workspace.id === wsId) || workspaces[0];
     return (active?.role || active?.myRole || '').toLowerCase();
   });
 
@@ -54,6 +60,22 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
       }
     }
   }, [currentUser, dispatch]);
+
+  // Global Command Palette shortcut (⌘K / Ctrl+K), skipping active text inputs & RichTextEditor
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      setIsCommandPaletteOpen((open) => !open);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -102,6 +124,7 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
       <div className="flex min-w-0 flex-1 flex-col">
         <Header
           onToggleMobileSidebar={() => dispatch(setMobileSidebarOpen(true))}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
           userEmail={userEmail}
           onLogout={handleLogout}
         />
@@ -114,6 +137,14 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
         <RoleOnboardingModal
           isOpen={showOnboardingModal}
           onClose={() => dispatch(setShowOnboardingModal(false))}
+        />
+        <CommandPaletteModal
+          isOpen={isCommandPaletteOpen}
+          onClose={() => setIsCommandPaletteOpen(false)}
+          activeRole={activeRole}
+          tasks={loadedTasks}
+          activeWorkspaceId={activeWorkspaceId}
+          onNavigate={(path) => navigate(path)}
         />
       </div>
     </div>

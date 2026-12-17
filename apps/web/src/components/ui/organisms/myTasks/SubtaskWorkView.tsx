@@ -7,8 +7,10 @@ import type {
   TaskStatus,
   TaskTestCaseExecution,
 } from '@qlick/contracts';
+import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { FormattedText } from '../../atoms/FormattedText';
+import { ProgressBar } from '../../atoms/ProgressBar';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 import { DeveloperTestCasesSection } from './DeveloperTestCasesSection';
 import { SubtaskCommentBox, type SubtaskCommentBoxProps } from '../../molecules/SubtaskCommentBox';
@@ -31,6 +33,21 @@ const PRIORITY_LABELS: Record<string, string> = {
   high: 'Tinggi',
   medium: 'Sedang',
   low: 'Rendah',
+};
+
+const EFFORT_LABELS: Record<string, string> = {
+  xs: 'XS · Sangat Kecil',
+  s: 'S · Kecil',
+  m: 'M · Sedang',
+  l: 'L · Besar',
+  xl: 'XL · Sangat Besar',
+};
+
+const PRIORITY_BADGE_VARIANT: Record<string, 'blocked' | 'review' | 'info' | 'neutral'> = {
+  urgent: 'blocked',
+  high: 'review',
+  medium: 'info',
+  low: 'neutral',
 };
 
 export interface SubtaskWorkViewProps {
@@ -317,6 +334,17 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
                 </span>
               )}
             </div>
+            {criteria.length > 0 && (
+              <div className="px-5 pt-3">
+                <ProgressBar
+                  value={checkedCount}
+                  max={criteria.length}
+                  showPercentage={false}
+                  size="sm"
+                  variant={allChecked ? 'emerald' : 'brand'}
+                />
+              </div>
+            )}
             {criteria.length === 0 ? (
               <p className="px-5 py-4 text-sm text-stone-500 dark:text-stone-400">
                 Subtask ini belum tertaut ke requirement, jadi belum ada kriteria untuk dicek.
@@ -385,7 +413,23 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
           />
         </div>
 
-        <aside aria-label="Info subtask" className={`${cardClass} p-5`}>
+        <aside aria-label="Info subtask" className={`${cardClass} p-5 lg:sticky lg:top-24`}>
+          <div className="mb-4 grid grid-cols-2 gap-2">
+            <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/50">
+              <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400">Area</p>
+              <p className="mt-0.5 truncate text-xs font-bold text-stone-900 dark:text-stone-100">
+                {area || '—'}
+              </p>
+            </div>
+            <div className="rounded-xl border border-stone-200/70 bg-stone-50/70 px-3 py-2 dark:border-stone-800 dark:bg-stone-900/50">
+              <p className="text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                Cek Mandiri
+              </p>
+              <p className="mt-0.5 text-xs font-bold text-stone-900 dark:text-stone-100">
+                {criteria.length > 0 ? `${checkedCount}/${criteria.length} AC` : '—'}
+              </p>
+            </div>
+          </div>
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-2 gap-y-3 text-sm">
             <dt className="text-stone-600 dark:text-stone-400">Status</dt>
             <dd className="font-semibold text-stone-900 dark:text-stone-100">
@@ -396,7 +440,17 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
             <dt className="text-stone-600 dark:text-stone-400">Jadwal</dt>
             <dd>{formatDateRange(subtask.startDate, subtask.dueDate) || 'Belum dijadwalkan'}</dd>
             <dt className="text-stone-600 dark:text-stone-400">Prioritas</dt>
-            <dd>{PRIORITY_LABELS[subtask.priority] ?? subtask.priority}</dd>
+            <dd>
+              <Badge variant={PRIORITY_BADGE_VARIANT[subtask.priority] ?? 'neutral'} size="sm">
+                {PRIORITY_LABELS[subtask.priority] ?? subtask.priority}
+              </Badge>
+            </dd>
+            <dt className="text-stone-600 dark:text-stone-400">Effort</dt>
+            <dd className="text-stone-800 dark:text-stone-200">
+              {subtask.effort
+                ? (EFFORT_LABELS[subtask.effort] ?? subtask.effort.toUpperCase())
+                : '—'}
+            </dd>
             <dt className="text-stone-600 dark:text-stone-400">Requirement</dt>
             <dd className="font-semibold text-[#3F6212] dark:text-[#B1E743]">
               {requirementCodes.length > 0 ? requirementCodes.join(', ') : '—'}

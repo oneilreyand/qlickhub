@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatedCounter } from '../atoms/AnimatedCounter';
+import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
+import { ProgressBar } from '../atoms/ProgressBar';
+import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { RootState } from '../../../store/store';
 import { useWorkspaceRootFeatures } from '../../../lib/hooks/useWorkspaceRootFeatures';
@@ -119,6 +122,19 @@ export const OverviewStoreDashboard: React.FC = () => {
       Boolean(t.dueDate) && t.dueDate! < todayIso && t.status !== 'done' && t.status !== 'canceled',
   ).length;
   const blockedTasks = urgentTasks + overdueTasks;
+
+  const priorityFeatures = useMemo(() => {
+    const priorityRank: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+    return activeTaskList
+      .filter((t) => t.status !== 'done' && t.status !== 'canceled')
+      .slice()
+      .sort((a, b) => {
+        const rankDiff = (priorityRank[a.priority] ?? 4) - (priorityRank[b.priority] ?? 4);
+        if (rankDiff !== 0) return rankDiff;
+        return (a.dueDate ?? '9999-12-31').localeCompare(b.dueDate ?? '9999-12-31');
+      })
+      .slice(0, 6);
+  }, [activeTaskList]);
 
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
   const inProgressRate = totalTasks > 0 ? Math.round((inProgressTasks / totalTasks) * 100) : 0;
@@ -648,6 +664,100 @@ export const OverviewStoreDashboard: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Priority Active Features Widget (ClickUp-style Home list) */}
+      <section
+        aria-label="Feature Prioritas Aktif"
+        className="rounded-[24px] border border-stone-200/70 bg-white p-6 shadow-xs dark:border-stone-800 dark:bg-[#1C1A19]"
+      >
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-bold text-[#22201F] dark:text-white">
+              Feature Prioritas Aktif
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              Urutan Feature aktif berdasarkan prioritas dan tenggat terdekat.
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate('/work?tab=tasks')}
+            rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+          >
+            Semua Feature
+          </Button>
+        </div>
+
+        {priorityFeatures.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-stone-200 px-4 py-5 text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">
+            Semua Feature aktif bulan ini sudah selesai atau belum ada Feature baru.
+          </p>
+        ) : (
+          <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+            {priorityFeatures.map((task) => {
+              const subTotal = task.subtaskSummary?.total ?? task.subtasks?.length ?? 0;
+              const subDone =
+                task.subtaskSummary?.completed ??
+                (task.subtasks ? task.subtasks.filter((st) => st.status === 'done').length : 0);
+              const priorityBadge =
+                task.priority === 'urgent'
+                  ? { variant: 'blocked' as const, label: 'Mendesak' }
+                  : task.priority === 'high'
+                    ? { variant: 'review' as const, label: 'Tinggi' }
+                    : task.priority === 'medium'
+                      ? { variant: 'info' as const, label: 'Sedang' }
+                      : { variant: 'neutral' as const, label: 'Rendah' };
+              const isOverdue = Boolean(task.dueDate) && task.dueDate! < todayIso;
+
+              return (
+                <li
+                  key={task.id}
+                  className="flex flex-col gap-3 py-3 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/work/features/${task.id}`}
+                        className="truncate text-sm font-bold text-stone-900 underline-offset-2 hover:underline dark:text-stone-100"
+                      >
+                        {task.title}
+                      </Link>
+                      <TaskStatusBadge state={task.status} size="sm" />
+                      <Badge variant={priorityBadge.variant} size="sm">
+                        {priorityBadge.label}
+                      </Badge>
+                    </div>
+                    <p
+                      className={`text-xs ${
+                        isOverdue
+                          ? 'font-semibold text-rose-600 dark:text-rose-400'
+                          : 'text-stone-500 dark:text-stone-400'
+                      }`}
+                    >
+                      {task.dueDate
+                        ? `${isOverdue ? 'Melewati tenggat' : 'Tenggat'} ${task.dueDate}`
+                        : 'Belum dijadwalkan'}
+                    </p>
+                  </div>
+
+                  {subTotal > 0 && (
+                    <div className="w-full shrink-0 sm:w-44">
+                      <ProgressBar
+                        value={subDone}
+                        max={subTotal}
+                        label={`${subDone}/${subTotal} subtask`}
+                        size="sm"
+                        variant={subDone === subTotal ? 'emerald' : 'brand'}
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 };
