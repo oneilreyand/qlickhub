@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { LeaderWorkload } from '@qlick/contracts';
-import { leaderService } from '../../../lib/api/leaderService';
+import { leaderService } from '../../../../../lib/api/leaderService';
 import { LeaderWorkloadTab } from '../LeaderWorkloadTab';
 
-vi.mock('../../../lib/api/leaderService', () => ({
+vi.mock('../../../../../lib/api/leaderService', () => ({
   leaderService: { getWorkload: vi.fn() },
 }));
 

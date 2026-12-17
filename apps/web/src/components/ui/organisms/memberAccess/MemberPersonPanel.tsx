@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { KeyRound } from 'lucide-react';
 import type { MemberAccessOverview, MemberAccessPerson } from '@qlick/contracts';
-import { Button } from '../../components/ui/atoms/Button';
-import { Select } from '../../components/ui/atoms/Select';
-import { Modal } from '../../components/ui/molecules/Modal';
-import { AdminResetPasswordModal } from '../../components/ui/organisms/AdminResetPasswordModal';
-import { cellLabel } from '../../components/ui/organisms/memberAccessLabels';
+import { Button } from '../../atoms/Button';
+import { Select } from '../../atoms/Select';
+import { Modal } from '../../molecules/Modal';
+import { AdminResetPasswordModal } from '../AdminResetPasswordModal';
+import { cellLabel } from '../memberAccessLabels';
 import { MyCapacitySettings } from '../capacity/MyCapacitySettings';
-import { authService } from '../../lib/api/authService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { authService } from '../../../../lib/api/authService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 
 export interface MemberPersonPanelProps {
   person: MemberAccessPerson | null;

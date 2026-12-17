@@ -4,12 +4,12 @@ import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts
 import {
   LeaderHubSummaryView,
   type LeaderHubSummaryState,
-} from '../../components/ui/organisms/leaderHub';
-import { leaderService } from '../../lib/api/leaderService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
-import { mapLeaderPipeline } from './mapLeaderPipeline';
-import { useLeaderLiveUpdates } from './useLeaderLiveUpdates';
+} from './index';
+import { leaderService } from '../../../../lib/api/leaderService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
+import { mapLeaderPipeline } from '../../../../features/leader/mapLeaderPipeline';
+import { useLeaderLiveUpdates } from '../../../../features/leader/useLeaderLiveUpdates';
 
 const PREVIEW = 4;
 

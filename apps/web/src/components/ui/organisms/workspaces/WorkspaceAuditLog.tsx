@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { WorkspaceActivityItem } from '@qlick/contracts';
-import { WorkspaceAuditLogCard } from '../../components/ui/organisms/WorkspaceAuditLogCard';
-import { workspaceService } from '../../lib/api/workspaceService';
+import { WorkspaceAuditLogCard } from '../WorkspaceAuditLogCard';
+import { workspaceService } from '../../../../lib/api/workspaceService';
 
 /** MEMBER-ACCESS-HUB P6: loads the membership audit log of one Workspace. */
 export const WorkspaceAuditLog: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {

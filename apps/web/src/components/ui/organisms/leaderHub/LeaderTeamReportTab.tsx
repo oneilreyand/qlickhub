@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, Copy, FileDown, RefreshCw } from 'lucide-react';
 import type { LeaderTeamReport, LeaderTeamReportPeriod } from '@qlick/contracts';
-import { leaderService } from '../../lib/api/leaderService';
-import { Alert } from '../../components/ui/atoms/Alert';
-import { Button } from '../../components/ui/atoms/Button';
-import { Skeleton } from '../../components/ui/atoms/Skeleton';
-import { AccessRestricted } from '../../components/ui/organisms/AccessRestricted';
+import { leaderService } from '../../../../lib/api/leaderService';
+import { Alert } from '../../atoms/Alert';
+import { Button } from '../../atoms/Button';
+import { Skeleton } from '../../atoms/Skeleton';
+import { AccessRestricted } from '../AccessRestricted';
 import {
   LeaderTeamReportView,
   type TeamReportSectionKey,
-} from '../../components/ui/organisms/leaderHub/LeaderTeamReportView';
-import { sectionLines } from '../../components/ui/organisms/leaderHub/labels';
+} from './LeaderTeamReportView';
+import { sectionLines } from './labels';
 import {
   buildTeamReportCards,
   buildTeamReportSections,
@@ -19,7 +19,7 @@ import {
   teamReportFooter,
   TEAM_REPORT_SECTION_TITLES,
   type TeamReportSections,
-} from './teamReportText';
+} from '../../../../features/leader/teamReportText';
 
 /**
  * LEADER-PIPELINE-HUB P11 (AC-11.1, AC-11.2, desain 09): weekly/monthly team report with period

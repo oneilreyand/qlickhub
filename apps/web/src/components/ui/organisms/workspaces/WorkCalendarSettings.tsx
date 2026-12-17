@@ -5,10 +5,10 @@ import type {
   WorkCalendar,
 } from '@qlick/contracts';
 import { Link } from 'react-router-dom';
-import { WorkCalendarCard } from '../../components/ui/organisms/WorkCalendarCard';
-import { workspaceService } from '../../lib/api/workspaceService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { WorkCalendarCard } from '../WorkCalendarCard';
+import { workspaceService } from '../../../../lib/api/workspaceService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 
 /** WORK-FOUNDATION P2: loads and saves the Workspace work calendar through the backend. */
 export const WorkCalendarSettings: React.FC<{ workspaceId: string; canManage: boolean }> = ({

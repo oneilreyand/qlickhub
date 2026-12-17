@@ -22,8 +22,8 @@ import {
 } from '../components/ui/organisms/MemberAccessMatrix';
 import { MemberAccessCellModal } from '../components/ui/organisms/MemberAccessCellModal';
 import { RoleTemplatesModal } from '../components/ui/organisms/RoleTemplatesModal';
-import { MemberImportDialog } from '../features/memberAccess/MemberImportDialog';
-import { MemberPersonPanel } from '../features/memberAccess/MemberPersonPanel';
+import { MemberImportDialog } from '../components/ui/organisms/memberAccess/MemberImportDialog';
+import { MemberPersonPanel } from '../components/ui/organisms/memberAccess/MemberPersonPanel';
 import { useRoleTemplates } from '../features/memberAccess/useRoleTemplates';
 import { memberAccessService } from '../lib/api/memberAccessService';
 import { workspaceService } from '../lib/api/workspaceService';

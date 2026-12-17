@@ -4,11 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import type { LeaderBlockerBoard } from '@qlick/contracts';
-import uiReducer from '../../../store/uiSlice';
-import { leaderService } from '../../../lib/api/leaderService';
+import uiReducer from '../../../../../store/uiSlice';
+import { leaderService } from '../../../../../lib/api/leaderService';
 import { LeaderBlockersTab } from '../LeaderBlockersTab';
 
-vi.mock('../../../lib/api/leaderService', () => ({
+vi.mock('../../../../../lib/api/leaderService', () => ({
   leaderService: { getBlockerBoard: vi.fn(), pingBlockerPic: vi.fn() },
 }));
 

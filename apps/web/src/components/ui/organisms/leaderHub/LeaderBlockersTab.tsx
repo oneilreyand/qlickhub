@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LeaderBlockerBoard } from '@qlick/contracts';
-import { leaderService } from '../../lib/api/leaderService';
-import { useAppDispatch } from '../../store/hooks';
-import { enqueueSnackbar } from '../../store/uiSlice';
+import { leaderService } from '../../../../lib/api/leaderService';
+import { useAppDispatch } from '../../../../store/hooks';
+import { enqueueSnackbar } from '../../../../store/uiSlice';
 import {
   LeaderBlockersView,
   type LeaderBlockersState,
-} from '../../components/ui/organisms/leaderHub/LeaderBlockersView';
+} from './LeaderBlockersView';
 
 /** LEADER-PIPELINE-HUB P9: "Hambatan" tab — open blockers, resolution numbers and the 30-day pattern. */
 export const LeaderBlockersTab: React.FC<{ workspaceIds?: string[] }> = ({ workspaceIds }) => {
