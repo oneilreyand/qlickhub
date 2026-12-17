@@ -31,6 +31,8 @@ export default {
         canvas: 'var(--color-canvas)',
         surface: 'var(--color-surface)',
         'surface-elevated': 'var(--color-surface-elevated)',
+        'brand-tint': 'var(--color-brand-tint)',
+        'brand-ink': 'var(--color-brand-ink)',
         foreground: 'var(--color-foreground)',
         'muted-foreground': 'var(--color-muted-foreground)',
         border: 'var(--color-border)',

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Edit2, Check, X, FileText, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
 import { Button } from '../atoms/Button';
-import { FormattedText } from '../atoms/FormattedText';
+import { FormattedText } from './FormattedText';
 import { Textarea } from '../atoms/Textarea';
 
 export interface SubtaskDescriptionEditorProps {

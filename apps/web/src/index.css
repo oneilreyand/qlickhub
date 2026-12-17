@@ -9,6 +9,8 @@
     --color-brand: #b1e743;
     --color-primary: #b1e743;
     --color-primary-foreground: #141413;
+    --color-brand-tint: #f1f9dc;
+    --color-brand-ink: #3f6212;
     --color-brand-dark: #0b1c30;
     --color-bg-cream: #fbfcf7;
     --color-success: #10b981;
@@ -29,6 +31,8 @@
     --color-canvas: #141413;
     --color-surface: #1c1a19;
     --color-surface-elevated: #292524;
+    --color-brand-tint: #253014;
+    --color-brand-ink: #b1e743;
     --color-foreground: #fbfcf7;
     --color-muted-foreground: #a8a29e;
     --color-border: #44403c;
