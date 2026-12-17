@@ -134,4 +134,54 @@ describe('FeatureStageStepper', () => {
       'Lengkapi tahap sebelumnya dulu',
     );
   });
+
+  it('tahap yang disabled tidak pernah ditandai aria-current meski selectedStage mengarah ke sana', () => {
+    render(
+      <FeatureStageStepper
+        currentStage="plan"
+        currentStageInProgress
+        selectedStage="task"
+        onSelect={vi.fn()}
+        disabledStages={['prd', 'task', 'apply']}
+        hasSpec
+      />,
+    );
+    const taskBtn = screen.getByRole('button', { name: /Task/ });
+    expect(taskBtn).toBeDisabled();
+    expect(taskBtn).not.toHaveAttribute('aria-current');
+  });
+
+  it('tahap aktif berjalan tetap dibedakan dari tahap masa depan saat melihat tahap sebelumnya', () => {
+    render(
+      <FeatureStageStepper
+        currentStage="prd"
+        currentStageInProgress
+        selectedStage="plan"
+        onSelect={vi.fn()}
+        disabledStages={['task', 'apply']}
+        hasSpec
+      />,
+    );
+    const prdBtn = screen.getByRole('button', { name: /PRD/ });
+    const taskBtn = screen.getByRole('button', { name: /Task/ });
+    expect(prdBtn.className).not.toMatch(/border-dashed/);
+    expect(taskBtn.className).toMatch(/border-dashed/);
+  });
+
+  it('menjelaskan kenapa Apply terkunci saat berada di tahap Task yang drafnya belum lengkap', () => {
+    render(
+      <FeatureStageStepper
+        currentStage="task"
+        currentStageInProgress
+        selectedStage="task"
+        onSelect={vi.fn()}
+        disabledStages={['apply']}
+        hasSpec
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Apply/ })).toHaveAttribute(
+      'title',
+      'Lengkapi draf Task dulu, lalu terapkan dari tahap Task',
+    );
+  });
 });

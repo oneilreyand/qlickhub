@@ -240,7 +240,7 @@ function renderWithRedux(ui: React.ReactElement, role?: 'owner' | 'admin' | 'po'
       },
     },
   });
-  return render(<Provider store={store}>{ui}</Provider>);
+  return { ...render(<Provider store={store}>{ui}</Provider>), store };
 }
 
 describe('TaskDetailDrawer UI Component', () => {
@@ -1500,6 +1500,83 @@ describe('TaskDetailDrawer UI Component', () => {
       expect(screen.queryByRole('navigation', { name: 'Tahap Feature' })).not.toBeInTheDocument();
       fireEvent.click(refresh);
       expect(onDataChanged).toHaveBeenCalledOnce();
+    });
+
+    test('membuka initialTab pada tahap terkunci mengembalikan tab aktif ke tahap Spec saat ini', async () => {
+      renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          initialTab="task-summary"
+          task={{
+            ...mockTask,
+            featureStage: 'plan',
+            featureStageSource: 'spec',
+          }}
+          folders={[]}
+          onClose={vi.fn()}
+        />,
+        'po',
+      );
+      await screen.findByRole('heading', { name: 'Test Parent Task Title' });
+
+      await waitFor(() => {
+        expect(stepper().getByRole('button', { name: /Plan/ })).toHaveAttribute(
+          'aria-current',
+          'step',
+        );
+      });
+      expect(stepper().getByRole('button', { name: /Task/ })).toBeDisabled();
+      expect(stepper().getByRole('button', { name: /Task/ })).not.toHaveAttribute('aria-current');
+      expect(stepper().getByRole('button', { name: /Apply/ })).toBeDisabled();
+    });
+
+    test('berpindah antar-Feature mereset tahap aktif sesuai featureStage Feature tujuan', async () => {
+      const { rerender, store } = renderWithRedux(
+        <TaskDetailDrawer
+          layout="page"
+          task={{
+            ...mockTask,
+            id: 'task-a',
+            title: 'Feature Tahap Task',
+            featureStage: 'task',
+            featureStageSource: 'legacy',
+          }}
+          folders={[]}
+          onClose={vi.fn()}
+        />,
+        'po',
+      );
+      await screen.findByRole('heading', { name: 'Feature Tahap Task' });
+      await waitFor(() => {
+        expect(stepper().getByRole('button', { name: /Task/ })).toHaveAttribute(
+          'aria-current',
+          'step',
+        );
+      });
+
+      rerender(
+        <Provider store={store}>
+          <TaskDetailDrawer
+            layout="page"
+            task={{
+              ...mockTask,
+              id: 'task-b',
+              title: 'Feature Tahap Plan',
+              featureStage: 'plan',
+              featureStageSource: 'legacy',
+            }}
+            folders={[]}
+            onClose={vi.fn()}
+          />
+        </Provider>,
+      );
+      await screen.findByRole('heading', { name: 'Feature Tahap Plan' });
+      await waitFor(() => {
+        expect(stepper().getByRole('button', { name: /Plan/ })).toHaveAttribute(
+          'aria-current',
+          'step',
+        );
+      });
     });
 
     test('tombol kembali memakai onClose', async () => {

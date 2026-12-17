@@ -76,3 +76,115 @@ export function briefStatusNote(status: string | null | undefined): string | nul
   if (status === 'in_review') return 'Brief menunggu persetujuan';
   return null;
 }
+
+const STAGE_PARAM_ORDER: FeatureStageParam[] = ['plan', 'prd', 'task'];
+
+export interface FeatureStepperStateInput {
+  taskFeatureStage?: 'plan' | 'prd' | 'task' | 'applied' | null;
+  taskFeatureStageSource?: 'spec' | 'legacy' | null;
+  taskStatus?: string | null;
+  featureSpec?: {
+    status: 'plan' | 'prd' | 'task' | 'applied';
+    completeness?: {
+      plan?: { complete: boolean };
+      prd?: { complete: boolean };
+      tasks?: { complete: boolean };
+    };
+  } | null;
+  briefPending?: boolean;
+}
+
+export interface FeatureStepperState {
+  currentStage: FeatureStageParam | null;
+  currentStageInProgress: boolean;
+  disabledStages: FeatureStage[];
+  pendingStages: FeatureStage[];
+  applied: boolean;
+  hasSpec: boolean;
+}
+
+/**
+ * Menurunkan kondisi stepper Plan · PRD · Task · Apply dari tahap Feature dan Feature Spec
+ * agar status selesai, aktif berjalan, dan terkunci konsisten di seluruh siklus hidup Feature.
+ */
+export function resolveFeatureStepperState({
+  taskFeatureStage,
+  taskFeatureStageSource,
+  taskStatus,
+  featureSpec,
+  briefPending = false,
+}: FeatureStepperStateInput): FeatureStepperState {
+  const derivedStage = stageViewForPlanningStage(taskFeatureStage);
+  const specStage: FeatureStageParam | null = featureSpec
+    ? featureSpec.status === 'plan'
+      ? 'plan'
+      : featureSpec.status === 'prd'
+        ? 'prd'
+        : 'task'
+    : null;
+
+  const currentStage =
+    specStage &&
+    (!derivedStage ||
+      STAGE_PARAM_ORDER.indexOf(specStage) > STAGE_PARAM_ORDER.indexOf(derivedStage))
+      ? specStage
+      : derivedStage;
+
+  const hasSpec = Boolean(featureSpec) || taskFeatureStageSource === 'spec';
+  const applied = featureSpec ? featureSpec.status === 'applied' : taskFeatureStage === 'applied';
+
+  const currentStageInProgress = featureSpec
+    ? featureSpec.status !== 'applied' && currentStage === specStage
+    : taskFeatureStageSource === 'spec'
+      ? taskFeatureStage !== 'applied'
+      : taskStatus !== 'done';
+
+  const applyReady = Boolean(
+    featureSpec &&
+      featureSpec.status === 'task' &&
+      featureSpec.completeness?.plan?.complete &&
+      featureSpec.completeness?.prd?.complete &&
+      featureSpec.completeness?.tasks?.complete,
+  );
+
+  const effectiveSpecStatus =
+    featureSpec?.status ?? (taskFeatureStageSource === 'spec' ? taskFeatureStage : null);
+
+  let disabledStages: FeatureStage[];
+  if (effectiveSpecStatus === 'plan') {
+    disabledStages = ['prd', 'task', 'apply'];
+  } else if (effectiveSpecStatus === 'prd') {
+    disabledStages = ['task', 'apply'];
+  } else if (effectiveSpecStatus === 'task') {
+    disabledStages = applyReady ? [] : ['apply'];
+  } else {
+    disabledStages = ['apply'];
+  }
+
+  const pendingStages: FeatureStage[] = [];
+  if (briefPending) {
+    pendingStages.push('prd');
+    if (applied) pendingStages.push('apply');
+  }
+  if (featureSpec && featureSpec.status !== 'applied') {
+    if (featureSpec.status !== 'plan' && featureSpec.completeness?.plan?.complete === false) {
+      pendingStages.push('plan');
+    }
+    if (
+      featureSpec.status === 'task' &&
+      featureSpec.completeness?.prd?.complete === false &&
+      !pendingStages.includes('prd')
+    ) {
+      pendingStages.push('prd');
+    }
+  }
+
+  return {
+    currentStage,
+    currentStageInProgress,
+    disabledStages,
+    pendingStages,
+    applied,
+    hasSpec,
+  };
+}
