@@ -21,7 +21,7 @@ flowchart LR
 | P2    | Unified Tahap Task (Mini Charts, Subtask Table, Hero Gantt)          | AC-2.1                 | 5/16 | P1              | Selesai (PR #207) |
 | P3    | ClickUp Doc Tahap Plan & Unified PRD (Gambar, Grafik, Tabel)         | AC-3.1                 | 5/16 | P2              | Selesai (PR #208) |
 | P4    | Task Hub List (Nested Subtasks, Group By, Quick-Add), Kanban, Jadwal | AC-4.1                 | 6/16 | P3              | Selesai (PR #209) |
-| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Command Palette `⌘K`  | AC-5.1                 | 6/16 | P4              | Berjalan          |
+| P5    | Detail Subtask Dev & QA, Beranda PO, PO Inbox, Command Palette `⌘K`  | AC-5.1                 | 6/16 | P4              | Selesai (PR #211) |
 
 ## 2. Task per phase
 

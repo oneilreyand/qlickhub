@@ -12,7 +12,8 @@
 | P2    | #207    | 1    | Tidak ada   | `ca4d25d8`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
 | P3    | #208    | 1    | Tidak ada   | `07dfd8b2`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
 | P4    | #209    | 1    | Tidak ada   | `41920983`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
-| P5    | Pending | 1    | Tidak ada   | Pending      | ya (Vercel auto-deploy)   | Menunggu PR Phase 5   |
+| P5    | #211    | 1    | Tidak ada   | `ac6e681f`   | ya (Vercel auto-deploy)   | Merged 2026-12-17     |
+| Polish / Fix | #212, #214, #218, #219, #226, #227 | 1 | Tidak ada | `b317df21`..`75de06f0` | ya (Vercel auto-deploy) | CI `main` (`50039577612`) `SUCCESS` |
 
 ## 2. Verifikasi di environment target
 
@@ -25,7 +26,7 @@
 | Item               | Isi                                                            |
 | ------------------ | -------------------------------------------------------------- |
 | QA sign-off        | Menunggu verifikasi QA                                         |
-| Keputusan rilis PO | Menunggu Phase 1–5 atau rilis per phase                        |
+| Keputusan rilis PO | Menunggu manual UAT & persetujuan G6 oleh Owner/PO (Phase 1–5 sudah ter-merge) |
 | Gap yang diterima  | Belum ada                                                      |
 | Rollback plan      | Revert PR Phase 1 di GitHub (`git revert`) tanpa dampak DB/API |
 
@@ -38,8 +39,8 @@
 ## 5. Checklist penutupan
 
 - [ ] Report di `docs/reports/FEAT_PO_CLICKUP_FLOW_2026-12-16.md` memakai `AGENT_REPORT_TEMPLATE.md`
-- [ ] Stage Tracker di [README.md](README.md) diperbarui
-- [ ] `docs/features/FEATURE_CATALOG.md` diperbarui
-- [ ] SSoT/ADR terdampak sudah sesuai implementasi
-- [ ] `TODO.md` → Done dan dipindah ke arsip (setelah semua phase selesai)
+- [x] Stage Tracker di [README.md](README.md) diperbarui untuk Build/Test (G6 tetap menunggu Owner/PO)
+- [x] `docs/features/FEATURE_CATALOG.md` diperbarui
+- [x] SSoT/ADR terdampak sudah sesuai implementasi
+- [ ] `TODO.md` → Done dan dipindah ke arsip (menunggu G6 UAT/Rilis PO)
 - [ ] Follow-up/Bug tertaut, tidak dibiarkan di catatan bebas
