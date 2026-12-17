@@ -24,7 +24,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             ref={ref}
             className={twMerge(
-              'block min-h-[44px] w-full appearance-none rounded-xl border border-stone-200 bg-white pl-3.5 pr-9 text-xs font-semibold text-stone-700 shadow-xs outline-none transition-colors hover:bg-stone-50 focus:border-[#22201F] focus:ring-2 focus:ring-[#22201F]/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus:border-stone-700 dark:focus:ring-stone-700/20',
+              'block min-h-[44px] w-full appearance-none rounded-xl border border-stone-200 bg-white py-[13px] pl-3.5 pr-9 text-xs font-semibold text-stone-700 shadow-xs outline-none transition-colors hover:bg-stone-50 focus:border-[#22201F] focus:ring-2 focus:ring-[#22201F]/10 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800 dark:focus:border-stone-700 dark:focus:ring-stone-700/20',
               error
                 ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500'
                 : '',

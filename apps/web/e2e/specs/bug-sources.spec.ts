@@ -87,6 +87,7 @@ test('QA triages the finding from the Bug Hub and it becomes fix work (BUG-SOURC
     },
   });
   expect(created.status()).toBe(201);
+  await page.goto('about:blank');
   await page.context().clearCookies();
 
   await login(page, fixture.qa.email);

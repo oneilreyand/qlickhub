@@ -87,6 +87,7 @@ test('Admin sees another Admin read-only and no Admin role; Owner keeps it', asy
   expect(options).not.toContain('Admin');
   await page.keyboard.press('Escape');
 
+  await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, people.owner.email);
   await cell(page, people.admin2.name).click({ timeout: 30_000 });
