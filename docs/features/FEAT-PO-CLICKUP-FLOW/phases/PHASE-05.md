@@ -1,7 +1,7 @@
 # FEAT-PO-CLICKUP-FLOW — Phase 5: Detail Subtask Dev & QA, Beranda PO, PO Inbox & Command Palette `⌘K`
 
-**Status:** Build lokal terverifikasi (Menunggu PR & CI)
-**Branch:** `feat/po-clickup-p5-subtask-home-cmd`
+**Status:** Selesai — Merged ke `main` (PR #211, commit `ac6e681f`)
+**Branch:** `feat/po-clickup-p5-subtask-home-cmd` (merged via PR #211)
 **Target AC:** `AC-5.1` (`REQ-PO-5`)
 **Applicable Policy IDs:** UI-001, UI-002, UI-003, UI-004, UI-005, AUTH-002, AUTH-008, AUTH-009, DOMAIN-005, DATA-001, SDLC-001, SDLC-002, AI-020
 
