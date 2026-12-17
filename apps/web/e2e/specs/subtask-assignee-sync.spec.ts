@@ -21,7 +21,7 @@ test('reassigning a subtask updates every place that shows its assignee', async 
   page,
   fixture,
 }, testInfo) => {
-  await page.goto('/login');
+  await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 60_000 });
   await page.getByLabel('Alamat Email').fill(fixture.po.email);
   await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
   await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
@@ -91,8 +91,11 @@ test('reassigning a subtask updates every place that shows its assignee', async 
     [fixture.first, false],
     [fixture.second, true],
   ] as const) {
+    // Unload the active SPA page before clearing cookies so background 401 redirects
+    // cannot race with Playwright's navigation to /login.
+    await page.goto('about:blank');
     await page.context().clearCookies();
-    await page.goto('/login');
+    await page.goto('/login', { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await page.getByLabel('Alamat Email').fill(who.email);
     await page.getByRole('textbox', { name: 'Kata Sandi' }).fill(fixture.password);
     await page.getByRole('button', { name: 'Masuk ke Qlick Hub' }).click();
