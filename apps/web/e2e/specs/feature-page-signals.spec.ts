@@ -96,6 +96,9 @@ test('Task stage shows unfinished Feature Bugs and opens the Bug tab', async ({
   const bug = await BugModel.findByPk(pageContext.bugId);
   await login(page, pageUsers.po.email);
   await page.goto(`/work/features/${bug!.featureTaskId}?tahap=task`);
+  const aktivitasBugTab = page.getByRole('tab', { name: /Aktivitas & Bug/ });
+  await expect(aktivitasBugTab.getByText('1')).toBeVisible({ timeout: 30_000 });
+  await aktivitasBugTab.click();
   const card = page.getByRole('complementary', { name: 'Bug Feature' });
   await expect(card.getByText('1 Bug belum selesai')).toBeVisible({ timeout: 30_000 });
   await expect(card.getByText('1 kritis/tinggi — menahan rilis')).toBeVisible();
