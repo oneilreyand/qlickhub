@@ -21,8 +21,10 @@ import { TaskRelationSchema } from './taskRelation.js';
 import {
   DeveloperReadinessSchema,
   QaWorkflowSummarySchema,
+  TaskTestExecutionWorkspaceSchema,
   TestCaseDefinitionStatusSchema,
   TestCaseSchema,
+  TestCaseVersionCoverageSummarySchema,
   TestRunSchema,
 } from './testManagement.js';
 import { IsoDateSchema } from './workCalendar.js';
@@ -238,6 +240,19 @@ export const McpListTestRunsResultSchema = z.object({
   testRuns: z.array(TestRunSchema),
 });
 export type McpListTestRunsResult = z.infer<typeof McpListTestRunsResultSchema>;
+
+export const McpGetTaskTestExecutionsInputSchema = McpTaskScopeInputSchema;
+export type McpGetTaskTestExecutionsInput = z.infer<typeof McpGetTaskTestExecutionsInputSchema>;
+export const McpGetTaskTestExecutionsResultSchema = TaskTestExecutionWorkspaceSchema;
+
+export const McpListTestCaseVersionsInputSchema = McpGetTestCaseInputSchema;
+export type McpListTestCaseVersionsInput = z.infer<typeof McpListTestCaseVersionsInputSchema>;
+export const McpListTestCaseVersionsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  testCaseId: z.string().uuid(),
+  versions: z.array(TestCaseVersionCoverageSummarySchema),
+});
+export type McpListTestCaseVersionsResult = z.infer<typeof McpListTestCaseVersionsResultSchema>;
 
 // ---------------------------------------------------------------------------
 // Leader (Owner / Admin)

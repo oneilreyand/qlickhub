@@ -5,7 +5,9 @@ import {
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
+  McpGetTaskTestExecutionsInputSchema,
   McpListSubtasksInputSchema,
+  McpListTestCaseVersionsInputSchema,
 } from './mcpRead.js';
 
 describe('MCP P7 read contracts & K4 capability derivation', () => {
@@ -109,5 +111,21 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       endDate: '2026-12-10',
     });
     assert.equal(badTimeline.success, false);
+
+    assert.equal(
+      McpGetTaskTestExecutionsInputSchema.safeParse({
+        workspaceId: '11111111-1111-4111-8111-111111111111',
+        taskId: '22222222-2222-4222-8222-222222222222',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpListTestCaseVersionsInputSchema.safeParse({
+        workspaceId: '11111111-1111-4111-8111-111111111111',
+        testCaseId: '22222222-2222-4222-8222-222222222222',
+        extra: true,
+      }).success,
+      false,
+    );
   });
 });

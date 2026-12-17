@@ -11,12 +11,14 @@ import {
   McpGetRequirementsWithAcInputSchema,
   McpGetSubtaskInputSchema,
   McpGetTaskActivityInputSchema,
+  McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseInputSchema,
   McpListBlockersInputSchema,
   McpListCommentsInputSchema,
   McpListSubtasksInputSchema,
   McpListTaskRelationsInputSchema,
   McpListTestCasesInputSchema,
+  McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
   type LeaderPipelineSummary,
   type LeaderQualityMetricsResponse,
@@ -27,6 +29,7 @@ import {
   type McpListBlockersResult,
   type McpListTaskRelationsResult,
   type McpListTestCasesResult,
+  type McpListTestCaseVersionsResult,
   type McpListTestRunsResult,
   type MyWorkReport,
   type QaWorkflowSummary,
@@ -34,6 +37,7 @@ import {
   type TaskActivityListResponse,
   type TaskCommentListResponse,
   type TaskListResponse,
+  type TaskTestExecutionWorkspace,
   type TestCase,
 } from '@qlick/contracts';
 import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
@@ -292,6 +296,28 @@ export async function listTestRunsMcp(
     actorId,
   );
   return { workspaceId: input.workspaceId, testCaseId: input.testCaseId, testRuns };
+}
+
+export async function getTaskTestExecutionsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TaskTestExecutionWorkspace> {
+  const input = parseOrBadRequest(McpGetTaskTestExecutionsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return testManagementService.getTaskTestExecutions(input.workspaceId, input.taskId, actorId);
+}
+
+export async function listTestCaseVersionsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListTestCaseVersionsResult> {
+  const input = parseOrBadRequest(McpListTestCaseVersionsInputSchema, rawInput);
+  const versions = await testManagementService.listTestCaseVersionCoverage(
+    input.workspaceId,
+    input.testCaseId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, testCaseId: input.testCaseId, versions };
 }
 
 // ---------------------------------------------------------------------------

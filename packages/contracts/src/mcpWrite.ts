@@ -1,6 +1,17 @@
 import { z } from 'zod';
 import { TaskBlockerCategorySchema, TaskBlockerSchema } from './blocker.js';
-import { BugEvidenceLinkSchema, BugResolutionEventSchema } from './bug.js';
+import {
+  BugEvidenceLinkSchema,
+  BugResolutionEventSchema,
+  BugRetestAttemptSchema,
+  BugRetestRunSchema,
+  BugSeveritySchema,
+  BugWithContextSchema,
+  CreateBugRetestAttemptSchema,
+  CreateBugRetestRunSchema,
+  CreateBugSchema,
+  ReopenBugSchema,
+} from './bug.js';
 import { TaskCommentHandoffKindSchema, TaskCommentSchema } from './comment.js';
 import {
   FeatureReadinessConcernSeveritySchema,
@@ -9,7 +20,20 @@ import {
 } from './featureReadiness.js';
 import type { McpRoleCapabilities } from './mcpRead.js';
 import { SubtaskAcceptanceChecksResponseSchema, TaskSchema, TaskStatusSchema } from './task.js';
-import { CreateEvidenceLinkInputSchema, HttpsUrlSchema } from './testManagement.js';
+import {
+  AddTestResultEvidenceSupplementInputSchema,
+  CreateEvidenceLinkInputSchema,
+  CreateQaTestCycleSchema,
+  CreateTestCaseSchema,
+  CreateTestRunSchema,
+  HttpsUrlSchema,
+  MAX_EVIDENCE_LINKS,
+  QaTestCycleSchema,
+  RecordTestResultSchema,
+  TestCaseSchema,
+  TestResultEvidenceLinkSchema,
+  TestRunSchema,
+} from './testManagement.js';
 
 /**
  * QLICKHUB-PRODUCT-MCP P8a (`AC-8.1`, `AC-8.3`, `ADR-038`, `ADR-048`, `ADR-052`):
@@ -194,3 +218,154 @@ export const MCP_P8A_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'record_bug_resolution', isVisible: (c) => c.isDeveloper },
   { name: 'add_bug_evidence_link', isVisible: (c) => c.isQa || c.isLeader },
 ];
+
+// ---------------------------------------------------------------------------
+// QA Test Management & Bug Lifecycle (P8b: AC-8.2, AC-8.3, ADR-041, ADR-048)
+// ---------------------------------------------------------------------------
+
+export const McpCreateQaTestCycleInputSchema = CreateQaTestCycleSchema.strict();
+export type McpCreateQaTestCycleInput = z.infer<typeof McpCreateQaTestCycleInputSchema>;
+export const McpCreateQaTestCycleResultSchema = QaTestCycleSchema;
+
+export const McpCreateTestCaseInputSchema = CreateTestCaseSchema.strict();
+export type McpCreateTestCaseInput = z.infer<typeof McpCreateTestCaseInputSchema>;
+export const McpCreateTestCaseResultSchema = TestCaseSchema;
+
+export const McpStartTestRunInputSchema = CreateTestRunSchema.strict();
+export type McpStartTestRunInput = z.infer<typeof McpStartTestRunInputSchema>;
+export const McpStartTestRunResultSchema = TestRunSchema;
+
+export const McpRecordTestResultInputSchema = RecordTestResultSchema.extend({
+  evidenceLinks: z
+    .array(CreateEvidenceLinkInputSchema.strict())
+    .max(MAX_EVIDENCE_LINKS, `Evidence links cannot exceed ${MAX_EVIDENCE_LINKS} links`)
+    .default([]),
+}).strict();
+export type McpRecordTestResultInput = z.infer<typeof McpRecordTestResultInputSchema>;
+export const McpRecordTestResultResultSchema = TestRunSchema;
+
+export const McpAddTestEvidenceLinkInputSchema = AddTestResultEvidenceSupplementInputSchema.extend({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  testCaseId: z.string().uuid('testCaseId must be a valid UUID.'),
+  testRunId: z.string().uuid('testRunId must be a valid UUID.'),
+}).strict();
+export type McpAddTestEvidenceLinkInput = z.infer<typeof McpAddTestEvidenceLinkInputSchema>;
+export const McpAddTestEvidenceLinkResultSchema = TestResultEvidenceLinkSchema;
+
+export const McpCreateBugInputSchema = CreateBugSchema.strict();
+export type McpCreateBugInput = z.infer<typeof McpCreateBugInputSchema>;
+export const McpCreateBugResultSchema = BugWithContextSchema;
+
+export const McpTriageBugInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    bugId: z.string().uuid('bugId must be a valid UUID.'),
+    outcome: z.enum(['accept', 'duplicate', 'not_a_bug']),
+    severity: BugSeveritySchema.optional(),
+    assigneeId: z.string().uuid('assigneeId must be a valid UUID.').optional(),
+    requirementId: z.string().uuid('requirementId must be a valid UUID.').nullable().optional(),
+    duplicateOfBugId: z.string().uuid('duplicateOfBugId must be a valid UUID.').optional(),
+    note: z.string().trim().min(1, 'note cannot be blank.').max(2000).optional(),
+  })
+  .strict()
+  .superRefine((value, context) => {
+    if (value.outcome === 'accept') {
+      if (!value.severity) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['severity'],
+          message: 'severity is required when outcome is accept.',
+        });
+      }
+      if (!value.assigneeId) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['assigneeId'],
+          message: 'assigneeId is required when outcome is accept.',
+        });
+      }
+      if (value.duplicateOfBugId) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['duplicateOfBugId'],
+          message: 'duplicateOfBugId is only allowed when outcome is duplicate.',
+        });
+      }
+      if (value.note) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['note'],
+          message: 'note is only used when rejecting a bug as duplicate or not_a_bug.',
+        });
+      }
+      return;
+    }
+
+    if (value.severity || value.assigneeId || value.requirementId !== undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['outcome'],
+        message: 'severity, assigneeId, and requirementId are only allowed when outcome is accept.',
+      });
+    }
+
+    if (value.outcome === 'duplicate' && !value.duplicateOfBugId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['duplicateOfBugId'],
+        message: 'duplicateOfBugId is required when outcome is duplicate.',
+      });
+    }
+
+    if (value.outcome === 'not_a_bug') {
+      if (value.duplicateOfBugId) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['duplicateOfBugId'],
+          message: 'duplicateOfBugId is only allowed when outcome is duplicate.',
+        });
+      }
+      if (!value.note) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['note'],
+          message: 'note is required when outcome is not_a_bug.',
+        });
+      }
+    }
+  });
+export type McpTriageBugInput = z.infer<typeof McpTriageBugInputSchema>;
+export const McpTriageBugResultSchema = BugWithContextSchema;
+
+export const McpStartBugRetestRunInputSchema = CreateBugRetestRunSchema.strict();
+export type McpStartBugRetestRunInput = z.infer<typeof McpStartBugRetestRunInputSchema>;
+export const McpStartBugRetestRunResultSchema = BugRetestRunSchema;
+
+export const McpRecordBugRetestInputSchema = CreateBugRetestAttemptSchema.strict();
+export type McpRecordBugRetestInput = z.infer<typeof McpRecordBugRetestInputSchema>;
+export const McpRecordBugRetestResultSchema = BugRetestAttemptSchema;
+
+export const McpReopenBugInputSchema = ReopenBugSchema.strict();
+export type McpReopenBugInput = z.infer<typeof McpReopenBugInputSchema>;
+export const McpReopenBugResultSchema = BugWithContextSchema;
+
+export const MCP_P8B_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'create_qa_test_cycle', isVisible: (c) => c.isQa },
+  { name: 'create_test_case', isVisible: (c) => c.isQa },
+  { name: 'start_test_run', isVisible: (c) => c.isQa },
+  { name: 'record_test_result', isVisible: (c) => c.isQa },
+  { name: 'add_test_evidence_link', isVisible: (c) => c.isQa },
+  { name: 'create_bug', isVisible: (c) => c.isQa || c.isLeader || c.isDeveloper },
+  { name: 'triage_bug', isVisible: (c) => c.isQa || c.isLeader },
+  { name: 'start_bug_retest_run', isVisible: (c) => c.isQa },
+  { name: 'record_bug_retest', isVisible: (c) => c.isQa },
+  { name: 'reopen_bug', isVisible: (c) => c.isQa || c.isLeader },
+];
+
+export const MCP_WRITE_TOOL_VISIBILITY = [
+  ...MCP_P8A_TOOL_VISIBILITY,
+  ...MCP_P8B_TOOL_VISIBILITY,
+] as const;

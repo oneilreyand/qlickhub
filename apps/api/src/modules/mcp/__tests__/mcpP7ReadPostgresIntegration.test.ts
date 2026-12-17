@@ -8,7 +8,7 @@ import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import {
-  MCP_P8A_TOOL_VISIBILITY,
+  MCP_WRITE_TOOL_VISIBILITY,
   type LeaderPipelineSummary,
   LeaderQualityMetricsResponse,
   LeaderReportDigestResponse,
@@ -824,8 +824,8 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
     await sequelize.close();
   });
 
-  const P8A_WRITE_TOOL_NAMES = new Set(MCP_P8A_TOOL_VISIBILITY.map((tool) => tool.name));
-  const MUTATING_TOOL_NAMES = new Set(['publish_feature', ...P8A_WRITE_TOOL_NAMES]);
+  const WRITE_TOOL_NAMES = new Set(MCP_WRITE_TOOL_VISIBILITY.map((tool) => tool.name));
+  const MUTATING_TOOL_NAMES = new Set(['publish_feature', ...WRITE_TOOL_NAMES]);
 
   test('K4 role-filtered tools/list exposes exact active role unions, marks v2 readOnly, and never exposes K6 tools (AC-9.1, AC-9.2)', async () => {
     const inspectTools = async (token: string) =>
@@ -879,6 +879,8 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
     assert.ok(qaNames.includes('list_test_cases'));
     assert.ok(qaNames.includes('get_test_case'));
     assert.ok(qaNames.includes('list_test_runs'));
+    assert.ok(qaNames.includes('get_task_test_executions'));
+    assert.ok(qaNames.includes('list_test_case_versions'));
     assert.ok(!qaNames.includes('get_developer_readiness'));
     assert.ok(!qaNames.includes('get_leader_pipeline'));
 

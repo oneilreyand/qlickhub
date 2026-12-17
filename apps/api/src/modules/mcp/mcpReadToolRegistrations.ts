@@ -16,12 +16,14 @@ import {
   getRequirementsWithAcMcp,
   getSubtaskMcp,
   getTaskActivityMcp,
+  getTaskTestExecutionsMcp,
   getTestCaseMcp,
   listBlockersMcp,
   listCommentsMcp,
   listSubtasksMcp,
   listTaskRelationsMcp,
   listTestCasesMcp,
+  listTestCaseVersionsMcp,
   listTestRunsMcp,
 } from './mcpReadService.js';
 
@@ -292,6 +294,30 @@ const QA_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: listTestRunsMcp,
+  },
+  {
+    name: 'get_task_test_executions',
+    title: 'Get Task Test Executions',
+    description:
+      'List Test Cases, latest active testCaseVersionId, latest Test Runs, and retest flags scoped to a Feature or QA Subtask (enforces ADR-043).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: getTaskTestExecutionsMcp,
+  },
+  {
+    name: 'list_test_case_versions',
+    title: 'List Test Case Revisions',
+    description:
+      'List Test Case version revisions (testCaseVersionId), lifecycle status, and Acceptance Criteria mapping counts.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Test Case id'),
+      },
+      required: ['workspaceId', 'testCaseId'],
+      additionalProperties: false,
+    },
+    run: listTestCaseVersionsMcp,
   },
 ];
 

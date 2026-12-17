@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P8B",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/bugs/bugService.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP7ReadPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP8bUnit.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP8bWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpReadToolRegistrations.ts",
+    "apps/api/src/modules/mcp/mcpWriteService.ts",
+    "apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts",
+    "apps/api/src/modules/testManagement/testManagementService.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/authorization.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-08B.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P8B_QA_WRITE_2026-12-16.md",
+    "packages/contracts/src/mcpRead.test.ts",
+    "packages/contracts/src/mcpRead.ts",
+    "packages/contracts/src/mcpWrite.test.ts",
+    "packages/contracts/src/mcpWrite.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P8B.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P8B_QA_WRITE_2026-12-16.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP8bWritePostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

@@ -1076,7 +1076,11 @@ export class TestManagementService {
     return formatTestCase(testCase as TestCaseWithLinks);
   }
 
-  async createTestCase(actorId: string, input: CreateTestCaseInput): Promise<TestCase> {
+  async createTestCase(
+    actorId: string,
+    input: CreateTestCaseInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<TestCase> {
     const requirementIds = [...new Set(input.requirementIds)];
     if (requirementIds.length !== input.requirementIds.length) {
       throw new Error('BAD_REQUEST: Requirement links must not contain duplicates.');
@@ -1191,6 +1195,7 @@ export class TestManagementService {
             priority: created.priority,
             externalReference: created.externalReference,
             autoActivated: effectiveStatus === 'active',
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },
@@ -1566,7 +1571,11 @@ export class TestManagementService {
     return this.getTestCase(input.workspaceId, input.testCaseId, actorId);
   }
 
-  async createTestRun(actorId: string, input: CreateTestRunInput): Promise<TestRun> {
+  async createTestRun(
+    actorId: string,
+    input: CreateTestRunInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<TestRun> {
     const run = await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
       assertCanExecuteTestRun(membership.role);
@@ -1702,6 +1711,7 @@ export class TestManagementService {
             candidateFingerprint: input.candidateFingerprint,
             build: input.build,
             environment: input.environment,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },
@@ -1713,7 +1723,11 @@ export class TestManagementService {
     return formatRun(run as TestRunWithResult);
   }
 
-  async recordTestResult(actorId: string, input: CreateTestResultInput): Promise<TestRun> {
+  async recordTestResult(
+    actorId: string,
+    input: CreateTestResultInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<TestRun> {
     const evidenceAttachmentIds = [...new Set(input.evidenceAttachmentIds || [])];
     if (evidenceAttachmentIds.length !== (input.evidenceAttachmentIds || []).length) {
       throw new Error('BAD_REQUEST: Evidence references must not contain duplicates.');
@@ -1962,6 +1976,7 @@ export class TestManagementService {
           actorId,
           { workspaceId: input.workspaceId, bugId: run.retestBugId, testResultId: result.id },
           transaction,
+          options,
         );
       }
 
@@ -1981,6 +1996,7 @@ export class TestManagementService {
             evidenceLinksCount: evidenceLinksInput.length,
             evidenceManifestId: initialManifest?.id || null,
             evidenceManifestSequence: initialManifest?.sequence || null,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },
@@ -2054,6 +2070,7 @@ export class TestManagementService {
     testCaseId: string,
     testRunId: string,
     input: AddTestResultEvidenceSupplementInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TestResultEvidenceLink> {
     const normalized = normalizeEvidenceUrl(input.url);
 
@@ -2154,6 +2171,7 @@ export class TestManagementService {
               evidenceManifestId: supplementManifest?.id || null,
               evidenceManifestSequence: supplementManifest?.sequence || null,
               supplementReason: input.reason,
+              ...(options?.auditMetadata ?? {}),
             },
           },
           { transaction },
