@@ -199,7 +199,7 @@ test('C08 C09 C10 Task Hub status, involvement, and unfiled folder filters persi
     await page.getByRole('button', { name: 'Lihat Folder' }).click();
   }
   await folderTree(page).getByRole('button', { name: 'Tanpa Folder', exact: true }).click();
-  await expect(page).toHaveURL(/unfiled=true/);
+  await expect(page).toHaveURL(/unfiledOnly=true/);
   await expect(page.getByRole('heading', { name: 'Tanpa Folder' })).toBeVisible();
   await expect(
     page.getByText(fixture.unfiledFeature.title).and(page.locator(':visible')).first(),
@@ -262,10 +262,10 @@ test('D02 Product Owner edits, approves, and persists Product Brief on the PRD s
 
   await page.locator('#product-brief-context').fill('Ringkasan checkout E2E tersimpan.');
   await briefSection.getByRole('button', { name: 'Item scope', exact: true }).click();
-  await briefSection.getByLabel('Item Dalam scope 1').fill('Checkout kartu lokal');
+  await briefSection.getByLabel('Item Dalam scope 1', { exact: true }).fill('Checkout kartu lokal');
   await briefSection.getByRole('button', { name: 'Item di luar scope', exact: true }).click();
-  await briefSection.getByLabel('Item Di luar scope 1').fill('Pembayaran kripto');
-  await briefSection.getByLabel('Status Brief Produk').selectOption('approved');
+  await briefSection.getByLabel('Item Di luar scope 1', { exact: true }).fill('Pembayaran kripto');
+  await briefSection.getByLabel('Status Brief Produk', { exact: true }).selectOption('approved');
   await briefSection.getByRole('button', { name: 'Simpan', exact: true }).click();
 
   await expect(briefSection.getByTestId('product-brief-status')).toHaveText('Disetujui');
