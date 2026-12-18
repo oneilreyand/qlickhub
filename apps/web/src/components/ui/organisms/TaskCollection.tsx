@@ -1,6 +1,14 @@
 import React from 'react';
 import { FeaturePlanningStageBadge } from '../molecules/FeaturePlanningStageBadge';
-import { ChevronDown, ChevronRight, Calendar, Folder, ChevronsUpDown, Flag } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Calendar,
+  Folder,
+  ChevronsUpDown,
+  Flag,
+  Plus,
+} from 'lucide-react';
 import type {
   Task,
   FolderTreeNode,
@@ -8,8 +16,10 @@ import type {
   ParentTaskDeliveryTrace,
   DeliveryArea,
 } from '@qlick/contracts';
+import { Avatar } from '../atoms/Avatar';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
+import { ProgressBar } from '../atoms/ProgressBar';
 import { Skeleton } from '../atoms/Skeleton';
 import { stripMarkdown } from '../molecules/FormattedText';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
@@ -19,6 +29,11 @@ import type { ReleaseReadinessStateMap } from '../../../lib/hooks/useReleaseRead
 import { isReleaseRelevantStage } from '../../../lib/utils/featureStages';
 
 export type TaskCollectionGroupBy = 'status' | 'folder' | 'priority';
+
+export interface TaskCollectionMemberInfo {
+  name: string;
+  role?: string;
+}
 
 export interface TaskDeliveryTraceRowState {
   trace: ParentTaskDeliveryTrace | null;
@@ -35,6 +50,9 @@ interface TaskCollectionProps {
   selectedTaskId?: string | null;
   deliveryTraceStateByTaskId?: Record<string, TaskDeliveryTraceRowState>;
   releaseReadinessStateByTaskId?: ReleaseReadinessStateMap;
+  membersByUserId?: Record<string, TaskCollectionMemberInfo>;
+  canCreateFeature?: boolean;
+  onQuickCreateFeature?: (initialTitle?: string) => void;
   onSelect: (task: Task) => void;
 }
 
@@ -60,6 +78,116 @@ const AREA_SHORT: Record<DeliveryArea, string> = {
   fullstack: 'FS',
   qa: 'QA',
 };
+
+const AREA_BADGE_CLASSES: Record<DeliveryArea, string> = {
+  backend:
+    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+  frontend:
+    'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+  qa: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+  mobile:
+    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
+  fullstack:
+    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
+};
+
+const GROUP_ACCENTS: Record<string, { dot: string; borderLeft: string; pill: string }> = {
+  todo: {
+    dot: 'bg-stone-400 dark:bg-stone-500',
+    borderLeft: 'border-l-stone-400 dark:border-l-stone-500',
+    pill: 'bg-stone-100 text-stone-700 ring-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700',
+  },
+  in_progress: {
+    dot: 'bg-[#B1E743] dark:bg-[#B1E743]',
+    borderLeft: 'border-l-[#B1E743] dark:border-l-[#B1E743]',
+    pill: 'bg-[#F1F9DC] text-[#3F6212] ring-[#B1E743]/50 dark:bg-[#253014] dark:text-[#B1E743] dark:ring-[#B1E743]/40',
+  },
+  in_review: {
+    dot: 'bg-amber-500 dark:bg-amber-400',
+    borderLeft: 'border-l-amber-500 dark:border-l-amber-400',
+    pill: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
+  },
+  done: {
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
+    borderLeft: 'border-l-emerald-500 dark:border-l-emerald-400',
+    pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
+  },
+  canceled: {
+    dot: 'bg-stone-300 dark:bg-stone-600',
+    borderLeft: 'border-l-stone-300 dark:border-l-stone-600',
+    pill: 'bg-stone-100 text-stone-600 ring-stone-200 dark:bg-stone-800 dark:text-stone-400 dark:ring-stone-700',
+  },
+  urgent: {
+    dot: 'bg-rose-500 dark:bg-rose-400',
+    borderLeft: 'border-l-rose-500 dark:border-l-rose-400',
+    pill: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800',
+  },
+  high: {
+    dot: 'bg-amber-500 dark:bg-amber-400',
+    borderLeft: 'border-l-amber-500 dark:border-l-amber-400',
+    pill: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
+  },
+  medium: {
+    dot: 'bg-sky-500 dark:bg-sky-400',
+    borderLeft: 'border-l-sky-500 dark:border-l-sky-400',
+    pill: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
+  },
+  low: {
+    dot: 'bg-stone-400 dark:bg-stone-500',
+    borderLeft: 'border-l-stone-400 dark:border-l-stone-500',
+    pill: 'bg-stone-100 text-stone-700 ring-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:ring-stone-700',
+  },
+};
+
+const DEFAULT_GROUP_ACCENT = {
+  dot: 'bg-amber-500 dark:bg-amber-400',
+  borderLeft: 'border-l-amber-400 dark:border-l-amber-500',
+  pill: 'bg-white text-stone-700 ring-stone-200/80 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700',
+};
+
+function getGroupAccent(key: string) {
+  return GROUP_ACCENTS[key] ?? DEFAULT_GROUP_ACCENT;
+}
+
+function getPicInfo(
+  task: Task,
+  membersByUserId?: Record<string, TaskCollectionMemberInfo>,
+  preferAssigneeOnly = false,
+): { name: string; label: string } | null {
+  if (!membersByUserId) return null;
+  if (task.assigneeId && membersByUserId[task.assigneeId]) {
+    const name = membersByUserId[task.assigneeId].name;
+    return { name, label: `PIC: ${name}` };
+  }
+  if (!preferAssigneeOnly && task.reporterId && membersByUserId[task.reporterId]) {
+    const name = membersByUserId[task.reporterId].name;
+    return { name, label: `Pelapor: ${name}` };
+  }
+  return null;
+}
+
+function renderPicCell(pic: { name: string; label: string } | null, showName = false) {
+  if (!pic) {
+    return (
+      <span className="text-xs text-stone-400 dark:text-stone-500" title="Belum ada PIC">
+        —
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5" title={pic.label}>
+      <Avatar name={pic.name} size="xs" />
+      {showName ? (
+        <span className="max-w-[92px] truncate text-xs font-medium text-stone-700 dark:text-stone-300">
+          {pic.name}
+        </span>
+      ) : (
+        <span className="sr-only">{pic.label}</span>
+      )}
+    </span>
+  );
+}
 
 function isActivationKey(event: React.KeyboardEvent) {
   return event.key === 'Enter' || event.key === ' ';
@@ -115,52 +243,66 @@ function buildFolderMap(nodes: FolderTreeNode[]): Map<string, string> {
 
 function renderSubtaskSummary(summary?: Task['subtaskSummary']) {
   if (!summary || summary.total === 0) return null;
+  const pct = Math.round((summary.completed / summary.total) * 100);
+  const progressVariant = pct >= 100 ? 'emerald' : pct > 0 ? 'brand' : 'neutral';
 
   return (
-    <div className="flex items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400 mt-1 flex-wrap">
-      <span className="font-semibold bg-stone-100 dark:bg-stone-800 px-2 py-0.5 rounded text-stone-700 dark:text-stone-300">
-        Subtasks {summary.completed}/{summary.total}
-      </span>
-      {summary.areas.frontend.total > 0 && (
-        <span
-          title={`Frontend: ${summary.areas.frontend.completed} dari ${summary.areas.frontend.total} selesai`}
-          className="bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300 px-2 py-0.5 rounded font-mono font-medium cursor-help"
-        >
-          FE {summary.areas.frontend.completed}/{summary.areas.frontend.total}
+    <div className="min-w-[140px] space-y-1.5">
+      <div className="flex items-center gap-2">
+        <ProgressBar
+          value={summary.completed}
+          max={summary.total}
+          showPercentage={false}
+          variant={progressVariant}
+          size="sm"
+          className="flex-1 min-w-[64px]"
+        />
+        <span className="shrink-0 font-mono text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+          {summary.completed}/{summary.total} ({pct}%)
         </span>
-      )}
-      {summary.areas.backend.total > 0 && (
-        <span
-          title={`Backend: ${summary.areas.backend.completed} dari ${summary.areas.backend.total} selesai`}
-          className="bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743] px-2 py-0.5 rounded font-mono font-bold cursor-help"
-        >
-          BE {summary.areas.backend.completed}/{summary.areas.backend.total}
-        </span>
-      )}
-      {summary.areas.mobile.total > 0 && (
-        <span
-          title={`Mobile: ${summary.areas.mobile.completed} dari ${summary.areas.mobile.total} selesai`}
-          className="bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300 px-2 py-0.5 rounded font-mono font-medium cursor-help"
-        >
-          MOB {summary.areas.mobile.completed}/{summary.areas.mobile.total}
-        </span>
-      )}
-      {summary.areas.fullstack.total > 0 && (
-        <span
-          title={`Fullstack: ${summary.areas.fullstack.completed} dari ${summary.areas.fullstack.total} selesai`}
-          className="bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743] px-2 py-0.5 rounded font-mono font-bold cursor-help"
-        >
-          FS {summary.areas.fullstack.completed}/{summary.areas.fullstack.total}
-        </span>
-      )}
-      {summary.areas.qa.total > 0 && (
-        <span
-          title={`Quality Assurance: ${summary.areas.qa.completed} dari ${summary.areas.qa.total} selesai`}
-          className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 px-2 py-0.5 rounded font-mono font-medium cursor-help"
-        >
-          QA {summary.areas.qa.completed}/{summary.areas.qa.total}
-        </span>
-      )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1 text-[10px]">
+        {summary.areas.backend.total > 0 && (
+          <span
+            title={`Backend: ${summary.areas.backend.completed} dari ${summary.areas.backend.total} selesai`}
+            className={`cursor-help rounded border px-1.5 py-0.5 font-mono font-bold ${AREA_BADGE_CLASSES.backend}`}
+          >
+            BE {summary.areas.backend.completed}/{summary.areas.backend.total}
+          </span>
+        )}
+        {summary.areas.frontend.total > 0 && (
+          <span
+            title={`Frontend: ${summary.areas.frontend.completed} dari ${summary.areas.frontend.total} selesai`}
+            className={`cursor-help rounded border px-1.5 py-0.5 font-mono font-bold ${AREA_BADGE_CLASSES.frontend}`}
+          >
+            FE {summary.areas.frontend.completed}/{summary.areas.frontend.total}
+          </span>
+        )}
+        {summary.areas.mobile.total > 0 && (
+          <span
+            title={`Mobile: ${summary.areas.mobile.completed} dari ${summary.areas.mobile.total} selesai`}
+            className={`cursor-help rounded border px-1.5 py-0.5 font-mono font-bold ${AREA_BADGE_CLASSES.mobile}`}
+          >
+            MOB {summary.areas.mobile.completed}/{summary.areas.mobile.total}
+          </span>
+        )}
+        {summary.areas.fullstack.total > 0 && (
+          <span
+            title={`Fullstack: ${summary.areas.fullstack.completed} dari ${summary.areas.fullstack.total} selesai`}
+            className={`cursor-help rounded border px-1.5 py-0.5 font-mono font-bold ${AREA_BADGE_CLASSES.fullstack}`}
+          >
+            FS {summary.areas.fullstack.completed}/{summary.areas.fullstack.total}
+          </span>
+        )}
+        {summary.areas.qa.total > 0 && (
+          <span
+            title={`Quality Assurance: ${summary.areas.qa.completed} dari ${summary.areas.qa.total} selesai`}
+            className={`cursor-help rounded border px-1.5 py-0.5 font-mono font-bold ${AREA_BADGE_CLASSES.qa}`}
+          >
+            QA {summary.areas.qa.completed}/{summary.areas.qa.total}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -173,12 +315,24 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
   selectedTaskId,
   deliveryTraceStateByTaskId = {},
   releaseReadinessStateByTaskId,
+  membersByUserId,
+  canCreateFeature = false,
+  onQuickCreateFeature,
   onSelect,
 }) => {
   const folderMap = React.useMemo(() => buildFolderMap(folders), [folders]);
   const [groupBy, setGroupBy] = React.useState<TaskCollectionGroupBy>('status');
   const [collapsedGroups, setCollapsedGroups] = React.useState<Set<string>>(new Set());
   const [expandedFeatureIds, setExpandedFeatureIds] = React.useState<Set<string>>(new Set());
+  const [quickTitle, setQuickTitle] = React.useState('');
+
+  const handleQuickAddSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const trimmed = quickTitle.trim();
+    if (!trimmed || !onQuickCreateFeature) return;
+    onQuickCreateFeature(trimmed);
+    setQuickTitle('');
+  };
 
   const groupedTasks = React.useMemo(() => {
     if (groupBy === 'priority') {
@@ -316,21 +470,45 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
             ))
           : groupedTasks.map((group) => {
               const isCollapsed = collapsedGroups.has(group.key);
+              const accent = getGroupAccent(group.key);
               return (
                 <section key={group.key} className="space-y-2">
-                  <button
-                    type="button"
-                    className="flex min-h-11 w-full items-center justify-between rounded-xl bg-stone-100 px-3 text-left text-xs font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-200"
-                    onClick={() => toggleGroup(group.key)}
-                    aria-expanded={!isCollapsed}
+                  <div
+                    className={`flex items-center justify-between gap-2 rounded-xl border border-stone-200/80 border-l-4 bg-stone-100 px-3 py-1.5 dark:border-stone-800 dark:bg-stone-800 ${accent.borderLeft}`}
                   >
-                    <span>
-                      {group.label} ({group.tasks.length})
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
-                    />
-                  </button>
+                    <button
+                      type="button"
+                      className="flex min-h-9 min-w-0 flex-1 items-center justify-between gap-2 text-left text-xs font-bold text-stone-700 dark:text-stone-200"
+                      onClick={() => toggleGroup(group.key)}
+                      aria-expanded={!isCollapsed}
+                    >
+                      <span className="inline-flex min-w-0 items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${accent.dot}`}
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">
+                          {group.label} ({group.tasks.length})
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                      />
+                    </button>
+                    {canCreateFeature && onQuickCreateFeature && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Tambah Feature dari grup ${group.label}`}
+                        onClick={() => onQuickCreateFeature('')}
+                        className="min-h-8 shrink-0 px-2 text-[11px] font-bold text-stone-700 dark:text-stone-200"
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                      >
+                        Tambah
+                      </Button>
+                    )}
+                  </div>
                   {!isCollapsed &&
                     group.tasks.map((task) => {
                       const folderName = task.folderId
@@ -339,6 +517,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                       const deliveryTraceState = deliveryTraceStateByTaskId[task.id];
                       const nestedSubtasks = task.subtasks ?? [];
                       const isNestedExpanded = expandedFeatureIds.has(task.id);
+                      const pic = getPicInfo(task, membersByUserId);
                       return (
                         <Card
                           key={task.id}
@@ -352,10 +531,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                               onSelect(task);
                             }
                           }}
-                          className={`cursor-pointer space-y-3 p-4 transition hover:border-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:hover:border-stone-600 ${
-                            selectedTaskId === task.id
-                              ? 'border-amber-500 bg-amber-50/10 dark:bg-amber-950/20'
-                              : ''
+                          className={`cursor-pointer space-y-3 border-l-4 p-4 transition hover:border-stone-400 focus:outline-none focus:ring-2 focus:ring-[#B1E743] dark:hover:border-stone-600 ${accent.borderLeft} ${
+                            selectedTaskId === task.id ? 'bg-amber-50/10 dark:bg-amber-950/20' : ''
                           }`}
                         >
                           <div className="flex justify-between items-center gap-2">
@@ -367,6 +544,11 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           <p className="text-sm font-bold text-stone-900 dark:text-stone-100 leading-snug break-words">
                             {task.title}
                           </p>
+                          {pic && (
+                            <div className="flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
+                              {renderPicCell(pic, true)}
+                            </div>
+                          )}
                           {renderSubtaskSummary(task.subtaskSummary)}
                           {nestedSubtasks.length > 0 && (
                             <div>
@@ -389,7 +571,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 </span>
                               </button>
                               {isNestedExpanded && (
-                                <ul className="mt-2 space-y-1.5 border-l-2 border-[#B1E743]/60 pl-3">
+                                <ul className="mt-2 space-y-1.5 border-l-2 border-[#B1E743]/70 pl-3">
                                   {nestedSubtasks.map((sub) => (
                                     <li key={sub.id}>
                                       <button
@@ -400,11 +582,17 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                         }}
                                         className="flex w-full items-center justify-between gap-2 rounded-lg bg-stone-50/80 px-2.5 py-1.5 text-left text-xs hover:bg-stone-100 dark:bg-stone-900/60 dark:hover:bg-stone-800"
                                       >
-                                        <span className="min-w-0 truncate font-medium text-stone-800 dark:text-stone-200">
-                                          {sub.deliveryArea
-                                            ? `[${AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}] `
-                                            : ''}
-                                          {sub.title}
+                                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                                          {sub.deliveryArea && (
+                                            <span
+                                              className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold ${AREA_BADGE_CLASSES[sub.deliveryArea]}`}
+                                            >
+                                              {AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}
+                                            </span>
+                                          )}
+                                          <span className="truncate font-medium text-stone-800 dark:text-stone-200">
+                                            {sub.title}
+                                          </span>
                                         </span>
                                         <TaskStatusBadge state={sub.status} />
                                       </button>
@@ -470,25 +658,31 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
         tabIndex={0}
         className="relative hidden w-full max-w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-stone-900 dark:focus-visible:outline-brand-500 sm:block"
       >
-        <table className="w-full text-left text-sm min-w-[650px]">
+        <table className="w-full text-left text-sm min-w-[780px]">
           <thead>
-            <tr className="border-b border-stone-200 bg-stone-50/50 text-xs font-bold uppercase tracking-wider text-stone-600 dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-300">
-              <th scope="col" className="py-3.5 px-3.5">
-                ID / Judul Feature
+            <tr className="border-b border-stone-200 bg-stone-50/50 text-[11px] font-bold uppercase tracking-wider text-stone-600 dark:border-stone-800 dark:bg-stone-950/60 dark:text-stone-300">
+              <th scope="col" className="py-3 px-3.5">
+                Nama Feature &amp; Subtask
               </th>
-              <th scope="col" className="py-3.5 px-3.5 whitespace-nowrap">
-                Tanggal
-              </th>
-              <th scope="col" className="py-3.5 px-3.5 whitespace-nowrap">
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
                 Tahap
               </th>
-              <th scope="col" className="py-3.5 px-3.5 whitespace-nowrap">
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
+                PIC
+              </th>
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
+                Jadwal
+              </th>
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
+                Subtask
+              </th>
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
                 Delivery &amp; Rilis
               </th>
-              <th scope="col" className="py-3.5 px-3.5 whitespace-nowrap">
+              <th scope="col" className="py-3 px-3 whitespace-nowrap">
                 Status &amp; Prioritas
               </th>
-              <th scope="col" className="w-12 py-3.5 px-2">
+              <th scope="col" className="w-10 py-3 px-2">
                 <span className="sr-only">Aksi</span>
               </th>
             </tr>
@@ -497,13 +691,14 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
             {isLoading
               ? [1, 2, 3, 4].map((id) => (
                   <tr key={id}>
-                    <td className="p-3.5" colSpan={6}>
+                    <td className="p-3.5" colSpan={8}>
                       <Skeleton variant="text" className="h-5 w-full" />
                     </td>
                   </tr>
                 ))
               : groupedTasks.flatMap((group) => {
                   const isCollapsed = collapsedGroups.has(group.key);
+                  const accent = getGroupAccent(group.key);
                   const taskRows = isCollapsed
                     ? []
                     : group.tasks.flatMap((task) => {
@@ -513,6 +708,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                         const deliveryTraceState = deliveryTraceStateByTaskId[task.id];
                         const nestedSubtasks = task.subtasks ?? [];
                         const isNestedExpanded = expandedFeatureIds.has(task.id);
+                        const pic = getPicInfo(task, membersByUserId);
                         const parentRow = (
                           <tr
                             key={task.id}
@@ -524,11 +720,15 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 onSelect(task);
                               }
                             }}
-                            className={`cursor-pointer transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500 dark:hover:bg-stone-800/60 ${
+                            className={`cursor-pointer transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-[#B1E743] dark:hover:bg-stone-800/60 ${
                               selectedTaskId === task.id ? 'bg-stone-100 dark:bg-stone-800' : ''
                             }`}
                           >
-                            <td className="py-3.5 px-3.5 max-w-xs md:max-w-md">
+                            <td
+                              className={`border-l-4 py-3.5 px-3.5 max-w-xs md:max-w-sm ${
+                                isNestedExpanded ? 'border-l-[#B1E743]' : 'border-l-transparent'
+                              }`}
+                            >
                               <div className="flex items-start gap-2">
                                 {nestedSubtasks.length > 0 ? (
                                   <button
@@ -550,53 +750,55 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                   <span aria-hidden="true" className="w-6 shrink-0" />
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400 block">
-                                    {task.id.substring(0, 8)}
-                                  </span>
-                                  <p className="font-bold text-stone-900 dark:text-stone-100 leading-snug break-words text-sm">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-mono text-[11px] font-semibold text-stone-400 dark:text-stone-500">
+                                      {task.id.substring(0, 8)}
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
+                                      <Folder className="h-3 w-3 shrink-0 text-amber-500" />
+                                      <span className="max-w-[140px] truncate">{folderName}</span>
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 font-bold text-stone-900 dark:text-stone-100 leading-snug break-words text-sm">
                                     {task.title}
                                   </p>
                                   {task.description && (
-                                    <p className="text-xs text-stone-600 dark:text-stone-400 truncate max-w-xs mt-0.5">
+                                    <p className="text-xs text-stone-500 dark:text-stone-400 truncate max-w-xs mt-0.5">
                                       {stripMarkdown(task.description)}
                                     </p>
                                   )}
-                                  {renderSubtaskSummary(task.subtaskSummary)}
-                                  <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                                    <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                                    <span className="max-w-[180px] truncate">{folderName}</span>
-                                  </span>
                                 </div>
                               </div>
                             </td>
-                            <td className="py-3.5 px-3.5 whitespace-nowrap">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
+                              <FeaturePlanningStageBadge task={task} />
+                            </td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">{renderPicCell(pic)}</td>
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               {task.startDate || task.dueDate ? (
                                 <div className="flex flex-col gap-0.5 text-xs text-stone-700 dark:text-stone-300">
                                   <span className="inline-flex items-center gap-1">
-                                    <Calendar className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                                    <span className="text-stone-500 dark:text-stone-400">
-                                      Mulai:
-                                    </span>{' '}
-                                    {task.startDate || '—'}
+                                    <Calendar className="h-3 w-3 text-stone-400 shrink-0" />
+                                    <span>{task.startDate || '—'}</span>
                                   </span>
-                                  <span className="inline-flex items-center gap-1">
-                                    <Calendar className="h-3.5 w-3.5 text-stone-400 shrink-0" />
-                                    <span className="text-stone-500 dark:text-stone-400">
-                                      Tenggat:
-                                    </span>{' '}
-                                    <strong className="text-stone-900 dark:text-stone-100">
-                                      {task.dueDate || '—'}
-                                    </strong>
+                                  <span className="pl-4 font-semibold text-stone-900 dark:text-stone-100">
+                                    → {task.dueDate || '—'}
                                   </span>
                                 </div>
                               ) : (
-                                <span className="text-xs text-stone-400">—</span>
+                                <span className="text-xs text-stone-400 dark:text-stone-500">
+                                  —
+                                </span>
                               )}
                             </td>
-                            <td className="py-3.5 px-3.5">
-                              <FeaturePlanningStageBadge task={task} />
+                            <td className="py-3.5 px-3 min-w-[160px]">
+                              {renderSubtaskSummary(task.subtaskSummary) ?? (
+                                <span className="text-xs text-stone-400 dark:text-stone-500">
+                                  —
+                                </span>
+                              )}
                             </td>
-                            <td className="space-y-2 py-3.5 px-3.5 min-w-[190px]">
+                            <td className="space-y-1.5 py-3.5 px-3 min-w-[180px]">
                               <DeliveryTraceSignal
                                 trace={deliveryTraceState?.trace}
                                 isLoading={!deliveryTraceState || deliveryTraceState.isLoading}
@@ -609,7 +811,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 />
                               )}
                             </td>
-                            <td className="py-3.5 px-3.5 whitespace-nowrap">
+                            <td className="py-3.5 px-3 whitespace-nowrap">
                               <div className="flex flex-col items-start gap-1.5">
                                 <TaskStatusBadge state={task.status} />
                                 {getPriorityBadge(task.priority)}
@@ -635,73 +837,127 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           return [parentRow];
                         }
 
-                        const childRows = nestedSubtasks.map((sub) => (
-                          <tr
-                            key={`nested-${sub.id}`}
-                            onClick={() => onSelect(sub)}
-                            className="cursor-pointer bg-stone-50/50 transition hover:bg-[#F1F9DC]/40 dark:bg-stone-900/40 dark:hover:bg-[#253014]/40"
-                          >
-                            <td className="py-2 pl-10 pr-3.5">
-                              <div className="flex items-center gap-2 border-l-2 border-[#B1E743]/70 pl-3 text-xs">
-                                {sub.deliveryArea && (
-                                  <span className="rounded bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-bold text-stone-700 dark:bg-stone-800 dark:text-stone-300">
-                                    {AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}
+                        const childRows = nestedSubtasks.map((sub, subIndex) => {
+                          const isLast = subIndex === nestedSubtasks.length - 1;
+                          const subPic = getPicInfo(sub, membersByUserId, true);
+                          return (
+                            <tr
+                              key={`nested-${sub.id}`}
+                              onClick={() => onSelect(sub)}
+                              className="cursor-pointer bg-stone-50/50 transition hover:bg-[#F1F9DC]/40 dark:bg-stone-900/40 dark:hover:bg-[#253014]/40"
+                            >
+                              <td className="relative border-l-4 border-l-[#B1E743]/70 py-2 pl-9 pr-3.5">
+                                <div className="relative flex items-center gap-2 pl-5 text-xs">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`absolute left-1.5 top-[-14px] w-px bg-stone-300 dark:bg-stone-700 ${
+                                      isLast ? 'h-[26px]' : 'bottom-[-14px]'
+                                    }`}
+                                  />
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute left-1.5 top-1/2 h-px w-2.5 bg-stone-300 dark:bg-stone-700"
+                                  />
+                                  {sub.deliveryArea && (
+                                    <span
+                                      className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold ${AREA_BADGE_CLASSES[sub.deliveryArea]}`}
+                                    >
+                                      {AREA_SHORT[sub.deliveryArea] ?? sub.deliveryArea}
+                                    </span>
+                                  )}
+                                  <span className="font-semibold text-stone-800 dark:text-stone-200">
+                                    {sub.title}
                                   </span>
-                                )}
-                                <span className="font-semibold text-stone-800 dark:text-stone-200">
-                                  {sub.title}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="py-2 px-3.5 text-xs text-stone-500 dark:text-stone-400 whitespace-nowrap">
-                              {sub.startDate || sub.dueDate
-                                ? `${sub.startDate || '—'} → ${sub.dueDate || '—'}`
-                                : '—'}
-                            </td>
-                            <td className="py-2 px-3.5 text-xs text-stone-400">Subtask</td>
-                            <td className="py-2 px-3.5 text-xs text-stone-400">—</td>
-                            <td className="py-2 px-3.5 whitespace-nowrap">
-                              <TaskStatusBadge state={sub.status} />
-                            </td>
-                            <td className="py-2 px-2 text-right whitespace-nowrap">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`Buka subtask ${sub.title}`}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  onSelect(sub);
-                                }}
-                              >
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              </Button>
-                            </td>
-                          </tr>
-                        ));
+                                </div>
+                              </td>
+                              <td className="py-2 px-3 text-xs text-stone-400 dark:text-stone-500">
+                                Subtask
+                              </td>
+                              <td className="py-2 px-3 whitespace-nowrap">
+                                {renderPicCell(subPic)}
+                              </td>
+                              <td className="py-2 px-3 text-xs text-stone-500 dark:text-stone-400 whitespace-nowrap">
+                                {sub.startDate || sub.dueDate
+                                  ? `${sub.startDate || '—'} → ${sub.dueDate || '—'}`
+                                  : '—'}
+                              </td>
+                              <td className="py-2 px-3 text-xs text-stone-400 dark:text-stone-500">
+                                —
+                              </td>
+                              <td className="py-2 px-3 text-xs text-stone-400 dark:text-stone-500">
+                                —
+                              </td>
+                              <td className="py-2 px-3 whitespace-nowrap">
+                                <div className="flex flex-col items-start gap-1">
+                                  <TaskStatusBadge state={sub.status} />
+                                  {getPriorityBadge(sub.priority)}
+                                </div>
+                              </td>
+                              <td className="py-2 px-2 text-right whitespace-nowrap">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`Buka subtask ${sub.title}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onSelect(sub);
+                                  }}
+                                >
+                                  <ChevronRight className="h-3.5 w-3.5" />
+                                </Button>
+                              </td>
+                            </tr>
+                          );
+                        });
 
                         return [parentRow, ...childRows];
                       });
                   return [
-                    <tr key={`${group.key}-header`} className="bg-stone-100/80 dark:bg-stone-900/80">
-                      <td colSpan={6} className="p-0">
-                        <button
-                          type="button"
-                          className="flex min-h-10 w-full items-center justify-between px-3.5 text-left text-xs font-bold text-stone-800 dark:text-stone-100"
-                          onClick={() => toggleGroup(group.key)}
-                          aria-expanded={!isCollapsed}
-                        >
-                          <span className="inline-flex items-center gap-2">
-                            <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-stone-700 shadow-2xs ring-1 ring-stone-200/80 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700">
+                    <tr
+                      key={`${group.key}-header`}
+                      className="bg-stone-100/80 dark:bg-stone-900/80"
+                    >
+                      <td colSpan={8} className={`border-l-4 p-0 ${accent.borderLeft}`}>
+                        <div className="flex items-center justify-between gap-2 px-3.5">
+                          <button
+                            type="button"
+                            className="flex min-h-10 flex-1 items-center gap-2 text-left text-xs font-bold text-stone-800 dark:text-stone-100"
+                            onClick={() => toggleGroup(group.key)}
+                            aria-expanded={!isCollapsed}
+                          >
+                            <span
+                              className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider shadow-2xs ring-1 ${accent.pill}`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${accent.dot}`}
+                                aria-hidden="true"
+                              />
                               {group.label}
                             </span>
                             <span className="font-mono text-xs font-semibold text-stone-500 dark:text-stone-400">
                               {group.tasks.length}
                             </span>
-                          </span>
-                          <ChevronDown
-                            className={`h-4 w-4 text-stone-500 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
-                          />
-                        </button>
+                            <ChevronDown
+                              className={`h-4 w-4 text-stone-500 transition-transform ${isCollapsed ? '-rotate-90' : ''}`}
+                            />
+                          </button>
+                          {canCreateFeature && onQuickCreateFeature && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Tambah Feature dari grup ${group.label}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onQuickCreateFeature('');
+                              }}
+                              className="min-h-7 rounded-lg px-2.5 text-[11px] font-bold"
+                              leftIcon={<Plus className="h-3.5 w-3.5" />}
+                            >
+                              Tambah Feature
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     </tr>,
                     ...taskRows,
@@ -711,6 +967,34 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
         </table>
         {!isLoading && !error && tasks.length === 0 ? <Empty /> : null}
       </div>
+
+      {/* Inline Quick-Add Row (SINGLE-FEATURE-ENTRY: opens FeatureSpecCreateModal with prefilled title) */}
+      {canCreateFeature && onQuickCreateFeature && !isLoading && !error && tasks.length > 0 && (
+        <form
+          onSubmit={handleQuickAddSubmit}
+          className="flex flex-col gap-2 rounded-xl border border-dashed border-stone-300 bg-stone-50/70 px-3 py-2 transition focus-within:border-[#B1E743] focus-within:bg-white dark:border-stone-700 dark:bg-stone-900/50 dark:focus-within:border-[#B1E743] dark:focus-within:bg-[#1C1A19] sm:flex-row sm:items-center"
+        >
+          <Plus className="hidden h-4 w-4 shrink-0 text-stone-400 sm:block" aria-hidden="true" />
+          <input
+            type="text"
+            value={quickTitle}
+            onChange={(event) => setQuickTitle(event.target.value)}
+            maxLength={200}
+            aria-label="Judul Feature baru untuk tahap Plan"
+            placeholder="Ketik judul Feature baru (masuk ke Plan)..."
+            className="min-w-0 flex-1 bg-transparent py-1 text-xs font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none dark:text-stone-100 dark:placeholder:text-stone-500"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            variant="secondary"
+            disabled={!quickTitle.trim()}
+            className="min-h-8 shrink-0 text-xs font-bold"
+          >
+            Lanjut ke Plan
+          </Button>
+        </form>
+      )}
     </div>
   );
 };

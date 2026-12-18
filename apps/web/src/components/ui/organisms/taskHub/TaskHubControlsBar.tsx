@@ -26,6 +26,9 @@ interface TaskHubControlsBarProps {
   statusFilter: string;
   onStatusFilterChange: (status: string) => void;
   statusFilters: { label: string; value: string }[];
+  priorityFilter?: string;
+  onPriorityFilterChange?: (priority: string) => void;
+  priorityFilters?: { label: string; value: string }[];
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   involvementFilter?: 'all' | 'mine';
@@ -45,6 +48,15 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
   statusFilter,
   onStatusFilterChange,
   statusFilters,
+  priorityFilter = 'ALL',
+  onPriorityFilterChange,
+  priorityFilters = [
+    { label: 'Semua prioritas', value: 'ALL' },
+    { label: 'Mendesak', value: 'urgent' },
+    { label: 'Tinggi', value: 'high' },
+    { label: 'Sedang', value: 'medium' },
+    { label: 'Rendah', value: 'low' },
+  ],
   isExpanded = false,
   onToggleExpand,
   involvementFilter = 'all',
@@ -208,8 +220,8 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
       </div>
 
       {/* Compact single-line filter row */}
-      <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1">
+      <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:flex-nowrap">
+        <div className="min-w-0 flex-1 sm:min-w-[220px]">
           <SearchInput
             aria-label="Filter feature"
             value={searchQuery}
@@ -218,7 +230,7 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
             placeholder="Cari feature berdasarkan ID atau judul..."
           />
         </div>
-        <div className="w-full shrink-0 sm:w-56">
+        <div className="w-full shrink-0 sm:w-52">
           <DateRangePicker
             value={dateRange}
             onChange={onDateRangeChange}
@@ -226,6 +238,23 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
             className="w-full"
           />
         </div>
+        {onPriorityFilterChange && (
+          <div className="w-full shrink-0 sm:w-36">
+            <Select
+              id="task-priority-filter"
+              aria-label="Filter task berdasarkan prioritas"
+              value={priorityFilter}
+              onChange={(event) => onPriorityFilterChange(event.target.value)}
+              className="w-full"
+            >
+              {priorityFilters.map((priority) => (
+                <option key={priority.value} value={priority.value}>
+                  {priority.value === 'ALL' ? 'Semua prioritas' : priority.label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
         <div className="w-full shrink-0 sm:w-40">
           <Select
             id="task-status-filter"

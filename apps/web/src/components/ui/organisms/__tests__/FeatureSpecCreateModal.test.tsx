@@ -12,7 +12,7 @@ vi.mock('../../../../lib/api/featureSpecService', () => ({
 
 const WORKSPACE_ID = '10000000-0000-4000-8000-000000000002';
 
-function renderModal(onCreated = vi.fn()) {
+function renderModal(onCreated = vi.fn(), initialTitle?: string) {
   const store = configureStore({ reducer: { ui: uiReducer } });
   render(
     <Provider store={store}>
@@ -20,6 +20,7 @@ function renderModal(onCreated = vi.fn()) {
         isOpen
         workspaceId={WORKSPACE_ID}
         folderId={null}
+        initialTitle={initialTitle}
         onClose={vi.fn()}
         onCreated={onCreated}
       />
@@ -73,5 +74,17 @@ describe('FeatureSpecCreateModal (AC-5.1)', () => {
     await waitFor(() => expect(store.getState().ui.notifications.length).toBeGreaterThan(0));
     expect(onCreated).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Judul Feature')).toHaveValue('Checkout');
+  });
+
+  it('prefills the title from quick-add while still requiring an idea', () => {
+    renderModal(vi.fn(), 'Notifikasi Digest');
+
+    expect(screen.getByLabelText('Judul Feature')).toHaveValue('Notifikasi Digest');
+    expect(screen.getByRole('button', { name: 'Simpan dan lanjut' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Ide awal'), {
+      target: { value: 'Ringkasan harian untuk PO' },
+    });
+    expect(screen.getByRole('button', { name: 'Simpan dan lanjut' })).toBeEnabled();
   });
 });
