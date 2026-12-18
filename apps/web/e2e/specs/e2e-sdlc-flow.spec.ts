@@ -237,6 +237,13 @@ test('one Feature runs from idea to Release Decision through the UI (E2E-SDLC-FL
 
   await test.step('3. QA (global dev, Workspace qa) prepares a Test Case while FE is pending', async () => {
     const qa = await signIn(browser, fixture.qa.email);
+    // DF-3: QA hears about the Developer handoff in the bell, not only from the queue.
+    await qa.page.goto('/my-tasks');
+    await qa.page.getByRole('button', { name: 'Notifikasi' }).click();
+    await expect(
+      qa.page.getByText(`Flow Dev BE mengirim "${titles.be}" ke QA untuk diuji.`).first(),
+    ).toBeVisible({ timeout: 30_000 });
+    await qa.page.keyboard.press('Escape');
     await openQueueCard(qa.page, titles.qa);
     await expect(qa.page).toHaveURL(/\/work\/subtasks\//);
     // K4: Apply gives the Requirement a short code.

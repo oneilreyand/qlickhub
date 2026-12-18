@@ -998,6 +998,8 @@ async function updateTaskInTransaction(
     id: task.id,
     assigneeId: task.assigneeId,
     reporterId: task.reporterId,
+    parentTaskId: task.parentTaskId,
+    deliveryArea: task.deliveryArea,
   };
 }
 
@@ -1055,6 +1057,67 @@ async function notifyTaskUpdated(
         .catch(() => {});
     }
   }
+
+  // Trigger 3 (DEV-FLOW-QA-HANDOFF-NOTIFICATION, DF-3): a Developer subtask sent to QA
+  // (`→ in_review`) notifies the QA assignees of the same Feature. Status notifications above only
+  // reach the assignee and reporter, so QA otherwise learns of the handoff from the queue alone.
+  if (
+    updatedResult.changes.status &&
+    String(updatedResult.changes.status.new) === 'in_review' &&
+    updatedResult.parentTaskId &&
+    updatedResult.deliveryArea !== 'qa'
+  ) {
+    try {
+      await notifyQaOfDeveloperHandoff(actorId, workspaceId, {
+        id: updatedResult.id,
+        title: updatedResult.title,
+        parentTaskId: updatedResult.parentTaskId,
+      });
+    } catch (err) {
+      // A notification failure never undoes the status change that was already committed.
+      console.warn('Failed to persist QA handoff notification:', err);
+    }
+  }
+}
+
+async function notifyQaOfDeveloperHandoff(
+  actorId: string,
+  workspaceId: string,
+  subtask: { id: string; title: string; parentTaskId: string },
+): Promise<void> {
+  const qaSubtasks = await TaskModel.findAll({
+    attributes: ['assigneeId'],
+    where: {
+      workspaceId,
+      parentTaskId: subtask.parentTaskId,
+      deliveryArea: 'qa',
+      status: { [Op.ne]: 'canceled' },
+      assigneeId: { [Op.ne]: null },
+    },
+  });
+  const recipientIds = [
+    ...new Set(
+      qaSubtasks
+        .map((qaSubtask) => qaSubtask.assigneeId)
+        .filter((userId): userId is string => Boolean(userId) && userId !== actorId),
+    ),
+  ];
+  if (recipientIds.length === 0) return;
+
+  const actorUser = await UserModel.findByPk(actorId);
+  const actorName = actorUser?.name || actorUser?.email || 'Developer';
+  const { notificationService } = await import('../../notifications/notificationService.js');
+  await notificationService.createBulkNotifications(
+    recipientIds.map((userId) => ({
+      userId,
+      workspaceId,
+      taskId: subtask.id,
+      actorId,
+      type: 'status_change' as const,
+      title: 'Siap diuji QA',
+      message: `${actorName} mengirim "${subtask.title}" ke QA untuk diuji.`,
+    })),
+  );
 }
 
 // ---------------------------------------------------------------------------
