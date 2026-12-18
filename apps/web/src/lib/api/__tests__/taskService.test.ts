@@ -22,6 +22,8 @@ describe('taskService', () => {
     await taskService.listTasks(WORKSPACE_ID, {
       folderId: FOLDER_ID,
       includeDescendants: true,
+      includeSubtasks: true,
+      includeSubtaskSummary: true,
       datePreset: 'today',
     });
 
@@ -30,6 +32,8 @@ describe('taskService', () => {
     expect(url).toContain(`/workspaces/${WORKSPACE_ID}/tasks`);
     expect(url).toContain(`folderId=${FOLDER_ID}`);
     expect(url).toContain('includeDescendants=true');
+    expect(url).toContain('includeSubtasks=true');
+    expect(url).toContain('includeSubtaskSummary=true');
     expect(url).toContain('datePreset=today');
   });
 

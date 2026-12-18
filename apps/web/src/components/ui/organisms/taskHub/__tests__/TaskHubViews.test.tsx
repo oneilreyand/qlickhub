@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task } from '@qlick/contracts';
+import { createReleaseReadinessViewState } from '../../../../../test/releaseReadinessFixture';
 import { TaskHubKanbanBoard } from '../TaskHubKanbanBoard';
 import { TaskHubSchedule } from '../TaskHubSchedule';
 import { taskService } from '../../../../../lib/api/taskService';
@@ -256,5 +257,124 @@ describe('Task Hub visual views', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Lihat Kanban Subtask/i }));
     expect(onSelectFeature).toHaveBeenCalledWith(feature.id);
+  });
+
+  it('renders ClickUp Feature card details, inline subtask preview, group by, hide empty columns, and quick-add', () => {
+    const childSubtask = subtask(
+      '00000000-0000-4000-8000-000000000041',
+      'Panel Release Gate',
+      'in_progress',
+    );
+    const enrichedFeature: Task = {
+      ...feature,
+      featureStage: 'applied',
+      subtasks: [childSubtask],
+    };
+    const onSelect = vi.fn();
+    const onQuickCreateFeature = vi.fn();
+
+    render(
+      <TaskHubKanbanBoard
+        workspaceId={feature.workspaceId}
+        features={[enrichedFeature]}
+        folders={[
+          {
+            id: feature.folderId!,
+            workspaceId: feature.workspaceId,
+            name: 'desember',
+            parentFolderId: null,
+            position: 0,
+            createdBy: feature.reporterId,
+            archivedAt: null,
+            createdAt: '2026-09-30T00:00:00.000Z',
+            updatedAt: '2026-09-30T00:00:00.000Z',
+            children: [],
+          },
+        ]}
+        membersByUserId={{
+          [feature.reporterId]: { name: 'Stigma Oneil', role: 'po' },
+        }}
+        releaseReadinessStateByTaskId={{
+          [feature.id]: createReleaseReadinessViewState(),
+        }}
+        selectedFeatureId={null}
+        isLoadingFeatures={false}
+        defaultBoardMode="features"
+        canCreateFeature
+        onQuickCreateFeature={onQuickCreateFeature}
+        onSelectFeature={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+
+    expect(screen.getByText('desember')).toBeInTheDocument();
+    expect(screen.getByText('Diterapkan')).toBeInTheDocument();
+    expect(screen.getByText('Rilis terblokir · 1 gate perlu ditindaklanjuti')).toBeInTheDocument();
+    expect(screen.getByText('BE 0/2')).toBeInTheDocument();
+    expect(screen.getByText('FE 1/1')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getByText('1/4 (25%)')).toBeInTheDocument();
+    expect(screen.getByTitle('Pelapor: Stigma Oneil')).toBeInTheDocument();
+
+    // Expand inline subtask preview inside card without leaving board
+    expect(screen.queryByText('Panel Release Gate')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat 1 subtask' }));
+    expect(screen.getByText('Panel Release Gate')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Panel Release Gate/i }));
+    expect(onSelect).toHaveBeenCalledWith(childSubtask);
+
+    // Hide empty columns removes columns with 0 features
+    expect(screen.getByRole('heading', { name: 'Selesai' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup Kolom Kosong' }));
+    expect(screen.queryByRole('heading', { name: 'Selesai' })).not.toBeInTheDocument();
+
+    // Group by Tahap PO switches columns cleanly
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Kelompokkan kartu Kanban berdasarkan' }),
+      { target: { value: 'stage' } },
+    );
+    expect(screen.getByRole('heading', { name: 'Diterapkan' })).toBeInTheDocument();
+
+    // Planner quick-add in column
+    fireEvent.click(screen.getByRole('button', { name: 'Tambah Feature di kolom Diterapkan' }));
+    expect(onQuickCreateFeature).toHaveBeenCalledWith('');
+  });
+
+  it('supports Area grouping and displays PIC avatar and dates in Subtask Feature mode', async () => {
+    const beSub = {
+      ...subtask('00000000-0000-4000-8000-000000000051', 'API Readiness Snapshot', 'done'),
+      deliveryArea: 'backend' as const,
+      assigneeId: '00000000-0000-4000-8000-000000000099',
+    };
+    listSubtasksMock.mockResolvedValue({
+      tasks: [beSub],
+      total: 1,
+      page: 1,
+      limit: 24,
+    });
+
+    render(
+      <TaskHubKanbanBoard
+        workspaceId={feature.workspaceId}
+        features={[feature]}
+        membersByUserId={{
+          '00000000-0000-4000-8000-000000000099': { name: 'Mandor Reyand', role: 'dev' },
+        }}
+        selectedFeatureId={feature.id}
+        isLoadingFeatures={false}
+        onSelectFeature={vi.fn()}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText('API Readiness Snapshot')).toBeInTheDocument();
+    expect(screen.getByText('BE')).toHaveClass('bg-amber-100');
+    expect(screen.getByTitle('PIC: Mandor Reyand')).toBeInTheDocument();
+
+    fireEvent.change(
+      screen.getByRole('combobox', { name: 'Kelompokkan subtask Kanban berdasarkan' }),
+      { target: { value: 'area' } },
+    );
+    expect(screen.getByRole('heading', { name: 'Backend (BE)' })).toBeInTheDocument();
   });
 });

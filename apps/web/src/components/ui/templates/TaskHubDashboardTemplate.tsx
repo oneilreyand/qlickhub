@@ -577,9 +577,14 @@ export const TaskHubDashboardTemplate: React.FC = () => {
               <TaskHubKanbanBoard
                 workspaceId={activeWorkspaceId}
                 features={visibleTasks}
+                folders={folders}
+                membersByUserId={membersByUserId}
+                releaseReadinessStateByTaskId={releaseReadinessStateByTaskId}
                 selectedFeatureId={kanbanFeatureId}
                 isLoadingFeatures={isTaskLoading}
                 defaultBoardMode={kanbanFeatureId ? 'subtasks' : 'features'}
+                canCreateFeature={canCreateTask}
+                onQuickCreateFeature={handleOpenCreateFeature}
                 onSelectFeature={(featureId) => updateTaskHubQuery({ kanbanFeatureId: featureId })}
                 onSelect={handleSelectTask}
               />
