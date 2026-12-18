@@ -2,14 +2,17 @@ import React, { useMemo } from 'react';
 import { Plus, RefreshCw } from 'lucide-react';
 import type { WorkQueueItem, WorkspaceRole } from '@qlick/contracts';
 import type { RoleAwareWorkQueueViewState } from '../../../lib/hooks/useRoleAwareWorkQueue';
+import type { WorkQueueFilters } from '../../../lib/utils/workQueueFilters';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { RoleAwareWorkQueuePanel } from './myTasks/RoleAwareWorkQueuePanel';
 import { getDueHealth } from './myTasks/workQueueConstants';
 
 export interface MyTasksDashboardProps {
-  selectedTaskId: string | null;
   userRole?: WorkspaceRole | string;
+  /** Filter antrean yang disimpan di URL halaman (MY-TASKS-FLOW-ALIGN). */
+  queueFilters?: WorkQueueFilters;
+  onQueueFiltersChange?: (patch: Partial<WorkQueueFilters>) => void;
   queueState: RoleAwareWorkQueueViewState;
   onRefreshQueue: () => void;
   onOpenQueueItem: (item: WorkQueueItem) => void | Promise<void>;
@@ -39,7 +42,8 @@ function formatRoleLabel(role?: string): string {
 }
 
 export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
-  selectedTaskId,
+  queueFilters,
+  onQueueFiltersChange,
   userRole = 'dev',
   queueState,
   onRefreshQueue,
@@ -64,8 +68,7 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
         item.workState === 'actionable',
     ).length;
     const overdue = items.filter(
-      (item) =>
-        item.bucketCode !== 'waiting_on_others' && getDueHealth(item.dueDate) === 'overdue',
+      (item) => item.bucketCode !== 'waiting_on_others' && getDueHealth(item.dueDate) === 'overdue',
     ).length;
     const available = buckets.find((bucket) => bucket.code === 'available_to_claim')?.total ?? 0;
     return { actionable, overdue, available };
@@ -151,7 +154,8 @@ export const MyTasksDashboard: React.FC<MyTasksDashboardProps> = ({
 
       <RoleAwareWorkQueuePanel
         state={queueState}
-        selectedTaskId={selectedTaskId}
+        filters={queueFilters}
+        onFiltersChange={onQueueFiltersChange}
         onRefresh={onRefreshQueue}
         onOpenItem={onOpenQueueItem}
         currentUserId={currentUserId}

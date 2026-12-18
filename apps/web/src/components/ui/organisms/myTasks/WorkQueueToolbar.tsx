@@ -107,7 +107,7 @@ export const WorkQueueToolbar: React.FC<WorkQueueToolbarProps> = ({
         </div>
       )}
 
-      <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+      <div className="grid w-full gap-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
         <SearchInput
           value={searchQuery}
           onChange={(event) => onSearchQueryChange(event.target.value)}
@@ -115,18 +115,6 @@ export const WorkQueueToolbar: React.FC<WorkQueueToolbarProps> = ({
           placeholder="Cari judul, alasan, atau tindakan"
           aria-label="Cari antrean kerja"
         />
-        <Select
-          value={bucketFilter}
-          onChange={(event) => onBucketFilterChange(event.target.value)}
-          aria-label="Filter antrean kerja berdasarkan jenis pekerjaan"
-        >
-          <option value="all">Semua jenis pekerjaan</option>
-          {nonEmptyBuckets.map((bucket) => (
-            <option key={bucket.code} value={bucket.code}>
-              {bucketLabels[bucket.code]}
-            </option>
-          ))}
-        </Select>
         <Select
           value={dueFilter}
           onChange={(event) => onDueFilterChange(event.target.value as DueFilter)}

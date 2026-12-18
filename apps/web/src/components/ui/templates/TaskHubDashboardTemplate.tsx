@@ -581,6 +581,11 @@ export const TaskHubDashboardTemplate: React.FC = () => {
                 folders={folders}
                 isLoading={isTaskLoading}
                 onSelect={handleSelectTask}
+                membersByUserId={membersByUserId}
+                scheduleMode={taskHubQueryState.scheduleMode}
+                onScheduleModeChange={(mode) => updateTaskHubQuery({ scheduleMode: mode })}
+                scheduleSort={taskHubQueryState.scheduleSort}
+                onScheduleSortChange={(sort) => updateTaskHubQuery({ scheduleSort: sort })}
               />
             )}
           </Card>

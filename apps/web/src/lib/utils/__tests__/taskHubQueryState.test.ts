@@ -134,4 +134,26 @@ describe('Task Hub query state', () => {
       kanbanFeatureId: null,
     });
   });
+
+  it('keeps the Jadwal card mode and sort in the URL and falls back on invalid values', () => {
+    const next = patchTaskHubQueryState(new URLSearchParams('tab=tasks&view=timeline'), {
+      scheduleMode: 'cards',
+      scheduleSort: 'risk',
+    });
+    expect(next.get('jadwal')).toBe('kartu');
+    expect(next.get('urut')).toBe('risk');
+    expect(parseTaskHubQueryState(next)).toMatchObject({
+      viewMode: 'timeline',
+      scheduleMode: 'cards',
+      scheduleSort: 'risk',
+    });
+
+    const reset = patchTaskHubQueryState(next, { scheduleMode: 'gantt', scheduleSort: 'due' });
+    expect(reset.has('jadwal')).toBe(false);
+    expect(reset.has('urut')).toBe(false);
+    expect(parseTaskHubQueryState(new URLSearchParams('jadwal=x&urut=random'))).toMatchObject({
+      scheduleMode: 'gantt',
+      scheduleSort: 'due',
+    });
+  });
 });

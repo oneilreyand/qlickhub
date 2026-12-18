@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Calendar, Clock, Flag, Hand, PanelRightOpen } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, Flag, Hand } from 'lucide-react';
 import type { WorkQueueItem } from '@qlick/contracts';
 import { priorityLabel, workStatusLabel } from '../../../../lib/utils/workLabels';
 import { queueReasonText } from '../../../../lib/utils/queueReason';
@@ -23,8 +23,6 @@ export interface WorkQueueRowProps {
   item: WorkQueueItem;
   workspaceId?: string;
   variant?: 'row' | 'hero';
-  isSelected?: boolean;
-  isInspected?: boolean;
   currentUserId?: string | null;
   openingItemId: string | null;
   claimingItemId: string | null;
@@ -40,15 +38,12 @@ export interface WorkQueueRowProps {
   onCancelReply: () => void;
   onReplyBodyChange: (value: string) => void;
   onSendReply: (item: WorkQueueItem) => void | Promise<void>;
-  onInspectItem?: (item: WorkQueueItem) => void;
 }
 
 export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
   item,
   workspaceId,
   variant = 'row',
-  isSelected = false,
-  isInspected = false,
   currentUserId,
   openingItemId,
   claimingItemId,
@@ -64,7 +59,6 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
   onCancelReply,
   onReplyBodyChange,
   onSendReply,
-  onInspectItem,
 }) => {
   const isWaiting = item.bucketCode === 'waiting_on_others';
   const isAvailable = item.bucketCode === 'available_to_claim';
@@ -76,14 +70,8 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
 
   const containerClass =
     variant === 'hero'
-      ? `rounded-2xl border border-[#B1E743]/70 border-l-4 border-l-[#B1E743] bg-white p-4 shadow-sm transition-colors dark:border-[#B1E743]/40 dark:border-l-[#B1E743] dark:bg-[#1C1A19] ${
-          isSelected ? 'ring-2 ring-[#B1E743]/30' : ''
-        }`
-      : `border-b border-stone-100 px-4 py-3.5 transition-colors last:border-b-0 dark:border-stone-800/80 ${
-          isSelected || isInspected
-            ? 'bg-[#F7FCEB] shadow-[inset_3px_0_0_#B1E743] dark:bg-[#253014]/45'
-            : 'bg-white hover:bg-stone-50/70 dark:bg-[#1C1A19] dark:hover:bg-stone-900/40'
-        }`;
+      ? 'rounded-2xl border border-[#B1E743]/70 border-l-4 border-l-[#B1E743] bg-white p-4 shadow-sm transition-colors dark:border-[#B1E743]/40 dark:border-l-[#B1E743] dark:bg-[#1C1A19]'
+      : 'border-b border-stone-100 bg-white px-4 py-3.5 transition-colors last:border-b-0 hover:bg-stone-50/70 dark:border-stone-800/80 dark:bg-[#1C1A19] dark:hover:bg-stone-900/40';
 
   const renderDueBadge = () => {
     if (!item.dueDate) return null;
@@ -284,12 +272,14 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
 
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 text-xs text-stone-500 dark:border-stone-800/80 dark:text-stone-400">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-stone-800 dark:text-stone-200">
-            {isWaiting
-              ? (item.waitingOn?.label ?? 'Menunggu orang lain')
-              : `Berikutnya: ${actionLabels[item.nextAction.code] || item.nextAction.label}`}
-          </span>
-          <span className="text-stone-300 dark:text-stone-600">•</span>
+          {isWaiting && (
+            <>
+              <span className="font-semibold text-stone-800 dark:text-stone-200">
+                {item.waitingOn?.label ?? 'Menunggu orang lain'}
+              </span>
+              <span className="text-stone-300 dark:text-stone-600">•</span>
+            </>
+          )}
           <span className="rounded-md bg-stone-100 px-1.5 py-0.5 font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-300">
             {workStatusLabel(item.subjectType, item.status)}
           </span>
@@ -313,19 +303,6 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
               onClick={() => onToggleHistory(item.id)}
             >
               {historyOpen ? 'Sembunyikan riwayat' : 'Riwayat'}
-            </Button>
-          )}
-          {onInspectItem && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden xl:inline-flex"
-              aria-pressed={isInspected}
-              aria-label={`Pratinjau cepat: ${item.title}`}
-              leftIcon={<PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />}
-              onClick={() => onInspectItem(item)}
-            >
-              {isInspected ? 'Tutup panel' : 'Pratinjau'}
             </Button>
           )}
         </div>
