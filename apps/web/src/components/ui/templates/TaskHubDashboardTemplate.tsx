@@ -9,7 +9,6 @@ import {
   type TaskCollectionGroupBy,
   type TaskDeliveryTraceRowState,
 } from '../organisms/TaskCollection';
-import { TaskDetailDrawer } from '../organisms/TaskDetailDrawer';
 import { FeatureSpecCreateModal } from '../organisms/FeatureSpecCreateModal';
 import { TaskHubKanbanBoard } from '../organisms/taskHub/TaskHubKanbanBoard';
 import { TaskHubSchedule } from '../organisms/taskHub/TaskHubSchedule';
@@ -27,12 +26,13 @@ import {
   archiveFolder as archiveFolderThunk,
   setSelectedFolderId,
 } from '../../../store/folderSlice';
-import { fetchTasks, fetchTaskById, setSelectedTaskId } from '../../../store/taskSlice';
+import { fetchTasks } from '../../../store/taskSlice';
 import { fetchMembers } from '../../../store/workspaceSlice';
 import { useDebounce } from '../../../lib/hooks/useDebounce';
 import { usePatchSearchParams } from '../../../lib/hooks/usePatchSearchParams';
 import { useReleaseReadinessMap } from '../../../lib/hooks/useReleaseReadinessMap';
 import { traceabilityService } from '../../../lib/api/traceabilityService';
+import { getTaskPagePath } from '../../../lib/utils/taskRoutes';
 import {
   parseTaskHubQueryState,
   patchTaskHubQueryState,
@@ -92,11 +92,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const tasks = useAppSelector((state: RootState) => state.task?.tasks || []);
   const isTaskLoading = useAppSelector((state: RootState) => state.task?.isLoading || false);
   const taskError = useAppSelector((state: RootState) => state.task?.error || null);
-  const selectedTaskId = useAppSelector((state: RootState) => state.task?.selectedTaskId || null);
-  const detailLoadingTaskId = useAppSelector(
-    (state: RootState) => state.task?.detailLoadingTaskId || null,
-  );
-  const detailError = useAppSelector((state: RootState) => state.task?.detailError || null);
   const currentUserId = useAppSelector(selectCurrentUserId);
 
   const taskHubQueryState = useMemo(() => parseTaskHubQueryState(searchParams), [searchParams]);
@@ -131,13 +126,11 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     [activeWorkspaceId, tasks],
   );
 
-  const selectedTask = useMemo(
-    () => tasks.find((t) => t.id === selectedTaskId) || null,
-    [tasks, selectedTaskId],
-  );
   const workspaceFeatureTaskIds = useMemo(() => hubTasks.map((task) => task.id), [hubTasks]);
-  const { stateByFeatureTaskId: releaseReadinessStateByTaskId, reload: reloadReleaseReadiness } =
-    useReleaseReadinessMap(activeWorkspaceId || undefined, workspaceFeatureTaskIds);
+  const { stateByFeatureTaskId: releaseReadinessStateByTaskId } = useReleaseReadinessMap(
+    activeWorkspaceId || undefined,
+    workspaceFeatureTaskIds,
+  );
 
   // Recursive check: finds the folder anywhere in the tree and checks if it has child folders
   const selectedFolderNode = useMemo(
@@ -155,8 +148,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
 
   useEffect(() => {
     dispatch(setSelectedFolderId(taskHubQueryState.folderId));
-    dispatch(setSelectedTaskId(taskHubQueryState.taskId));
-  }, [taskHubQueryState.folderId, taskHubQueryState.taskId, dispatch]);
+  }, [taskHubQueryState.folderId, dispatch]);
 
   const updateTaskHubQuery = useCallback(
     (patch: Parameters<typeof patchTaskHubQueryState>[1], replace = false) => {
@@ -165,17 +157,24 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     [patchSearchParams],
   );
 
+  // Tautan lama `?taskId=` (ADR-035, AC-2.3): Task Hub tidak lagi membuka panel detail. Pengalih
+  // `/projects/:workspaceId/tasks/:taskId` memuat Task, menangani 403/404, lalu membuka halaman
+  // Feature atau halaman kerja subtask; tombol kembali menuju Task Hub tanpa `taskId`.
+  const legacyDeepLinkTaskId = taskHubQueryState.taskId;
   useEffect(() => {
-    if (activeWorkspaceId && selectedTaskId && !tasks.some((t) => t.id === selectedTaskId)) {
-      void dispatch(fetchTaskById({ workspaceId: activeWorkspaceId, taskId: selectedTaskId }));
-    }
-  }, [activeWorkspaceId, selectedTaskId, tasks, dispatch]);
-
-  useEffect(() => {
-    return () => {
-      dispatch(setSelectedTaskId(null));
-    };
-  }, [dispatch]);
+    if (!activeWorkspaceId || !legacyDeepLinkTaskId) return;
+    const hubParams = patchTaskHubQueryState(new URLSearchParams(location.search), {
+      taskId: null,
+    });
+    const hubSearch = hubParams.toString();
+    navigate(
+      `/projects/${encodeURIComponent(activeWorkspaceId)}/tasks/${encodeURIComponent(legacyDeepLinkTaskId)}`,
+      {
+        replace: true,
+        state: { returnTo: `${location.pathname}${hubSearch ? `?${hubSearch}` : ''}` },
+      },
+    );
+  }, [activeWorkspaceId, legacyDeepLinkTaskId, location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (activeWorkspaceId) {
@@ -337,23 +336,12 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     updateTaskHubQuery({ viewMode: mode });
   };
 
-  const handleOpenTask = (taskId: string) => {
-    updateTaskHubQuery({ taskId });
-  };
-
-  // Feature (task induk) dibuka sebagai halaman; subtask tetap lewat panel yang ada (P2b).
+  // Feature membuka halaman Feature; subtask membuka halaman kerja subtask bergaya ClickUp
+  // (TASKHUB-SUBTASK-OPEN-PAGE). Kembali dari halaman tujuan memulihkan filter Task Hub.
   const handleSelectTask = (task: Task) => {
-    if (task.parentTaskId) {
-      handleOpenTask(task.id);
-      return;
-    }
-    navigate(`/work/features/${task.id}`, {
+    navigate(getTaskPagePath(task), {
       state: { returnTo: `${location.pathname}${location.search}` },
     });
-  };
-
-  const handleCloseTask = () => {
-    updateTaskHubQuery({ taskId: null });
   };
 
   const handleCreateFolder = async (name: string, parentFolderId?: string) => {
@@ -558,7 +546,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
             folders={folders}
             isLoading={isTaskLoading}
             error={taskError}
-            selectedTaskId={selectedTaskId}
             deliveryTraceStateByTaskId={deliveryTraceStateByTaskId}
             releaseReadinessStateByTaskId={releaseReadinessStateByTaskId}
             membersByUserId={membersByUserId}
@@ -623,32 +610,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
           onRetry={() => activeWorkspaceId && dispatch(fetchFolderTree(activeWorkspaceId))}
         />
       </Drawer>
-
-      {/* Task Detail Drawer */}
-      <TaskDetailDrawer
-        task={selectedTask}
-        folders={folders}
-        pendingTaskId={selectedTaskId}
-        detailLoadError={detailLoadingTaskId === selectedTaskId ? null : detailError}
-        onRetryDetail={() => {
-          if (activeWorkspaceId && selectedTaskId) {
-            void dispatch(
-              fetchTaskById({ workspaceId: activeWorkspaceId, taskId: selectedTaskId }),
-            );
-          }
-        }}
-        releaseReadinessState={
-          selectedTask
-            ? releaseReadinessStateByTaskId[selectedTask.parentTaskId || selectedTask.id]
-            : undefined
-        }
-        onClose={handleCloseTask}
-        onNavigateToTask={(nextTaskId) => handleOpenTask(nextTaskId)}
-        onDataChanged={() => {
-          void loadWorkspaceData();
-          reloadReleaseReadiness();
-        }}
-      />
 
       {/* Buat Feature: Feature Spec versi 1 lalu tahap Plan (P5a AC-5.1, SINGLE-FEATURE-ENTRY) */}
       <FeatureSpecCreateModal
