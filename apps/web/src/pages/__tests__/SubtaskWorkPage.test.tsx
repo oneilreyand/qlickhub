@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   getTask: vi.fn(),
   updateTask: vi.fn(),
   listTaskComments: vi.fn(),
+  listTaskActivity: vi.fn(),
   listAcceptanceChecks: vi.fn(),
   setAcceptanceCheck: vi.fn(),
   createTaskComment: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('../../lib/api/taskService', () => ({
     getTask: (...a: unknown[]) => mocks.getTask(...a),
     updateTask: (...a: unknown[]) => mocks.updateTask(...a),
     listTaskComments: (...a: unknown[]) => mocks.listTaskComments(...a),
+    listTaskActivity: (...a: unknown[]) => mocks.listTaskActivity(...a),
     listAcceptanceChecks: (...a: unknown[]) => mocks.listAcceptanceChecks(...a),
     setAcceptanceCheck: (...a: unknown[]) => mocks.setAcceptanceCheck(...a),
     createTaskComment: (...a: unknown[]) => mocks.createTaskComment(...a),
@@ -118,6 +120,7 @@ describe('SubtaskWorkPage', () => {
       Promise.resolve(id === subtaskId ? subtask : parent),
     );
     mocks.listTaskComments.mockResolvedValue({ comments: [] });
+    mocks.listTaskActivity.mockResolvedValue({ activities: [], total: 0, page: 1, limit: 50 });
     mocks.listAcceptanceChecks.mockResolvedValue({ checks: [] });
     mocks.getTrace.mockResolvedValue({ requirements: [] });
     mocks.getMembers.mockResolvedValue([]);
@@ -313,5 +316,34 @@ describe('SubtaskWorkPage', () => {
     expect(infoAside).toHaveTextContent('M · Sedang');
     expect(infoAside).toHaveTextContent('0/1 AC');
     expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuemax', '1');
+  });
+
+  it('loads subtask activity into the ClickUp right-rail Aktivitas tab and renders hierarchy header (AC-1, AC-3)', async () => {
+    mocks.listTaskActivity.mockResolvedValue({
+      activities: [
+        {
+          id: 'act-1',
+          taskId: subtaskId,
+          workspaceId,
+          actorId: devId,
+          actorName: 'Dev',
+          action: 'updated_status',
+          metadataJson: { changes: { status: { from: 'todo', to: 'in_progress' } } },
+          createdAt: '2026-10-02T03:00:00.000Z',
+        },
+      ],
+      total: 1,
+      page: 1,
+      limit: 50,
+    });
+    renderPage();
+
+    expect(await screen.findByText('Subtask dari')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salin ID subtask/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Aktivitas/i }));
+    const activityPanel = await screen.findByRole('tabpanel', { name: /Aktivitas/i });
+    expect(activityPanel).toHaveTextContent('Dev');
   });
 });

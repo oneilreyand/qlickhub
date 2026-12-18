@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Calendar, Flag, Gauge, Layers, ListChecks, Tag, User, Wrench } from 'lucide-react';
 import type {
   ParentTaskDeliveryTrace,
   QaTestCycle,
@@ -6,11 +7,25 @@ import type {
   TaskTestCaseExecution,
   TestResultStatus,
 } from '@qlick/contracts';
+import { Avatar } from '../../atoms/Avatar';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { Checkbox } from '../../atoms/Checkbox';
 import { ProgressBar } from '../../atoms/ProgressBar';
-import { getAreaLabel, getInitials } from '../../../../lib/utils/featureDisplay';
+import {
+  ClickUpPropertiesGrid,
+  type ClickUpPropertyItem,
+} from '../taskDetail/ClickUpPropertiesGrid';
+import { ExpandableSpecSection } from '../taskDetail/ExpandableSpecSection';
+import { SubtaskHeaderBar } from '../taskDetail/SubtaskHeaderBar';
+import {
+  formatDateRange,
+  getAreaLabel,
+  getInitials,
+  TASK_EFFORT_LABELS,
+  TASK_PRIORITY_BADGE_VARIANT,
+  TASK_PRIORITY_LABELS,
+} from '../../../../lib/utils/featureDisplay';
 
 const cardClass =
   'rounded-xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]';
@@ -56,6 +71,7 @@ export interface QaSubtaskWorkViewProps {
   acCodesByCase: Record<string, string[]>;
   cycle: QaTestCycle | null;
   cycleCount: number;
+  assigneeName?: string;
   developerNames: string[];
   handoff: QaHandoff | null;
   /** Selain QA yang ditugaskan hanya melihat. */
@@ -130,6 +146,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   acCodesByCase,
   cycle,
   cycleCount,
+  assigneeName,
   developerNames,
   handoff,
   canExecute,
@@ -201,7 +218,104 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   const requirementCodes = requirementNodes.map((node) => node.requirement.code);
   const acCount = requirementNodes.reduce((sum, node) => sum + node.acceptanceCriteria.length, 0);
   const due = formatDueDate(subtask.dueDate);
+  const scheduleRange = formatDateRange(subtask.startDate, subtask.dueDate);
   const featureHeading = parentTask?.title ?? '';
+
+  const qaPropertyItems: ClickUpPropertyItem[] = useMemo(
+    () => [
+      {
+        id: 'status',
+        label: 'Status',
+        icon: <ListChecks className="h-3.5 w-3.5" />,
+        value: (
+          <Badge variant={subtask.status === 'done' ? 'passed' : 'info'} size="sm">
+            {STATUS_LABELS[subtask.status] ?? subtask.status}
+          </Badge>
+        ),
+        isEmpty: false,
+      },
+      {
+        id: 'assignee',
+        label: 'PIC QA',
+        icon: <User className="h-3.5 w-3.5" />,
+        value: assigneeName ? (
+          <span className="inline-flex items-center gap-2">
+            <Avatar name={assigneeName} size="xs" />
+            <span className="truncate font-medium">{assigneeName}</span>
+          </span>
+        ) : (
+          'Belum ditugaskan'
+        ),
+        isEmpty: !assigneeName,
+      },
+      {
+        id: 'schedule',
+        label: 'Jadwal',
+        icon: <Calendar className="h-3.5 w-3.5" />,
+        value: scheduleRange || 'Belum dijadwalkan',
+        isEmpty: !scheduleRange,
+      },
+      {
+        id: 'priority',
+        label: 'Prioritas',
+        icon: <Flag className="h-3.5 w-3.5" />,
+        value: (
+          <Badge variant={TASK_PRIORITY_BADGE_VARIANT[subtask.priority] ?? 'neutral'} size="sm">
+            {TASK_PRIORITY_LABELS[subtask.priority] ?? subtask.priority}
+          </Badge>
+        ),
+        isEmpty: !subtask.priority,
+      },
+      {
+        id: 'area',
+        label: 'Area',
+        icon: <Layers className="h-3.5 w-3.5" />,
+        value: <span className="font-bold">{area || '—'}</span>,
+        isEmpty: !area || area === '—',
+      },
+      {
+        id: 'developers',
+        label: 'Developer',
+        icon: <Wrench className="h-3.5 w-3.5" />,
+        value: developerNames.length > 0 ? developerNames.join(', ') : '—',
+        isEmpty: developerNames.length === 0,
+      },
+      {
+        id: 'requirement',
+        label: 'Requirement',
+        icon: <Tag className="h-3.5 w-3.5" />,
+        value:
+          requirementCodes.length > 0 ? (
+            <span className="font-semibold text-[#3F6212] dark:text-[#B1E743]">
+              {requirementCodes.join(', ')} · {acCount} AC
+            </span>
+          ) : (
+            '—'
+          ),
+        isEmpty: requirementCodes.length === 0,
+      },
+      {
+        id: 'effort',
+        label: 'Effort',
+        icon: <Gauge className="h-3.5 w-3.5" />,
+        value: subtask.effort
+          ? (TASK_EFFORT_LABELS[subtask.effort] ?? subtask.effort.toUpperCase())
+          : '—',
+        isEmpty: !subtask.effort,
+      },
+    ],
+    [
+      acCount,
+      area,
+      assigneeName,
+      developerNames,
+      requirementCodes,
+      scheduleRange,
+      subtask.effort,
+      subtask.priority,
+      subtask.status,
+    ],
+  );
 
   const executionStats = useMemo(() => {
     let passed = 0;
@@ -238,32 +352,29 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
         </Button>
       </div>
 
-      <header className="mb-5">
-        <p className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-          Uji subtask{area && area !== '—' ? ` · ${area}` : ''}
-        </p>
-        <h1 className="mt-1 break-words text-[28px] font-bold leading-9 tracking-tight text-stone-900 dark:text-stone-100">
+      <header className="mb-5 space-y-2.5">
+        <SubtaskHeaderBar
+          taskId={subtask.id}
+          kindLabel="Uji subtask"
+          areaLabel={area}
+          parentTitle={parentTask ? featureHeading : null}
+          parentPrefix="Bagian dari"
+          onOpenParent={parentTask ? onOpenFeature : undefined}
+        />
+        <h1 className="break-words text-[28px] font-bold leading-9 tracking-tight text-stone-900 dark:text-stone-100">
           {subtask.title}
         </h1>
-        <p className="mt-2 text-[13px] text-stone-600 dark:text-stone-400">
-          {parentTask && (
-            <>
-              Bagian dari{' '}
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onOpenFeature}
-                className="!min-h-0 h-auto px-0 py-0 font-normal underline underline-offset-2 hover:bg-transparent hover:text-stone-900 dark:hover:text-stone-100"
-              >
-                {featureHeading}
-              </Button>
-            </>
-          )}
-          {requirementCodes.length > 0 && <> · {requirementCodes.join(', ')}</>}
-          {developerNames.length > 0 && <> · dikerjakan {developerNames.join(', ')}</>}
-          {due && <> · uji sebelum {due}</>}
-        </p>
+        {(requirementCodes.length > 0 || developerNames.length > 0 || due) && (
+          <p className="text-[13px] text-stone-600 dark:text-stone-400">
+            {[
+              requirementCodes.length > 0 ? requirementCodes.join(', ') : null,
+              developerNames.length > 0 ? `dikerjakan ${developerNames.join(', ')}` : null,
+              due ? `uji sebelum ${due}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
       </header>
 
       {!canExecute && readOnlyReason && (
@@ -330,6 +441,14 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex min-w-0 flex-col gap-5">
+          <ClickUpPropertiesGrid ariaLabel="Info subtask QA" items={qaPropertyItems} />
+          {subtask.description?.trim() && (
+            <ExpandableSpecSection
+              id="qa-subtask-spec"
+              title="Instruksi & Cakupan Pengujian"
+              content={subtask.description}
+            />
+          )}
           {executionStats.total > 0 && (
             <section
               aria-label="Ringkasan progres pengujian"

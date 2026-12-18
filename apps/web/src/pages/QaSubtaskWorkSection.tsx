@@ -436,6 +436,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         acCodesByCase={acCodesByCase}
         cycle={activeCycle}
         cycleCount={cycles.length}
+        assigneeName={subtaskView.assigneeId ? memberName(subtaskView.assigneeId) : undefined}
         developerNames={developerNames}
         handoff={handoff}
         canExecute={canExecute}
