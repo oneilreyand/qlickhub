@@ -1,11 +1,20 @@
 import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
 import { UUID_PROP } from './mcpValidation.js';
 import {
+  BUG_SEVERITY_KPI_LABELS,
+  BugEnvironmentSchema,
+  BugScopeFilterSchema,
+  BugSeveritySchema,
+  BugSourceSchema,
+  BugStatusSchema,
   LEADER_PIPELINE_WEEKS,
   WORK_PUNCTUALITIES,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
 import {
+  getBugMcp,
+  getBugRetestHistoryMcp,
+  getBugTriageOptionsMcp,
   getDeveloperReadinessMcp,
   getFeatureMcp,
   getLeaderDigestMcp,
@@ -20,7 +29,10 @@ import {
   getTaskTestExecutionsMcp,
   getTestCaseMcp,
   listBlockersMcp,
+  listBugActivityMcp,
+  listBugsMcp,
   listCommentsMcp,
+  listMyBugsMcp,
   listSubtasksMcp,
   listTaskRelationsMcp,
   listTestCasesMcp,
@@ -199,6 +211,152 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
       'List blockers recorded on a Feature or Subtask (ADR-045; enforces ADR-043 task read access).',
     schema: WORKSPACE_AND_TASK_SCHEMA,
     run: listBlockersMcp,
+  },
+  {
+    name: 'list_my_bugs',
+    title: 'List My Bugs Across Workspaces',
+    description:
+      'List Bug Hub items across active Workspaces for the signed-in user (enforces AUTH-013 for Developers, excludes Support-only and archived Workspaces).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Optional Workspace id filter'),
+        featureTaskId: UUID_PROP('Optional Feature task id filter'),
+        status: { type: 'string', enum: [...BugStatusSchema.options], description: 'Bug status' },
+        source: { type: 'string', enum: [...BugSourceSchema.options], description: 'Bug source' },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: `Severity (${BugSeveritySchema.options.map((v) => `${v}=${BUG_SEVERITY_KPI_LABELS[v]}`).join(', ')})`,
+        },
+        scope: {
+          type: 'string',
+          enum: [...BugScopeFilterSchema.options],
+          description: 'Release scope filter (in_scope, out_of_scope, or unset)',
+        },
+        environment: {
+          type: 'string',
+          enum: [...BugEnvironmentSchema.options],
+          description: 'Environment filter',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 500,
+          description: 'Maximum bugs to return (default 200)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: listMyBugsMcp,
+  },
+  {
+    name: 'list_bugs',
+    title: 'List Workspace Bugs',
+    description:
+      'List Bugs in one Workspace with optional filters/queues (enforces AUTH-013 for Developers, assigned_work=Dev only, retest=QA only).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureTaskId: UUID_PROP('Optional root Feature task id'),
+        requirementId: UUID_PROP('Optional Requirement id'),
+        testResultId: UUID_PROP('Optional Test Result id'),
+        assigneeId: UUID_PROP('Optional Developer assignee id'),
+        status: { type: 'string', enum: [...BugStatusSchema.options], description: 'Bug status' },
+        environment: {
+          type: 'string',
+          enum: [...BugEnvironmentSchema.options],
+          description: 'Environment filter',
+        },
+        source: { type: 'string', enum: [...BugSourceSchema.options], description: 'Bug source' },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: `Severity (${BugSeveritySchema.options.map((v) => `${v}=${BUG_SEVERITY_KPI_LABELS[v]}`).join(', ')})`,
+        },
+        scope: {
+          type: 'string',
+          enum: [...BugScopeFilterSchema.options],
+          description: 'Release scope filter (in_scope, out_of_scope, or unset)',
+        },
+        queue: {
+          type: 'string',
+          enum: ['assigned_work', 'retest'],
+          description: 'Actionable queue filter (assigned_work for Dev; retest for QA)',
+        },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listBugsMcp,
+  },
+  {
+    name: 'get_bug',
+    title: 'Get Bug Detail',
+    description:
+      'Read one Bug with originating Feature/Requirement/Test Context, evidence links, and PII-redacted linked tickets (enforces AUTH-013).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        bugId: UUID_PROP('Bug id'),
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: getBugMcp,
+  },
+  {
+    name: 'get_bug_retest_history',
+    title: 'Get Bug Retest History',
+    description:
+      'Read chronological Developer resolution events, evidence links, and QA retest cycles for one Bug (enforces AUTH-013).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        bugId: UUID_PROP('Bug id'),
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: getBugRetestHistoryMcp,
+  },
+  {
+    name: 'list_bug_activity',
+    title: 'List Bug Activity',
+    description:
+      'List chronological audit activity entries for one Bug (enforces AUTH-013 for Developers).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        bugId: UUID_PROP('Bug id'),
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: listBugActivityMcp,
+  },
+];
+
+const BUG_TRIAGE_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'get_bug_triage_options',
+    title: 'Get Bug Triage Requirement Options',
+    description:
+      'List Feature-scoped Requirement code/title options available to QA, Owner, or Admin when accepting a needs_triage Bug (QA-011; zero Feature task content leak).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        bugId: UUID_PROP('Bug id'),
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: getBugTriageOptionsMcp,
   },
 ];
 
@@ -436,6 +594,9 @@ export function registerMcpV2ReadTools(
   }
   if (capabilities.isQa) {
     registerGroup(server, userId, guarded, QA_READ_TOOLS);
+  }
+  if (capabilities.isQa || capabilities.isLeader) {
+    registerGroup(server, userId, guarded, BUG_TRIAGE_READ_TOOLS);
   }
   if (capabilities.isLeader) {
     registerGroup(server, userId, guarded, LEADER_READ_TOOLS);

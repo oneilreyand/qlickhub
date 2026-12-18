@@ -20,6 +20,7 @@ import {
   McpStartTestRunInputSchema,
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
+  McpUpdateBugInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   type BugEvidenceLink,
   type BugResolutionEvent,
@@ -445,6 +446,19 @@ export async function reopenBugMcp(
   await assertWorkspaceActive(input.workspaceId, actorId);
 
   return bugService.reopenBug(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function updateBugMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<BugWithContext> {
+  const input = parseOrBadRequest(McpUpdateBugInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return bugService.updateBug(actorId, input, {
     auditMetadata: buildMcpAuditMetadata(options),
   });
 }

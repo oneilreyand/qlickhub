@@ -4,7 +4,7 @@ import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { findAgentForbiddenInputFields, type McpRoleCapabilities } from '@qlick/contracts';
 import { registerMcpV2ReadTools } from '../mcpReadToolRegistrations.js';
 import { registerMcpV3WriteTools } from '../mcpWriteToolRegistrations.js';
-import { createBugMcp, triageBugMcp, updateTestCaseMcp } from '../mcpWriteService.js';
+import { createBugMcp, triageBugMcp, updateBugMcp, updateTestCaseMcp } from '../mcpWriteService.js';
 
 const validUuid = '00000000-0000-4000-8000-000000000001';
 const actorId = '00000000-0000-4000-8000-000000000002';
@@ -140,6 +140,15 @@ describe('QA-KPI-DATA KD-P1 MCP (AI-021, QA-012; no database)', () => {
           title: 'Refund amount wrong',
           reproductionDetails: 'Steps',
           scope: 'partly',
+        }),
+      /BAD_REQUEST:/,
+    );
+    await assert.rejects(
+      () =>
+        updateBugMcp(actorId, {
+          workspaceId: validUuid,
+          bugId: validUuid,
+          kpiScore: 5,
         }),
       /BAD_REQUEST:/,
     );

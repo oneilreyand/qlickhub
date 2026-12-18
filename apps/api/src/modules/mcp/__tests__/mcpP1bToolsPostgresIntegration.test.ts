@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 34 P1b+P2+P3+P6+P7+P8a+P8b tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 41 P1b+P2+P3+P6+P7+P8a+P8b+P11 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -366,6 +366,9 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'check_assignment_conflict',
           'create_bug',
           'find_available_assignees',
+          'get_bug',
+          'get_bug_retest_history',
+          'get_bug_triage_options',
           'get_feature',
           'get_feature_spec',
           'get_leader_digest',
@@ -379,8 +382,11 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'get_subtask',
           'get_task_activity',
           'list_blockers',
+          'list_bug_activity',
+          'list_bugs',
           'list_comments',
           'list_feature_folders',
+          'list_my_bugs',
           'list_my_planner_workspaces',
           'list_my_workspaces',
           'list_subtasks',
@@ -394,6 +400,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'reopen_bug',
           'resolve_blocker',
           'triage_bug',
+          'update_bug',
           'update_subtask_status',
         ]);
 
@@ -458,6 +465,8 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'add_comment',
         'claim_subtask',
         'create_bug',
+        'get_bug',
+        'get_bug_retest_history',
         'get_developer_readiness',
         'get_feature',
         'get_my_profile',
@@ -467,7 +476,10 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'get_subtask',
         'get_task_activity',
         'list_blockers',
+        'list_bug_activity',
+        'list_bugs',
         'list_comments',
+        'list_my_bugs',
         'list_my_workspaces',
         'list_subtasks',
         'list_task_relations',
@@ -476,6 +488,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'record_bug_resolution',
         'resolve_blocker',
         'submit_readiness_review',
+        'update_bug',
         'update_subtask_status',
       ]);
 

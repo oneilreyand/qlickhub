@@ -1,5 +1,8 @@
 import { Op } from 'sequelize';
 import {
+  McpGetBugInputSchema,
+  McpGetBugRetestHistoryInputSchema,
+  McpGetBugTriageOptionsInputSchema,
   McpGetDeveloperReadinessInputSchema,
   McpGetFeatureInputSchema,
   McpGetLeaderDigestInputSchema,
@@ -14,12 +17,18 @@ import {
   McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseInputSchema,
   McpListBlockersInputSchema,
+  McpListBugActivityInputSchema,
+  McpListBugsInputSchema,
   McpListCommentsInputSchema,
+  McpListMyBugsInputSchema,
   McpListSubtasksInputSchema,
   McpListTaskRelationsInputSchema,
   McpListTestCasesInputSchema,
   McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
+  type BugRetestHistory,
+  type BugTriageOptions,
+  type BugWithContext,
   type LeaderPipelineSummary,
   type LeaderQualityMetricsResponse,
   type LeaderReportDigestResponse,
@@ -27,10 +36,13 @@ import {
   type McpGetDeveloperReadinessResult,
   type McpGetRequirementsWithAcResult,
   type McpListBlockersResult,
+  type McpListBugActivityResult,
+  type McpListBugsResult,
   type McpListTaskRelationsResult,
   type McpListTestCasesResult,
   type McpListTestCaseVersionsResult,
   type McpListTestRunsResult,
+  type MyBugsResponse,
   type MyWorkReport,
   type QaWorkflowSummary,
   type Task,
@@ -42,6 +54,7 @@ import {
 } from '@qlick/contracts';
 import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { bugService } from '../bugs/bugService.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
@@ -227,6 +240,55 @@ export async function listBlockersMcp(
   await assertTaskReadable(input.workspaceId, input.taskId, actorId);
   const blockers = await listTaskBlockers(input.workspaceId, input.taskId);
   return { workspaceId: input.workspaceId, taskId: input.taskId, blockers };
+}
+
+// ---------------------------------------------------------------------------
+// Bug reads (P11 / Wave 2 S2: AUTH-013 + QA/Leader triage-options)
+// ---------------------------------------------------------------------------
+
+export async function listMyBugsMcp(actorId: string, rawInput: unknown): Promise<MyBugsResponse> {
+  const input = parseOrBadRequest(McpListMyBugsInputSchema, rawInput);
+  if (input.workspaceId) {
+    await requireActiveMember(input.workspaceId, actorId);
+  }
+  return bugService.listMyBugs(actorId, input);
+}
+
+export async function listBugsMcp(actorId: string, rawInput: unknown): Promise<McpListBugsResult> {
+  const input = parseOrBadRequest(McpListBugsInputSchema, rawInput);
+  const { workspaceId, ...query } = input;
+  const bugs = await bugService.listBugs(workspaceId, actorId, query);
+  return { workspaceId, bugs };
+}
+
+export async function getBugMcp(actorId: string, rawInput: unknown): Promise<BugWithContext> {
+  const input = parseOrBadRequest(McpGetBugInputSchema, rawInput);
+  return bugService.getBug(input.workspaceId, input.bugId, actorId);
+}
+
+export async function getBugTriageOptionsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<BugTriageOptions> {
+  const input = parseOrBadRequest(McpGetBugTriageOptionsInputSchema, rawInput);
+  return bugService.getTriageOptions(actorId, input.workspaceId, input.bugId);
+}
+
+export async function getBugRetestHistoryMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<BugRetestHistory> {
+  const input = parseOrBadRequest(McpGetBugRetestHistoryInputSchema, rawInput);
+  return bugService.getRetestHistory(input.workspaceId, input.bugId, actorId);
+}
+
+export async function listBugActivityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListBugActivityResult> {
+  const input = parseOrBadRequest(McpListBugActivityInputSchema, rawInput);
+  const activity = await bugService.listBugActivity(input.workspaceId, input.bugId, actorId);
+  return { workspaceId: input.workspaceId, bugId: input.bugId, activity };
 }
 
 // ---------------------------------------------------------------------------

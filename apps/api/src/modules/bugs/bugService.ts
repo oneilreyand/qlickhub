@@ -1836,7 +1836,11 @@ class BugService {
     return this.getBug(input.workspaceId, input.bugId, actorId);
   }
 
-  async updateBug(actorId: string, input: UpdateBugInput): Promise<BugWithContext> {
+  async updateBug(
+    actorId: string,
+    input: UpdateBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<BugWithContext> {
     await sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
       const bug = await BugModel.findOne({
@@ -1912,7 +1916,11 @@ class BugService {
             bugId: bug.id,
             actorId,
             action: 'bug_assigned',
-            metadata: { previousAssigneeId, assigneeId: input.assigneeId },
+            metadata: {
+              previousAssigneeId,
+              assigneeId: input.assigneeId,
+              ...(options?.auditMetadata ?? {}),
+            },
           },
           { transaction },
         );
@@ -1921,6 +1929,12 @@ class BugService {
       let statusActivity: BugActivityModel | null = null;
       if (input.status) {
         const nextStatus = input.status;
+        const statusMetadata =
+          nextStatus === 'resolved'
+            ? { resolutionNotes: input.resolutionNotes, ...(options?.auditMetadata ?? {}) }
+            : options?.auditMetadata
+              ? { ...options.auditMetadata }
+              : null;
         statusActivity = await BugActivityModel.create(
           {
             workspaceId: input.workspaceId,
@@ -1929,7 +1943,7 @@ class BugService {
             action: activityForTransition(nextStatus),
             fromStatus: previousStatus,
             toStatus: nextStatus,
-            metadata: nextStatus === 'resolved' ? { resolutionNotes: input.resolutionNotes } : null,
+            metadata: statusMetadata,
           },
           { transaction },
         );
@@ -1994,6 +2008,7 @@ class BugService {
               ...(input.severity ? { severity: input.severity } : {}),
               ...(input.scope ? { scope: input.scope, previousScope } : {}),
               ...(input.title ? { title: input.title } : {}),
+              ...(options?.auditMetadata ?? {}),
             },
           },
           { transaction },

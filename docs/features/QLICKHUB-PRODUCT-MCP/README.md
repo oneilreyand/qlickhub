@@ -37,7 +37,7 @@ Approval Window `P8b` (`PR #206` ter-merge, `a8449844`, `10` tool write QA/Bug +
 | 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner · 2026-12-15 & 2026-12-17 | AC `REQ-1`–`REQ-9` (v1–v3) & `REQ-10`–`REQ-16` (Wave 2) disetujui                                            |
 | 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner · 2026-12-15 & 2026-12-17 | `P1a`–`P9` selesai; Wave 2 `P10`–`P16` (WRA ≤ 8/16) & Approval Window `P10`/`P11` disetujui                   |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner · 2026-12-15 & 2026-12-17 | Katalog v1–v3 + Wave 2 (`S1`–`S7`), `USER-TICKETS` aktif, & pagar `AI-021`                                   |
-| 4 Build           | [phases/](phases/)                                                                     | Disetujui | dalam window G3 | Owner · 2026-12-17              | `P1a`–`P9` + `update_test_case` di `main`; `P10` (`S1`) siap PR Tier 2 & `P11` (`S2`) aktif |
+| 4 Build           | [phases/](phases/)                                                                     | Disetujui | dalam window G3 | Owner · 2026-12-17              | `P1a`–`P10` (`PR #233`) + `update_test_case` di `main`; `P11` (`S2`) siap PR Tier 2                         |
 | 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | —                        | E2–E3 `P1a`–`P9` & smoke HTTPS Production tercatat; sisa UAT client E4 nyata                                   |
 | 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | —                        | Runtime v1 aktif di Production pasca Approval Opsi A; penutupan G6 menunggu bukti E4 UAT                       |
 
@@ -107,7 +107,8 @@ State dan batas UI dijelaskan di [product.md](product.md).
 [laporan P8a 11 tool write v3](../../reports/QLICKHUB_MCP_P8A_WRITE_2026-12-16.md),
 [laporan P8b QA & Bug workflow](../../reports/QLICKHUB_MCP_P8B_QA_WRITE_2026-12-16.md),
 [laporan P9 MCP Prompts K8](../../reports/QLICKHUB_MCP_P9_PROMPTS_2026-12-17.md), dan
-[laporan P10 OAuth Multi-Akun & Manajemen Grant](../../reports/QLICKHUB_MCP_P10_OAUTH_SWITCH_2026-12-17.md)
+[laporan P10 OAuth Multi-Akun & Manajemen Grant](../../reports/QLICKHUB_MCP_P10_OAUTH_SWITCH_2026-12-17.md), dan
+[laporan P11 Bug Read & Edit Pack](../../reports/QLICKHUB_MCP_P11_BUG_READ_EDIT_2026-12-17.md)
 (penutupan G5/G6 menunggu verifikasi akhir Tier 2 & UAT client E4). Keputusan arsitektur &
 tata kelola yang disetujui ditautkan dari [solution.md](solution.md) dan
 [indeks keputusan arsitektur](../../adr/README.md).

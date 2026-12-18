@@ -6,6 +6,7 @@ import {
   BugScopeSchema,
   BugSeveritySchema,
   BugSourceSchema,
+  BugStatusSchema,
   CanonicalTestCaseTypeSchema,
   FeatureReadinessConcernSeveritySchema,
   FeatureReadinessRecommendationSchema,
@@ -42,6 +43,7 @@ import {
   startTestRunMcp,
   submitReadinessReviewMcp,
   triageBugMcp,
+  updateBugMcp,
   updateSubtaskStatusMcp,
   updateTestCaseMcp,
 } from './mcpWriteService.js';
@@ -825,6 +827,44 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: reopenBugMcp,
+  },
+  {
+    name: 'update_bug',
+    title: 'Update Bug',
+    description:
+      'Update Bug fields (Owner/Admin/QA: assigneeId, title, severity, scope, reproductionDetails, status, resolutionNotes; assigned Developer: only status=in_progress or resolutionNotes). Use record_bug_resolution to resolve, and record_bug_retest/reopen_bug for verified/reopened transitions. Never writes KPI figures (AI-021). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        bugId: UUID_PROP('Target Bug id'),
+        assigneeId: UUID_PROP('Reassigned Developer user id (Owner/Admin/QA only)'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Updated Bug title' },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: `Updated severity (${SEVERITY_LABEL_HINT})`,
+        },
+        scope: SCOPE_PROP('Release scope (QA-012): in_scope or out_of_scope'),
+        reproductionDetails: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 20000,
+          description: 'Updated reproduction details',
+        },
+        status: {
+          type: 'string',
+          enum: [...BugStatusSchema.options],
+          description:
+            'Allowed non-milestone status transition per bugPolicy (e.g. Dev open/reopened -> in_progress)',
+        },
+        resolutionNotes: NULLABLE_STRING_PROP(20000, 'Developer resolution notes'),
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: updateBugMcp,
   },
 ];
 

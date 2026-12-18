@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { TaskActivityListResponseSchema } from './activity.js';
 import { TaskBlockerSchema } from './blocker.js';
+import {
+  BugActivitySchema,
+  BugRetestHistorySchema,
+  BugTriageOptionsSchema,
+  BugWithContextSchema,
+  ListBugsQuerySchema,
+  ListMyBugsQuerySchema,
+  MyBugsResponseSchema,
+} from './bug.js';
 import { TaskCommentListResponseSchema } from './comment.js';
 import { DateStringSchema } from './dateFilter.js';
 import {
@@ -310,3 +319,52 @@ export const McpGetLeaderDigestInputSchema = z
   .strict();
 export type McpGetLeaderDigestInput = z.infer<typeof McpGetLeaderDigestInputSchema>;
 export const McpGetLeaderDigestResultSchema = LeaderReportDigestResponseSchema;
+
+// ---------------------------------------------------------------------------
+// Bug reads (P11 / Wave 2 S2: Shared AUTH-013 + QA/Leader triage-options)
+// ---------------------------------------------------------------------------
+
+export const McpBugScopeInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    bugId: z.string().uuid('bugId must be a valid UUID.'),
+  })
+  .strict();
+
+export const McpListMyBugsInputSchema = ListMyBugsQuerySchema.strict();
+export type McpListMyBugsInput = z.infer<typeof McpListMyBugsInputSchema>;
+export const McpListMyBugsResultSchema = MyBugsResponseSchema;
+
+export const McpListBugsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    ...ListBugsQuerySchema.shape,
+  })
+  .strict();
+export type McpListBugsInput = z.infer<typeof McpListBugsInputSchema>;
+export const McpListBugsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  bugs: z.array(BugWithContextSchema),
+});
+export type McpListBugsResult = z.infer<typeof McpListBugsResultSchema>;
+
+export const McpGetBugInputSchema = McpBugScopeInputSchema;
+export type McpGetBugInput = z.infer<typeof McpGetBugInputSchema>;
+export const McpGetBugResultSchema = BugWithContextSchema;
+
+export const McpGetBugTriageOptionsInputSchema = McpBugScopeInputSchema;
+export type McpGetBugTriageOptionsInput = z.infer<typeof McpGetBugTriageOptionsInputSchema>;
+export const McpGetBugTriageOptionsResultSchema = BugTriageOptionsSchema;
+
+export const McpGetBugRetestHistoryInputSchema = McpBugScopeInputSchema;
+export type McpGetBugRetestHistoryInput = z.infer<typeof McpGetBugRetestHistoryInputSchema>;
+export const McpGetBugRetestHistoryResultSchema = BugRetestHistorySchema;
+
+export const McpListBugActivityInputSchema = McpBugScopeInputSchema;
+export type McpListBugActivityInput = z.infer<typeof McpListBugActivityInputSchema>;
+export const McpListBugActivityResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  bugId: z.string().uuid(),
+  activity: z.array(BugActivitySchema),
+});
+export type McpListBugActivityResult = z.infer<typeof McpListBugActivityResultSchema>;
