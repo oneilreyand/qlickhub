@@ -19,7 +19,12 @@ import { useAppSelector } from '../../store/hooks';
 import { useAppDispatch } from '../../store/hooks';
 import { selectCurrentUserRole } from '../../store/authSlice';
 import { featureVisibility } from '../../config/featureVisibility';
-import { isManagerRole, managesAnyWorkspace, normalizeRole } from '../../lib/utils/navAccess';
+import {
+  canReadUserTickets,
+  isManagerRole,
+  managesAnyWorkspace,
+  normalizeRole,
+} from '../../lib/utils/navAccess';
 import { patchTaskHubQueryState } from '../../lib/utils/taskHubQueryState';
 import { FolderTree } from '../ui/organisms/FolderTree';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
@@ -110,7 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
   const activeWorkspace = workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   const userRole = normalizeRole(activeWorkspace) || (currentUserRole || '').toLowerCase();
-  const canAccessSettings = ['owner', 'admin', 'po'].includes(userRole);
+  const canAccessSettings = isManagerRole(userRole);
   // Leader Hub and Tim & Akses read every Workspace, so managing one Workspace is enough.
   const managesAny = isManagerRole(userRole) || managesAnyWorkspace(workspaces);
   // Owner/Admin start from Leader Hub; Beranda would repeat its overview (UX-OWNER-NAV).
@@ -128,24 +133,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   const visibleNavItems =
     userRole === 'support'
       ? [supportNavItem]
-      : navItems.filter((item) => {
-          switch (item.path) {
-            case '/work?tab=overview':
-              return showBeranda;
-            case '/leader-hub':
-            case '/members':
-              return managesAny;
-            case '/user-flows':
-              return featureVisibility.userFlowGuide;
-            case '/workspaces/settings':
-              return canAccessSettings;
-            case '/components':
-              // Developer showcase: only in development builds, never in Production.
-              return userRole === 'owner' && import.meta.env.DEV;
-            default:
-              return true;
-          }
-        });
+      : navItems
+          .filter((item) => {
+            switch (item.path) {
+              case '/work?tab=overview':
+                return showBeranda;
+              case '/leader-hub':
+              case '/members':
+                return managesAny;
+              case '/user-flows':
+                return featureVisibility.userFlowGuide;
+              case '/workspaces/settings':
+                return canAccessSettings;
+              case '/components':
+                // Developer showcase: only in development builds, never in Production.
+                return userRole === 'owner' && import.meta.env.DEV;
+              default:
+                return true;
+            }
+          })
+          .map((item) =>
+            item.path === '/bugs' && !canReadUserTickets(userRole)
+              ? { ...item, name: 'Bug' }
+              : item,
+          );
 
   const isItemActive = (item: NavItem) => {
     const searchParams = new URLSearchParams(location.search);
