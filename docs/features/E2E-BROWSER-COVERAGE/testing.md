@@ -56,3 +56,11 @@ Codex telah memeriksa log dan trace primer. Verifier independen terpisah belum m
 | `npm --prefix apps/web run test:e2e -- qa-page-work.spec.ts qa-role-isolation.spec.ts subtask-feature-schedule.spec.ts leader-hub.spec.ts --project=desktop-chromium --repeat-each=3` | sama                                                   | 0         | 54/54 lulus; 6,0 menit                          |
 
 Kesepuluh instans yang gagal pada run Agy 2026-11-19 lulus di kedua run. Tidak ada ekspektasi yang diubah.
+
+## Batch 1 (`C08`, `C09`, `C10`, `D02` — 2026-12-18)
+
+| Perintah | Environment | Exit code | Hasil |
+| --- | --- | ---: | --- |
+| `npm --prefix apps/web run typecheck` | lokal | 0 | 0 error (`browser-coverage-taskhub-brief.spec.ts`) |
+| `npx --prefix apps/web playwright test --config=apps/web/e2e/playwright.config.ts --list browser-coverage-taskhub-brief.spec.ts` | lokal | 0 | 4 instans ditemukan (`desktop-chromium` + `mobile-chromium`) |
+| GitHub Actions CI `verify` & Playwright `e2e` | PostgreSQL 16 disposable, CI | — | Menunggu hasil penuh di PR Batch 1 (4 ID gap ditutup: `62 → 58` gap terbuka) |
