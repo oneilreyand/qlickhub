@@ -71,3 +71,28 @@ const AREA_LABELS: Record<string, string> = {
 export function getAreaLabel(area: Task['deliveryArea'] | null | undefined): string {
   return area ? (AREA_LABELS[area] ?? area.slice(0, 2).toUpperCase()) : '—';
 }
+
+export const TASK_PRIORITY_LABELS: Record<string, string> = {
+  urgent: 'Mendesak',
+  high: 'Tinggi',
+  medium: 'Sedang',
+  low: 'Rendah',
+};
+
+export const TASK_PRIORITY_BADGE_VARIANT: Record<
+  string,
+  'blocked' | 'review' | 'info' | 'neutral'
+> = {
+  urgent: 'blocked',
+  high: 'review',
+  medium: 'info',
+  low: 'neutral',
+};
+
+export const TASK_EFFORT_LABELS: Record<string, string> = {
+  xs: 'XS · Sangat Kecil',
+  s: 'S · Kecil',
+  m: 'M · Sedang',
+  l: 'L · Besar',
+  xl: 'XL · Sangat Besar',
+};

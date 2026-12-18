@@ -9,3 +9,6 @@ export * from './FeatureStagePanels';
 export * from './FeatureSpecPlanPanel';
 export * from './FeaturePropertiesBar';
 export * from './FeatureContextRail';
+export * from './ClickUpPropertiesGrid';
+export * from './ExpandableSpecSection';
+export * from './SubtaskHeaderBar';

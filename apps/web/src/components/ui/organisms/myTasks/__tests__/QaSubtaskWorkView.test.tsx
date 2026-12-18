@@ -254,4 +254,12 @@ describe('QaSubtaskWorkView (desain 08)', () => {
     expect(screen.getByText('Refund di atas nominal ditolak')).toBeInTheDocument();
     expect(screen.queryByText('Feature dengan 25 subtask')).not.toBeInTheDocument();
   });
+
+  it('renders ClickUp QA properties grid and copyable ID header (AC-1, AC-2)', () => {
+    setup({ assigneeName: 'Sari QA' });
+    const qaInfo = screen.getByLabelText('Info subtask QA');
+    expect(qaInfo).toHaveTextContent('Sari QA');
+    expect(qaInfo).toHaveTextContent('REQ-1 · 2 AC');
+    expect(screen.getByRole('button', { name: /Salin ID subtask/ })).toBeInTheDocument();
+  });
 });

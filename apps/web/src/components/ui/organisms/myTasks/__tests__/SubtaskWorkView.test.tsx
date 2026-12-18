@@ -270,4 +270,52 @@ describe('SubtaskWorkView', () => {
     expect(screen.getByText('Sudah dicek, lanjut uji')).toBeInTheDocument();
     expect(screen.getByText('Rani')).toBeInTheDocument();
   });
+
+  it('supports ClickUp properties collapse toggle, expandable long spec, and Komentar/Aktivitas tab switching (AC-1..AC-3)', () => {
+    const longDesc = Array.from(
+      { length: 12 },
+      (_, i) => `Baris spesifikasi detail ${i + 1}: validasi lengkap endpoint dan UI.`,
+    ).join('\n');
+    setup({
+      subtask: { ...subtask, description: longDesc } as Task,
+      assigneeName: undefined,
+      activities: [
+        {
+          id: 'a1',
+          workspaceId: 'w1',
+          taskId: 's1',
+          actorId: 'u1',
+          actorName: 'Rani Dev',
+          action: 'updated_status',
+          metadataJson: { changes: { status: { from: 'todo', to: 'in_progress' } } },
+          createdAt: '2026-10-02T03:00:00.000Z',
+        },
+      ],
+      activityTotal: 1,
+    });
+
+    // AC-1: Subtask badge, parent link & copy ID
+    expect(screen.getByText('Subtask dari')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Checkout' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Salin ID subtask/ })).toBeInTheDocument();
+
+    // AC-2: Empty properties collapse/expand & long description expand/collapse
+    expect(screen.getByText('Belum ditugaskan')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Lipat properti kosong/i }));
+    expect(screen.queryByText('Belum ditugaskan')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tampilkan properti kosong/i }));
+    expect(screen.getByText('Belum ditugaskan')).toBeInTheDocument();
+
+    const expandSpec = screen.getByRole('button', { name: 'Perluas deskripsi' });
+    expect(expandSpec).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(expandSpec);
+    expect(screen.getByRole('button', { name: 'Lipat deskripsi' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+
+    // AC-3: Tab switch Komentar -> Aktivitas
+    fireEvent.click(screen.getByRole('tab', { name: /Aktivitas/i }));
+    expect(screen.getByRole('tabpanel', { name: /Aktivitas/i })).toHaveTextContent('Rani Dev');
+  });
 });

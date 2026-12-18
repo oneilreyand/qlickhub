@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import type {
+  TaskActivity,
   TaskTestCaseExecution,
   ParentTaskDeliveryTrace,
   SubtaskAcceptanceCheck,
@@ -22,6 +23,7 @@ import { enqueueSnackbar } from '../store/uiSlice';
 import { updateTask } from '../store/taskSlice';
 import { TaskBlockersSection } from '../components/ui/organisms/taskDetail/TaskBlockersSection';
 import { TaskRelationsSection } from '../components/ui/organisms/taskDetail/TaskRelationsSection';
+import { TaskAttachmentsPanel } from '../components/ui/organisms/taskDetail/TaskAttachmentsPanel';
 import { ReportBugSection } from '../components/ui/organisms/bugs/ReportBugSection';
 import { addCommentToThread, replaceCommentInThread } from '../lib/utils/commentTree';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
@@ -45,10 +47,16 @@ export const SubtaskWorkPage: React.FC = () => {
     subtaskId,
     isReady,
   );
+  const ACTIVITY_PAGE_SIZE = 50;
   const [trace, setTrace] = useState<ParentTaskDeliveryTrace | null>(null);
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [acceptanceChecks, setAcceptanceChecks] = useState<SubtaskAcceptanceCheck[]>([]);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [activities, setActivities] = useState<TaskActivity[]>([]);
+  const [activityTotal, setActivityTotal] = useState(0);
+  const [activityPage, setActivityPage] = useState(1);
+  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeWorkspaceId) void dispatch(fetchMembers(activeWorkspaceId));
@@ -108,6 +116,51 @@ export const SubtaskWorkPage: React.FC = () => {
     // Hanya dimuat ulang saat subtask berganti, bukan saat status berubah.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeWorkspaceId, task?.id, isQaSubtask]);
+
+  const taskId = task?.id ?? null;
+  const loadActivity = useCallback(
+    async (page = 1, append = false) => {
+      if (
+        !activeWorkspaceId ||
+        !taskId ||
+        isQaSubtask ||
+        typeof taskService.listTaskActivity !== 'function'
+      ) {
+        return;
+      }
+      setIsLoadingActivity(true);
+      setActivityError(null);
+      try {
+        const res = await taskService.listTaskActivity(
+          activeWorkspaceId,
+          taskId,
+          page,
+          ACTIVITY_PAGE_SIZE,
+        );
+        setActivities((prev) =>
+          append ? [...prev, ...(res.activities ?? [])] : (res.activities ?? []),
+        );
+        setActivityTotal(res.total ?? 0);
+        setActivityPage(res.page ?? page);
+      } catch (error) {
+        setActivityError(
+          error instanceof Error ? error.message : 'Riwayat aktivitas tidak dapat dimuat.',
+        );
+      } finally {
+        setIsLoadingActivity(false);
+      }
+    },
+    [activeWorkspaceId, taskId, isQaSubtask],
+  );
+
+  useEffect(() => {
+    setActivities([]);
+    setActivityTotal(0);
+    setActivityPage(1);
+    setActivityError(null);
+    if (!activeWorkspaceId || !taskId || isQaSubtask) return;
+    void loadActivity(1);
+  }, [activeWorkspaceId, taskId, isQaSubtask, loadActivity]);
 
   // E2E-SDLC-FLOW P7 (AC-13): Test Case QA sebagai patokan Developer, hanya baca.
   const [testExecutions, setTestExecutions] = useState<TaskTestCaseExecution[] | null>(null);
@@ -321,6 +374,23 @@ export const SubtaskWorkPage: React.FC = () => {
     );
   }
 
+  const relationsContent = activeWorkspaceId ? (
+    <div className="space-y-4">
+      <TaskBlockersSection workspaceId={activeWorkspaceId} taskId={task.id} />
+      <TaskRelationsSection workspaceId={activeWorkspaceId} taskId={task.id} />
+    </div>
+  ) : null;
+
+  const attachmentsContent = activeWorkspaceId ? (
+    <TaskAttachmentsPanel
+      workspaceId={activeWorkspaceId}
+      taskId={task.id}
+      currentUserId={currentUserId || null}
+      canPlan={isPlanner || isAssignedDev}
+      onAttachmentChanged={() => void loadActivity(activityPage)}
+    />
+  ) : null;
+
   const blockers = activeWorkspaceId ? (
     <div className="mx-auto mt-4 max-w-4xl">
       <TaskBlockersSection workspaceId={activeWorkspaceId} taskId={task.id} />
@@ -395,8 +465,25 @@ export const SubtaskWorkPage: React.FC = () => {
         members={members}
         testExecutions={testExecutions}
         testExecutionsError={testExecutionsError}
+        activities={activities}
+        activityTotal={activityTotal}
+        activityPage={activityPage}
+        activityPageSize={ACTIVITY_PAGE_SIZE}
+        isLoadingActivity={isLoadingActivity}
+        activityError={activityError}
+        onLoadActivity={(page = 1, append = false) => void loadActivity(page, append)}
+        attachmentsSlot={attachmentsContent}
+        relationsSlot={relationsContent}
       />
-      {blockers}
+      {activeWorkspaceId && userRole === 'dev' && parentTask && (
+        <div className="mx-auto mt-4 max-w-[1360px]">
+          <ReportBugSection
+            workspaceId={activeWorkspaceId}
+            featureTaskId={parentTask.id}
+            featureTitle={parentTask.title}
+          />
+        </div>
+      )}
     </>
   );
 };
