@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkQueueItem, WorkQueueNextActionCode } from '@qlick/contracts';
 import {
-  buildWorkQueueRoute,
-  clearWorkQueueRouteContext,
   getQueueItemActionLabel,
+  getQueueItemTarget,
   getWorkQueueRouteContext,
+  stripWorkQueueLegacyParams,
 } from '../workQueueRoute';
 
 const subjectId = '00000000-0000-4000-8000-000000000001';
@@ -29,64 +29,85 @@ function item(overrides: Partial<WorkQueueItem> = {}): WorkQueueItem {
   };
 }
 
-const actionCodes: WorkQueueNextActionCode[] = [
-  'add_requirement',
-  'complete_requirement',
-  'record_release_decision',
-  'schedule_feature',
-  'review_timeline',
+// MY-TASKS-FLOW-ALIGN: kartu membuka halaman akhir langsung; menggantikan rute
+// /my-tasks?taskId=&nextAction= dan fokus yang tidak pernah dipakai halaman tujuan.
+const subtaskCodes: WorkQueueNextActionCode[] = [
   'start_subtask',
   'continue_subtask',
   'address_review_feedback',
-  'start_bug_fix',
-  'continue_bug_fix',
   'review_subtask',
   'execute_qa_task',
   'resume_qa_task',
-  'verify_bug_fix',
-  'record_qa_sign_off',
+  'claim_subtask',
   'view_context',
 ];
 
-describe('work queue route context', () => {
-  it.each(actionCodes)('retains canonical task and nextAction code for %s', (code) => {
-    const route = buildWorkQueueRoute(item({ nextAction: { code, label: code } }), '?from=notice');
-    const context = getWorkQueueRouteContext(new URL(route, 'http://localhost').search);
-
-    expect(route).toContain('from=notice');
-    expect(context.taskId).toBe(subjectId);
-    expect(context.bugId).toBeNull();
-    expect(context.nextActionCode).toBe(code);
+describe('getQueueItemTarget', () => {
+  it.each(subtaskCodes)('opens the subtask work page for %s', (code) => {
+    expect(getQueueItemTarget(item({ nextAction: { code, label: code } }))).toBe(
+      `/work/subtasks/${subjectId}`,
+    );
   });
 
-  it('focuses the existing QA test and sign-off workspaces only for their matching codes', () => {
-    expect(getWorkQueueRouteContext('?taskId=task&nextAction=execute_qa_task').focusTarget).toBe(
-      'test_cases',
-    );
-    expect(getWorkQueueRouteContext('?taskId=task&nextAction=record_qa_sign_off').focusTarget).toBe(
-      'qa_sign_off',
-    );
+  it.each([['start_bug_fix'], ['continue_bug_fix'], ['verify_bug_fix']] as const)(
+    'opens the Bug work page for %s',
+    (code) => {
+      expect(
+        getQueueItemTarget(item({ subjectType: 'bug', nextAction: { code, label: code } })),
+      ).toBe(`/work/bugs/${subjectId}`);
+    },
+  );
+
+  it.each([
+    ['add_requirement', '?tahap=prd'],
+    ['complete_requirement', '?tahap=prd'],
+    ['approve_product_brief', '?tahap=prd'],
+    ['schedule_feature', '?tahap=task'],
+    ['review_timeline', '?tahap=task'],
+    ['record_release_decision', '?fokus=rilis'],
+    ['view_context', ''],
+  ] as const)('opens the Feature page at the right stage for %s', (code, query) => {
     expect(
-      getWorkQueueRouteContext('?taskId=task&nextAction=continue_subtask').focusTarget,
+      getQueueItemTarget(
+        item({
+          bucketCode: 'po_requirement_work',
+          subjectType: 'feature',
+          subjectId: featureTaskId,
+          nextAction: { code, label: code },
+        }),
+      ),
+    ).toBe(`/work/features/${featureTaskId}${query}`);
+  });
+
+  it('leaves QA sign-off to the page, which resolves the QA subtask that holds it', () => {
+    expect(
+      getQueueItemTarget(
+        item({
+          bucketCode: 'qa_sign_off',
+          subjectType: 'feature',
+          nextAction: { code: 'record_qa_sign_off', label: 'Catat Persetujuan QA' },
+        }),
+      ),
     ).toBeNull();
   });
+});
 
-  it('routes Bug context independently and ignores unrecognized query codes', () => {
-    const route = buildWorkQueueRoute(
-      item({ subjectType: 'bug', nextAction: { code: 'start_bug_fix', label: 'Mulai perbaikan' } }),
-    );
-    expect(getWorkQueueRouteContext(new URL(route, 'http://localhost').search)).toMatchObject({
-      taskId: null,
-      bugId: subjectId,
-      nextActionCode: 'start_bug_fix',
+describe('legacy My Tasks links', () => {
+  it('reads legacy task and Bug ids', () => {
+    expect(getWorkQueueRouteContext('?taskId=task&nextAction=continue_subtask')).toEqual({
+      taskId: 'task',
+      bugId: null,
     });
-    expect(getWorkQueueRouteContext('?taskId=task&nextAction=not-real').nextActionCode).toBeNull();
+    expect(getWorkQueueRouteContext('?bugId=bug')).toEqual({ taskId: null, bugId: 'bug' });
   });
 
-  it('clears only queue context while preserving unrelated query state', () => {
+  it('keeps My Tasks filters while dropping legacy link context', () => {
     expect(
-      clearWorkQueueRouteContext('?taskId=task&bugId=bug&nextAction=continue_subtask&from=notice'),
-    ).toBe('/my-tasks?from=notice');
+      stripWorkQueueLegacyParams(
+        '?taskId=task&bugId=bug&nextAction=continue_subtask&jenis=qa_sign_off&q=api',
+      ),
+    ).toBe('/my-tasks?jenis=qa_sign_off&q=api');
+    expect(stripWorkQueueLegacyParams('?taskId=task')).toBe('/my-tasks');
   });
 });
 

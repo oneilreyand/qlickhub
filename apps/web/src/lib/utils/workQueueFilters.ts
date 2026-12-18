@@ -59,3 +59,49 @@ export function sortQueueItems(items: WorkQueueItem[]): WorkQueueItem[] {
     return a.dueDate < b.dueDate ? -1 : 1;
   });
 }
+
+/** Filter Tugas Saya yang disimpan di URL agar utuh setelah kembali dari halaman detail. */
+export interface WorkQueueFilters {
+  searchQuery: string;
+  bucketFilter: string;
+  priorityFilter: string;
+  dueFilter: DueFilter;
+}
+
+export const DEFAULT_WORK_QUEUE_FILTERS: WorkQueueFilters = {
+  searchQuery: '',
+  bucketFilter: 'all',
+  priorityFilter: 'all',
+  dueFilter: 'all',
+};
+
+const dueFilters = new Set<DueFilter>(DUE_FILTER_OPTIONS.map((option) => option.value));
+const priorityFilters = new Set(['urgent', 'high', 'medium', 'low']);
+
+export function parseWorkQueueFilters(params: URLSearchParams): WorkQueueFilters {
+  const due = params.get('tenggat') as DueFilter | null;
+  const priority = params.get('prioritas');
+  return {
+    searchQuery: params.get('q') ?? '',
+    bucketFilter: params.get('jenis')?.trim() || 'all',
+    priorityFilter: priority && priorityFilters.has(priority) ? priority : 'all',
+    dueFilter: due && dueFilters.has(due) ? due : 'all',
+  };
+}
+
+export function patchWorkQueueFilters(
+  current: URLSearchParams,
+  patch: Partial<WorkQueueFilters>,
+): URLSearchParams {
+  const next = new URLSearchParams(current);
+  const set = (key: string, value: string | undefined, empty: string) => {
+    if (value === undefined) return;
+    if (value && value !== empty) next.set(key, value);
+    else next.delete(key);
+  };
+  set('q', patch.searchQuery, '');
+  set('jenis', patch.bucketFilter, 'all');
+  set('prioritas', patch.priorityFilter, 'all');
+  set('tenggat', patch.dueFilter, 'all');
+  return next;
+}

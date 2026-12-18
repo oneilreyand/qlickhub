@@ -1,31 +1,53 @@
-import React, { useState } from 'react';
-import { CalendarDays, ChevronRight, GanttChartSquare, LayoutGrid, ListTodo } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { CalendarDays, GanttChartSquare, LayoutGrid } from 'lucide-react';
 import type { FolderTreeNode, Task } from '@qlick/contracts';
 import { EmptyState } from '../../molecules/EmptyState';
 import { Skeleton } from '../../atoms/Skeleton';
+import { Select } from '../../atoms/Select';
 import { TaskTimelineView } from '../TaskTimelineView';
+import { ScheduleFeatureCard, type ScheduleFeatureCardMember } from './ScheduleFeatureCard';
+import { sortScheduleFeatures } from '../../../../lib/utils/scheduleSort';
+import type {
+  TaskHubScheduleMode,
+  TaskHubScheduleSort,
+} from '../../../../lib/utils/taskHubQueryState';
 
 interface TaskHubScheduleProps {
   tasks: Task[];
   folders?: FolderTreeNode[];
   isLoading: boolean;
   onSelect: (task: Task) => void;
+  membersByUserId?: Record<string, ScheduleFeatureCardMember>;
+  /** Mode dan urutan dikendalikan Task Hub agar tersimpan di URL; tanpa prop, state lokal. */
+  scheduleMode?: TaskHubScheduleMode;
+  onScheduleModeChange?: (mode: TaskHubScheduleMode) => void;
+  scheduleSort?: TaskHubScheduleSort;
+  onScheduleSortChange?: (sort: TaskHubScheduleSort) => void;
 }
 
-const formatDate = (date?: string | null) =>
-  date
-    ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
-        new Date(`${date}T00:00:00`),
-      )
-    : '—';
+const EMPTY_MEMBERS: Record<string, ScheduleFeatureCardMember> = {};
 
 export const TaskHubSchedule: React.FC<TaskHubScheduleProps> = ({
   tasks,
   folders = [],
   isLoading,
   onSelect,
+  membersByUserId = EMPTY_MEMBERS,
+  scheduleMode: controlledMode,
+  onScheduleModeChange,
+  scheduleSort: controlledSort,
+  onScheduleSortChange,
 }) => {
-  const [scheduleMode, setScheduleMode] = useState<'gantt' | 'cards'>('gantt');
+  const [localMode, setLocalMode] = useState<TaskHubScheduleMode>('gantt');
+  const [localSort, setLocalSort] = useState<TaskHubScheduleSort>('due');
+  const scheduleMode = controlledMode ?? localMode;
+  const scheduleSort = controlledSort ?? localSort;
+  const setScheduleMode = onScheduleModeChange ?? setLocalMode;
+  const setScheduleSort = onScheduleSortChange ?? setLocalSort;
+  const sortedTasks = useMemo(
+    () => sortScheduleFeatures(tasks, scheduleSort),
+    [tasks, scheduleSort],
+  );
 
   if (isLoading) return <Skeleton variant="rectangular" className="h-72 rounded-2xl" />;
   if (!tasks.length) {
@@ -89,60 +111,38 @@ export const TaskHubSchedule: React.FC<TaskHubScheduleProps> = ({
           onSelect={onSelect}
         />
       ) : (
-        <div className="divide-y divide-stone-200 overflow-hidden rounded-2xl border border-stone-200/80 bg-white dark:divide-stone-800 dark:border-stone-800 dark:bg-[#1C1A19]">
-          {tasks.map((task) => {
-            const total = task.subtaskSummary?.total ?? task.subtasks?.length ?? 0;
-            const completed =
-              task.subtaskSummary?.completed ??
-              task.subtasks?.filter((item) => item.status === 'done').length ??
-              0;
-            const progress = total
-              ? Math.round((completed / total) * 100)
-              : task.status === 'done'
-                ? 100
-                : 0;
-            return (
-              <button
-                key={task.id}
-                type="button"
-                onClick={() => onSelect(task)}
-                className="w-full p-5 text-left transition hover:bg-stone-50 focus:outline-none focus:ring-2 focus:ring-[#B1E743] focus:ring-inset dark:hover:bg-stone-800/50"
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <label
+              htmlFor="schedule-card-sort"
+              className="text-xs font-semibold text-stone-600 dark:text-stone-300"
+            >
+              Urutkan
+            </label>
+            <div className="w-48">
+              <Select
+                id="schedule-card-sort"
+                value={scheduleSort}
+                onChange={(event) => setScheduleSort(event.target.value as TaskHubScheduleSort)}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-stone-900 dark:text-white">
-                      {task.title}
-                    </h3>
-                    <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-medium text-stone-500 dark:text-stone-400">
-                      <span>Mulai: {formatDate(task.startDate)}</span>
-                      <span>Tenggat: {formatDate(task.dueDate)}</span>
-                    </div>
-                    <div
-                      className="mt-3 h-3 overflow-hidden rounded-full bg-stone-200 dark:bg-stone-700"
-                      role="progressbar"
-                      aria-label={`Kemajuan ${task.title}`}
-                      aria-valuenow={progress}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                    >
-                      <div
-                        className="h-full rounded-full bg-[#B1E743] transition-all"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                    <div className="mt-4 flex items-center gap-1.5 text-sm text-stone-500 dark:text-stone-400">
-                      <ListTodo className="h-4 w-4" />
-                      {total} subtask · {completed} selesai ({progress}%)
-                    </div>
-                  </div>
-                  <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-stone-400 dark:text-stone-400" />
-                </div>
-                <span className="mt-5 block rounded-xl border border-stone-300 px-4 py-3 text-center text-sm font-semibold text-stone-700 dark:border-stone-700 dark:text-stone-200">
-                  Lihat konteks Feature
-                </span>
-              </button>
-            );
-          })}
+                <option value="due">Tenggat terdekat</option>
+                <option value="risk">Paling berisiko</option>
+                <option value="start">Tanggal mulai</option>
+              </Select>
+            </div>
+          </div>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+            {sortedTasks.map((task) => (
+              <li key={task.id} className="flex">
+                <ScheduleFeatureCard
+                  task={task}
+                  folders={folders}
+                  membersByUserId={membersByUserId}
+                  onSelect={onSelect}
+                />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

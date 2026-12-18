@@ -20,7 +20,6 @@ function queueState(
 
 function renderDashboard(overrides: Partial<React.ComponentProps<typeof MyTasksDashboard>> = {}) {
   const props: React.ComponentProps<typeof MyTasksDashboard> = {
-    selectedTaskId: null,
     userRole: 'dev',
     queueState: queueState(),
     onRefreshQueue: vi.fn(),
@@ -64,7 +63,11 @@ describe('MyTasksDashboard Organism', () => {
     expect(
       screen.getByText('Subtask Frontend ini ditugaskan kepada Anda dan sedang dikerjakan.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Berikutnya: Lanjutkan Subtask')).toBeInTheDocument();
+    // MY-TASKS-FLOW-ALIGN: tindakan berikutnya tampil sekali, sebagai label tombol utama.
+    expect(
+      screen.getByRole('button', { name: /Tindakan berikutnya: Lanjutkan Subtask/ }),
+    ).toHaveTextContent('Lanjutkan Subtask');
+    expect(screen.queryByText(/Berikutnya:/)).not.toBeInTheDocument();
     expect(screen.queryByText('Total Items')).not.toBeInTheDocument();
     expect(screen.queryByText('Selesai')).not.toBeInTheDocument();
   });
@@ -125,9 +128,10 @@ describe('MyTasksDashboard Organism', () => {
     expect(screen.getByText('Checkout release')).toBeInTheDocument();
     expect(screen.getByLabelText('Filter antrean kerja berdasarkan prioritas')).toBeInTheDocument();
     expect(screen.getByLabelText('Filter antrean kerja berdasarkan tenggat')).toBeInTheDocument();
+    // Jenis pekerjaan hanya difilter lewat chip; dropdown pengulangnya dihapus (MY-TASKS-FLOW-ALIGN).
     expect(
-      screen.getByLabelText('Filter antrean kerja berdasarkan jenis pekerjaan'),
-    ).toBeInTheDocument();
+      screen.queryByLabelText('Filter antrean kerja berdasarkan jenis pekerjaan'),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Cari antrean kerja')).toBeInTheDocument();
 
     const manyItems = Array.from({ length: 12 }, (_, index) => ({

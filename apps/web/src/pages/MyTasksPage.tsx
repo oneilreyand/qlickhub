@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { RootState } from '../store/store';
 import { selectCurrentUserId } from '../store/authSlice';
-import { fetchTasks, fetchTaskById, setSelectedTaskId } from '../store/taskSlice';
+import { fetchTasks, fetchTaskById } from '../store/taskSlice';
 import { fetchMembers } from '../store/workspaceSlice';
 import { taskService } from '../lib/api/taskService';
 import { enqueueSnackbar } from '../store/uiSlice';
@@ -14,7 +14,17 @@ import { EmptyWorkspaceOnboarding } from '../features/workspaces';
 import { LoadingSpinner } from '../components/ui/atoms/LoadingSpinner';
 import { useRoleAwareWorkQueue } from '../lib/hooks/useRoleAwareWorkQueue';
 import { getBugWorkPath, getTaskPagePath } from '../lib/utils/taskRoutes';
-import { buildWorkQueueRoute, getWorkQueueRouteContext } from '../lib/utils/workQueueRoute';
+import {
+  getQueueItemTarget,
+  getWorkQueueRouteContext,
+  stripWorkQueueLegacyParams,
+} from '../lib/utils/workQueueRoute';
+import {
+  parseWorkQueueFilters,
+  patchWorkQueueFilters,
+  type WorkQueueFilters,
+} from '../lib/utils/workQueueFilters';
+import { usePatchSearchParams } from '../lib/hooks/usePatchSearchParams';
 
 export const MyTasksPage: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -27,7 +37,6 @@ export const MyTasksPage: React.FC = () => {
     isLoading: isWsLoading,
     isInitialized: isWsInitialized,
   } = useAppSelector((state: RootState) => state.workspace);
-  const { selectedTaskId } = useAppSelector((state: RootState) => state.task);
   const currentUserId = useAppSelector(selectCurrentUserId);
 
   const activeWorkspace = useMemo(
@@ -49,6 +58,15 @@ export const MyTasksPage: React.FC = () => {
     () => getWorkQueueRouteContext(location.search),
     [location.search],
   );
+  // MY-TASKS-FLOW-ALIGN: filter antrean tinggal di URL; halaman tujuan kembali ke URL yang sama.
+  const [searchParams, patchSearchParams] = usePatchSearchParams();
+  const queueFilters = useMemo(() => parseWorkQueueFilters(searchParams), [searchParams]);
+  const handleQueueFiltersChange = useCallback(
+    (patch: Partial<WorkQueueFilters>) =>
+      patchSearchParams((current) => patchWorkQueueFilters(current, patch), true),
+    [patchSearchParams],
+  );
+  const returnTo = useMemo(() => stripWorkQueueLegacyParams(location.search), [location.search]);
 
   const reloadTasks = useCallback(() => {
     if (activeWorkspaceId) {
@@ -74,12 +92,6 @@ export const MyTasksPage: React.FC = () => {
     }
   }, [activeWorkspaceId, dispatch]);
 
-  useEffect(() => {
-    return () => {
-      dispatch(setSelectedTaskId(null));
-    };
-  }, [dispatch]);
-
   const { state: workQueueState, reload: reloadWorkQueue } = useRoleAwareWorkQueue(
     activeWorkspaceId || undefined,
   );
@@ -99,7 +111,7 @@ export const MyTasksPage: React.FC = () => {
         // Pengalih (AC-2.3): ?taskId= membuka halaman Feature atau halaman kerja subtask.
         navigate(getTaskPagePath(task), {
           replace: true,
-          state: { returnTo: '/my-tasks' },
+          state: { returnTo },
         });
       } catch (error) {
         // unwrap() melempar objek error serial (bukan Error); tampilkan alasan aslinya.
@@ -117,7 +129,7 @@ export const MyTasksPage: React.FC = () => {
         );
       }
     },
-    [activeWorkspaceId, dispatch, navigate],
+    [activeWorkspaceId, dispatch, navigate, returnTo],
   );
 
   useEffect(() => {
@@ -125,9 +137,9 @@ export const MyTasksPage: React.FC = () => {
     if (!queueRouteContext.bugId) return;
     navigate(getBugWorkPath(queueRouteContext.bugId), {
       replace: true,
-      state: { returnTo: '/my-tasks' },
+      state: { returnTo },
     });
-  }, [navigate, queueRouteContext.bugId]);
+  }, [navigate, queueRouteContext.bugId, returnTo]);
 
   useEffect(() => {
     if (!queueRouteContext.taskId) return;
@@ -158,7 +170,7 @@ export const MyTasksPage: React.FC = () => {
             .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
           const target = item.workState === 'blocked' ? (open[0] ?? done[0]) : (done[0] ?? open[0]);
           if (target) {
-            navigate(`/work/subtasks/${target.id}`, { state: { returnTo: '/my-tasks' } });
+            navigate(`/work/subtasks/${target.id}`, { state: { returnTo } });
           } else {
             dispatch(
               enqueueSnackbar(
@@ -177,29 +189,12 @@ export const MyTasksPage: React.FC = () => {
         }
         return;
       }
-      // E2E-SDLC-FLOW P2: antrean hanya mengirim item yang boleh dibuka penerimanya, jadi kartu
-      // selalu membuka subjeknya sendiri; tidak ada lagi tebakan ke subtask lain.
-      if (item.subjectType === 'bug') {
-        navigate(getBugWorkPath(item.subjectId), { state: { returnTo: '/my-tasks' } });
-        return;
-      }
-      // E2E-SDLC-FLOW P4: Keputusan Rilis dicatat di panel rilis halaman Feature.
-      // E2E-SDLC-FLOW P7: Brief disetujui di tahap PRD halaman Feature.
-      if (item.nextAction.code === 'approve_product_brief') {
-        navigate(`/work/features/${item.featureTaskId ?? item.subjectId}?tahap=prd`, {
-          state: { returnTo: '/my-tasks' },
-        });
-        return;
-      }
-      if (item.nextAction.code === 'record_release_decision') {
-        navigate(`/work/features/${item.featureTaskId ?? item.subjectId}?fokus=rilis`, {
-          state: { returnTo: '/my-tasks' },
-        });
-        return;
-      }
-      navigate(buildWorkQueueRoute(item, location.search));
+      // MY-TASKS-FLOW-ALIGN: satu tujuan untuk semua kartu, langsung ke halaman akhir (Bug,
+      // subtask, atau tahap Feature yang tepat), tanpa mampir ke /my-tasks?taskId=.
+      const target = getQueueItemTarget(item);
+      if (target) navigate(target, { state: { returnTo } });
     },
-    [activeWorkspaceId, currentUserId, dispatch, location.search, navigate],
+    [activeWorkspaceId, currentUserId, dispatch, navigate, returnTo],
   );
 
   // Balas langsung (AC-4.4): komentar di task yang sama, membalas komentar pengirim bila ada,
@@ -263,7 +258,8 @@ export const MyTasksPage: React.FC = () => {
   return (
     <>
       <MyTasksDashboard
-        selectedTaskId={selectedTaskId}
+        queueFilters={queueFilters}
+        onQueueFiltersChange={handleQueueFiltersChange}
         userRole={userRole}
         queueState={workQueueState}
         onRefreshQueue={reloadWorkQueue}

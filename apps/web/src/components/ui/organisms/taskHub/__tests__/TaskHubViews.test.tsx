@@ -229,8 +229,12 @@ describe('Task Hub visual views', () => {
       'true',
     );
     fireEvent.click(screen.getByRole('tab', { name: 'Ringkasan Kartu' }));
-    expect(screen.getByText(/Mulai:/)).toBeInTheDocument();
-    expect(screen.getByText(/Tenggat:/)).toBeInTheDocument();
+    // TASKHUB-SCHEDULE-CARDS: satu tombol per kartu; tidak ada lagi blok "Lihat konteks Feature".
+    expect(
+      screen.getByRole('button', { name: 'Buka Feature Sistem Manajemen Tugas' }),
+    ).toBeVisible();
+    expect(screen.queryByText('Lihat konteks Feature')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Urutkan')).toHaveValue('due');
   });
 
   it('renders Feature Kanban cards in defaultBoardMode="features" and switches to subtask scope', () => {

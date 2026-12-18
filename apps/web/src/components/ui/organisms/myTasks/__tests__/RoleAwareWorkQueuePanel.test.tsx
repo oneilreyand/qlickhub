@@ -346,13 +346,7 @@ describe('RoleAwareWorkQueuePanel quick bucket pills (Phase 5)', () => {
     expect(screen.getByRole('region', { name: 'Mulai dari sini' })).toBeInTheDocument();
   });
 
-  it('resets active filters via Reset filter button and toggles the Context Rail preview', async () => {
-    vi.mocked(workQueueService.getFeatureHandoffs).mockResolvedValue({
-      items: [],
-      page: 1,
-      limit: 20,
-      total: 0,
-    });
+  it('resets active filters via Reset filter button and shows no right rail or preview', () => {
     const queue = createRoleAwareWorkQueueFixture('developer');
     const firstItem = queue.buckets.flatMap((bucket) => bucket.items)[0];
     render(
@@ -370,14 +364,37 @@ describe('RoleAwareWorkQueuePanel quick bucket pills (Phase 5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset filter' }));
     expect(screen.getByLabelText('Filter antrean kerja berdasarkan prioritas')).toHaveValue('all');
 
-    expect(screen.getByRole('complementary', { name: 'Ringkasan antrean kerja' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: `Pratinjau cepat: ${firstItem.title}` }));
+    // MY-TASKS-FLOW-ALIGN: panel kanan hanya mengulang isi kartu, jadi dihapus.
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(
-      screen.getByRole('complementary', { name: 'Panel konteks pekerjaan terpilih' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(/Belum ada serah-terima/)).toBeInTheDocument();
+      screen.queryByRole('button', { name: `Pratinjau cepat: ${firstItem.title}` }),
+    ).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tutup panel konteks' }));
-    expect(screen.getByRole('complementary', { name: 'Ringkasan antrean kerja' })).toBeInTheDocument();
+  it('reports filter changes to the page when filters are controlled from the URL', () => {
+    const queue = createRoleAwareWorkQueueFixture('developer');
+    const onFiltersChange = vi.fn();
+    render(
+      <RoleAwareWorkQueuePanel
+        state={{ queue, isLoading: false, error: null, permissionDenied: false }}
+        filters={{ searchQuery: '', bucketFilter: 'all', priorityFilter: 'high', dueFilter: 'all' }}
+        onFiltersChange={onFiltersChange}
+        onRefresh={vi.fn()}
+        onOpenItem={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Filter antrean kerja berdasarkan prioritas')).toHaveValue('high');
+    fireEvent.change(screen.getByLabelText('Filter antrean kerja berdasarkan tenggat'), {
+      target: { value: 'overdue' },
+    });
+    expect(onFiltersChange).toHaveBeenCalledWith({ dueFilter: 'overdue' });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filter' }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      searchQuery: '',
+      bucketFilter: 'all',
+      priorityFilter: 'all',
+      dueFilter: 'all',
+    });
   });
 });

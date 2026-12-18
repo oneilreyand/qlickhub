@@ -2,6 +2,10 @@ import type { TaskDatePreset } from '@qlick/contracts';
 
 export type TaskHubViewMode = 'table' | 'kanban' | 'timeline';
 export type TaskHubInvolvementFilter = 'all' | 'mine';
+/** Jadwal: Timeline Gantt atau Ringkasan Kartu (TASKHUB-SCHEDULE-CARDS). */
+export type TaskHubScheduleMode = 'gantt' | 'cards';
+/** Urutan Ringkasan Kartu: tenggat terdekat, paling berisiko, atau tanggal mulai. */
+export type TaskHubScheduleSort = 'due' | 'risk' | 'start';
 
 export interface TaskHubDateRange {
   startDate: string;
@@ -20,6 +24,8 @@ export interface TaskHubQueryState {
   priorityFilter: string;
   involvementFilter: TaskHubInvolvementFilter;
   dateRange: TaskHubDateRange | undefined;
+  scheduleMode: TaskHubScheduleMode;
+  scheduleSort: TaskHubScheduleSort;
 }
 
 export interface TaskHubQueryPatch {
@@ -34,6 +40,8 @@ export interface TaskHubQueryPatch {
   priorityFilter?: string;
   involvementFilter?: TaskHubInvolvementFilter;
   dateRange?: TaskHubDateRange | undefined;
+  scheduleMode?: TaskHubScheduleMode;
+  scheduleSort?: TaskHubScheduleSort;
 }
 
 const datePresets = new Set<TaskDatePreset>(['today', 'this_week', 'this_month', 'overdue']);
@@ -41,6 +49,7 @@ const viewModes = new Set<TaskHubViewMode>(['table', 'kanban', 'timeline']);
 const involvementFilters = new Set<TaskHubInvolvementFilter>(['all', 'mine']);
 const statusFilters = new Set(['todo', 'in_progress', 'in_review', 'done', 'canceled']);
 const priorityFilters = new Set(['urgent', 'high', 'medium', 'low']);
+const scheduleSorts = new Set<TaskHubScheduleSort>(['due', 'risk', 'start']);
 
 const hasValue = (value: string | null): value is string => Boolean(value?.trim());
 
@@ -101,6 +110,10 @@ export function parseTaskHubQueryState(params: URLSearchParams): TaskHubQuerySta
         ? (rawInvolvement as TaskHubInvolvementFilter)
         : 'all',
     dateRange: parseDateRange(params),
+    scheduleMode: params.get('jadwal') === 'kartu' ? 'cards' : 'gantt',
+    scheduleSort: scheduleSorts.has(params.get('urut') as TaskHubScheduleSort)
+      ? (params.get('urut') as TaskHubScheduleSort)
+      : 'due',
   };
 }
 
@@ -138,6 +151,15 @@ export function patchTaskHubQueryState(
     } else {
       next.delete('datePreset');
     }
+  }
+
+  if ('scheduleMode' in patch) {
+    if (patch.scheduleMode === 'cards') next.set('jadwal', 'kartu');
+    else next.delete('jadwal');
+  }
+  if ('scheduleSort' in patch) {
+    if (patch.scheduleSort && patch.scheduleSort !== 'due') next.set('urut', patch.scheduleSort);
+    else next.delete('urut');
   }
 
   if ('viewMode' in patch) {
