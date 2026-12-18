@@ -749,18 +749,12 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                     className={`h-2 w-2 shrink-0 rounded-full ${getStatusDotClass(task.status)}`}
                                     aria-hidden="true"
                                   />
-                                  <button
-                                    type="button"
-                                    aria-label={`Lihat detail ${task.title}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onSelect(task);
-                                    }}
-                                    className="min-w-0 truncate text-left text-[13px] font-bold text-stone-900 transition-colors hover:text-stone-700 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-stone-900 dark:text-stone-100 dark:hover:text-[#B1E743] dark:focus-visible:outline-brand-500"
+                                  <span
+                                    className="truncate text-[13px] font-bold text-stone-900 dark:text-stone-100"
                                     title={task.title}
                                   >
                                     {task.title}
-                                  </button>
+                                  </span>
                                   {folderName && (
                                     <span className="inline-flex max-w-[120px] shrink-0 items-center rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500 dark:bg-stone-800 dark:text-stone-400">
                                       <span className="truncate">{folderName}</span>
