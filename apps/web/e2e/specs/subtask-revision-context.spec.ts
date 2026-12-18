@@ -53,9 +53,10 @@ test('Developer reads the QA revision note and manages their own message (AC-1, 
   // The discussion box must not scroll the page away from the note when it loads.
   await page.waitForTimeout(800);
   await expect(banner).toBeInViewport();
+  // DEV-FLOW-HANDOFF-UI: the current step is the list item, which also names its actor.
   await expect(
-    page.getByRole('list', { name: 'Status subtask' }).getByText('Perlu perbaikan'),
-  ).toHaveAttribute('aria-current', 'step');
+    page.getByRole('list', { name: 'Status subtask' }).locator('li[aria-current="step"]'),
+  ).toContainText('Perlu perbaikan');
   if (process.env.SHOT_DIR) {
     await page.screenshot({
       path: `${process.env.SHOT_DIR}/revision-${testInfo.project.name}.png`,

@@ -85,6 +85,8 @@ async function developerSendsToQa(
     await expect(testCases).toContainText(handoff.testCase);
     await expect(testCases).toContainText('Belum diuji');
     // P7 (AC-14): build and environment go with the handoff and prefill the QA cycle form.
+    // DEV-FLOW-HANDOFF-UI: the optional notes sit behind a link in the "Serahkan ke QA" card.
+    await dev.page.getByRole('button', { name: '+ Tambah catatan untuk QA (opsional)' }).click();
     await dev.page.getByLabel('Build / versi (opsional)').fill(handoff.build);
     await dev.page.getByLabel('Lingkungan (opsional)').fill(handoff.environment);
   }

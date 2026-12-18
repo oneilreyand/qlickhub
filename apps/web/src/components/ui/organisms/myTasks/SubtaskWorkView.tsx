@@ -28,8 +28,6 @@ import { Avatar } from '../../atoms/Avatar';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { Checkbox } from '../../atoms/Checkbox';
-import { Input } from '../../atoms/Input';
-import { Textarea } from '../../atoms/Textarea';
 import { FormattedText } from '../../molecules/FormattedText';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
@@ -41,8 +39,8 @@ import { ExpandableSpecSection } from '../taskDetail/ExpandableSpecSection';
 import { SubtaskHeaderBar } from '../taskDetail/SubtaskHeaderBar';
 import { TaskDetailActivityTab } from '../taskDetail/TaskDetailActivityTab';
 import { DeveloperTestCasesSection } from './DeveloperTestCasesSection';
+import { SubtaskHandoffCard } from './SubtaskHandoffCard';
 import { SubtaskCommentBox, type SubtaskCommentBoxProps } from '../../molecules/SubtaskCommentBox';
-import { formatQaHandoffBody } from '../../../../lib/utils/qaHandoff';
 import {
   formatDateRange,
   getAreaLabel,
@@ -55,11 +53,13 @@ const cardClass =
   'rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]';
 const cardTitleClass = 'text-base font-bold text-stone-900 dark:text-stone-100';
 
-const FLOW: Array<{ label: string; statuses: TaskStatus[] }> = [
-  { label: 'Belum dikerjakan', statuses: ['todo'] },
-  { label: 'Dikerjakan', statuses: ['in_progress', 'changes_requested'] },
-  { label: 'Review QA', statuses: ['in_review'] },
-  { label: 'Selesai', statuses: ['done'] },
+// DEV-FLOW-HANDOFF-UI (DF-1): tiap tahap menyebut pelakunya, agar jelas Developer berhenti di
+// "Kirim ke QA" dan status Selesai diberikan reviewer (review independen, 2_WORKFLOW §5).
+const FLOW: Array<{ label: string; actor: string; statuses: TaskStatus[] }> = [
+  { label: 'Belum dikerjakan', actor: 'Developer', statuses: ['todo'] },
+  { label: 'Dikerjakan', actor: 'Developer', statuses: ['in_progress', 'changes_requested'] },
+  { label: 'Review QA', actor: 'QA menguji', statuses: ['in_review'] },
+  { label: 'Selesai', actor: 'disetujui QA', statuses: ['done'] },
 ];
 
 const STATUS_BADGE_VARIANT: Record<
@@ -96,6 +96,10 @@ export interface SubtaskWorkViewProps {
   resolveMemberName?: (userId: string) => string | undefined;
   /** Developer yang ditugaskan atau perencana boleh mengubah status. */
   canChangeStatus: boolean;
+  /** Pengguna aktif adalah pelaksana; selain itu (Planner) kirim ke QA perlu konfirmasi (D2). */
+  isActorAssignee?: boolean;
+  /** Nama QA yang ditugaskan di Feature ini, untuk "Menunggu review QA" (F5). */
+  qaReviewerNames?: string[];
   /** Cek mandiri per kriteria (disimpan di server, P2c). */
   acceptanceChecks?: SubtaskAcceptanceCheck[];
   /** Hanya penanggung jawab subtask (atau Owner/Admin) yang boleh mencentang. */
@@ -145,6 +149,8 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   assigneeName,
   resolveMemberName,
   canChangeStatus,
+  isActorAssignee = true,
+  qaReviewerNames = [],
   acceptanceChecks = [],
   canCheckCriteria = false,
   criteriaLockedReason,
@@ -198,10 +204,6 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   const checkedCount = criteria.filter((criterion) => checkByCriterion.has(criterion.id)).length;
   const allChecked = criteria.length === 0 || checkedCount === criteria.length;
 
-  const [handoffMessage, setHandoffMessage] = useState('');
-  // E2E-SDLC-FLOW P7 (AC-14): build dan lingkungan mengisi awal form siklus uji QA.
-  const [handoffBuild, setHandoffBuild] = useState('');
-  const [handoffEnvironment, setHandoffEnvironment] = useState('');
   const [rightTab, setRightTab] = useState<'comments' | 'activity'>('comments');
   const [showRelations, setShowRelations] = useState(false);
   const [showAttachments, setShowAttachments] = useState(false);
@@ -218,6 +220,24 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   const canStart = canChangeStatus && subtask.status === 'todo';
   const canSend =
     canChangeStatus && (subtask.status === 'in_progress' || subtask.status === 'changes_requested');
+  const showCriteria = () =>
+    document
+      .getElementById('subtask-ac-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const nextStepText =
+    subtask.status === 'todo'
+      ? canStart
+        ? 'mulai kerjakan subtask ini.'
+        : 'menunggu Developer mulai mengerjakan.'
+      : subtask.status === 'in_review'
+        ? 'menunggu review QA. Status Selesai diberikan QA setelah review.'
+        : subtask.status === 'done'
+          ? 'tidak ada; subtask sudah disetujui.'
+          : subtask.status === 'canceled'
+            ? 'tidak ada; subtask dibatalkan.'
+            : allChecked
+              ? 'semua kriteria sudah dicek — serahkan ke QA di bawah.'
+              : 'centang semua "Selesai jika", lalu serahkan ke QA. Status Selesai diberikan QA setelah review.';
   const area = getAreaLabel(subtask.deliveryArea);
   const currentStatusLabel = stepLabel(currentIndex);
   const requirementCodes = requirementNodes.map((node) => node.requirement.code);
@@ -373,92 +393,60 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
         </section>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <ol aria-label="Status subtask" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+      <div className="space-y-3 rounded-2xl border border-stone-200/80 bg-white p-3 dark:border-stone-800 dark:bg-[#1C1A19]">
+        <ol aria-label="Status subtask" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {FLOW.map((step, index) => {
             const isCurrent = index === currentIndex;
             const isPast = index < currentIndex;
             return (
-              <li key={step.label} className="min-w-[8rem] flex-1">
+              <li
+                key={step.label}
+                aria-current={isCurrent ? 'step' : undefined}
+                className={`rounded-lg px-3 py-2 ${
+                  isCurrent
+                    ? 'bg-stone-900 text-white dark:bg-[#B1E743] dark:text-[#141413]'
+                    : isPast
+                      ? 'bg-[#F1F9DC] text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]'
+                      : 'border border-dashed border-stone-300 text-stone-700 dark:border-stone-700 dark:text-stone-300'
+                }`}
+              >
+                <span className="block text-sm font-semibold">{stepLabel(index)}</span>
                 <span
-                  aria-current={isCurrent ? 'step' : undefined}
-                  className={`block rounded-lg px-3 py-2 text-center text-sm font-semibold ${
+                  className={`block text-xs ${
                     isCurrent
-                      ? 'bg-stone-900 text-white dark:bg-[#B1E743] dark:text-[#141413]'
-                      : isPast
-                        ? 'bg-[#F1F9DC] text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]'
-                        : 'border border-dashed border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400'
+                      ? 'text-stone-300 dark:text-[#141413]/80'
+                      : 'text-stone-600 dark:text-stone-400'
                   }`}
                 >
-                  {stepLabel(index)}
+                  {step.actor}
+                  {isCurrent ? ' · sekarang' : ''}
                 </span>
               </li>
             );
           })}
         </ol>
-        {(canStart || canSend) && (
-          <div className="flex flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
-            {canSend && (
-              <Textarea
-                label="Pesan untuk QA (opsional)"
-                value={handoffMessage}
-                onChange={(event) => setHandoffMessage(event.target.value)}
-                rows={2}
-                maxLength={1000}
-                placeholder="Apa yang perlu QA tahu sebelum menguji?"
-                className="w-full border-stone-300 bg-white px-3 py-2 text-sm font-normal focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19] sm:w-80"
-              />
-            )}
-            {canSend && (
-              <div className="grid w-full grid-cols-2 gap-2 sm:w-80">
-                {(
-                  [
-                    ['Build / versi (opsional)', handoffBuild, setHandoffBuild, 'mis. web-1.4.2'],
-                    [
-                      'Lingkungan (opsional)',
-                      handoffEnvironment,
-                      setHandoffEnvironment,
-                      'mis. staging',
-                    ],
-                  ] as const
-                ).map(([label, value, setValue, placeholder]) => (
-                  <Input
-                    key={label}
-                    label={label}
-                    value={value}
-                    onChange={(event) => setValue(event.target.value)}
-                    maxLength={100}
-                    placeholder={placeholder}
-                    className="min-h-[38px] border-stone-300 bg-white px-3 py-2 text-sm font-normal focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19]"
-                  />
-                ))}
-              </div>
-            )}
-            {canStart ? (
-              <Button variant="primary" isLoading={isUpdatingStatus} onClick={onStart}>
-                Mulai dikerjakan
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                isLoading={isUpdatingStatus}
-                disabled={!allChecked}
-                onClick={() =>
-                  onSendToQa(formatQaHandoffBody(handoffMessage, handoffBuild, handoffEnvironment))
-                }
-              >
-                Kirim ke QA
-              </Button>
-            )}
-            {canSend && (
-              <span className="text-xs text-stone-600 dark:text-stone-400">
-                {allChecked
-                  ? 'Semua kriteria sudah dicek.'
-                  : `Cek semua kriteria dulu (${checkedCount}/${criteria.length}).`}
-              </span>
-            )}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+          <p className="text-sm text-stone-800 dark:text-stone-200">
+            <strong>Langkah berikutnya:</strong> {nextStepText}
+          </p>
+          {canStart ? (
+            <Button variant="primary" size="sm" isLoading={isUpdatingStatus} onClick={onStart}>
+              Mulai dikerjakan
+            </Button>
+          ) : canSend && criteria.length > 0 ? (
+            <button
+              type="button"
+              onClick={showCriteria}
+              className={`inline-flex min-h-[36px] items-center rounded-lg px-3 text-sm font-bold ${
+                allChecked
+                  ? 'bg-[#F1F9DC] text-[#3F6212] dark:bg-[#253014] dark:text-[#B1E743]'
+                  : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200'
+              }`}
+            >
+              Selesai jika {checkedCount}/{criteria.length} ↓
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -525,7 +513,8 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
             onPostComment={onPostComment}
             onUpdateComment={onUpdateComment}
             onDeleteComment={onDeleteComment}
-            maxHeight="max-h-[480px]"
+            compact
+            maxHeight="max-h-[min(480px,calc(100vh-26rem))] min-h-[180px]"
           />
         </div>
       ) : (
@@ -596,7 +585,13 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
           emptyText="Belum ada deskripsi pekerjaan."
         />
 
-        <section aria-labelledby="subtask-ac" className={cardClass}>
+        <section
+          id="subtask-ac-section"
+          aria-labelledby="subtask-ac"
+          className={`${cardClass} scroll-mt-24 ${
+            canSend && !allChecked ? 'border-2 border-amber-300 dark:border-amber-700/70' : ''
+          }`}
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-stone-200/80 px-5 py-4 dark:border-stone-800">
             <h2 id="subtask-ac" className={cardTitleClass}>
               Selesai jika
@@ -663,6 +658,21 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
             memverifikasi lewat Test Case.
           </p>
         </section>
+
+        {(canSend || subtask.status === 'in_review') && (
+          <SubtaskHandoffCard
+            state={subtask.status === 'in_review' ? 'in_review' : 'ready'}
+            isRevision={isRevision}
+            checkedCount={checkedCount}
+            totalCriteria={criteria.length}
+            isActorAssignee={isActorAssignee}
+            assigneeName={assigneeName}
+            reviewerNames={qaReviewerNames}
+            isSending={isUpdatingStatus}
+            onSend={onSendToQa}
+            onShowCriteria={showCriteria}
+          />
+        )}
 
         {testExecutions !== undefined && (
           <DeveloperTestCasesSection

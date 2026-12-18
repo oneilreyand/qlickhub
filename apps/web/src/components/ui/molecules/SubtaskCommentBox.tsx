@@ -25,6 +25,8 @@ export interface SubtaskCommentBoxProps {
   error?: string | null;
   onRetry?: () => void;
   maxHeight?: string;
+  /** Mode panel sempit (rail 320–360px): kotak tulis selebar panel, aksi di bawahnya. */
+  compact?: boolean;
 }
 
 export const SubtaskCommentBox: React.FC<SubtaskCommentBoxProps> = ({
@@ -41,6 +43,7 @@ export const SubtaskCommentBox: React.FC<SubtaskCommentBoxProps> = ({
   error = null,
   onRetry,
   maxHeight = 'max-h-[340px]',
+  compact = false,
 }) => {
   return (
     <TaskCommentBox
@@ -54,6 +57,7 @@ export const SubtaskCommentBox: React.FC<SubtaskCommentBoxProps> = ({
       error={error}
       onRetry={onRetry}
       maxHeight={maxHeight}
+      compact={compact}
       onPostComment={async (body, parentCommentId, mentionedUserIds) => {
         await onPostComment(body, parentCommentId, mentionedUserIds);
       }}

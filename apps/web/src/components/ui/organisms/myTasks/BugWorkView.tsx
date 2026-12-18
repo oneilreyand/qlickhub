@@ -27,11 +27,12 @@ const cardClass =
   'rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]';
 const cardTitleClass = 'text-base font-bold text-stone-900 dark:text-stone-100';
 
-const FLOW: Array<{ label: string; statuses: BugStatus[] }> = [
-  { label: 'Terbuka', statuses: ['open', 'reopened'] },
-  { label: 'Dikerjakan', statuses: ['in_progress'] },
-  { label: 'Menunggu retest', statuses: ['resolved'] },
-  { label: 'Terverifikasi', statuses: ['verified'] },
+// DEV-FLOW-HANDOFF-UI: tiap tahap menyebut pelakunya, sama seperti halaman subtask Developer.
+const FLOW: Array<{ label: string; actor: string; statuses: BugStatus[] }> = [
+  { label: 'Terbuka', actor: 'Developer', statuses: ['open', 'reopened'] },
+  { label: 'Dikerjakan', actor: 'Developer', statuses: ['in_progress'] },
+  { label: 'Menunggu retest', actor: 'QA menguji ulang', statuses: ['resolved'] },
+  { label: 'Terverifikasi', actor: 'disetujui QA', statuses: ['verified'] },
 ];
 
 const RESULT_LABELS: Record<string, string> = {
@@ -194,7 +195,16 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
                         : 'border border-dashed border-stone-300 text-stone-600 dark:border-stone-700 dark:text-stone-400'
                   }`}
                 >
-                  {step.label}
+                  <span className="block">{step.label}</span>
+                  <span
+                    className={`block text-xs font-normal ${
+                      isCurrent
+                        ? 'text-stone-300 dark:text-[#141413]/80'
+                        : 'text-stone-600 dark:text-stone-400'
+                    }`}
+                  >
+                    {step.actor}
+                  </span>
                 </span>
               </li>
             );
