@@ -1,5 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  parseTaskHubQueryState,
+  patchTaskHubQueryState,
+} from '../../../../../lib/utils/taskHubQueryState';
 import { TaskHubControlsBar } from '../TaskHubControlsBar';
 
 describe('TaskHubControlsBar', () => {
@@ -67,5 +71,37 @@ describe('TaskHubControlsBar', () => {
     expect(onViewModeChange).toHaveBeenCalledWith('kanban');
     fireEvent.click(timelineBtn);
     expect(onViewModeChange).toHaveBeenCalledWith('timeline');
+  });
+
+  it('renders priority filter dropdown and triggers onPriorityFilterChange', () => {
+    const onPriorityFilterChange = vi.fn();
+
+    render(
+      <TaskHubControlsBar
+        {...defaultProps}
+        priorityFilter="ALL"
+        onPriorityFilterChange={onPriorityFilterChange}
+      />,
+    );
+
+    const prioritySelect = screen.getByRole('combobox', {
+      name: 'Filter task berdasarkan prioritas',
+    });
+    expect(prioritySelect).toHaveValue('ALL');
+
+    fireEvent.change(prioritySelect, { target: { value: 'urgent' } });
+    expect(onPriorityFilterChange).toHaveBeenCalledWith('urgent');
+  });
+
+  it('syncs priorityFilter safely through taskHubQueryState', () => {
+    const initial = new URLSearchParams('priority=high');
+    expect(parseTaskHubQueryState(initial).priorityFilter).toBe('high');
+    expect(parseTaskHubQueryState(new URLSearchParams('priority=invalid')).priorityFilter).toBe(
+      'ALL',
+    );
+    expect(patchTaskHubQueryState(initial, { priorityFilter: 'urgent' }).get('priority')).toBe(
+      'urgent',
+    );
+    expect(patchTaskHubQueryState(initial, { priorityFilter: 'ALL' }).has('priority')).toBe(false);
   });
 });

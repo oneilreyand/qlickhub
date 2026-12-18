@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { FeatureSpec } from '@qlick/contracts';
 import { Modal } from '../molecules/Modal';
 import { Input } from '../atoms/Input';
@@ -11,6 +11,7 @@ export interface FeatureSpecCreateModalProps {
   isOpen: boolean;
   workspaceId: string | null | undefined;
   folderId?: string | null;
+  initialTitle?: string;
   onClose: () => void;
   onCreated: (spec: FeatureSpec) => void;
 }
@@ -23,13 +24,21 @@ export const FeatureSpecCreateModal: React.FC<FeatureSpecCreateModalProps> = ({
   isOpen,
   workspaceId,
   folderId,
+  initialTitle = '',
   onClose,
   onCreated,
 }) => {
   const dispatch = useAppDispatch();
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(initialTitle);
   const [idea, setIdea] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setTitle(initialTitle);
+      setIdea('');
+    }
+  }, [isOpen, initialTitle]);
 
   const canSubmit = Boolean(workspaceId) && title.trim().length > 0 && idea.trim().length > 0;
 

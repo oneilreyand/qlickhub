@@ -17,6 +17,7 @@ export interface TaskHubQueryState {
   kanbanFeatureId: string | null;
   searchQuery: string;
   statusFilter: string;
+  priorityFilter: string;
   involvementFilter: TaskHubInvolvementFilter;
   dateRange: TaskHubDateRange | undefined;
 }
@@ -30,6 +31,7 @@ export interface TaskHubQueryPatch {
   kanbanFeatureId?: string | null;
   searchQuery?: string;
   statusFilter?: string;
+  priorityFilter?: string;
   involvementFilter?: TaskHubInvolvementFilter;
   dateRange?: TaskHubDateRange | undefined;
 }
@@ -38,6 +40,7 @@ const datePresets = new Set<TaskDatePreset>(['today', 'this_week', 'this_month',
 const viewModes = new Set<TaskHubViewMode>(['table', 'kanban', 'timeline']);
 const involvementFilters = new Set<TaskHubInvolvementFilter>(['all', 'mine']);
 const statusFilters = new Set(['todo', 'in_progress', 'in_review', 'done', 'canceled']);
+const priorityFilters = new Set(['urgent', 'high', 'medium', 'low']);
 
 const hasValue = (value: string | null): value is string => Boolean(value?.trim());
 
@@ -89,6 +92,9 @@ export function parseTaskHubQueryState(params: URLSearchParams): TaskHubQuerySta
     searchQuery: params.get('q')?.trim() || '',
     statusFilter: statusFilters.has(params.get('status')?.trim() || '')
       ? params.get('status')!.trim()
+      : 'ALL',
+    priorityFilter: priorityFilters.has(params.get('priority')?.trim() || '')
+      ? params.get('priority')!.trim()
       : 'ALL',
     involvementFilter:
       rawInvolvement && involvementFilters.has(rawInvolvement as TaskHubInvolvementFilter)
@@ -147,6 +153,14 @@ export function patchTaskHubQueryState(
       next.set('status', patch.statusFilter);
     } else {
       next.delete('status');
+    }
+  }
+
+  if ('priorityFilter' in patch) {
+    if (patch.priorityFilter && patch.priorityFilter !== 'ALL') {
+      next.set('priority', patch.priorityFilter);
+    } else {
+      next.delete('priority');
     }
   }
 

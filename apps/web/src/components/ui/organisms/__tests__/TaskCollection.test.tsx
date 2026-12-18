@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '@qlick/contracts';
 import { createDeliveryTraceFixture } from '../../../../test/deliveryTraceFixture';
@@ -216,13 +216,124 @@ describe('TaskCollection Organism', () => {
     expect(screen.getAllByText(/Wave 5 \(2\)/).length).toBeGreaterThanOrEqual(1);
 
     // Expand nested subtask row on desktop without opening parent
-    expect(screen.queryByText('Nested Child UI')).not.toBeInTheDocument();
+    const desktopRegion = screen.getByRole('region', { name: 'Daftar Feature' });
+    expect(within(desktopRegion).queryByText('Nested Child UI')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Design Wireframes' }));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByText('Nested Child UI')).toBeInTheDocument();
+    expect(within(desktopRegion).getByText('Nested Child UI')).toBeInTheDocument();
 
     // Clicking nested child opens the subtask directly
     fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Nested Child UI' }));
     expect(onSelect).toHaveBeenCalledWith(nestedChild);
+  });
+
+  it('renders PIC avatars, subtask progress bar, and role-colored area badges', () => {
+    const backendSub: Task = {
+      id: 'sub-be-1',
+      workspaceId: 'ws-1',
+      parentTaskId: 'task-1',
+      deliveryArea: 'backend',
+      title: 'API Readiness',
+      status: 'done',
+      priority: 'high',
+      assigneeId: 'user-2',
+      reporterId: 'user-1',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    };
+    const qaSub: Task = {
+      id: 'sub-qa-1',
+      workspaceId: 'ws-1',
+      parentTaskId: 'task-1',
+      deliveryArea: 'qa',
+      title: 'Uji Regresi',
+      status: 'in_review',
+      priority: 'medium',
+      reporterId: 'user-1',
+      createdAt: '2026-08-01T00:00:00Z',
+      updatedAt: '2026-08-01T00:00:00Z',
+    };
+    const feature: Task = {
+      ...mockTasks[0],
+      subtasks: [backendSub, qaSub],
+      subtaskSummary: {
+        total: 2,
+        completed: 1,
+        areas: {
+          frontend: { total: 0, completed: 0 },
+          backend: { total: 1, completed: 1 },
+          mobile: { total: 0, completed: 0 },
+          fullstack: { total: 0, completed: 0 },
+          qa: { total: 1, completed: 0 },
+        },
+      },
+    };
+
+    render(
+      <TaskCollection
+        tasks={[feature]}
+        folders={[]}
+        isLoading={false}
+        membersByUserId={{
+          'user-1': { name: 'Stigma Oneil', role: 'po' },
+          'user-2': { name: 'Mandor Reyand', role: 'dev' },
+        }}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('columnheader', { name: 'PIC' })).toBeInTheDocument();
+    expect(screen.getAllByTitle('Pelapor: Stigma Oneil').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('progressbar').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('1/2 (50%)').length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Design Wireframes' }));
+    const desktopRegion = screen.getByRole('region', { name: 'Daftar Feature' });
+    expect(within(desktopRegion).getByTitle('PIC: Mandor Reyand')).toBeInTheDocument();
+    expect(within(desktopRegion).getByText('BE')).toHaveClass('bg-amber-100');
+    expect(within(desktopRegion).getByText('QA')).toHaveClass('bg-emerald-50');
+  });
+
+  it('shows quick-add Feature controls only for planners and forwards prefilled title', () => {
+    const onQuickCreateFeature = vi.fn();
+
+    const { rerender } = render(
+      <TaskCollection
+        tasks={[mockTasks[0]]}
+        folders={[]}
+        isLoading={false}
+        canCreateFeature={false}
+        onQuickCreateFeature={onQuickCreateFeature}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('textbox', { name: 'Judul Feature baru untuk tahap Plan' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Tambah Feature dari grup/i }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <TaskCollection
+        tasks={[mockTasks[0]]}
+        folders={[]}
+        isLoading={false}
+        canCreateFeature
+        onQuickCreateFeature={onQuickCreateFeature}
+        onSelect={vi.fn()}
+      />,
+    );
+
+    const groupButtons = screen.getAllByRole('button', { name: /Tambah Feature dari grup/i });
+    fireEvent.click(groupButtons[0]);
+    expect(onQuickCreateFeature).toHaveBeenCalledWith('');
+
+    const input = screen.getByRole('textbox', { name: 'Judul Feature baru untuk tahap Plan' });
+    fireEvent.change(input, { target: { value: 'Export Laporan CSV' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjut ke Plan' }));
+    expect(onQuickCreateFeature).toHaveBeenCalledWith('Export Laporan CSV');
+    expect(input).toHaveValue('');
   });
 });

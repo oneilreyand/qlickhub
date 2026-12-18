@@ -1,18 +1,14 @@
 import React from 'react';
+import { twMerge } from 'tailwind-merge';
 
 export interface AvatarProps {
   name: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   status?: 'online' | 'offline' | 'busy';
   className?: string;
 }
 
-export const Avatar: React.FC<AvatarProps> = ({
-  name,
-  size = 'md',
-  status,
-  className = '',
-}) => {
+export const Avatar: React.FC<AvatarProps> = ({ name, size = 'md', status, className = '' }) => {
   const getInitials = (str: string) => {
     if (!str) return 'U';
     const parts = str.trim().split(/\s+/).filter(Boolean);
@@ -23,6 +19,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   };
 
   const sizeStyles = {
+    xs: 'h-6 w-6 text-[10px] font-bold leading-none tracking-tight rounded-full',
     sm: 'h-8 w-8 text-[11px] font-bold leading-none tracking-tight rounded-lg',
     md: 'h-10 w-10 text-xs font-bold leading-none rounded-xl',
     lg: 'h-12 w-12 text-sm font-bold leading-none rounded-xl',
@@ -37,7 +34,11 @@ export const Avatar: React.FC<AvatarProps> = ({
   return (
     <div className="relative inline-block shrink-0 select-none">
       <div
-        className={`grid place-items-center bg-[#B1E743] text-[#141413] shadow-xs dark:bg-[#B1E743] dark:text-[#141413] ${sizeStyles[size]} ${className}`}
+        className={twMerge(
+          'grid place-items-center bg-[#B1E743] text-[#141413] shadow-xs dark:bg-[#B1E743] dark:text-[#141413]',
+          sizeStyles[size],
+          className,
+        )}
       >
         {getInitials(name)}
       </div>

@@ -24,6 +24,7 @@ import {
   setSelectedFolderId,
 } from '../../../store/folderSlice';
 import { fetchTasks, fetchTaskById, setSelectedTaskId } from '../../../store/taskSlice';
+import { fetchMembers } from '../../../store/workspaceSlice';
 import { useDebounce } from '../../../lib/hooks/useDebounce';
 import { usePatchSearchParams } from '../../../lib/hooks/usePatchSearchParams';
 import { useReleaseReadinessMap } from '../../../lib/hooks/useReleaseReadinessMap';
@@ -42,6 +43,14 @@ const statusFilters: { label: string; value: string }[] = [
   { label: 'Dalam Review', value: 'in_review' },
   { label: 'Selesai', value: 'done' },
   { label: 'Dibatalkan', value: 'canceled' },
+];
+
+const priorityFilters: { label: string; value: string }[] = [
+  { label: 'Semua prioritas', value: 'ALL' },
+  { label: 'Mendesak', value: 'urgent' },
+  { label: 'Tinggi', value: 'high' },
+  { label: 'Sedang', value: 'medium' },
+  { label: 'Rendah', value: 'low' },
 ];
 
 /**
@@ -69,6 +78,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     (state: RootState) => state.workspace?.activeWorkspaceId,
   );
   const workspaces = useAppSelector((state: RootState) => state.workspace?.workspaces || []);
+  const workspaceMembers = useAppSelector((state: RootState) => state.workspace?.members || []);
   const folders = useAppSelector((state: RootState) => state.folder?.folders || []);
   const isFolderLoading = useAppSelector((state: RootState) => state.folder?.isLoading || false);
   const folderError = useAppSelector((state: RootState) => state.folder?.error || null);
@@ -89,6 +99,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const searchQuery = taskHubQueryState.searchQuery;
   const debouncedSearchQuery = useDebounce(searchQuery, 250);
   const statusFilter = taskHubQueryState.statusFilter;
+  const priorityFilter = taskHubQueryState.priorityFilter;
   const involvementFilter = taskHubQueryState.involvementFilter;
   const datePresetView = taskHubQueryState.datePreset;
   const dateRange = taskHubQueryState.dateRange;
@@ -96,6 +107,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const kanbanFeatureId = taskHubQueryState.kanbanFeatureId;
   const unfiledOnly = taskHubQueryState.unfiledOnly;
   const [isIdeaModalOpen, setIsIdeaModalOpen] = useState(false);
+  const [quickCreateTitle, setQuickCreateTitle] = useState('');
   const [isMobileFolderDrawerOpen, setIsMobileFolderDrawerOpen] = useState(false);
   const [deliveryTraceStateByTaskId, setDeliveryTraceStateByTaskId] = useState<
     Record<string, TaskDeliveryTraceRowState>
@@ -162,6 +174,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   useEffect(() => {
     if (activeWorkspaceId) {
       dispatch(fetchFolderTree(activeWorkspaceId));
+      dispatch(fetchMembers(activeWorkspaceId));
     }
   }, [activeWorkspaceId, dispatch]);
 
@@ -390,6 +403,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
         );
 
       const matchesStatus = statusFilter === 'ALL' || task.status === statusFilter;
+      const matchesPriority = priorityFilter === 'ALL' || task.priority === priorityFilter;
 
       const matchesInvolvement =
         involvementFilter === 'all' ||
@@ -400,9 +414,33 @@ export const TaskHubDashboardTemplate: React.FC = () => {
             task.subtasks?.some((st) => st.assigneeId === currentUserId)),
         );
 
-      return matchesSearch && matchesStatus && matchesInvolvement;
+      return matchesSearch && matchesStatus && matchesPriority && matchesInvolvement;
     });
-  }, [hubTasks, debouncedSearchQuery, statusFilter, involvementFilter, currentUserId]);
+  }, [
+    hubTasks,
+    debouncedSearchQuery,
+    statusFilter,
+    priorityFilter,
+    involvementFilter,
+    currentUserId,
+  ]);
+
+  const membersByUserId = useMemo(() => {
+    const map: Record<string, { name: string; role?: string }> = {};
+    for (const member of workspaceMembers) {
+      if (activeWorkspaceId && member.workspaceId !== activeWorkspaceId) continue;
+      const name = member.user?.name?.trim() || member.user?.email?.trim();
+      if (name) {
+        map[member.userId] = { name, role: member.role };
+      }
+    }
+    return map;
+  }, [workspaceMembers, activeWorkspaceId]);
+
+  const handleOpenCreateFeature = useCallback((initialTitle = '') => {
+    setQuickCreateTitle(initialTitle);
+    setIsIdeaModalOpen(true);
+  }, []);
 
   const selectedFolderName = unfiledOnly
     ? 'Tanpa Folder'
@@ -432,7 +470,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
         workspaceName={activeWorkspace?.name || 'Workspace'}
         canCreateTask={canCreateTask}
         summary={hubSummary}
-        onCreateFeature={() => setIsIdeaModalOpen(true)}
+        onCreateFeature={() => handleOpenCreateFeature('')}
         onOpenMobileFolders={() => setIsMobileFolderDrawerOpen(true)}
       />
 
@@ -453,6 +491,9 @@ export const TaskHubDashboardTemplate: React.FC = () => {
               statusFilter={statusFilter}
               onStatusFilterChange={(value) => updateTaskHubQuery({ statusFilter: value })}
               statusFilters={statusFilters}
+              priorityFilter={priorityFilter}
+              onPriorityFilterChange={(value) => updateTaskHubQuery({ priorityFilter: value })}
+              priorityFilters={priorityFilters}
               involvementFilter={involvementFilter}
               onInvolvementFilterChange={(filter: TaskHubInvolvementFilter) =>
                 updateTaskHubQuery({ involvementFilter: filter })
@@ -476,6 +517,9 @@ export const TaskHubDashboardTemplate: React.FC = () => {
                 selectedTaskId={selectedTaskId}
                 deliveryTraceStateByTaskId={deliveryTraceStateByTaskId}
                 releaseReadinessStateByTaskId={releaseReadinessStateByTaskId}
+                membersByUserId={membersByUserId}
+                canCreateFeature={canCreateTask}
+                onQuickCreateFeature={handleOpenCreateFeature}
                 onSelect={handleSelectTask}
               />
             ) : viewMode === 'kanban' ? (
@@ -555,9 +599,14 @@ export const TaskHubDashboardTemplate: React.FC = () => {
         isOpen={isIdeaModalOpen}
         workspaceId={activeWorkspaceId}
         folderId={selectedFolderId}
-        onClose={() => setIsIdeaModalOpen(false)}
+        initialTitle={quickCreateTitle}
+        onClose={() => {
+          setIsIdeaModalOpen(false);
+          setQuickCreateTitle('');
+        }}
         onCreated={(spec) => {
           setIsIdeaModalOpen(false);
+          setQuickCreateTitle('');
           void loadWorkspaceData();
           navigate(`/work/features/${spec.featureTaskId}?tahap=plan`, {
             state: { returnTo: `${location.pathname}${location.search}` },
