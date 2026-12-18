@@ -176,17 +176,22 @@ describe('Sidebar Role-based Visibility', () => {
     expect(screen.queryByText('Galeri Komponen')).toBeNull();
   });
 
-  it('shows Pengaturan Workspace for owner, admin, and po roles', () => {
+  it('shows Pengaturan Workspace in Sidebar only for owner and admin roles, and simplifies PO nav', () => {
     const { unmount: unmountOwner } = renderSidebar('owner');
     expect(screen.getByText('Pengaturan Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toBeInTheDocument();
     unmountOwner();
 
     const { unmount: unmountAdmin } = renderSidebar('admin');
     expect(screen.getByText('Pengaturan Workspace')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bug & Tiket' })).toBeInTheDocument();
     unmountAdmin();
 
     const { unmount: unmountPo } = renderSidebar('po');
-    expect(screen.getByText('Pengaturan Workspace')).toBeInTheDocument();
+    expect(screen.queryByText('Pengaturan Workspace')).toBeNull();
+    expect(screen.queryByText('Kelola')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Bug' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Bug & Tiket' })).toBeNull();
     unmountPo();
   });
 

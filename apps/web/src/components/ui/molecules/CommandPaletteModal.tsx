@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Modal } from './Modal';
 import { Input } from '../atoms/Input';
+import { canReadUserTickets } from '../../../lib/utils/navAccess';
 import { TaskStatusBadge } from './TaskStatusBadge';
 
 export interface CommandPaletteItem {
@@ -113,7 +114,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             },
             {
               id: 'nav-bugs',
-              label: 'Bug & Tiket',
+              label: canReadUserTickets(normalizedRole) ? 'Bug & Tiket' : 'Bug',
               subtitle: 'Daftar temuan bug lintas workspace',
               path: '/bugs',
               category: 'Navigasi',
