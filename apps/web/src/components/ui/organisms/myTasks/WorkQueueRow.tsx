@@ -6,6 +6,7 @@ import { queueReasonText } from '../../../../lib/utils/queueReason';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { InlineCodeText } from '../../atoms/InlineCodeText';
+import { Textarea } from '../../atoms/Textarea';
 import { HandoffTimeline } from '../HandoffTimeline';
 import {
   actionLabels,
@@ -191,7 +192,7 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
                       htmlFor={`reply-${item.id}`}
                       className="sr-only"
                     >{`Balasan untuk ${item.title}`}</label>
-                    <textarea
+                    <Textarea
                       id={`reply-${item.id}`}
                       value={replyBody}
                       onChange={(event) => onReplyBodyChange(event.target.value)}
@@ -199,7 +200,7 @@ export const WorkQueueRow: React.FC<WorkQueueRowProps> = ({
                       maxLength={2000}
                       autoFocus
                       placeholder="Tulis balasan"
-                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-100"
+                      className="border-stone-300 bg-white px-3 py-2 text-sm focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19]"
                     />
                     {replyError && (
                       <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">

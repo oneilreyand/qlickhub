@@ -11,8 +11,6 @@ export { TaskHubDashboardTemplate } from '../../components/ui/templates/TaskHubD
 export * from '../../components/ui/organisms/taskDetail/index';
 
 export { TaskHubControlsBar } from '../../components/ui/organisms/taskHub/TaskHubControlsBar';
-export { TaskHubDatePresetBar } from '../../components/ui/organisms/taskHub/TaskHubDatePresetBar';
 export { TaskHubErrorBanner } from '../../components/ui/organisms/taskHub/TaskHubErrorBanner';
 export { TaskHubHeader } from '../../components/ui/organisms/taskHub/TaskHubHeader';
-export { TaskHubMetrics } from '../../components/ui/organisms/taskHub/TaskHubMetrics';
 export { TaskBlockersSection } from '../../components/ui/organisms/taskDetail/TaskBlockersSection';

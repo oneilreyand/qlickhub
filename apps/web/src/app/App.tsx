@@ -6,6 +6,7 @@ import { ForgotPasswordPage } from '../pages/ForgotPasswordPage';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { ErrorBoundary } from '../components/ui/organisms/ErrorBoundary';
+import { LoadingSpinner } from '../components/ui/atoms/LoadingSpinner';
 import { loadRouteModuleWithRecovery } from '../lib/routeChunkRecovery';
 
 const AppLayout = lazy(async () => ({
@@ -121,7 +122,7 @@ const protectedPageFallback = (
     className="min-h-screen w-screen bg-[#FBFCF7] dark:bg-[#141413] flex items-center justify-center"
     aria-label="Memuat workspace"
   >
-    <div className="h-8 w-8 rounded-full border-2 border-stone-300 border-t-stone-800 dark:border-stone-700 dark:border-t-[#B1E743] animate-spin" />
+    <LoadingSpinner size="lg" variant="brand" />
   </div>
 );
 

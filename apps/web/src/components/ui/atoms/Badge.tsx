@@ -1,4 +1,5 @@
 import React from 'react';
+import { twMerge } from 'tailwind-merge';
 
 export interface BadgeProps {
   variant?: 'passed' | 'brand' | 'review' | 'blocked' | 'draft' | 'info' | 'neutral';
@@ -40,7 +41,7 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   return (
-    <span className={`${baseStyles} ${sizeStyles[size]} ${variantStyles[variant]} ${className}`}>
+    <span className={twMerge(baseStyles, sizeStyles[size], variantStyles[variant], className)}>
       {icon ? (
         <span className="inline-flex items-center justify-center shrink-0 leading-none">
           {icon}

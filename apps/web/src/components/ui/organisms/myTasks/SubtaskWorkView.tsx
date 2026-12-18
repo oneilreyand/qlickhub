@@ -9,6 +9,9 @@ import type {
 } from '@qlick/contracts';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
+import { Checkbox } from '../../atoms/Checkbox';
+import { Input } from '../../atoms/Input';
+import { Textarea } from '../../atoms/Textarea';
 import { FormattedText } from '../../molecules/FormattedText';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
@@ -236,17 +239,15 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
         {(canStart || canSend) && (
           <div className="flex flex-col items-end gap-1.5 max-sm:w-full max-sm:items-stretch">
             {canSend && (
-              <label className="flex w-full flex-col gap-1 text-xs font-semibold text-stone-700 dark:text-stone-300 sm:w-80">
-                Pesan untuk QA (opsional)
-                <textarea
-                  value={handoffMessage}
-                  onChange={(event) => setHandoffMessage(event.target.value)}
-                  rows={2}
-                  maxLength={1000}
-                  placeholder="Apa yang perlu QA tahu sebelum menguji?"
-                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-100"
-                />
-              </label>
+              <Textarea
+                label="Pesan untuk QA (opsional)"
+                value={handoffMessage}
+                onChange={(event) => setHandoffMessage(event.target.value)}
+                rows={2}
+                maxLength={1000}
+                placeholder="Apa yang perlu QA tahu sebelum menguji?"
+                className="w-full border-stone-300 bg-white px-3 py-2 text-sm font-normal focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19] sm:w-80"
+              />
             )}
             {canSend && (
               <div className="grid w-full grid-cols-2 gap-2 sm:w-80">
@@ -261,19 +262,15 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
                     ],
                   ] as const
                 ).map(([label, value, setValue, placeholder]) => (
-                  <label
+                  <Input
                     key={label}
-                    className="flex flex-col gap-1 text-xs font-semibold text-stone-700 dark:text-stone-300"
-                  >
-                    {label}
-                    <input
-                      value={value}
-                      onChange={(event) => setValue(event.target.value)}
-                      maxLength={100}
-                      placeholder={placeholder}
-                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-normal text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-100"
-                    />
-                  </label>
+                    label={label}
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                    maxLength={100}
+                    placeholder={placeholder}
+                    className="min-h-[38px] border-stone-300 bg-white px-3 py-2 text-sm font-normal focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#1C1A19]"
+                  />
                 ))}
               </div>
             )}
@@ -356,32 +353,30 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
                     key={criterion.id}
                     className="border-b border-stone-100 last:border-b-0 dark:border-stone-800/70"
                   >
-                    <label
-                      className={`flex items-start gap-3 px-5 py-3.5 ${canCheckCriteria ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checkByCriterion.has(criterion.id)}
-                        disabled={!canCheckCriteria}
-                        onChange={() =>
-                          onToggleCriterion?.(criterion.id, !checkByCriterion.has(criterion.id))
-                        }
-                        className="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#3F6212]"
-                      />
-                      <span className="flex flex-col gap-0.5">
-                        <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
-                          {criterion.label}
-                        </span>
-                        <span className="text-sm leading-relaxed text-stone-800 dark:text-stone-200">
-                          {criterion.text}
-                        </span>
-                        {checkByCriterion.get(criterion.id) && (
-                          <span className="text-xs text-stone-500 dark:text-stone-400">
-                            Dicek oleh {checkByCriterion.get(criterion.id)!.checkedByName}
+                    <Checkbox
+                      id={`criterion-${criterion.id}`}
+                      checked={checkByCriterion.has(criterion.id)}
+                      disabled={!canCheckCriteria}
+                      onChange={() =>
+                        onToggleCriterion?.(criterion.id, !checkByCriterion.has(criterion.id))
+                      }
+                      className={`w-full items-start gap-3 px-5 py-3.5 ${canCheckCriteria ? 'cursor-pointer' : 'cursor-default opacity-100'}`}
+                      label={
+                        <span className="flex flex-col gap-0.5">
+                          <span className="text-xs font-semibold text-stone-600 dark:text-stone-400">
+                            {criterion.label}
                           </span>
-                        )}
-                      </span>
-                    </label>
+                          <span className="text-sm font-normal leading-relaxed text-stone-800 dark:text-stone-200">
+                            {criterion.text}
+                          </span>
+                          {checkByCriterion.get(criterion.id) && (
+                            <span className="text-xs font-normal text-stone-500 dark:text-stone-400">
+                              Dicek oleh {checkByCriterion.get(criterion.id)!.checkedByName}
+                            </span>
+                          )}
+                        </span>
+                      }
+                    />
                   </li>
                 ))}
               </ul>

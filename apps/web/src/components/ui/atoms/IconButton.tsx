@@ -1,4 +1,5 @@
 import React from 'react';
+import { twMerge } from 'tailwind-merge';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
@@ -30,7 +31,12 @@ export const IconButton: React.FC<IconButtonProps> = ({
       type="button"
       aria-label={label}
       title={label}
-      className={`inline-flex items-center justify-center shrink-0 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 ${sizes[size]} ${variants[variant]} ${className}`}
+      className={twMerge(
+        'inline-flex items-center justify-center shrink-0 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50',
+        sizes[size],
+        variants[variant],
+        className,
+      )}
       {...props}
     >
       <span className="inline-flex items-center justify-center shrink-0 leading-none">

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { TaskLink, TaskLinkType } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
+import { IconButton } from '../../atoms/IconButton';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Skeleton } from '../../atoms/Skeleton';
@@ -315,40 +316,44 @@ export const FeatureReferencesPanel: React.FC<FeatureReferencesPanelProps> = ({
 
                   {canManage && (
                     <div className="flex items-center gap-0.5 opacity-90 transition group-hover:opacity-100">
-                      <button
-                        type="button"
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => void handleMoveOrder(idx, 'up')}
                         disabled={idx === 0}
-                        aria-label="Pindahkan ke atas"
-                        className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 disabled:opacity-20 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                        label="Pindahkan ke atas"
+                        className="h-8 w-8 rounded"
                       >
                         <ChevronUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => void handleMoveOrder(idx, 'down')}
                         disabled={idx === links.length - 1}
-                        aria-label="Pindahkan ke bawah"
-                        className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 disabled:opacity-20 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                        label="Pindahkan ke bawah"
+                        className="h-8 w-8 rounded"
                       >
                         <ChevronDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
+                        variant="ghost"
+                        size="sm"
                         onClick={() => handleOpenEditModal(link)}
-                        aria-label="Sunting tautan"
-                        className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+                        label="Sunting tautan"
+                        className="h-8 w-8 rounded"
                       >
                         <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      </IconButton>
+                      <IconButton
+                        variant="danger"
+                        size="sm"
                         onClick={() => setDeletingLink(link)}
-                        aria-label="Hapus tautan"
-                        className="rounded p-1 text-stone-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                        label="Hapus tautan"
+                        className="h-8 w-8 rounded text-stone-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      </IconButton>
                     </div>
                   )}
                 </div>

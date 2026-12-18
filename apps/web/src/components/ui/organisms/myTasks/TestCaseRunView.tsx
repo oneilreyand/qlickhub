@@ -9,6 +9,7 @@ import type {
 } from '@qlick/contracts';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
+import { Checkbox } from '../../atoms/Checkbox';
 import { Input } from '../../atoms/Input';
 import { Textarea } from '../../atoms/Textarea';
 import { EvidenceCard } from '../../molecules/EvidenceCard';
@@ -293,10 +294,8 @@ export const TestCaseRunView: React.FC<TestCaseRunViewProps> = ({
                     : Boolean(checkedSteps[index]);
                   return (
                     <li key={index} className="flex items-start gap-2">
-                      <input
+                      <Checkbox
                         id={`run-step-${index}`}
-                        type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 accent-stone-900 dark:accent-[#B1E743]"
                         checked={checked}
                         disabled={locked || formDisabled}
                         onChange={(event) =>
@@ -306,10 +305,13 @@ export const TestCaseRunView: React.FC<TestCaseRunViewProps> = ({
                             return next;
                           })
                         }
+                        className="min-h-[28px] items-start gap-2 font-normal"
+                        label={
+                          <span>
+                            <span className="font-semibold">{index + 1}.</span> {step}
+                          </span>
+                        }
                       />
-                      <label htmlFor={`run-step-${index}`}>
-                        <span className="font-semibold">{index + 1}.</span> {step}
-                      </label>
                     </li>
                   );
                 })}

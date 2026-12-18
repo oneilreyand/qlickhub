@@ -25,6 +25,7 @@ import {
 import { Card } from '../atoms/Card';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
+import { Input } from '../atoms/Input';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 
 export type GuideId =
@@ -866,11 +867,11 @@ export const InteractiveGuideSimulator: React.FC<InteractiveGuideSimulatorProps>
                         Nama Folder Sprint:
                       </label>
                       <div className="flex gap-2">
-                        <input
+                        <Input
                           type="text"
                           value={simFolderInput}
                           onChange={(e) => setSimFolderInput(e.target.value)}
-                          className="flex-1 px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-600 text-xs bg-white dark:bg-stone-900 text-stone-900 dark:text-white"
+                          className="min-h-[36px] flex-1 rounded-lg border-stone-300 bg-white px-3 py-1.5 text-xs dark:border-stone-600 dark:bg-stone-900 dark:text-white"
                           placeholder="e.g. Sprint 15 - Notifications"
                         />
                         <Button

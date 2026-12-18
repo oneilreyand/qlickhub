@@ -1,8 +1,9 @@
 import React from 'react';
 import { Check } from 'lucide-react';
+import { twMerge } from 'tailwind-merge';
 
 export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
-  label?: string;
+  label?: React.ReactNode;
 }
 
 export const Checkbox: React.FC<CheckboxProps> = ({
@@ -14,18 +15,21 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   id,
   ...props
 }) => {
-  const checkboxId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const checkboxId =
+    id || (typeof label === 'string' ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
   return (
     <label
       htmlFor={checkboxId}
-      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-stone-700 select-none dark:text-stone-300 ${
+      className={twMerge(
+        'inline-flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-medium text-stone-700 select-none dark:text-stone-300',
         disabled
           ? 'opacity-50 cursor-not-allowed'
-          : 'hover:text-stone-900 dark:hover:text-stone-100'
-      } ${className}`}
+          : 'hover:text-stone-900 dark:hover:text-stone-100',
+        className,
+      )}
     >
-      <div className="relative">
+      <div className="relative shrink-0">
         <input
           type="checkbox"
           id={checkboxId}

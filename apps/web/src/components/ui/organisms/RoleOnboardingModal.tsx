@@ -124,13 +124,14 @@ export const RoleOnboardingModal: React.FC<RoleOnboardingModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={handleDismiss}
-              className="text-xs font-semibold text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition-colors px-2 py-1"
+              className="text-xs font-semibold text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 px-2"
             >
               Lewati
-            </button>
+            </Button>
             <IconButton
               onClick={handleDismiss}
               label="Tutup Onboarding"

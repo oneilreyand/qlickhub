@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { authService } from '../../lib/api/authService';
 import { useAppDispatch } from '../../store/hooks';
 import { setSessionUser, clearAuth } from '../../store/authSlice';
+import { LoadingSpinner } from '../ui/atoms/LoadingSpinner';
 
 export interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -44,7 +45,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
         aria-label="Memeriksa sesi"
       >
         <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 rounded-full border-2 border-stone-300 border-t-stone-800 dark:border-stone-700 dark:border-t-[#B1E743] animate-spin" />
+          <LoadingSpinner size="lg" variant="brand" />
         </div>
       </div>
     );

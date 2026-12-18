@@ -2,6 +2,20 @@ import type { FolderTreeNode, Task } from '@qlick/contracts';
 
 type FolderNode = Pick<FolderTreeNode, 'id' | 'name'> & { children?: FolderNode[] };
 
+export interface FlattenedFolder {
+  id: string;
+  name: string;
+  depth: number;
+}
+
+/** Meratakan pohon folder beserta kedalaman indentasinya untuk kontrol `<Select>`. */
+export function flattenFolders(items: FolderNode[], depth = 0): FlattenedFolder[] {
+  return items.flatMap((item) => [
+    { id: item.id, name: item.name, depth },
+    ...flattenFolders(item.children ?? [], depth + 1),
+  ]);
+}
+
 /** Nama folder dari akar sampai folder yang dicari; kosong bila tidak ditemukan. */
 export function getFolderPath(
   folders: FolderNode[],

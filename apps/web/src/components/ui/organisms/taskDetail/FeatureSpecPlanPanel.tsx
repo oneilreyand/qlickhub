@@ -8,15 +8,16 @@ import {
   type FeatureSpecPlan,
 } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
+import { Input } from '../../atoms/Input';
 import { ProgressBar } from '../../atoms/ProgressBar';
 import { Select } from '../../atoms/Select';
+import { Textarea } from '../../atoms/Textarea';
 import { FeatureSpecAiAssistant, type FeatureSpecAiAssistantProps } from './FeatureSpecAiAssistant';
 
 const cardClass =
   'rounded-2xl border border-stone-200/80 bg-white dark:border-stone-800 dark:bg-[#1C1A19]';
 const cardTitleClass = 'text-base font-bold text-stone-900 dark:text-stone-100';
-const inputClass =
-  'w-full rounded-xl border bg-white p-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:bg-[#141413] dark:text-stone-100';
+const inputClass = 'bg-white p-3 text-sm dark:bg-[#141413]';
 
 type TextKey = 'title' | 'problem' | 'targetUsers' | 'goal' | 'successMeasure';
 
@@ -172,7 +173,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
           >
             Ide awal
           </label>
-          <textarea
+          <Textarea
             id="spec-idea"
             rows={2}
             disabled={disabled}
@@ -206,7 +207,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                 {field.label} <RequiredBadge /> {aiBadge(field.key)}
               </label>
               {field.rows === 1 ? (
-                <input
+                <Input
                   id={id}
                   disabled={disabled}
                   value={draft[field.key] ?? ''}
@@ -216,7 +217,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                   className={fieldClass(field.key)}
                 />
               ) : (
-                <textarea
+                <Textarea
                   id={id}
                   rows={field.rows}
                   disabled={disabled}
@@ -265,7 +266,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                     (event.target.value || null) as FeatureSpecPlan['targetPlatform'],
                   )
                 }
-                className={fieldClass('targetPlatform')}
+                className={`${fieldClass('targetPlatform')} pl-3.5 pr-9`}
               >
                 <option value="">Pilih platform…</option>
                 {PLATFORM_OPTIONS.map((option) => (
@@ -293,7 +294,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                 onChange={(event) =>
                   setField('priority', (event.target.value || null) as FeatureSpecPlan['priority'])
                 }
-                className={fieldClass('priority')}
+                className={`${fieldClass('priority')} pl-3.5 pr-9`}
               >
                 <option value="">Pilih prioritas…</option>
                 {PRIORITY_OPTIONS.map((option) => (
@@ -318,7 +319,7 @@ export const FeatureSpecPlanPanel: React.FC<FeatureSpecPlanPanelProps> = ({
                   {key === 'startDate' ? 'Tanggal mulai' : 'Tenggat'} <RequiredBadge />{' '}
                   {aiBadge(key)}
                 </label>
-                <input
+                <Input
                   id={`spec-${key}`}
                   type="date"
                   disabled={disabled}
