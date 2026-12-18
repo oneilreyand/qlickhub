@@ -63,4 +63,4 @@ Kesepuluh instans yang gagal pada run Agy 2026-11-19 lulus di kedua run. Tidak a
 | --- | --- | ---: | --- |
 | `npm --prefix apps/web run typecheck` | lokal | 0 | 0 error (`browser-coverage-taskhub-brief.spec.ts`) |
 | `npx --prefix apps/web playwright test --config=apps/web/e2e/playwright.config.ts --list browser-coverage-taskhub-brief.spec.ts` | lokal | 0 | 4 instans ditemukan (`desktop-chromium` + `mobile-chromium`) |
-| GitHub Actions CI `verify` & Playwright `e2e` | PostgreSQL 16 disposable, CI | — | Menunggu hasil penuh di PR Batch 1 (4 ID gap ditutup: `62 → 58` gap terbuka) |
+| GitHub Actions CI `verify` & Playwright `e2e` | PostgreSQL 16 disposable, CI | 1 / 0 | PR #239 (`50209532929`) `verify` lulus; `e2e` gagal 4 instans baru karena regex URL `unfiledOnly=true` dan `exact: true` locator input scope → diperbaiki pada branch `fix/e2e-taskhub-brief-selectors` |
