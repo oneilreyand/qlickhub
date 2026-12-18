@@ -456,12 +456,28 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         ? 'Tulis pesan untuk tim (FE, BE, QA, PO)... (Shift+Enter untuk baris baru)'
         : 'Write a message to your team (FE, BE, QA, PO)... (Paste link gambar, video, Figma, Drive, atau PR)');
 
+  const compactComposerRef = useRef<HTMLTextAreaElement>(null);
+  const resizeCompactComposer = (element: HTMLTextAreaElement | null) => {
+    if (!element) return;
+    element.style.height = 'auto';
+    element.style.height = `${Math.min(element.scrollHeight, 240)}px`;
+  };
+  useEffect(() => {
+    if (!commentText) resizeCompactComposer(compactComposerRef.current);
+  }, [commentText]);
+
   // ==========================================
   // VARIANT: STREAM (Unified Team Stream - Linear / Slack / GitHub Style)
   // ==========================================
   if (isStream) {
     const streamQuickActionChips = (
-      <div className={compact ? 'flex min-w-0 flex-wrap items-center gap-1' : 'flex items-center gap-1.5 flex-wrap'}>
+      <div
+        className={
+          compact
+            ? 'flex min-w-0 flex-wrap items-center gap-1'
+            : 'flex items-center gap-1.5 flex-wrap'
+        }
+      >
         <button
           type="button"
           onClick={() => {
@@ -471,7 +487,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
           }}
           className={`flex items-center gap-1 font-bold transition-all ${
             compact
-              ? 'min-h-[30px] rounded-lg px-2 py-1 text-[11px]'
+              ? 'min-h-[36px] rounded-lg px-2.5 py-1 text-xs'
               : 'rounded-full px-2.5 py-1 text-xs'
           } ${
             commentText.includes('@channel')
@@ -491,7 +507,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
           onClick={() => openMediaLinkDialog('image', 'comment')}
           className={`flex items-center gap-1 bg-stone-100 font-semibold text-stone-700 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 ${
             compact
-              ? 'min-h-[30px] rounded-lg border border-stone-200/80 px-2 py-1 text-[11px] dark:border-stone-700'
+              ? 'min-h-[36px] rounded-lg border border-stone-200/80 px-2.5 py-1 text-xs dark:border-stone-700'
               : 'min-h-[28px] rounded-full px-2.5 py-1 text-xs'
           }`}
         >
@@ -508,7 +524,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
           onClick={() => openMediaLinkDialog('video', 'comment')}
           className={`flex items-center gap-1 bg-stone-100 font-semibold text-stone-700 transition-colors hover:bg-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:hover:bg-stone-700 ${
             compact
-              ? 'min-h-[30px] rounded-lg border border-stone-200/80 px-2 py-1 text-[11px] dark:border-stone-700'
+              ? 'min-h-[36px] rounded-lg border border-stone-200/80 px-2.5 py-1 text-xs dark:border-stone-700'
               : 'min-h-[28px] rounded-full px-2.5 py-1 text-xs'
           }`}
         >
@@ -553,7 +569,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         <div
           ref={chatScrollContainerRef}
           className={`flex-1 overflow-y-auto space-y-3 bg-stone-50/50 dark:bg-[#141413] ${
-            compact ? 'p-2.5 max-h-[260px]' : `p-3 sm:p-4 ${maxHeight}`
+            compact ? `p-2.5 ${maxHeight}` : `p-3 sm:p-4 ${maxHeight}`
           }`}
         >
           {/* Pagination: Load Older Comments at Top */}
@@ -1007,14 +1023,20 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         >
           {compact ? (
             <form onSubmit={handleSendRoot} className="space-y-2">
+              {/* DEV-FLOW-HANDOFF-UI (DF-2): panel sempit memakai kotak tulis selebar panel,
+                  mulai 3 baris dan tumbuh sampai ±10 baris, dengan teks 14px. */}
               <Textarea
+                ref={compactComposerRef}
                 value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
+                onChange={(e) => {
+                  setCommentText(e.target.value);
+                  resizeCompactComposer(e.currentTarget);
+                }}
                 onKeyDown={handleKeyDown}
                 placeholder={defaultPlaceholder}
-                rows={2}
+                rows={3}
                 aria-label="Tulis pesan diskusi"
-                className="w-full resize-none rounded-xl border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-900 focus:border-[#B1E743] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#B1E743]"
+                className="min-h-[84px] w-full resize-none rounded-xl border-stone-200 bg-stone-50 px-3 py-2.5 text-sm leading-relaxed text-stone-900 focus:border-[#B1E743] dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:focus:border-[#B1E743]"
               />
               <div className="flex items-center justify-between gap-1.5">
                 {streamQuickActionChips}
@@ -1026,12 +1048,15 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
                   isLoading={isSubmitting}
                   disabled={!commentText.trim()}
                   title="Kirim pesan (Ctrl / ⌘ + Enter)"
-                  className="min-h-[34px] shrink-0 rounded-xl px-3 font-bold"
+                  className="min-h-[40px] shrink-0 rounded-xl px-4 font-bold"
                   rightIcon={<Send className="h-3.5 w-3.5" />}
                 >
                   Kirim
                 </Button>
               </div>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Ctrl / ⌘ + Enter untuk kirim
+              </p>
             </form>
           ) : (
             <>

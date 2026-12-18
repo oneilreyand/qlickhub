@@ -79,7 +79,11 @@ describe('SubtaskWorkView', () => {
     const props = setup({ canCheckCriteria: true, acceptanceChecks: [check('a1')] });
     const send = screen.getByRole('button', { name: 'Kirim ke QA' });
     expect(send).toBeDisabled();
-    expect(screen.getByText('Cek semua kriteria dulu (1/2).')).toBeInTheDocument();
+    // DEV-FLOW-HANDOFF-UI: alasan nonaktif ada di kartu "Serahkan ke QA" dan menautkan daftar kriteria.
+    expect(
+      screen.getByText(/Tombol aktif setelah semua "Selesai jika" dicentang/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 dari 2, buka daftar' })).toBeInTheDocument();
     expect(screen.getByText('Dicek oleh Bima')).toBeInTheDocument();
 
     const boxes = screen.getAllByRole('checkbox');
@@ -97,7 +101,7 @@ describe('SubtaskWorkView', () => {
     });
     const send = screen.getByRole('button', { name: 'Kirim ke QA' });
     expect(send).toBeEnabled();
-    expect(screen.getByText('Semua kriteria sudah dicek.')).toBeInTheDocument();
+    expect(screen.getByText('Semua "Selesai jika" sudah dicentang (2/2).')).toBeInTheDocument();
     fireEvent.click(send);
     expect(props.onSendToQa).toHaveBeenCalledTimes(1);
   });
@@ -107,7 +111,9 @@ describe('SubtaskWorkView', () => {
       canCheckCriteria: true,
       acceptanceChecks: [check('a1'), check('a2')],
     });
-    fireEvent.change(screen.getByLabelText('Pesan untuk QA (opsional)'), {
+    // Catatan untuk QA tetap opsional dan dilipat di balik tautan (D1).
+    fireEvent.click(screen.getByRole('button', { name: '+ Tambah catatan untuk QA (opsional)' }));
+    fireEvent.change(screen.getByLabelText('Catatan untuk QA (opsional)'), {
       target: { value: '  Cek jejak audit pemulihan.  ' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Kirim ke QA' }));
@@ -167,16 +173,16 @@ describe('SubtaskWorkView', () => {
     expect(
       within(banner).getByText('Validasi NIK belum menolak spasi di depan.'),
     ).toBeInTheDocument();
-    const current = within(screen.getByRole('list', { name: 'Status subtask' })).getByText(
-      'Perlu perbaikan',
-    );
+    const current = within(screen.getByRole('list', { name: 'Status subtask' }))
+      .getByText('Perlu perbaikan')
+      .closest('li');
     expect(current).toHaveAttribute('aria-current', 'step');
     expect(
       within(screen.getByRole('complementary', { name: 'Info subtask' })).getByText(
         'Perlu perbaikan',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Kirim ke QA' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kirim ulang ke QA' })).toBeInTheDocument();
   });
 
   it('asks to use the discussion when QA sent it back without a note', () => {
@@ -192,10 +198,40 @@ describe('SubtaskWorkView', () => {
 
   it('marks the current step in the status strip', () => {
     setup();
-    const current = within(screen.getByRole('list', { name: 'Status subtask' })).getByText(
-      'Dikerjakan',
-    );
+    const current = within(screen.getByRole('list', { name: 'Status subtask' }))
+      .getByText('Dikerjakan')
+      .closest('li');
     expect(current).toHaveAttribute('aria-current', 'step');
+    // Tiap tahap menyebut pelakunya; Selesai diberikan QA, bukan Developer (DF-1).
+    expect(current).toHaveTextContent('Developer · sekarang');
+    expect(screen.getByText('disetujui QA')).toBeInTheDocument();
+    expect(screen.getByText(/Langkah berikutnya:/).closest('p')).toHaveTextContent(
+      'Status Selesai diberikan QA setelah review',
+    );
+  });
+
+  it('shows who reviews once the subtask is in QA review', () => {
+    setup({
+      subtask: { ...subtask, status: 'in_review' } as Task,
+      qaReviewerNames: ['Rina QA'],
+    });
+    expect(screen.getByRole('heading', { name: 'Menunggu review QA' })).toBeInTheDocument();
+    expect(screen.getByText('Rina QA')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Kirim ke QA' })).not.toBeInTheDocument();
+  });
+
+  it('asks a Planner to confirm before sending on behalf of the Developer (D2)', () => {
+    const props = setup({
+      canCheckCriteria: true,
+      acceptanceChecks: [check('a1'), check('a2')],
+      isActorAssignee: false,
+      assigneeName: 'Bima',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim ke QA atas nama Bima' }));
+    expect(props.onSendToQa).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Subtask ini milik Bima');
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, kirim' }));
+    expect(props.onSendToQa).toHaveBeenCalledWith(undefined);
   });
 
   // UXP-1: Diskusi memakai SubtaskCommentBox bersama (balas, mention, edit, hapus) seperti di

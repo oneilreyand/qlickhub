@@ -630,7 +630,11 @@ describe('TaskCommentBox Molecule Component', () => {
     expect(screen.getByRole('button', { name: '@channel' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Image Link' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Video Link' })).toBeInTheDocument();
-    expect(screen.queryByText(/untuk kirim/)).not.toBeInTheDocument();
+    // DEV-FLOW-HANDOFF-UI (DF-2): kotak tulis panel sempit mulai 3 baris dengan teks 14px, dan
+    // petunjuk keyboard tampil di bawah aksi (dulu disembunyikan di mode padat).
+    expect(textarea).toHaveAttribute('rows', '3');
+    expect(textarea).toHaveClass('text-sm');
+    expect(screen.getByText('Ctrl / ⌘ + Enter untuk kirim')).toBeInTheDocument();
 
     fireEvent.change(textarea, { target: { value: 'Halo dari rail sempit' } });
     fireEvent.click(screen.getByRole('button', { name: 'Kirim' }));

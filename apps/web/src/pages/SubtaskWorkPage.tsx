@@ -208,6 +208,18 @@ export const SubtaskWorkPage: React.FC = () => {
     ['dev', 'developer'].includes(userRole.toLowerCase()) &&
     Boolean(task?.assigneeId && currentUserId && task.assigneeId === currentUserId);
 
+  // DEV-FLOW-HANDOFF-UI (F5): QA yang ditugaskan di Feature ini, dari trace yang sudah dimuat.
+  const qaReviewerNames = useMemo(() => {
+    const names = (trace?.featureSubtasks ?? [])
+      .filter((item) => item.deliveryArea === 'qa' && item.status !== 'canceled' && item.assigneeId)
+      .map((item) => memberName(item.assigneeId!) ?? 'QA')
+      .filter(Boolean);
+    return [...new Set(names)];
+  }, [trace, memberName]);
+  const isActorAssignee = Boolean(
+    task?.assigneeId && currentUserId && task.assigneeId === currentUserId,
+  );
+
   // UXP-5 (F14): cek mandiri terkunci setelah subtask dikirim ke QA atau selesai, agar checkbox
   // tidak tampak bisa diubah selama review.
   const criteriaLocked = ['in_review', 'done', 'canceled'].includes(task?.status ?? '');
@@ -433,6 +445,8 @@ export const SubtaskWorkPage: React.FC = () => {
         assigneeName={task.assigneeId ? memberName(task.assigneeId) : undefined}
         resolveMemberName={memberName}
         canChangeStatus={isPlanner || isAssignedDev}
+        isActorAssignee={isActorAssignee}
+        qaReviewerNames={qaReviewerNames}
         acceptanceChecks={acceptanceChecks}
         canCheckCriteria={canCheckCriteria}
         criteriaLockedReason={
