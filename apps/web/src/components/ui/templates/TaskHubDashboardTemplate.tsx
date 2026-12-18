@@ -4,7 +4,11 @@ import type { FolderTreeNode, Task } from '@qlick/contracts';
 import { Card } from '../atoms/Card';
 import { Drawer } from '../molecules/Drawer';
 import { FolderTree } from '../organisms/FolderTree';
-import { TaskCollection, type TaskDeliveryTraceRowState } from '../organisms/TaskCollection';
+import {
+  TaskCollection,
+  type TaskCollectionGroupBy,
+  type TaskDeliveryTraceRowState,
+} from '../organisms/TaskCollection';
 import { TaskDetailDrawer } from '../organisms/TaskDetailDrawer';
 import { FeatureSpecCreateModal } from '../organisms/FeatureSpecCreateModal';
 import { TaskHubKanbanBoard } from '../organisms/taskHub/TaskHubKanbanBoard';
@@ -108,6 +112,8 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const unfiledOnly = taskHubQueryState.unfiledOnly;
   const [isIdeaModalOpen, setIsIdeaModalOpen] = useState(false);
   const [quickCreateTitle, setQuickCreateTitle] = useState('');
+  const [listGroupBy, setListGroupBy] = useState<TaskCollectionGroupBy>('status');
+  const [collapsedListGroups, setCollapsedListGroups] = useState<Set<string>>(new Set());
   const [isMobileFolderDrawerOpen, setIsMobileFolderDrawerOpen] = useState(false);
   const [deliveryTraceStateByTaskId, setDeliveryTraceStateByTaskId] = useState<
     Record<string, TaskDeliveryTraceRowState>
@@ -442,6 +448,37 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     setIsIdeaModalOpen(true);
   }, []);
 
+  const handleOpenSubtaskCreate = useCallback(
+    (feature: Task) => {
+      navigate(`/work/features/${feature.id}?tahap=task`, {
+        state: { returnTo: `${location.pathname}${location.search}` },
+      });
+    },
+    [navigate, location.pathname, location.search],
+  );
+
+  const activeListGroupKeys = useMemo(() => {
+    if (listGroupBy === 'priority') {
+      return Array.from(new Set(visibleTasks.map((task) => task.priority)));
+    }
+    if (listGroupBy === 'folder') {
+      return Array.from(new Set(visibleTasks.map((task) => task.folderId || '__unfiled__')));
+    }
+    return Array.from(new Set(visibleTasks.map((task) => task.status)));
+  }, [visibleTasks, listGroupBy]);
+
+  const isAllListGroupsCollapsed =
+    activeListGroupKeys.length > 0 &&
+    activeListGroupKeys.every((key) => collapsedListGroups.has(key));
+
+  const handleToggleCollapseAllGroups = useCallback(() => {
+    if (isAllListGroupsCollapsed) {
+      setCollapsedListGroups(new Set());
+    } else {
+      setCollapsedListGroups(new Set(activeListGroupKeys));
+    }
+  }, [isAllListGroupsCollapsed, activeListGroupKeys]);
+
   const selectedFolderName = unfiledOnly
     ? 'Tanpa Folder'
     : selectedFolderNode
@@ -475,54 +512,68 @@ export const TaskHubDashboardTemplate: React.FC = () => {
       />
 
       {/* Desktop folder navigation lives in the global sidebar; the drawer remains for mobile. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
-        <div className="min-w-0 space-y-4 lg:col-span-12">
-          <Card className="space-y-4 border-stone-200/90 p-3 dark:border-stone-800 dark:bg-[#1C1A19] sm:p-5">
-            <TaskHubControlsBar
-              selectedFolderName={selectedFolderName}
-              visibleTasksCount={visibleTasks.length}
-              searchQuery={searchQuery}
-              onSearchChange={(value) => updateTaskHubQuery({ searchQuery: value }, true)}
-              onSearchClear={() => updateTaskHubQuery({ searchQuery: '' }, true)}
-              viewMode={viewMode}
-              onViewModeChange={handleSelectViewMode}
-              dateRange={dateRange}
-              onDateRangeChange={(range) => updateTaskHubQuery({ dateRange: range })}
-              statusFilter={statusFilter}
-              onStatusFilterChange={(value) => updateTaskHubQuery({ statusFilter: value })}
-              statusFilters={statusFilters}
-              priorityFilter={priorityFilter}
-              onPriorityFilterChange={(value) => updateTaskHubQuery({ priorityFilter: value })}
-              priorityFilters={priorityFilters}
-              involvementFilter={involvementFilter}
-              onInvolvementFilterChange={(filter: TaskHubInvolvementFilter) =>
-                updateTaskHubQuery({ involvementFilter: filter })
-              }
-            />
+      <div className="space-y-4">
+        <Card className="border-stone-200/90 p-3 dark:border-stone-800 dark:bg-[#1C1A19] sm:px-4 sm:py-3">
+          <TaskHubControlsBar
+            selectedFolderName={selectedFolderName}
+            visibleTasksCount={visibleTasks.length}
+            searchQuery={searchQuery}
+            onSearchChange={(value) => updateTaskHubQuery({ searchQuery: value }, true)}
+            onSearchClear={() => updateTaskHubQuery({ searchQuery: '' }, true)}
+            viewMode={viewMode}
+            onViewModeChange={handleSelectViewMode}
+            dateRange={dateRange}
+            onDateRangeChange={(range) => updateTaskHubQuery({ dateRange: range })}
+            statusFilter={statusFilter}
+            onStatusFilterChange={(value) => updateTaskHubQuery({ statusFilter: value })}
+            statusFilters={statusFilters}
+            priorityFilter={priorityFilter}
+            onPriorityFilterChange={(value) => updateTaskHubQuery({ priorityFilter: value })}
+            priorityFilters={priorityFilters}
+            groupBy={listGroupBy}
+            onGroupByChange={(mode) => {
+              setListGroupBy(mode);
+              setCollapsedListGroups(new Set());
+            }}
+            isAllCollapsed={isAllListGroupsCollapsed}
+            onToggleCollapseAll={handleToggleCollapseAllGroups}
+            involvementFilter={involvementFilter}
+            onInvolvementFilterChange={(filter: TaskHubInvolvementFilter) =>
+              updateTaskHubQuery({ involvementFilter: filter })
+            }
+          />
+        </Card>
 
-            {taskError && (
-              <TaskHubErrorBanner
-                error={taskError}
-                onRetry={() => void loadWorkspaceData()}
-                isRetrying={isTaskLoading}
-              />
-            )}
+        {taskError && (
+          <TaskHubErrorBanner
+            error={taskError}
+            onRetry={() => void loadWorkspaceData()}
+            isRetrying={isTaskLoading}
+          />
+        )}
 
-            {viewMode === 'table' ? (
-              <TaskCollection
-                tasks={visibleTasks}
-                folders={folders}
-                isLoading={isTaskLoading}
-                error={taskError}
-                selectedTaskId={selectedTaskId}
-                deliveryTraceStateByTaskId={deliveryTraceStateByTaskId}
-                releaseReadinessStateByTaskId={releaseReadinessStateByTaskId}
-                membersByUserId={membersByUserId}
-                canCreateFeature={canCreateTask}
-                onQuickCreateFeature={handleOpenCreateFeature}
-                onSelect={handleSelectTask}
-              />
-            ) : viewMode === 'kanban' ? (
+        {viewMode === 'table' ? (
+          <TaskCollection
+            tasks={visibleTasks}
+            folders={folders}
+            isLoading={isTaskLoading}
+            error={taskError}
+            selectedTaskId={selectedTaskId}
+            deliveryTraceStateByTaskId={deliveryTraceStateByTaskId}
+            releaseReadinessStateByTaskId={releaseReadinessStateByTaskId}
+            membersByUserId={membersByUserId}
+            canCreateFeature={canCreateTask}
+            onQuickCreateFeature={handleOpenCreateFeature}
+            onOpenSubtaskCreate={handleOpenSubtaskCreate}
+            groupBy={listGroupBy}
+            onGroupByChange={setListGroupBy}
+            collapsedGroups={collapsedListGroups}
+            onCollapsedGroupsChange={setCollapsedListGroups}
+            onSelect={handleSelectTask}
+          />
+        ) : (
+          <Card className="border-stone-200/90 p-3 dark:border-stone-800 dark:bg-[#1C1A19] sm:p-5">
+            {viewMode === 'kanban' ? (
               <TaskHubKanbanBoard
                 workspaceId={activeWorkspaceId}
                 features={visibleTasks}
@@ -541,7 +592,7 @@ export const TaskHubDashboardTemplate: React.FC = () => {
               />
             )}
           </Card>
-        </div>
+        )}
       </div>
 
       <Drawer
