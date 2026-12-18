@@ -9,6 +9,7 @@ import {
   WorkspaceMemberModel,
   UserFcmTokenModel,
   NotificationModel,
+  TaskModel,
 } from '../../../db/models/index.js';
 import { CreateTaskSchema } from '@qlick/contracts';
 import { signToken, accessTokenCookieName } from '../../auth/jwt.js';
@@ -480,6 +481,80 @@ describe('FCM Push & Persistent In-App Notification API & Triggers', () => {
 
       assert.ok(notif);
       assert.ok(notif.message.includes('IN REVIEW'));
+    });
+
+    test('notifies the Feature QA assignee when a Developer sends a subtask to QA (DF-3)', async () => {
+      const feature = await taskService.createTask(
+        ownerUser.id,
+        CreateTaskSchema.parse({ workspaceId: workspace.id, title: 'DF-3 Handoff Feature' }),
+      );
+      const devSubtask = await taskService.createTask(
+        ownerUser.id,
+        CreateTaskSchema.parse({
+          workspaceId: workspace.id,
+          parentTaskId: feature.id,
+          deliveryArea: 'backend',
+          effort: 'm',
+          title: 'DF-3 Backend Handoff',
+          assigneeId: devUser.id,
+        }),
+      );
+      await taskService.createTask(
+        ownerUser.id,
+        CreateTaskSchema.parse({
+          workspaceId: workspace.id,
+          parentTaskId: feature.id,
+          deliveryArea: 'qa',
+          effort: 'm',
+          title: 'DF-3 QA Verification',
+          assigneeId: qaUser.id,
+        }),
+      );
+      const canceledQa = await taskService.createTask(
+        ownerUser.id,
+        CreateTaskSchema.parse({
+          workspaceId: workspace.id,
+          parentTaskId: feature.id,
+          deliveryArea: 'qa',
+          effort: 's',
+          title: 'DF-3 Canceled QA',
+          assigneeId: ownerUser.id,
+        }),
+      );
+      // Test setup only: planners cannot change QA subtask status through the policy layer.
+      await TaskModel.update({ status: 'canceled' }, { where: { id: canceledQa.id } });
+
+      await taskService.updateTask(devUser.id, workspace.id, devSubtask.id, {
+        status: 'in_progress',
+      });
+      const beforeHandoff = await NotificationModel.count({
+        where: { userId: qaUser.id, taskId: devSubtask.id, title: 'Siap diuji QA' },
+      });
+      assert.strictEqual(beforeHandoff, 0, 'QA is not notified before the handoff');
+
+      await taskService.updateTask(devUser.id, workspace.id, devSubtask.id, {
+        status: 'in_review',
+      });
+
+      const qaNotifications = await NotificationModel.findAll({
+        where: { userId: qaUser.id, taskId: devSubtask.id, title: 'Siap diuji QA' },
+      });
+      assert.strictEqual(qaNotifications.length, 1);
+      assert.strictEqual(qaNotifications[0].type, 'status_change');
+      assert.strictEqual(qaNotifications[0].actorId, devUser.id);
+      assert.strictEqual(
+        qaNotifications[0].message,
+        'FCM Developer mengirim "DF-3 Backend Handoff" ke QA untuk diuji.',
+      );
+
+      const canceledQaRecipient = await NotificationModel.count({
+        where: { userId: ownerUser.id, taskId: devSubtask.id, title: 'Siap diuji QA' },
+      });
+      assert.strictEqual(canceledQaRecipient, 0, 'canceled QA subtask assignee is skipped');
+      const actorSelf = await NotificationModel.count({
+        where: { userId: devUser.id, taskId: devSubtask.id, title: 'Siap diuji QA' },
+      });
+      assert.strictEqual(actorSelf, 0, 'the Developer is not notified of their own handoff');
     });
   });
 
