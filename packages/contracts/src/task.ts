@@ -296,26 +296,26 @@ export type CreateTaskInput = z.infer<typeof CreateTaskSchema>;
 /**
  * Input schema for updating a task.
  */
-export const UpdateTaskSchema = z
-  .object({
-    folderId: z.string().uuid().nullable().optional(),
-    parentTaskId: z.string().uuid().nullable().optional(),
-    deliveryArea: DeliveryAreaSchema.nullable().optional(),
-    effort: TaskEffortSchema.nullable().optional(),
-    title: z.string().trim().min(1, 'Task title is required').max(200).optional(),
-    description: z.string().max(5000).nullable().optional(),
-    status: TaskStatusSchema.optional(),
-    priority: TaskPrioritySchema.optional(),
-    assigneeId: z.string().uuid().nullable().optional(),
-    startDate: DateStringSchema.nullable().optional(),
-    dueDate: DateStringSchema.nullable().optional(),
-    position: z.number().int().min(0).optional(),
-    reviewedBy: z.string().uuid().nullable().optional(),
-    reviewNotes: z.string().max(5000).nullable().optional(),
-    allowRoleMismatch: z.boolean().optional(),
-    roleMismatchReason: z.string().trim().min(10).max(500).optional(),
-  })
-  .superRefine((data, ctx) => {
+export const UpdateTaskFieldsSchema = z.object({
+  folderId: z.string().uuid().nullable().optional(),
+  parentTaskId: z.string().uuid().nullable().optional(),
+  deliveryArea: DeliveryAreaSchema.nullable().optional(),
+  effort: TaskEffortSchema.nullable().optional(),
+  title: z.string().trim().min(1, 'Task title is required').max(200).optional(),
+  description: z.string().max(5000).nullable().optional(),
+  status: TaskStatusSchema.optional(),
+  priority: TaskPrioritySchema.optional(),
+  assigneeId: z.string().uuid().nullable().optional(),
+  startDate: DateStringSchema.nullable().optional(),
+  dueDate: DateStringSchema.nullable().optional(),
+  position: z.number().int().min(0).optional(),
+  reviewedBy: z.string().uuid().nullable().optional(),
+  reviewNotes: z.string().max(5000).nullable().optional(),
+  allowRoleMismatch: z.boolean().optional(),
+  roleMismatchReason: z.string().trim().min(10).max(500).optional(),
+});
+
+export const UpdateTaskSchema = UpdateTaskFieldsSchema.superRefine((data, ctx) => {
     if (data.startDate && data.dueDate && data.startDate > data.dueDate) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -377,47 +377,47 @@ export type CompleteQaReviewInput = z.infer<typeof CompleteQaReviewSchema>;
 /**
  * Task query and date filter parameters.
  */
-export const TaskListQuerySchema = z
-  .object({
-    workspaceId: z.string().uuid(),
-    folderId: z.string().uuid().optional(),
-    parentTaskId: z.string().uuid().optional(),
-    deliveryArea: DeliveryAreaSchema.optional(),
-    rootOnly: z
-      .preprocess((val) => val === 'true' || val === true, z.boolean())
-      .optional()
-      .default(false),
-    myTasksOnly: z
-      .preprocess((val) => val === 'true' || val === true, z.boolean())
-      .optional()
-      .default(false),
-    includeSubtasks: z.coerce.boolean().optional().default(false),
-    includeSubtaskSummary: z
-      .preprocess((val) => val === 'true' || val === true, z.boolean())
-      .optional()
-      .default(false),
-    includeDescendants: z
-      .preprocess((val) => val === 'true' || val === true, z.boolean())
-      .optional()
-      .default(false),
-    unfiledOnly: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
-    status: z.union([TaskStatusSchema, z.array(TaskStatusSchema)]).optional(),
-    priority: z.union([TaskPrioritySchema, z.array(TaskPrioritySchema)]).optional(),
-    assigneeId: z.string().uuid().optional(),
-    datePreset: TaskDatePresetSchema.optional(),
-    startDate: DateStringSchema.optional(),
-    endDate: DateStringSchema.optional(),
-    search: z.string().max(100).optional(),
-    page: z
-      .preprocess((val) => (val ? Number(val) : 1), z.number().int().min(1))
-      .optional()
-      .default(1),
-    limit: z
-      .preprocess((val) => (val ? Number(val) : 50), z.number().int().min(1).max(100))
-      .optional()
-      .default(50),
-  })
-  .superRefine(refineDateFilter);
+export const TaskListQueryFieldsSchema = z.object({
+  workspaceId: z.string().uuid(),
+  folderId: z.string().uuid().optional(),
+  parentTaskId: z.string().uuid().optional(),
+  deliveryArea: DeliveryAreaSchema.optional(),
+  rootOnly: z
+    .preprocess((val) => val === 'true' || val === true, z.boolean())
+    .optional()
+    .default(false),
+  myTasksOnly: z
+    .preprocess((val) => val === 'true' || val === true, z.boolean())
+    .optional()
+    .default(false),
+  includeSubtasks: z.coerce.boolean().optional().default(false),
+  includeSubtaskSummary: z
+    .preprocess((val) => val === 'true' || val === true, z.boolean())
+    .optional()
+    .default(false),
+  includeDescendants: z
+    .preprocess((val) => val === 'true' || val === true, z.boolean())
+    .optional()
+    .default(false),
+  unfiledOnly: z.preprocess((val) => val === 'true' || val === true, z.boolean()).optional(),
+  status: z.union([TaskStatusSchema, z.array(TaskStatusSchema)]).optional(),
+  priority: z.union([TaskPrioritySchema, z.array(TaskPrioritySchema)]).optional(),
+  assigneeId: z.string().uuid().optional(),
+  datePreset: TaskDatePresetSchema.optional(),
+  startDate: DateStringSchema.optional(),
+  endDate: DateStringSchema.optional(),
+  search: z.string().max(100).optional(),
+  page: z
+    .preprocess((val) => (val ? Number(val) : 1), z.number().int().min(1))
+    .optional()
+    .default(1),
+  limit: z
+    .preprocess((val) => (val ? Number(val) : 50), z.number().int().min(1).max(100))
+    .optional()
+    .default(50),
+});
+
+export const TaskListQuerySchema = TaskListQueryFieldsSchema.superRefine(refineDateFilter);
 
 export type TaskListQuery = z.infer<typeof TaskListQuerySchema>;
 

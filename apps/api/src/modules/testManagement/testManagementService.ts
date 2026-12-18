@@ -2340,6 +2340,7 @@ class TestManagementService {
     workspaceId: string,
     featureTaskId: string,
     actorId: string,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<RemindPoResponse> {
     const result = await sequelize.transaction(async (transaction) => {
       await requireActiveMember(workspaceId, actorId, transaction);
@@ -2416,6 +2417,7 @@ class TestManagementService {
             remindedAt: now.toISOString(),
             remindedBy: actorId,
             recipientCount: recipientUserIds.length,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },

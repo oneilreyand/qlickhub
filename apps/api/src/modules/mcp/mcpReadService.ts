@@ -1,10 +1,13 @@
 import { Op } from 'sequelize';
 import {
+  McpGetAcceptanceChecksInputSchema,
   McpGetBugInputSchema,
   McpGetBugRetestHistoryInputSchema,
   McpGetBugTriageOptionsInputSchema,
   McpGetDeveloperReadinessInputSchema,
+  McpGetFeatureHandoffsInputSchema,
   McpGetFeatureInputSchema,
+  McpGetFeatureReadinessInputSchema,
   McpGetLeaderDigestInputSchema,
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderQualityInputSchema,
@@ -21,14 +24,19 @@ import {
   McpListBugsInputSchema,
   McpListCommentsInputSchema,
   McpListMyBugsInputSchema,
+  McpListReadinessFindingsInputSchema,
   McpListSubtasksInputSchema,
+  McpListTaskLinksInputSchema,
   McpListTaskRelationsInputSchema,
+  McpListTasksInputSchema,
   McpListTestCasesInputSchema,
   McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
   type BugRetestHistory,
   type BugTriageOptions,
   type BugWithContext,
+  type FeatureHandoffPage,
+  type FeatureReadinessState,
   type LeaderPipelineSummary,
   type LeaderQualityMetricsResponse,
   type LeaderReportDigestResponse,
@@ -38,6 +46,7 @@ import {
   type McpListBlockersResult,
   type McpListBugActivityResult,
   type McpListBugsResult,
+  type McpListTaskLinksResult,
   type McpListTaskRelationsResult,
   type McpListTestCasesResult,
   type McpListTestCaseVersionsResult,
@@ -45,6 +54,8 @@ import {
   type MyBugsResponse,
   type MyWorkReport,
   type QaWorkflowSummary,
+  type RequirementFindingState,
+  type SubtaskAcceptanceChecksResponse,
   type Task,
   type TaskActivityListResponse,
   type TaskCommentListResponse,
@@ -55,18 +66,23 @@ import {
 import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { bugService } from '../bugs/bugService.js';
+import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
+import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
 import { requirementService } from '../requirements/requirementService.js';
 import { listTaskBlockers } from '../tasks/internal/taskBlockers.js';
 import { listTaskRelations } from '../tasks/internal/taskRelations.js';
+import { taskAcceptanceCheckService } from '../tasks/taskAcceptanceCheckService.js';
 import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
+import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { featureHandoffService } from '../workQueue/featureHandoffService.js';
 import { assertTaskReadable } from './mcpGuards.js';
-import { ADMIN_ROLES } from '../../policies/shared.js';
+import { ADMIN_ROLES, isPlanner } from '../../policies/shared.js';
 import { parseOrBadRequest } from './mcpValidation.js';
 
 /**
@@ -432,5 +448,72 @@ export async function getLeaderDigestMcp(
   return leaderService.getLeaderReportDigest(actorId, {
     workspaceIds,
     type: input.type,
+  });
+}
+
+export async function listTasksMcp(actorId: string, rawInput: unknown): Promise<TaskListResponse> {
+  const input = parseOrBadRequest(McpListTasksInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  if (membership.role === 'support') {
+    throw new Error('FORBIDDEN: Support role cannot list workspace tasks.');
+  }
+  if (!isPlanner(membership.role)) {
+    if (input.parentTaskId) {
+      await assertTaskReadable(input.workspaceId, input.parentTaskId, actorId);
+    } else if (input.assigneeId && input.assigneeId !== actorId) {
+      throw new Error(
+        'FORBIDDEN: Only Workspace Planner roles may filter tasks assigned to another member.',
+      );
+    }
+  }
+  return taskService.listTasks(input.workspaceId, input, actorId, membership.role);
+}
+
+export async function getAcceptanceChecksMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<SubtaskAcceptanceChecksResponse> {
+  const input = parseOrBadRequest(McpGetAcceptanceChecksInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return taskAcceptanceCheckService.list(actorId, input.workspaceId, input.taskId);
+}
+
+export async function listTaskLinksMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListTaskLinksResult> {
+  const input = parseOrBadRequest(McpListTaskLinksInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const links = await taskLinkService.listTaskLinks(input.workspaceId, input.taskId);
+  return { workspaceId: input.workspaceId, taskId: input.taskId, links };
+}
+
+export async function getFeatureReadinessMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<FeatureReadinessState> {
+  const input = parseOrBadRequest(McpGetFeatureReadinessInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+  return featureReadinessService.getState(input.workspaceId, input.featureTaskId, actorId);
+}
+
+export async function listReadinessFindingsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<RequirementFindingState> {
+  const input = parseOrBadRequest(McpListReadinessFindingsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+  return requirementFindingService.getState(input.workspaceId, input.featureTaskId, actorId);
+}
+
+export async function getFeatureHandoffsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<FeatureHandoffPage> {
+  const input = parseOrBadRequest(McpGetFeatureHandoffsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+  return featureHandoffService.list(input.workspaceId, input.featureTaskId, actorId, {
+    page: input.page,
+    limit: input.limit,
   });
 }

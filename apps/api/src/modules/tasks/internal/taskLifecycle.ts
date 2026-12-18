@@ -197,6 +197,7 @@ async function moveDirectSubtasksToFolder(
   targetFolderId: string | null,
   actorId: string,
   transaction: Transaction,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<void> {
   const subtasks = await TaskModel.findAll({
     where: { workspaceId, parentTaskId },
@@ -218,7 +219,12 @@ async function moveDirectSubtasksToFolder(
         subtask.id,
         actorId,
         'subtask.moved',
-        { oldFolderId: subtask.folderId, newFolderId: targetFolderId, parentTaskId },
+        {
+          oldFolderId: subtask.folderId,
+          newFolderId: targetFolderId,
+          parentTaskId,
+          ...(options?.auditMetadata ?? {}),
+        },
         transaction,
       ),
     ),
@@ -268,6 +274,7 @@ export async function createTaskInTransaction(
   input: CreateTaskInput,
   transaction: Transaction,
   assignmentMode: TaskAssignmentMode = 'assigned',
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<CreatedTaskResult> {
   const {
     workspaceId,
@@ -456,6 +463,7 @@ export async function createTaskInTransaction(
             code: requirement.code,
             title: requirement.title,
             url: requirement.url || null,
+            ...(options?.auditMetadata ?? {}),
           },
           transaction,
         ),
@@ -481,7 +489,7 @@ export async function createTaskInTransaction(
       parentTaskRecord.id,
       actorId,
       'task.reopened',
-      { reason: `Incomplete subtask "${title}" added` },
+      { reason: `Incomplete subtask "${title}" added`, ...(options?.auditMetadata ?? {}) },
       transaction,
     );
   }
@@ -511,6 +519,7 @@ export async function createTaskInTransaction(
             deliveryArea,
           }
         : {}),
+      ...(options?.auditMetadata ?? {}),
     },
     transaction,
   );
@@ -525,9 +534,13 @@ export async function createTaskInTransaction(
   };
 }
 
-export async function createTaskImpl(actorId: string, input: CreateTaskInput): Promise<Task> {
+export async function createTaskImpl(
+  actorId: string,
+  input: CreateTaskInput,
+  options?: { auditMetadata?: Record<string, unknown> },
+): Promise<Task> {
   const createdResult = await sequelize.transaction((transaction) =>
-    createTaskInTransaction(actorId, input, transaction),
+    createTaskInTransaction(actorId, input, transaction, 'assigned', options),
   );
 
   // Trigger 1: User di-assign task on creation
@@ -574,6 +587,7 @@ export async function completeQaReviewImpl(
   workspaceId: string,
   qaSubtaskId: string,
   approveSubtaskIds: string[],
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<{ qaSubtask: Task; approvedSubtasks: Task[] }> {
   const results = await sequelize.transaction(async (transaction) => {
     const qaSubtask = await TaskModel.findOne({
@@ -609,6 +623,7 @@ export async function completeQaReviewImpl(
           subtaskId,
           { status: 'done' },
           transaction,
+          options,
         ),
       );
     }
@@ -618,6 +633,7 @@ export async function completeQaReviewImpl(
       qaSubtaskId,
       { status: 'done' },
       transaction,
+      options,
     );
     return { approved, completed };
   });
@@ -931,7 +947,14 @@ async function updateTaskInTransaction(
   await task.save({ transaction });
 
   if (requiresSubtaskFolderMove) {
-    await moveDirectSubtasksToFolder(workspaceId, task.id, task.folderId, actorId, transaction);
+    await moveDirectSubtasksToFolder(
+      workspaceId,
+      task.id,
+      task.folderId,
+      actorId,
+      transaction,
+      options,
+    );
   }
 
   // Record Activity audit event for updates
@@ -1043,6 +1066,7 @@ export async function moveTaskImpl(
   workspaceId: string,
   taskId: string,
   input: MoveTaskInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
   return await sequelize.transaction(async (transaction) => {
     const task = await TaskModel.findOne({
@@ -1083,6 +1107,7 @@ export async function moveTaskImpl(
       input.targetFolderId,
       actorId,
       transaction,
+      options,
     );
 
     // Record Activity audit event for move
@@ -1091,7 +1116,7 @@ export async function moveTaskImpl(
       task.id,
       actorId,
       'task.moved',
-      { oldFolderId, newFolderId: input.targetFolderId },
+      { oldFolderId, newFolderId: input.targetFolderId, ...(options?.auditMetadata ?? {}) },
       transaction,
     );
 
@@ -1108,9 +1133,16 @@ export async function completeTaskImpl(
   workspaceId: string,
   taskId: string,
   input: CompleteTaskInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<Task> {
-  return updateTaskImpl(actorId, workspaceId, taskId, {
-    status: input.status,
-    reviewNotes: input.reviewNotes,
-  });
+  return updateTaskImpl(
+    actorId,
+    workspaceId,
+    taskId,
+    {
+      status: input.status,
+      reviewNotes: input.reviewNotes,
+    },
+    options,
+  );
 }

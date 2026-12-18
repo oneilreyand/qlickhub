@@ -440,6 +440,7 @@ class TaskDiscussionService {
     taskId: string,
     commentId: string,
     input: UpdateTaskCommentInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TaskComment> {
     const updated = await sequelize.transaction(async (transaction) => {
       await requireActiveMember(workspaceId, actorId, transaction);
@@ -490,7 +491,7 @@ class TaskDiscussionService {
           taskId,
           actorId,
           action: 'comment.edited',
-          metadataJson: { commentId: comment.id },
+          metadataJson: { commentId: comment.id, ...(options?.auditMetadata ?? {}) },
         },
         { transaction },
       );

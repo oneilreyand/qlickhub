@@ -154,6 +154,7 @@ export async function createTaskRelation(
   taskId: string,
   actorId: string,
   input: CreateTaskRelationInput,
+  options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<TaskRelation> {
   const source = await requireTask(workspaceId, taskId);
   if (input.targetTaskId === taskId) {
@@ -188,7 +189,12 @@ export async function createTaskRelation(
         taskId,
         actorId,
         `${source.parentTaskId ? 'subtask.' : 'task.'}relation_added`,
-        { relationId: created.id, type: input.type, targetTaskId: target.id },
+        {
+          relationId: created.id,
+          type: input.type,
+          targetTaskId: target.id,
+          ...(options?.auditMetadata ?? {}),
+        },
         transaction,
       );
       return created;

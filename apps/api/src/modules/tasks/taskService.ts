@@ -99,8 +99,12 @@ export class TaskService {
   /**
    * Creates a new task or subtask. Enforces active folder, policy rules, and records Activity audit event.
    */
-  async createTask(actorId: string, input: CreateTaskInput): Promise<Task> {
-    return createTaskImpl(actorId, input);
+  async createTask(
+    actorId: string,
+    input: CreateTaskInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<Task> {
+    return createTaskImpl(actorId, input, options);
   }
 
   /**
@@ -122,8 +126,9 @@ export class TaskService {
     workspaceId: string,
     qaSubtaskId: string,
     approveSubtaskIds: string[],
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<{ qaSubtask: Task; approvedSubtasks: Task[] }> {
-    return completeQaReviewImpl(actorId, workspaceId, qaSubtaskId, approveSubtaskIds);
+    return completeQaReviewImpl(actorId, workspaceId, qaSubtaskId, approveSubtaskIds, options);
   }
 
   /**
@@ -134,8 +139,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: MoveTaskInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return moveTaskImpl(actorId, workspaceId, taskId, input);
+    return moveTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 
   /**
@@ -146,8 +152,9 @@ export class TaskService {
     workspaceId: string,
     taskId: string,
     input: CompleteTaskInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Task> {
-    return completeTaskImpl(actorId, workspaceId, taskId, input);
+    return completeTaskImpl(actorId, workspaceId, taskId, input, options);
   }
 
   /** ADR-038: Developer/QA claims a matching open subtask atomically (409 when already taken). */

@@ -14,14 +14,41 @@ import {
   CreateBugSchema,
   ReopenBugSchema,
 } from './bug.js';
-import { TaskCommentHandoffKindSchema, TaskCommentSchema } from './comment.js';
+import {
+  TaskCommentHandoffKindSchema,
+  TaskCommentSchema,
+  UpdateTaskCommentSchema,
+} from './comment.js';
+import { DateStringSchema } from './dateFilter.js';
 import {
   FeatureReadinessConcernSeveritySchema,
   FeatureReadinessRecommendationSchema,
   FeatureReadinessReviewSchema,
 } from './featureReadiness.js';
 import type { McpRoleCapabilities } from './mcpRead.js';
-import { SubtaskAcceptanceChecksResponseSchema, TaskSchema, TaskStatusSchema } from './task.js';
+import {
+  CreateRequirementFindingClarificationSchema,
+  CreateRequirementFindingSchema,
+  CreateRequirementFindingStatusEventSchema,
+  CreateRequirementFindingTriagePositionSchema,
+  RequirementFindingSchema,
+} from './requirementFinding.js';
+import {
+  CompleteQaReviewSchema,
+  CompleteTaskSchema,
+  CreateTaskSchema,
+  DeliveryAreaSchema,
+  MoveTaskSchema,
+  SubtaskAcceptanceChecksResponseSchema,
+  TaskEffortSchema,
+  TaskPrioritySchema,
+  TaskSchema,
+  TaskStatusSchema,
+  UpdateTaskFieldsSchema,
+  UpdateTaskSchema,
+} from './task.js';
+import { CreateTaskLinkSchema, TaskLinkSchema, UpdateTaskLinkSchema } from './taskLink.js';
+import { CreateTaskRelationSchema, TaskRelationSchema } from './taskRelation.js';
 import {
   AddTestResultEvidenceSupplementInputSchema,
   CreateEvidenceLinkInputSchema,
@@ -32,6 +59,8 @@ import {
   MAX_EVIDENCE_LINKS,
   QaTestCycleSchema,
   RecordTestResultSchema,
+  RemindPoResponseSchema,
+  RemindPoSchema,
   TestCaseSchema,
   TestResultEvidenceLinkSchema,
   TestRunSchema,
@@ -421,11 +450,223 @@ export const MCP_P11_TOOL_VISIBILITY: ReadonlyArray<{
   isVisible: (caps: McpRoleCapabilities) => boolean;
 }> = [{ name: 'update_bug', isVisible: (c) => c.isQa || c.isLeader || c.isDeveloper }];
 
+/** Wave 2 P12 (`REQ-12`, `K10 = a`, `K6`): Task, Links & Readiness tools. */
+function applyZodIssues(parsed: z.SafeParseReturnType<unknown, unknown>, ctx: z.RefinementCtx) {
+  if (parsed.success) return;
+  for (const issue of parsed.error.issues) {
+    ctx.addIssue(issue);
+  }
+}
+
+export const McpCreateTaskInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    folderId: z.string().uuid().nullable().optional(),
+    title: z.string().trim().min(1, 'Task title is required').max(200),
+    description: z.string().max(5000).optional(),
+    status: TaskStatusSchema.optional().default('todo'),
+    priority: TaskPrioritySchema.optional().default('medium'),
+    startDate: DateStringSchema.nullable().optional(),
+    dueDate: DateStringSchema.nullable().optional(),
+    position: z.number().int().min(0).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    applyZodIssues(CreateTaskSchema.safeParse(data), ctx);
+  });
+export type McpCreateTaskInput = z.infer<typeof McpCreateTaskInputSchema>;
+export const McpCreateTaskResultSchema = TaskSchema;
+
+export const McpCreateSubtaskInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    parentTaskId: z.string().uuid(),
+    deliveryArea: DeliveryAreaSchema,
+    effort: TaskEffortSchema.nullable().optional(),
+    title: z.string().trim().min(1, 'Task title is required').max(200),
+    description: z.string().max(5000).optional(),
+    status: TaskStatusSchema.optional().default('todo'),
+    priority: TaskPrioritySchema.optional().default('medium'),
+    assigneeId: z.string().uuid().nullable().optional(),
+    startDate: DateStringSchema.nullable().optional(),
+    dueDate: DateStringSchema.nullable().optional(),
+    position: z.number().int().min(0).optional(),
+    requirementIds: z
+      .array(z.string().uuid())
+      .max(100)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'requirementIds must contain distinct Requirement IDs',
+      })
+      .optional(),
+    allowRoleMismatch: z.boolean().optional(),
+    roleMismatchReason: z.string().trim().min(10).max(500).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    applyZodIssues(CreateTaskSchema.safeParse(data), ctx);
+  });
+export type McpCreateSubtaskInput = z.infer<typeof McpCreateSubtaskInputSchema>;
+export const McpCreateSubtaskResultSchema = TaskSchema;
+
+const UPDATE_TASK_FIELD_KEYS = Object.keys(
+  UpdateTaskFieldsSchema.shape,
+) as Array<keyof typeof UpdateTaskFieldsSchema.shape>;
+
+export const McpUpdateTaskInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...UpdateTaskFieldsSchema.shape,
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (!UPDATE_TASK_FIELD_KEYS.some((key) => data[key] !== undefined)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one Task field must be provided.',
+      });
+      return;
+    }
+    const { workspaceId: _w, taskId: _t, ...fields } = data;
+    applyZodIssues(UpdateTaskSchema.safeParse(fields), ctx);
+  });
+export type McpUpdateTaskInput = z.infer<typeof McpUpdateTaskInputSchema>;
+export const McpUpdateTaskResultSchema = TaskSchema;
+
+export const McpMoveTaskInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...MoveTaskSchema.shape,
+  })
+  .strict();
+export type McpMoveTaskInput = z.infer<typeof McpMoveTaskInputSchema>;
+export const McpMoveTaskResultSchema = TaskSchema;
+
+export const McpCompleteTaskInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...CompleteTaskSchema.shape,
+  })
+  .strict();
+export type McpCompleteTaskInput = z.infer<typeof McpCompleteTaskInputSchema>;
+export const McpCompleteTaskResultSchema = TaskSchema;
+
+export const McpCompleteQaReviewInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...CompleteQaReviewSchema.shape,
+  })
+  .strict();
+export type McpCompleteQaReviewInput = z.infer<typeof McpCompleteQaReviewInputSchema>;
+export const McpCompleteQaReviewResultSchema = z.object({
+  qaSubtask: TaskSchema,
+  approvedSubtasks: z.array(TaskSchema),
+});
+export type McpCompleteQaReviewResult = z.infer<typeof McpCompleteQaReviewResultSchema>;
+
+export const McpUpdateCommentInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    commentId: z.string().uuid(),
+    ...UpdateTaskCommentSchema.shape,
+  })
+  .strict();
+export type McpUpdateCommentInput = z.infer<typeof McpUpdateCommentInputSchema>;
+export const McpUpdateCommentResultSchema = TaskCommentSchema;
+
+export const McpCreateTaskRelationInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...CreateTaskRelationSchema.shape,
+  })
+  .strict();
+export type McpCreateTaskRelationInput = z.infer<typeof McpCreateTaskRelationInputSchema>;
+export const McpCreateTaskRelationResultSchema = TaskRelationSchema;
+
+export const McpAddTaskLinkInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    ...CreateTaskLinkSchema.shape,
+  })
+  .strict();
+export type McpAddTaskLinkInput = z.infer<typeof McpAddTaskLinkInputSchema>;
+export const McpAddTaskLinkResultSchema = TaskLinkSchema;
+
+export const McpUpdateTaskLinkInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    linkId: z.string().uuid(),
+    ...UpdateTaskLinkSchema.shape,
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.title !== undefined ||
+      value.url !== undefined ||
+      value.linkType !== undefined ||
+      value.sortOrder !== undefined,
+    { message: 'At least one Task link field must be provided.' },
+  );
+export type McpUpdateTaskLinkInput = z.infer<typeof McpUpdateTaskLinkInputSchema>;
+export const McpUpdateTaskLinkResultSchema = TaskLinkSchema;
+
+export const McpCreateReadinessFindingInputSchema = CreateRequirementFindingSchema.strict();
+export type McpCreateReadinessFindingInput = z.infer<typeof McpCreateReadinessFindingInputSchema>;
+export const McpCreateReadinessFindingResultSchema = RequirementFindingSchema;
+
+export const McpClarifyReadinessFindingInputSchema =
+  CreateRequirementFindingClarificationSchema.strict();
+export type McpClarifyReadinessFindingInput = z.infer<typeof McpClarifyReadinessFindingInputSchema>;
+export const McpClarifyReadinessFindingResultSchema = RequirementFindingSchema;
+
+export const McpTriageReadinessFindingInputSchema =
+  CreateRequirementFindingTriagePositionSchema.strict();
+export type McpTriageReadinessFindingInput = z.infer<typeof McpTriageReadinessFindingInputSchema>;
+export const McpTriageReadinessFindingResultSchema = RequirementFindingSchema;
+
+export const McpResolveReadinessFindingInputSchema =
+  CreateRequirementFindingStatusEventSchema.strict();
+export type McpResolveReadinessFindingInput = z.infer<typeof McpResolveReadinessFindingInputSchema>;
+export const McpResolveReadinessFindingResultSchema = RequirementFindingSchema;
+
+export const McpRemindPoInputSchema = RemindPoSchema.strict();
+export type McpRemindPoInput = z.infer<typeof McpRemindPoInputSchema>;
+export const McpRemindPoResultSchema = RemindPoResponseSchema;
+
+export const MCP_P12_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'create_task', isVisible: (c) => c.isPlanner || c.isQa },
+  { name: 'create_subtask', isVisible: (c) => c.isPlanner },
+  { name: 'update_task', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'move_task', isVisible: (c) => c.isPlanner },
+  { name: 'complete_task', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'complete_qa_review', isVisible: (c) => c.isQa },
+  { name: 'update_comment', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'create_task_relation', isVisible: (c) => c.isPlanner },
+  { name: 'add_task_link', isVisible: (c) => c.isPlanner },
+  { name: 'update_task_link', isVisible: (c) => c.isPlanner },
+  { name: 'create_readiness_finding', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'clarify_readiness_finding', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'triage_readiness_finding', isVisible: (c) => c.isPlanner || c.isDeveloper || c.isQa },
+  { name: 'resolve_readiness_finding', isVisible: (c) => c.isPlanner },
+  { name: 'remind_po', isVisible: (c) => c.isPlanner || c.isQa },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
   ...MCP_KPI_DATA_TOOL_VISIBILITY,
   ...MCP_P11_TOOL_VISIBILITY,
+  ...MCP_P12_TOOL_VISIBILITY,
 ] as const;
 
 /**

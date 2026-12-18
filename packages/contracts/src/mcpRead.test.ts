@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
   deriveMcpRoleCapabilities,
+  McpGetAcceptanceChecksInputSchema,
   McpGetBugInputSchema,
   McpGetBugRetestHistoryInputSchema,
   McpGetBugTriageOptionsInputSchema,
+  McpGetFeatureHandoffsInputSchema,
+  McpGetFeatureReadinessInputSchema,
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
@@ -12,7 +15,10 @@ import {
   McpListBugActivityInputSchema,
   McpListBugsInputSchema,
   McpListMyBugsInputSchema,
+  McpListReadinessFindingsInputSchema,
   McpListSubtasksInputSchema,
+  McpListTaskLinksInputSchema,
+  McpListTasksInputSchema,
   McpListTestCaseVersionsInputSchema,
 } from './mcpRead.js';
 
@@ -161,5 +167,53 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       assert.equal(schema.safeParse({ workspaceId: wsId, bugId }).success, true);
       assert.equal(schema.safeParse({ workspaceId: wsId, bugId, extra: 1 }).success, false);
     }
+  });
+
+  test('P12 task, link, and readiness read contracts enforce strict inputs and date filters', () => {
+    const wsId = '11111111-1111-4111-8111-111111111111';
+    const taskId = '22222222-2222-4222-8222-222222222222';
+    const listParsed = McpListTasksInputSchema.parse({ workspaceId: wsId, rootOnly: true });
+    assert.equal(listParsed.page, 1);
+    assert.equal(listParsed.limit, 50);
+    assert.equal(
+      McpListTasksInputSchema.safeParse({
+        workspaceId: wsId,
+        startDate: '2026-12-20',
+        endDate: '2026-12-10',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpListTasksInputSchema.safeParse({ workspaceId: wsId, extra: true }).success,
+      false,
+    );
+
+    assert.equal(
+      McpGetAcceptanceChecksInputSchema.safeParse({ workspaceId: wsId, taskId }).success,
+      true,
+    );
+    assert.equal(
+      McpListTaskLinksInputSchema.safeParse({ workspaceId: wsId, taskId, extra: 1 }).success,
+      false,
+    );
+    assert.equal(
+      McpGetFeatureReadinessInputSchema.safeParse({ workspaceId: wsId, featureTaskId: taskId })
+        .success,
+      true,
+    );
+    assert.equal(
+      McpListReadinessFindingsInputSchema.safeParse({
+        workspaceId: wsId,
+        featureTaskId: taskId,
+        extra: 1,
+      }).success,
+      false,
+    );
+    const handoffs = McpGetFeatureHandoffsInputSchema.parse({
+      workspaceId: wsId,
+      featureTaskId: taskId,
+    });
+    assert.equal(handoffs.page, 1);
+    assert.equal(handoffs.limit, 20);
   });
 });
