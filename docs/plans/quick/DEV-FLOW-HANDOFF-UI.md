@@ -23,6 +23,7 @@ Audit dan rencana: Project qlickHub `plans/DEV_FLOW_AUDIT_PLAN.md` (DF-1, DF-2; 
   - `apps/web/src/components/ui/molecules/TaskCommentBox.tsx` + `__tests__/TaskCommentBox.test.tsx`, `apps/web/src/components/ui/molecules/SubtaskCommentBox.tsx`
   - `apps/web/src/components/ui/organisms/taskDetail/TaskDetailPageFrame.tsx`
   - `apps/web/e2e/specs/e2e-sdlc-flow.spec.ts`, `apps/web/e2e/specs/subtask-revision-context.spec.ts`
+  - `apps/web/e2e/specs/qa-page-work.spec.ts` (perbaikan test yang sudah merah di `main`, lihat Hasil)
   - `docs/plans/quick/DEV-FLOW-HANDOFF-UI.md`
 - Isi (DF-1):
   - Tahapan subtask menyebut pelakunya (Developer / QA menguji / disetujui QA) dan baris **Langkah berikutnya** sesuai status, dengan tombol "Selesai jika x/y ↓" yang menggulir ke daftar kriteria. "Mulai dikerjakan" tetap di baris ini.
@@ -68,4 +69,6 @@ Policy: `UI-001`, `UI-002`, `UI-004`, `UI-005`, `FLOW-001`, `SDLC-002`, `TEST-00
 - Lingkungan: salinan bersih `origin/main` @ `95b5d80c` + perubahan ini, Node 22, `npm ci` (Linux).
 - Quality review (§2A.H): reuse `Button`, `Input`, `Textarea`, `formatQaHandoffBody`, `trace.featureSubtasks`; logika serah-terima dipindah ke organism `SubtaskHandoffCard` (UI-004); state form di `SubtaskWorkView` dan import yang tak terpakai dihapus; mode padat `TaskCommentBox` dipakai ulang, bukan komponen baru.
 - PR dan tier: Tier 1 (`AI-020`, tanpa path `quality/tier2-paths.txt`); merge menunggu Owner.
+- CI E2E PR #252 merah karena `qa-page-work.spec.ts` C, yang **juga gagal di `main` @ `95b5d80c`** tanpa perubahan ini (dijalankan ulang lokal: 1 failed, 5 passed). Locator `getByText('Sedang diuji')` menemukan dua elemen (kartu "Info subtask QA" dan rail "Status uji"). Assertion kini dibatasi ke "Info subtask QA" (status subtask QA); tidak ada perubahan perilaku aplikasi.
+- E2E penuh `desktop-chromium` di branch ini sebelum perbaikan: 59 passed, 1 failed (test di atas).
 - Gap: verifikasi browser E4 (HP/tablet/desktop, Light/Dark) belum dijalankan; notifikasi QA (DF-3) di PR terpisah.
