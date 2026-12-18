@@ -1,30 +1,28 @@
 import React from 'react';
 import { FeaturePlanningStageBadge } from '../molecules/FeaturePlanningStageBadge';
-import { ChevronDown, ChevronRight, Folder, ChevronsUpDown, Flag, Plus } from 'lucide-react';
-import type {
-  Task,
-  FolderTreeNode,
-  TaskStatus,
-  ParentTaskDeliveryTrace,
-  DeliveryArea,
-} from '@qlick/contracts';
-import { Avatar } from '../atoms/Avatar';
+import { ChevronDown, ChevronRight, Folder, ChevronsUpDown, Plus } from 'lucide-react';
+import type { Task, FolderTreeNode, TaskStatus, ParentTaskDeliveryTrace } from '@qlick/contracts';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { ProgressBar } from '../atoms/ProgressBar';
 import { Skeleton } from '../atoms/Skeleton';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { DeliveryTraceSignal } from '../molecules/DeliveryTraceSignal';
 import { ReleaseReadinessSignal } from '../molecules/ReleaseReadinessSignal';
 import type { ReleaseReadinessStateMap } from '../../../lib/hooks/useReleaseReadinessMap';
 import { isReleaseRelevantStage } from '../../../lib/utils/featureStages';
+import { PicAvatarChip, PriorityFlag, SubtaskProgressInline } from './taskHub/taskHubDisplay';
+import {
+  AREA_BADGE_CLASSES,
+  AREA_SHORT,
+  buildFolderNameMap,
+  formatCompactDateRange,
+  getTaskPicInfo,
+  type TaskHubMemberInfo,
+} from './taskHub/taskHubUtils';
 
 export type TaskCollectionGroupBy = 'status' | 'folder' | 'priority';
 
-export interface TaskCollectionMemberInfo {
-  name: string;
-  role?: string;
-}
+export type TaskCollectionMemberInfo = TaskHubMemberInfo;
 
 export interface TaskDeliveryTraceRowState {
   trace: ParentTaskDeliveryTrace | null;
@@ -66,26 +64,6 @@ const priorityGroups: { priority: Task['priority']; label: string }[] = [
   { priority: 'medium', label: 'Prioritas Sedang' },
   { priority: 'low', label: 'Prioritas Rendah' },
 ];
-
-const AREA_SHORT: Record<DeliveryArea, string> = {
-  backend: 'BE',
-  frontend: 'FE',
-  mobile: 'MOB',
-  fullstack: 'FS',
-  qa: 'QA',
-};
-
-const AREA_BADGE_CLASSES: Record<DeliveryArea, string> = {
-  backend:
-    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-  frontend:
-    'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
-  qa: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-  mobile:
-    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
-  fullstack:
-    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
-};
 
 const GROUP_ACCENTS: Record<string, { dot: string; borderLeft: string; pill: string }> = {
   in_progress: {
@@ -141,21 +119,6 @@ const DEFAULT_GROUP_ACCENT = {
   pill: 'bg-stone-100 text-stone-700 ring-stone-200/80 dark:bg-stone-800 dark:text-stone-200 dark:ring-stone-700',
 };
 
-const SHORT_MONTHS_ID = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 function getGroupAccent(key: string) {
   return GROUP_ACCENTS[key] ?? DEFAULT_GROUP_ACCENT;
 }
@@ -177,168 +140,8 @@ function getStatusDotClass(status: TaskStatus) {
   }
 }
 
-function formatShortDateRange(startDate?: string | null, dueDate?: string | null): string | null {
-  const parse = (raw?: string | null) => {
-    if (!raw || !/^\d{4}-\d{2}-\d{2}/.test(raw)) return null;
-    const [y, m, d] = raw.slice(0, 10).split('-').map(Number);
-    if (!y || !m || !d || m < 1 || m > 12) return null;
-    return { y, m, d, label: `${String(d).padStart(2, '0')} ${SHORT_MONTHS_ID[m - 1]}` };
-  };
-
-  const s = parse(startDate);
-  const e = parse(dueDate);
-  if (s && e) {
-    if (s.y === e.y && s.m === e.m) {
-      return `${String(s.d).padStart(2, '0')}–${String(e.d).padStart(2, '0')} ${SHORT_MONTHS_ID[e.m - 1]}`;
-    }
-    return `${s.label}–${e.label}`;
-  }
-  if (e) return e.label;
-  if (s) return s.label;
-  return null;
-}
-
-function getPicInfo(
-  task: Task,
-  membersByUserId?: Record<string, TaskCollectionMemberInfo>,
-  preferAssigneeOnly = false,
-): { name: string; label: string } | null {
-  if (!membersByUserId) return null;
-  if (task.assigneeId && membersByUserId[task.assigneeId]) {
-    const name = membersByUserId[task.assigneeId].name;
-    return { name, label: `PIC: ${name}` };
-  }
-  if (!preferAssigneeOnly && task.reporterId && membersByUserId[task.reporterId]) {
-    const name = membersByUserId[task.reporterId].name;
-    return { name, label: `Pelapor: ${name}` };
-  }
-  return null;
-}
-
-function renderPicCell(pic: { name: string; label: string } | null, showName = false) {
-  if (!pic) {
-    return (
-      <span className="text-xs text-stone-400 dark:text-stone-500" title="Belum ada PIC">
-        —
-      </span>
-    );
-  }
-
-  return (
-    <span className="inline-flex min-w-0 items-center gap-1.5" title={pic.label}>
-      <Avatar
-        name={pic.name}
-        size="xs"
-        className="bg-stone-200/90 text-stone-700 shadow-none ring-1 ring-white dark:bg-stone-700 dark:text-stone-100 dark:ring-stone-900"
-      />
-      {showName ? (
-        <span className="max-w-[100px] truncate text-xs font-medium text-stone-700 dark:text-stone-300">
-          {pic.name}
-        </span>
-      ) : (
-        <span className="sr-only">{pic.label}</span>
-      )}
-    </span>
-  );
-}
-
 function isActivationKey(event: React.KeyboardEvent) {
   return event.key === 'Enter' || event.key === ' ';
-}
-
-function getPriorityInline(priority: Task['priority']) {
-  switch (priority) {
-    case 'urgent':
-      return (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-rose-600 dark:text-rose-400">
-          <Flag className="h-3 w-3 fill-rose-500 text-rose-500" aria-hidden="true" />
-          Mendesak
-        </span>
-      );
-    case 'high':
-      return (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-rose-600 dark:text-rose-400">
-          <Flag className="h-3 w-3 fill-rose-500 text-rose-500" aria-hidden="true" />
-          Tinggi
-        </span>
-      );
-    case 'medium':
-      return (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-amber-600 dark:text-amber-400">
-          <Flag className="h-3 w-3 fill-amber-400 text-amber-500" aria-hidden="true" />
-          Sedang
-        </span>
-      );
-    case 'low':
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-stone-500 dark:text-stone-400">
-          <Flag className="h-3 w-3 fill-stone-400/70 text-stone-400" aria-hidden="true" />
-          Rendah
-        </span>
-      );
-  }
-}
-
-function buildFolderMap(nodes: FolderTreeNode[]): Map<string, string> {
-  const map = new Map<string, string>();
-  function traverse(items: FolderTreeNode[]) {
-    for (const item of items) {
-      map.set(item.id, item.name);
-      if (item.children && item.children.length > 0) {
-        traverse(item.children);
-      }
-    }
-  }
-  traverse(nodes);
-  return map;
-}
-
-function buildAreaTooltip(summary?: Task['subtaskSummary']): string {
-  if (!summary) return '';
-  const parts: string[] = [];
-  if (summary.areas.backend.total > 0) {
-    parts.push(`BE ${summary.areas.backend.completed}/${summary.areas.backend.total}`);
-  }
-  if (summary.areas.frontend.total > 0) {
-    parts.push(`FE ${summary.areas.frontend.completed}/${summary.areas.frontend.total}`);
-  }
-  if (summary.areas.mobile.total > 0) {
-    parts.push(`MOB ${summary.areas.mobile.completed}/${summary.areas.mobile.total}`);
-  }
-  if (summary.areas.fullstack.total > 0) {
-    parts.push(`FS ${summary.areas.fullstack.completed}/${summary.areas.fullstack.total}`);
-  }
-  if (summary.areas.qa.total > 0) {
-    parts.push(`QA ${summary.areas.qa.completed}/${summary.areas.qa.total}`);
-  }
-  return parts.join(' · ');
-}
-
-function renderSubtaskSummary(summary?: Task['subtaskSummary']) {
-  if (!summary || summary.total === 0) return null;
-  const pct = Math.round((summary.completed / summary.total) * 100);
-  const progressVariant = pct > 0 ? 'emerald' : 'neutral';
-  const areaTooltip = buildAreaTooltip(summary);
-
-  return (
-    <div
-      className="flex min-w-[132px] items-center gap-2 whitespace-nowrap"
-      title={areaTooltip || `${summary.completed} dari ${summary.total} subtask selesai`}
-    >
-      <ProgressBar
-        value={summary.completed}
-        max={summary.total}
-        showPercentage={false}
-        variant={progressVariant}
-        size="sm"
-        className="w-16 shrink-0"
-      />
-      <span className="font-mono text-[11px] font-semibold text-stone-600 dark:text-stone-300">
-        {summary.completed}/{summary.total} ({pct}%)
-      </span>
-    </div>
-  );
 }
 
 export const TaskCollection: React.FC<TaskCollectionProps> = ({
@@ -359,7 +162,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
   onCollapsedGroupsChange,
   onSelect,
 }) => {
-  const folderMap = React.useMemo(() => buildFolderMap(folders), [folders]);
+  const folderMap = React.useMemo(() => buildFolderNameMap(folders), [folders]);
   const [internalGroupBy, setInternalGroupBy] = React.useState<TaskCollectionGroupBy>('status');
   const [internalCollapsedGroups, setInternalCollapsedGroups] = React.useState<Set<string>>(
     new Set(),
@@ -645,8 +448,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           : 'Tanpa Folder';
                         const nestedSubtasks = task.subtasks ?? [];
                         const isNestedExpanded = expandedFeatureIds.has(task.id);
-                        const pic = getPicInfo(task, membersByUserId);
-                        const shortRange = formatShortDateRange(task.startDate, task.dueDate);
+                        const pic = getTaskPicInfo(task, membersByUserId);
+                        const shortRange = formatCompactDateRange(task.startDate, task.dueDate);
                         return (
                           <div
                             key={task.id}
@@ -687,11 +490,11 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                   <FeaturePlanningStageBadge task={task} />
                                 </div>
                               </div>
-                              {pic && renderPicCell(pic)}
+                              {pic && <PicAvatarChip pic={pic} />}
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              {getPriorityInline(task.priority)}
+                              <PriorityFlag priority={task.priority} />
                               {shortRange && (
                                 <span className="text-xs font-medium text-stone-600 dark:text-stone-300">
                                   {shortRange}
@@ -700,7 +503,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                             </div>
 
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              {renderSubtaskSummary(task.subtaskSummary)}
+                              <SubtaskProgressInline summary={task.subtaskSummary} />
                               {renderFeatureStatusCell(task)}
                             </div>
 
@@ -894,8 +697,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           const folderName = task.folderId ? folderMap.get(task.folderId) : null;
                           const nestedSubtasks = task.subtasks ?? [];
                           const isNestedExpanded = expandedFeatureIds.has(task.id);
-                          const pic = getPicInfo(task, membersByUserId);
-                          const shortRange = formatShortDateRange(task.startDate, task.dueDate);
+                          const pic = getTaskPicInfo(task, membersByUserId);
+                          const shortRange = formatCompactDateRange(task.startDate, task.dueDate);
                           const showAddSubtaskRow = Boolean(
                             canCreateFeature && onOpenSubtaskCreate,
                           );
@@ -963,10 +766,10 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 <FeaturePlanningStageBadge task={task} />
                               </td>
                               <td className="py-3 px-2.5 text-center whitespace-nowrap">
-                                {renderPicCell(pic)}
+                                <PicAvatarChip pic={pic} />
                               </td>
                               <td className="py-3 px-2.5 whitespace-nowrap">
-                                {getPriorityInline(task.priority)}
+                                <PriorityFlag priority={task.priority} />
                               </td>
                               <td className="py-3 px-2.5 text-xs font-medium text-stone-600 dark:text-stone-300 whitespace-nowrap">
                                 {shortRange || (
@@ -974,14 +777,31 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 )}
                               </td>
                               <td className="py-3 px-2.5 whitespace-nowrap">
-                                {renderSubtaskSummary(task.subtaskSummary) ?? (
+                                {task.subtaskSummary && task.subtaskSummary.total > 0 ? (
+                                  <SubtaskProgressInline summary={task.subtaskSummary} />
+                                ) : (
                                   <span className="text-xs text-stone-400 dark:text-stone-500">
                                     —
                                   </span>
                                 )}
                               </td>
                               <td className="py-3 pl-2.5 pr-4 whitespace-nowrap">
-                                {renderFeatureStatusCell(task)}
+                                <div className="flex items-center justify-between gap-2">
+                                  {renderFeatureStatusCell(task)}
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Lihat detail ${task.title}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      onSelect(task);
+                                    }}
+                                    className="min-h-7 h-7 w-7 shrink-0 rounded-lg p-0 text-stone-400 hover:text-stone-900 dark:text-stone-500 dark:hover:text-white"
+                                  >
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -993,8 +813,8 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                           const childRows = nestedSubtasks.map((sub, subIndex) => {
                             const isLastItem =
                               subIndex === nestedSubtasks.length - 1 && !showAddSubtaskRow;
-                            const subPic = getPicInfo(sub, membersByUserId, true);
-                            const subRange = formatShortDateRange(sub.startDate, sub.dueDate);
+                            const subPic = getTaskPicInfo(sub, membersByUserId, true);
+                            const subRange = formatCompactDateRange(sub.startDate, sub.dueDate);
                             return (
                               <tr
                                 key={`nested-${sub.id}`}
@@ -1038,10 +858,10 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 </td>
                                 <td className="py-2 px-2.5" />
                                 <td className="py-2 px-2.5 text-center whitespace-nowrap">
-                                  {renderPicCell(subPic)}
+                                  <PicAvatarChip pic={subPic} />
                                 </td>
                                 <td className="py-2 px-2.5 whitespace-nowrap">
-                                  {getPriorityInline(sub.priority)}
+                                  <PriorityFlag priority={sub.priority} />
                                 </td>
                                 <td className="py-2 px-2.5 text-xs font-medium text-stone-500 dark:text-stone-400 whitespace-nowrap">
                                   {subRange || (

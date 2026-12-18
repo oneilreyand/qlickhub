@@ -64,6 +64,8 @@ export const taskService = {
       if (query.rootOnly !== undefined) params.rootOnly = String(query.rootOnly);
       if (query.myTasksOnly !== undefined) params.myTasksOnly = String(query.myTasksOnly);
       if (query.parentTaskId) params.parentTaskId = query.parentTaskId;
+      if (query.includeSubtasks !== undefined)
+        params.includeSubtasks = String(query.includeSubtasks);
       if (query.includeSubtaskSummary !== undefined)
         params.includeSubtaskSummary = String(query.includeSubtaskSummary);
       if (query.status) {

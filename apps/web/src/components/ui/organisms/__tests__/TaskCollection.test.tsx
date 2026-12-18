@@ -315,6 +315,11 @@ describe('TaskCollection Organism', () => {
     // Planner sees "+ Tambah subtask baru..." linked to Feature Task stage
     fireEvent.click(within(desktopRegion).getByRole('button', { name: /Tambah subtask baru/i }));
     expect(onOpenSubtaskCreate).toHaveBeenCalledWith(feature);
+
+    // Desktop row exposes focusable detail button for keyboard & E2E parity
+    expect(
+      within(desktopRegion).getByRole('button', { name: 'Lihat detail Design Wireframes' }),
+    ).toBeInTheDocument();
   });
 
   it('shows quick-add Feature controls only for planners and forwards prefilled title', () => {
