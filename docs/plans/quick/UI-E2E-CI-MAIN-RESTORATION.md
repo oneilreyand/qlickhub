@@ -53,6 +53,6 @@ Status yang diizinkan: Draft, Menunggu persetujuan, Disetujui, Selesai, Blocked.
   - `npm run docs:check` — exit 0 — `Documentation governance passed.`
   - `npm run docs:completeness` — exit 0 — `68 gap (DS-R01=59, DS-R03=9); 68 sudah di baseline, 0 baru, 2 sudah beres.`
   - `npx --prefix apps/web playwright test --config=apps/web/e2e/playwright.config.ts --list browser-coverage-taskhub-brief.spec.ts feature-planning.spec.ts e2e-sdlc-flow.spec.ts` — exit 0 — `Total: 12 tests in 3 files`
-  - `npm run build:web` — exit 0 — built in 3.90s
-- PR dan tier: Tier 1 (tidak menyentuh path di `quality/tier2-paths.txt`).
+  - `npm run build:web` — exit 0 — built in 3.90s (dan follow-up deduplikasi tombol `Lihat detail` pasca-merge PR `#245` + `#247`: `TaskCollection.test.tsx` + `Checkbox.test.tsx` 2 files / 12 passed, built in 6.03s)
+- PR dan tier: PR `#247` + follow-up deduplikasi `TaskCollection.tsx` — Tier 1 (tidak menyentuh path di `quality/tier2-paths.txt`).
 - Gap: Menunggu hasil eksekusi penuh Playwright + PostgreSQL di CI GitHub Actions PR setelah push.
