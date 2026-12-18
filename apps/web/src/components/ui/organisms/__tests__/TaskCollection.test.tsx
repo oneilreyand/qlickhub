@@ -156,6 +156,21 @@ describe('TaskCollection Organism', () => {
     expect(screen.getAllByText('Design Wireframes').length).toBeGreaterThanOrEqual(1);
   });
 
+  it('renders an accessible desktop row detail button for each Feature', () => {
+    const onSelect = vi.fn();
+    render(
+      <TaskCollection tasks={[mockTasks[0]]} folders={[]} isLoading={false} onSelect={onSelect} />,
+    );
+
+    const desktopDetailButton = screen.getByRole('button', {
+      name: 'Lihat detail Design Wireframes',
+    });
+    expect(desktopDetailButton).toBeInTheDocument();
+    fireEvent.click(desktopDetailButton);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(mockTasks[0]);
+  });
+
   it('switches Group By between Status, Folder, and Prioritas and expands nested subtasks', () => {
     const onSelect = vi.fn();
     const nestedChild: Task = {

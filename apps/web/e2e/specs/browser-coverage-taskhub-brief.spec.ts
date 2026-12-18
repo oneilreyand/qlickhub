@@ -18,6 +18,7 @@ interface TaskHubBriefFixture {
   todoFeature: { id: string; title: string };
   doneFeature: { id: string; title: string };
   unfiledFeature: { id: string; title: string };
+  ownerOnlyFeature: { id: string; title: string };
 }
 
 let fixture: TaskHubBriefFixture;
@@ -27,7 +28,7 @@ test.beforeAll(async () => {
   const password = 'TaskHubBriefE2e123!';
   const passwordHash = await bcrypt.hash(password, 10);
 
-  const [po, dev] = await Promise.all([
+  const [po, dev, owner] = await Promise.all([
     UserModel.create({
       email: `th-brief-po-${stamp}@example.test`,
       name: 'TaskHub Brief PO',
@@ -42,6 +43,13 @@ test.beforeAll(async () => {
       passwordHash,
       onboardingCompletedAt: new Date(),
     }),
+    UserModel.create({
+      email: `th-brief-owner-${stamp}@example.test`,
+      name: 'TaskHub Brief Owner',
+      role: 'owner',
+      passwordHash,
+      onboardingCompletedAt: new Date(),
+    }),
   ]);
 
   const workspace = await WorkspaceModel.create({
@@ -53,6 +61,7 @@ test.beforeAll(async () => {
   await WorkspaceMemberModel.bulkCreate([
     { workspaceId: workspace.id, userId: po.id, role: 'po' },
     { workspaceId: workspace.id, userId: dev.id, role: 'dev' },
+    { workspaceId: workspace.id, userId: owner.id, role: 'owner' },
   ]);
 
   const devMember = await WorkspaceMemberModel.findOne({
@@ -121,6 +130,17 @@ test.beforeAll(async () => {
     position: 0,
   });
 
+  const ownerOnlyFeature = await TaskModel.create({
+    workspaceId: workspace.id,
+    folderId: folder.id,
+    title: 'Fitur Khusus Owner Lain',
+    description: 'Feature milik owner tanpa keterlibatan PO atau dev.',
+    status: 'todo',
+    priority: 'low',
+    reporterId: owner.id,
+    position: 3,
+  });
+
   fixture = {
     password,
     workspace: { id: workspace.id, name: workspace.name },
@@ -130,6 +150,7 @@ test.beforeAll(async () => {
     todoFeature: { id: todoFeature.id, title: todoFeature.title },
     doneFeature: { id: doneFeature.id, title: doneFeature.title },
     unfiledFeature: { id: unfiledFeature.id, title: unfiledFeature.title },
+    ownerOnlyFeature: { id: ownerOnlyFeature.id, title: ownerOnlyFeature.title },
   };
 });
 
@@ -217,17 +238,41 @@ test('C08 C09 C10 Task Hub status, involvement, and unfiled folder filters persi
     page.getByText(fixture.unfiledFeature.title).and(page.locator(':visible')).first(),
   ).toBeVisible();
 
-  // C09: Switch to Developer -> filter "Melibatkan Saya" shows only the Feature with dev's subtask.
+  // C09 (PO): Filter "Melibatkan Saya" hides uninvolved Owner's Feature and persists across reload.
+  await page.goto('/work?tab=tasks');
+  await expect(
+    page.getByText(fixture.todoFeature.title).and(page.locator(':visible')).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText(fixture.ownerOnlyFeature.title).and(page.locator(':visible')).first(),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filter Feature yang melibatkan saya' }).click();
+  await expect(page).toHaveURL(/involvement=mine/);
+  await expect(
+    page.getByText(fixture.todoFeature.title).and(page.locator(':visible')).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText(fixture.ownerOnlyFeature.title).and(page.locator(':visible')),
+  ).toHaveCount(0);
+
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Filter Feature yang melibatkan saya' }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page.getByText(fixture.todoFeature.title).and(page.locator(':visible')).first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText(fixture.ownerOnlyFeature.title).and(page.locator(':visible')),
+  ).toHaveCount(0);
+
+  // C09 (Dev + AUTH-013): Dev only receives Features with dev's subtask and keeps them under "Melibatkan Saya".
   await page.goto('about:blank');
   await page.context().clearCookies();
   await login(page, fixture.dev.email);
   await page.goto('/work?tab=tasks');
 
-  await expect(
-    page.getByText(fixture.todoFeature.title).and(page.locator(':visible')).first(),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Filter Feature yang melibatkan saya' }).click();
-  await expect(page).toHaveURL(/involvement=mine/);
   await expect(
     page.getByText(fixture.unfiledFeature.title).and(page.locator(':visible')).first(),
   ).toBeVisible();
@@ -235,8 +280,14 @@ test('C08 C09 C10 Task Hub status, involvement, and unfiled folder filters persi
     page.getByText(fixture.todoFeature.title).and(page.locator(':visible')),
   ).toHaveCount(0);
   await expect(
-    page.getByText(fixture.doneFeature.title).and(page.locator(':visible')),
+    page.getByText(fixture.ownerOnlyFeature.title).and(page.locator(':visible')),
   ).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Filter Feature yang melibatkan saya' }).click();
+  await expect(page).toHaveURL(/involvement=mine/);
+  await expect(
+    page.getByText(fixture.unfiledFeature.title).and(page.locator(':visible')).first(),
+  ).toBeVisible();
 
   await page.reload();
   await expect(
@@ -245,9 +296,6 @@ test('C08 C09 C10 Task Hub status, involvement, and unfiled folder filters persi
   await expect(
     page.getByText(fixture.unfiledFeature.title).and(page.locator(':visible')).first(),
   ).toBeVisible();
-  await expect(
-    page.getByText(fixture.todoFeature.title).and(page.locator(':visible')),
-  ).toHaveCount(0);
 });
 
 test('D02 Product Owner edits, approves, and persists Product Brief on the PRD stage', async ({

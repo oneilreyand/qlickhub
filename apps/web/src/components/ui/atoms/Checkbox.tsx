@@ -29,18 +29,19 @@ export const Checkbox: React.FC<CheckboxProps> = ({
         className,
       )}
     >
-      <div className="relative shrink-0">
+      <div className="relative h-5 w-5 shrink-0">
         <input
           type="checkbox"
           id={checkboxId}
           checked={checked}
           onChange={onChange}
           disabled={disabled}
-          className="peer sr-only"
+          className="peer absolute inset-0 z-10 m-0 h-full w-full cursor-pointer appearance-none opacity-0 disabled:cursor-not-allowed"
           {...props}
         />
         <div
-          className={`grid h-5 w-5 place-items-center rounded-md border transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-stone-900 dark:peer-focus-visible:outline-brand-500 ${
+          aria-hidden="true"
+          className={`pointer-events-none grid h-5 w-5 place-items-center rounded-md border transition-all peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-stone-900 dark:peer-focus-visible:outline-brand-500 ${
             checked
               ? 'border-[#B1E743] bg-[#B1E743] text-[#141413] dark:border-[#B1E743] dark:bg-[#B1E743] dark:text-[#141413]'
               : 'border-stone-300 bg-white hover:border-stone-400 dark:border-stone-700 dark:bg-stone-900 dark:hover:border-stone-600'
