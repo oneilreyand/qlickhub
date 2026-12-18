@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 41 P1b+P2+P3+P6+P7+P8a+P8b+P11 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 61 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -363,13 +363,23 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         assert.deepEqual(names, [
           'add_bug_evidence_link',
           'add_comment',
+          'add_task_link',
           'check_assignment_conflict',
+          'clarify_readiness_finding',
+          'complete_task',
           'create_bug',
+          'create_readiness_finding',
+          'create_subtask',
+          'create_task',
+          'create_task_relation',
           'find_available_assignees',
+          'get_acceptance_checks',
           'get_bug',
           'get_bug_retest_history',
           'get_bug_triage_options',
           'get_feature',
+          'get_feature_handoffs',
+          'get_feature_readiness',
           'get_feature_spec',
           'get_leader_digest',
           'get_leader_pipeline',
@@ -389,19 +399,29 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'list_my_bugs',
           'list_my_planner_workspaces',
           'list_my_workspaces',
+          'list_readiness_findings',
           'list_subtasks',
+          'list_task_links',
           'list_task_relations',
+          'list_tasks',
           'mark_acceptance_check',
+          'move_task',
           'open_blocker',
           'preview_groomed_feature',
           'publish_feature',
           'reassign_subtask',
           'release_subtask',
+          'remind_po',
           'reopen_bug',
           'resolve_blocker',
+          'resolve_readiness_finding',
           'triage_bug',
+          'triage_readiness_finding',
           'update_bug',
+          'update_comment',
           'update_subtask_status',
+          'update_task',
+          'update_task_link',
         ]);
 
         const profile = parseToolJson<{ id: string; name: string; email: string }>(
@@ -464,11 +484,17 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
       assert.deepEqual(names, [
         'add_comment',
         'claim_subtask',
+        'clarify_readiness_finding',
+        'complete_task',
         'create_bug',
+        'create_readiness_finding',
+        'get_acceptance_checks',
         'get_bug',
         'get_bug_retest_history',
         'get_developer_readiness',
         'get_feature',
+        'get_feature_handoffs',
+        'get_feature_readiness',
         'get_my_profile',
         'get_my_work_queue',
         'get_my_work_report',
@@ -481,15 +507,21 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'list_comments',
         'list_my_bugs',
         'list_my_workspaces',
+        'list_readiness_findings',
         'list_subtasks',
+        'list_task_links',
         'list_task_relations',
+        'list_tasks',
         'mark_acceptance_check',
         'open_blocker',
         'record_bug_resolution',
         'resolve_blocker',
         'submit_readiness_review',
+        'triage_readiness_finding',
         'update_bug',
+        'update_comment',
         'update_subtask_status',
+        'update_task',
       ]);
 
       const workspaces = parseToolJson<Array<{ id: string; name: string; role: string }>>(

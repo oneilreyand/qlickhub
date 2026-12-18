@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P12",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/featureReadiness/requirementFindingService.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP11BugReadWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP12Unit.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpReadToolRegistrations.ts",
+    "apps/api/src/modules/mcp/mcpServerFactory.ts",
+    "apps/api/src/modules/mcp/mcpWriteService.ts",
+    "apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts",
+    "apps/api/src/modules/tasks/internal/taskLifecycle.ts",
+    "apps/api/src/modules/tasks/internal/taskRelations.ts",
+    "apps/api/src/modules/tasks/taskDiscussionService.ts",
+    "apps/api/src/modules/tasks/taskLinkService.ts",
+    "apps/api/src/modules/tasks/taskService.ts",
+    "apps/api/src/modules/testManagement/testManagementService.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-12.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P12_TASK_READINESS_2026-12-18.md",
+    "packages/contracts/src/mcpRead.test.ts",
+    "packages/contracts/src/mcpRead.ts",
+    "packages/contracts/src/mcpWrite.test.ts",
+    "packages/contracts/src/mcpWrite.ts",
+    "packages/contracts/src/task.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P12.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P12_TASK_READINESS_2026-12-18.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

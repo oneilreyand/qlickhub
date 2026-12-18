@@ -1,4 +1,4 @@
-import { TaskModel, TaskLinkModel } from '../../db/models/index.js';
+import { TaskActivityModel, TaskLinkModel, TaskModel } from '../../db/models/index.js';
 import { sequelize } from '../../db/sequelize.js';
 import type { CreateTaskLinkInput, TaskLink, UpdateTaskLinkInput } from '@qlick/contracts';
 import { iso } from '../../utils/dateUtils.js';
@@ -56,6 +56,7 @@ export const taskLinkService = {
     taskId: string,
     input: CreateTaskLinkInput,
     createdBy?: string | null,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TaskLink> {
     const task = await TaskModel.findOne({ where: { id: taskId, workspaceId } });
     if (!task) throw new TaskNotFoundError();
@@ -68,14 +69,34 @@ export const taskLinkService = {
       sortOrder = typeof maxOrder === 'number' ? maxOrder + 10 : 0;
     }
 
-    const created = await TaskLinkModel.create({
-      workspaceId,
-      taskId,
-      title: input.title,
-      url: input.url,
-      linkType: input.linkType ?? 'other',
-      sortOrder,
-      createdBy: createdBy ?? null,
+    const created = await sequelize.transaction(async (transaction) => {
+      const row = await TaskLinkModel.create(
+        {
+          workspaceId,
+          taskId,
+          title: input.title,
+          url: input.url,
+          linkType: input.linkType ?? 'other',
+          sortOrder,
+          createdBy: createdBy ?? null,
+        },
+        { transaction },
+      );
+
+      if (options?.auditMetadata) {
+        await TaskActivityModel.create(
+          {
+            workspaceId,
+            taskId,
+            actorId: createdBy ?? null,
+            action: 'task.link_added',
+            metadataJson: { linkId: row.id, linkType: row.linkType, ...options.auditMetadata },
+          },
+          { transaction },
+        );
+      }
+
+      return row;
     });
 
     return toContract(created);
@@ -86,19 +107,39 @@ export const taskLinkService = {
     taskId: string,
     linkId: string,
     input: UpdateTaskLinkInput,
+    options?: { actorId?: string; auditMetadata?: Record<string, unknown> },
   ): Promise<TaskLink> {
-    const link = await TaskLinkModel.findOne({
-      where: { id: linkId, workspaceId, taskId },
+    const saved = await sequelize.transaction(async (transaction) => {
+      const link = await TaskLinkModel.findOne({
+        where: { id: linkId, workspaceId, taskId },
+        transaction,
+      });
+      if (!link) throw new TaskLinkNotFoundError();
+
+      if (input.title !== undefined) link.title = input.title;
+      if (input.url !== undefined) link.url = input.url;
+      if (input.linkType !== undefined) link.linkType = input.linkType;
+      if (input.sortOrder !== undefined) link.sortOrder = input.sortOrder;
+
+      await link.save({ transaction });
+
+      if (options?.auditMetadata) {
+        await TaskActivityModel.create(
+          {
+            workspaceId,
+            taskId,
+            actorId: options.actorId ?? null,
+            action: 'task.link_updated',
+            metadataJson: { linkId: link.id, linkType: link.linkType, ...options.auditMetadata },
+          },
+          { transaction },
+        );
+      }
+
+      return link;
     });
-    if (!link) throw new TaskLinkNotFoundError();
 
-    if (input.title !== undefined) link.title = input.title;
-    if (input.url !== undefined) link.url = input.url;
-    if (input.linkType !== undefined) link.linkType = input.linkType;
-    if (input.sortOrder !== undefined) link.sortOrder = input.sortOrder;
-
-    await link.save();
-    return toContract(link);
+    return toContract(saved);
   },
 
   async deleteTaskLink(workspaceId: string, taskId: string, linkId: string): Promise<void> {

@@ -1,49 +1,74 @@
 import {
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
   McpClaimSubtaskInputSchema,
+  McpClarifyReadinessFindingInputSchema,
+  McpCompleteQaReviewInputSchema,
+  McpCompleteTaskInputSchema,
   McpCreateBugInputSchema,
   McpCreateQaTestCycleInputSchema,
+  McpCreateReadinessFindingInputSchema,
+  McpCreateSubtaskInputSchema,
+  McpCreateTaskInputSchema,
+  McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
-  McpUpdateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
   McpRecordBugResolutionInputSchema,
   McpRecordBugRetestInputSchema,
   McpRecordTestResultInputSchema,
   McpReleaseSubtaskInputSchema,
+  McpRemindPoInputSchema,
   McpReopenBugInputSchema,
   McpResolveBlockerInputSchema,
+  McpResolveReadinessFindingInputSchema,
   McpStartBugRetestRunInputSchema,
   McpStartTestRunInputSchema,
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
+  McpTriageReadinessFindingInputSchema,
   McpUpdateBugInputSchema,
+  McpUpdateCommentInputSchema,
   McpUpdateSubtaskStatusInputSchema,
+  McpUpdateTaskInputSchema,
+  McpUpdateTaskLinkInputSchema,
+  McpUpdateTestCaseInputSchema,
   type BugEvidenceLink,
   type BugResolutionEvent,
   type BugRetestAttempt,
   type BugRetestRun,
   type BugWithContext,
   type FeatureReadinessReview,
+  type McpCompleteQaReviewResult,
   type QaTestCycle,
+  type RemindPoResponse,
+  type RequirementFinding,
   type SubtaskAcceptanceChecksResponse,
   type Task,
   type TaskBlocker,
   type TaskComment,
+  type TaskLink,
+  type TaskRelation,
   type TestCase,
   type TestResultEvidenceLink,
   type TestRun,
   type TriageBugInput,
 } from '@qlick/contracts';
 import { TaskModel } from '../../db/models/index.js';
+import { assertCanManageTaskLinks } from '../../policies/taskLinkPolicy.js';
+import { isPlanner } from '../../policies/shared.js';
 import { bugService } from '../bugs/bugService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
+import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
 import { openTaskBlocker, resolveTaskBlocker } from '../tasks/internal/taskBlockers.js';
+import { createTaskRelation } from '../tasks/internal/taskRelations.js';
 import { taskAcceptanceCheckService } from '../tasks/taskAcceptanceCheckService.js';
 import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
+import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
 import {
@@ -459,6 +484,270 @@ export async function updateBugMcp(
   await assertWorkspaceActive(input.workspaceId, actorId);
 
   return bugService.updateBug(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function createTaskMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Task> {
+  const input = parseOrBadRequest(McpCreateTaskInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!['owner', 'admin', 'po', 'qa'].includes(membership.role)) {
+    throw new Error('FORBIDDEN: Only Owner, Admin, Product Owner, or QA may create Features.');
+  }
+
+  return taskService.createTask(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function createSubtaskMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Task> {
+  const input = parseOrBadRequest(McpCreateSubtaskInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may create Subtasks.');
+  }
+
+  return taskService.createTask(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function updateTaskMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Task> {
+  const input = parseOrBadRequest(McpUpdateTaskInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  const { workspaceId, taskId, ...fields } = input;
+
+  return taskService.updateTask(actorId, workspaceId, taskId, fields, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function moveTaskMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Task> {
+  const input = parseOrBadRequest(McpMoveTaskInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may move tasks between folders.');
+  }
+
+  return taskService.moveTask(
+    actorId,
+    input.workspaceId,
+    input.taskId,
+    { targetFolderId: input.targetFolderId, position: input.position },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function completeTaskMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Task> {
+  const input = parseOrBadRequest(McpCompleteTaskInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return taskService.completeTask(
+    actorId,
+    input.workspaceId,
+    input.taskId,
+    { status: input.status, reviewNotes: input.reviewNotes },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function completeQaReviewMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<McpCompleteQaReviewResult> {
+  const input = parseOrBadRequest(McpCompleteQaReviewInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (membership.role !== 'qa') {
+    throw new Error('FORBIDDEN: Only a QA member may complete a QA review.');
+  }
+
+  return taskService.completeQaReview(
+    actorId,
+    input.workspaceId,
+    input.taskId,
+    input.approveSubtaskIds,
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function updateCommentMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TaskComment> {
+  const input = parseOrBadRequest(McpUpdateCommentInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+
+  return taskDiscussionService.updateTaskComment(
+    actorId,
+    input.workspaceId,
+    input.taskId,
+    input.commentId,
+    { body: input.body },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function createTaskRelationMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TaskRelation> {
+  const input = parseOrBadRequest(McpCreateTaskRelationInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may create task relations.');
+  }
+
+  return createTaskRelation(
+    input.workspaceId,
+    input.taskId,
+    actorId,
+    { targetTaskId: input.targetTaskId, type: input.type },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function addTaskLinkMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TaskLink> {
+  const input = parseOrBadRequest(McpAddTaskLinkInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  assertCanManageTaskLinks(membership.role);
+
+  return taskLinkService.createTaskLink(
+    input.workspaceId,
+    input.taskId,
+    {
+      title: input.title,
+      url: input.url,
+      linkType: input.linkType,
+      sortOrder: input.sortOrder,
+    },
+    actorId,
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function updateTaskLinkMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TaskLink> {
+  const input = parseOrBadRequest(McpUpdateTaskLinkInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  assertCanManageTaskLinks(membership.role);
+
+  return taskLinkService.updateTaskLink(
+    input.workspaceId,
+    input.taskId,
+    input.linkId,
+    {
+      title: input.title,
+      url: input.url,
+      linkType: input.linkType,
+      sortOrder: input.sortOrder,
+    },
+    { actorId, auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function createReadinessFindingMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<RequirementFinding> {
+  const input = parseOrBadRequest(McpCreateReadinessFindingInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+
+  return requirementFindingService.createFinding(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function clarifyReadinessFindingMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<RequirementFinding> {
+  const input = parseOrBadRequest(McpClarifyReadinessFindingInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+
+  return requirementFindingService.addClarification(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function triageReadinessFindingMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<RequirementFinding> {
+  const input = parseOrBadRequest(McpTriageReadinessFindingInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+
+  return requirementFindingService.addTriagePosition(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function resolveReadinessFindingMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<RequirementFinding> {
+  const input = parseOrBadRequest(McpResolveReadinessFindingInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error(
+      'FORBIDDEN: Only Workspace Planner roles may resolve or reopen Requirement readiness findings.',
+    );
+  }
+
+  return requirementFindingService.changeStatus(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function remindPoMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<RemindPoResponse> {
+  const input = parseOrBadRequest(McpRemindPoInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!['owner', 'admin', 'po', 'qa'].includes(membership.role)) {
+    throw new Error('FORBIDDEN: Only Owner, Admin, Product Owner, or QA may remind PO.');
+  }
+
+  return testManagementService.remindPo(input.workspaceId, input.featureTaskId, actorId, {
     auditMetadata: buildMcpAuditMetadata(options),
   });
 }

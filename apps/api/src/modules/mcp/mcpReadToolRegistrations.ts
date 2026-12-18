@@ -7,16 +7,23 @@ import {
   BugSeveritySchema,
   BugSourceSchema,
   BugStatusSchema,
+  DeliveryAreaSchema,
   LEADER_PIPELINE_WEEKS,
+  TaskDatePresetSchema,
+  TaskPrioritySchema,
+  TaskStatusSchema,
   WORK_PUNCTUALITIES,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
 import {
+  getAcceptanceChecksMcp,
   getBugMcp,
   getBugRetestHistoryMcp,
   getBugTriageOptionsMcp,
   getDeveloperReadinessMcp,
+  getFeatureHandoffsMcp,
   getFeatureMcp,
+  getFeatureReadinessMcp,
   getLeaderDigestMcp,
   getLeaderPipelineMcp,
   getLeaderQualityMcp,
@@ -33,8 +40,11 @@ import {
   listBugsMcp,
   listCommentsMcp,
   listMyBugsMcp,
+  listReadinessFindingsMcp,
   listSubtasksMcp,
+  listTaskLinksMcp,
   listTaskRelationsMcp,
+  listTasksMcp,
   listTestCasesMcp,
   listTestCaseVersionsMcp,
   listTestRunsMcp,
@@ -65,6 +75,16 @@ const WORKSPACE_AND_TASK_SCHEMA: JsonSchema = {
     taskId: UUID_PROP('Feature or Subtask id'),
   },
   required: ['workspaceId', 'taskId'],
+  additionalProperties: false,
+};
+
+const WORKSPACE_AND_FEATURE_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {
+    workspaceId: UUID_PROP('Target Workspace id'),
+    featureTaskId: UUID_PROP('Root Feature task id'),
+  },
+  required: ['workspaceId', 'featureTaskId'],
   additionalProperties: false,
 };
 
@@ -211,6 +231,140 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
       'List blockers recorded on a Feature or Subtask (ADR-045; enforces ADR-043 task read access).',
     schema: WORKSPACE_AND_TASK_SCHEMA,
     run: listBlockersMcp,
+  },
+  {
+    name: 'list_tasks',
+    title: 'List Workspace Tasks',
+    description:
+      'List Features or Subtasks in a Workspace with folder, hierarchy, status, priority, schedule, search, and pagination filters (enforces AUTH-013 / ADR-043 for Developer/QA).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: UUID_PROP('Optional Work Folder id filter'),
+        parentTaskId: UUID_PROP(
+          'Optional parent Feature id filter (enforces ADR-043 for non-Planners)',
+        ),
+        deliveryArea: {
+          type: 'string',
+          enum: [...DeliveryAreaSchema.options],
+          description: 'Optional delivery area filter',
+        },
+        rootOnly: { type: 'boolean', description: 'List root Features only (default false)' },
+        myTasksOnly: {
+          type: 'boolean',
+          description: 'Filter to tasks created by or assigned to the caller (default false)',
+        },
+        includeSubtasks: {
+          type: 'boolean',
+          description: 'Include nested subtasks array on returned tasks (default false)',
+        },
+        includeSubtaskSummary: {
+          type: 'boolean',
+          description: 'Include subtask breakdown counts on returned Features (default false)',
+        },
+        includeDescendants: {
+          type: 'boolean',
+          description: 'Include descendant Work Folders when folderId is set (default false)',
+        },
+        unfiledOnly: {
+          type: 'boolean',
+          description: 'List unfiled tasks without a Work Folder',
+        },
+        status: {
+          anyOf: [
+            { type: 'string', enum: [...TaskStatusSchema.options] },
+            { type: 'array', items: { type: 'string', enum: [...TaskStatusSchema.options] } },
+          ],
+          description: 'Optional task status or array of statuses',
+        },
+        priority: {
+          anyOf: [
+            { type: 'string', enum: [...TaskPrioritySchema.options] },
+            { type: 'array', items: { type: 'string', enum: [...TaskPrioritySchema.options] } },
+          ],
+          description: 'Optional priority or array of priorities',
+        },
+        assigneeId: UUID_PROP(
+          'Optional assignee user id (Planners only unless filtering own id or inside a readable parentTaskId)',
+        ),
+        datePreset: {
+          type: 'string',
+          enum: [...TaskDatePresetSchema.options],
+          description: 'Optional schedule preset filter (mutually exclusive with startDate/endDate)',
+        },
+        startDate: {
+          type: 'string',
+          pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+          description: 'Optional schedule range start (YYYY-MM-DD)',
+        },
+        endDate: {
+          type: 'string',
+          pattern: '^\\d{4}-\\d{2}-\\d{2}$',
+          description: 'Optional schedule range end (YYYY-MM-DD)',
+        },
+        search: {
+          type: 'string',
+          maxLength: 100,
+          description: 'Optional search text across title, description, and task id',
+        },
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 50)' },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listTasksMcp,
+  },
+  {
+    name: 'get_acceptance_checks',
+    title: 'Get Subtask Acceptance Checks',
+    description:
+      'List Acceptance Criterion check records persisted on a Subtask (enforces ADR-043 task read access).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: getAcceptanceChecksMcp,
+  },
+  {
+    name: 'list_task_links',
+    title: 'List Feature Reference Links',
+    description:
+      'List Figma, PRD, API spec, or other reference links attached to a Feature or Subtask (enforces ADR-043).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: listTaskLinksMcp,
+  },
+  {
+    name: 'get_feature_readiness',
+    title: 'Get Feature Readiness State',
+    description:
+      'Read pre-implementation Feature Readiness checks, Dev/QA reviews, and active Baseline status (enforces ADR-043).',
+    schema: WORKSPACE_AND_FEATURE_SCHEMA,
+    run: getFeatureReadinessMcp,
+  },
+  {
+    name: 'list_readiness_findings',
+    title: 'List Readiness Findings',
+    description:
+      'List Requirement readiness findings, clarifications, triage positions, and resolution state for one Feature (enforces ADR-043).',
+    schema: WORKSPACE_AND_FEATURE_SCHEMA,
+    run: listReadinessFindingsMcp,
+  },
+  {
+    name: 'get_feature_handoffs',
+    title: 'Get Feature Handoff History',
+    description:
+      'List paginated chronological handoff comments across a Feature and its Subtasks (enforces ADR-043).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureTaskId: UUID_PROP('Root Feature task id'),
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 50, description: 'Page size (default 20)' },
+      },
+      required: ['workspaceId', 'featureTaskId'],
+      additionalProperties: false,
+    },
+    run: getFeatureHandoffsMcp,
   },
   {
     name: 'list_my_bugs',

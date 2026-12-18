@@ -137,6 +137,7 @@ class RequirementFindingService {
   async createFinding(
     actorId: string,
     input: CreateRequirementFindingInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<RequirementFinding> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -184,6 +185,7 @@ class RequirementFindingService {
           severity: finding.severity,
           proposedCause: finding.proposedCause,
           mode: 'observation',
+          ...(options?.auditMetadata ?? {}),
         },
         transaction,
       );
@@ -194,6 +196,7 @@ class RequirementFindingService {
   async addClarification(
     actorId: string,
     input: CreateRequirementFindingClarificationInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<RequirementFinding> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -213,7 +216,11 @@ class RequirementFindingService {
         input.featureTaskId,
         actorId,
         'feature.requirement_finding.clarified',
-        { findingId: finding.id, clarificationId: clarification.id },
+        {
+          findingId: finding.id,
+          clarificationId: clarification.id,
+          ...(options?.auditMetadata ?? {}),
+        },
         transaction,
       );
       return this.buildFinding(finding, transaction);
@@ -223,6 +230,7 @@ class RequirementFindingService {
   async addTriagePosition(
     actorId: string,
     input: CreateRequirementFindingTriagePositionInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<RequirementFinding> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -251,6 +259,7 @@ class RequirementFindingService {
           positionId: position.id,
           participantGroup,
           classification: position.classification,
+          ...(options?.auditMetadata ?? {}),
         },
         transaction,
       );
@@ -311,6 +320,7 @@ class RequirementFindingService {
   async changeStatus(
     actorId: string,
     input: CreateRequirementFindingStatusEventInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<RequirementFinding> {
     return sequelize.transaction(async (transaction) => {
       const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
@@ -355,7 +365,12 @@ class RequirementFindingService {
         input.featureTaskId,
         actorId,
         `feature.requirement_finding.${input.action}`,
-        { findingId: finding.id, statusEventId: statusEvent.id, reason: statusEvent.reason },
+        {
+          findingId: finding.id,
+          statusEventId: statusEvent.id,
+          reason: statusEvent.reason,
+          ...(options?.auditMetadata ?? {}),
+        },
         transaction,
       );
       return this.buildFinding(finding, transaction);

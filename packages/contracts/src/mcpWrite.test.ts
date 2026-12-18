@@ -5,29 +5,45 @@ import {
   MCP_P8A_TOOL_VISIBILITY,
   MCP_P8B_TOOL_VISIBILITY,
   MCP_P11_TOOL_VISIBILITY,
+  MCP_P12_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
   McpClaimSubtaskInputSchema,
+  McpClarifyReadinessFindingInputSchema,
+  McpCompleteQaReviewInputSchema,
+  McpCompleteTaskInputSchema,
   McpCreateBugInputSchema,
   McpCreateQaTestCycleInputSchema,
+  McpCreateReadinessFindingInputSchema,
+  McpCreateSubtaskInputSchema,
+  McpCreateTaskInputSchema,
+  McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
   McpRecordBugResolutionInputSchema,
   McpRecordBugRetestInputSchema,
   McpRecordTestResultInputSchema,
   McpReleaseSubtaskInputSchema,
+  McpRemindPoInputSchema,
   McpReopenBugInputSchema,
   McpResolveBlockerInputSchema,
+  McpResolveReadinessFindingInputSchema,
   McpStartBugRetestRunInputSchema,
   McpStartTestRunInputSchema,
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
+  McpTriageReadinessFindingInputSchema,
   McpUpdateBugInputSchema,
+  McpUpdateCommentInputSchema,
   McpUpdateSubtaskStatusInputSchema,
+  McpUpdateTaskInputSchema,
+  McpUpdateTaskLinkInputSchema,
   MCP_KPI_DATA_TOOL_VISIBILITY,
   McpUpdateTestCaseInputSchema,
   findAgentForbiddenInputFields,
@@ -397,7 +413,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 23);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 38);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -452,6 +468,163 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     assert.deepEqual(
       findAgentForbiddenInputFields(Object.keys(McpUpdateTestCaseInputSchema._def.schema.shape)),
       [],
+    );
+  });
+
+  test('P12: Task/Links/Readiness enforce K10=a, K6 exclusions, https links, and strict inputs', () => {
+    const p12NamesFor = (roles: Parameters<typeof deriveMcpRoleCapabilities>[0]) => {
+      const caps = deriveMcpRoleCapabilities(roles);
+      return MCP_P12_TOOL_VISIBILITY.filter((t) => t.isVisible(caps)).map((t) => t.name);
+    };
+    assert.deepEqual(p12NamesFor([{ role: 'support' }]), []);
+    assert.deepEqual(p12NamesFor([{ role: 'po', archived: true }]), []);
+
+    const devTools = p12NamesFor([{ role: 'dev' }]);
+    assert.ok(devTools.includes('update_task'));
+    assert.ok(devTools.includes('create_readiness_finding'));
+    assert.ok(!devTools.includes('add_task_link'), 'K10=a keeps task links Planner-only');
+    assert.ok(!devTools.includes('update_task_link'), 'K10=a keeps task links Planner-only');
+    assert.ok(!devTools.includes('create_subtask'));
+    assert.ok(!devTools.includes('remind_po'));
+    assert.ok(!devTools.includes('complete_qa_review'));
+
+    const qaTools = p12NamesFor([{ role: 'qa' }]);
+    assert.ok(qaTools.includes('complete_qa_review'));
+    assert.ok(qaTools.includes('create_task'));
+    assert.ok(qaTools.includes('remind_po'));
+    assert.ok(!qaTools.includes('add_task_link'));
+    assert.ok(!qaTools.includes('resolve_readiness_finding'));
+
+    const poTools = p12NamesFor([{ role: 'po' }]);
+    assert.ok(poTools.includes('add_task_link'));
+    assert.ok(poTools.includes('update_task_link'));
+    assert.ok(poTools.includes('create_subtask'));
+    assert.ok(poTools.includes('resolve_readiness_finding'));
+    assert.ok(!poTools.includes('complete_qa_review'));
+
+    assert.throws(() =>
+      McpCreateTaskInputSchema.parse({ workspaceId: UUID_1, title: 'Feature', deliveryArea: 'backend' }),
+    );
+    assert.throws(() =>
+      McpCreateSubtaskInputSchema.parse({
+        workspaceId: UUID_1,
+        parentTaskId: UUID_2,
+        deliveryArea: 'backend',
+        title: 'Subtask',
+        startDate: '2026-12-01',
+        dueDate: '2026-12-05',
+      }),
+    );
+    assert.throws(() => McpUpdateTaskInputSchema.parse({ workspaceId: UUID_1, taskId: UUID_2 }));
+    assert.throws(() =>
+      McpAddTaskLinkInputSchema.parse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        title: 'Insecure',
+        url: 'http://example.com/spec',
+      }),
+    );
+    assert.equal(
+      McpAddTaskLinkInputSchema.parse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        title: 'Figma Design',
+        url: 'https://www.figma.com/file/abc',
+        linkType: 'figma',
+      }).linkType,
+      'figma',
+    );
+    assert.throws(() =>
+      McpUpdateTaskLinkInputSchema.parse({ workspaceId: UUID_1, taskId: UUID_2, linkId: UUID_1 }),
+    );
+    assert.equal(
+      McpRemindPoInputSchema.safeParse({ workspaceId: UUID_1, featureTaskId: UUID_2, extra: true })
+        .success,
+      false,
+    );
+    assert.equal(
+      McpCreateTaskRelationInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        targetTaskId: UUID_1,
+        type: 'blocks',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpResolveReadinessFindingInputSchema.safeParse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        findingId: UUID_1,
+        action: 'resolved',
+        reason: 'AC clarified with PO',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpMoveTaskInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        targetFolderId: null,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpCompleteTaskInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        status: 'done',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpCompleteQaReviewInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        approveSubtaskIds: [UUID_1],
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateCommentInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        commentId: UUID_1,
+        body: 'Edited comment',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpCreateReadinessFindingInputSchema.safeParse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        requirementId: UUID_1,
+        category: 'ambiguous_rule',
+        severity: 'high',
+        summary: 'Missing timeout edge case',
+        details: 'Clarify behavior when upstream times out.',
+        proposedCause: 'requirement_definition',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpClarifyReadinessFindingInputSchema.safeParse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        findingId: UUID_1,
+        message: 'Timeout is 5 seconds.',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpTriageReadinessFindingInputSchema.safeParse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        findingId: UUID_1,
+        classification: 'requirement_definition',
+        rationale: 'Need explicit SLA wording.',
+      }).success,
+      true,
     );
   });
 });

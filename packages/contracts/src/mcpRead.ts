@@ -11,7 +11,8 @@ import {
   MyBugsResponseSchema,
 } from './bug.js';
 import { TaskCommentListResponseSchema } from './comment.js';
-import { DateStringSchema } from './dateFilter.js';
+import { DateStringSchema, refineDateFilter } from './dateFilter.js';
+import { FeatureReadinessStateSchema } from './featureReadiness.js';
 import {
   LeaderMetricsTimeframeSchema,
   LeaderQualityMetricsResponseSchema,
@@ -25,7 +26,14 @@ import {
   WorkPunctualitySchema,
 } from './myWorkReport.js';
 import { AcceptanceCriterionSchema, RequirementSchema } from './requirement.js';
-import { TaskListResponseSchema, TaskSchema } from './task.js';
+import { RequirementFindingStateSchema } from './requirementFinding.js';
+import {
+  SubtaskAcceptanceChecksResponseSchema,
+  TaskListQueryFieldsSchema,
+  TaskListResponseSchema,
+  TaskSchema,
+} from './task.js';
+import { TaskLinkSchema } from './taskLink.js';
 import { TaskRelationSchema } from './taskRelation.js';
 import {
   DeveloperReadinessSchema,
@@ -37,6 +45,7 @@ import {
   TestRunSchema,
 } from './testManagement.js';
 import { IsoDateSchema } from './workCalendar.js';
+import { FeatureHandoffPageSchema, FeatureHandoffQuerySchema } from './workQueue.js';
 import type { WorkspaceRole } from './workspace.js';
 
 /**
@@ -368,3 +377,55 @@ export const McpListBugActivityResultSchema = z.object({
   activity: z.array(BugActivitySchema),
 });
 export type McpListBugActivityResult = z.infer<typeof McpListBugActivityResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Task, Links, & Readiness reads (P12 / Wave 2 S3: AUTH-013, ADR-043)
+// ---------------------------------------------------------------------------
+
+export const McpListTasksInputSchema =
+  TaskListQueryFieldsSchema.strict().superRefine(refineDateFilter);
+export type McpListTasksInput = z.infer<typeof McpListTasksInputSchema>;
+export const McpListTasksResultSchema = TaskListResponseSchema;
+
+export const McpGetAcceptanceChecksInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    taskId: z.string().uuid('taskId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetAcceptanceChecksInput = z.infer<typeof McpGetAcceptanceChecksInputSchema>;
+export const McpGetAcceptanceChecksResultSchema = SubtaskAcceptanceChecksResponseSchema;
+
+export const McpListTaskLinksInputSchema = McpGetAcceptanceChecksInputSchema;
+export type McpListTaskLinksInput = z.infer<typeof McpListTaskLinksInputSchema>;
+export const McpListTaskLinksResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  taskId: z.string().uuid(),
+  links: z.array(TaskLinkSchema),
+});
+export type McpListTaskLinksResult = z.infer<typeof McpListTaskLinksResultSchema>;
+
+export const McpFeatureTaskScopeInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    featureTaskId: z.string().uuid('featureTaskId must be a valid UUID.'),
+  })
+  .strict();
+
+export const McpGetFeatureReadinessInputSchema = McpFeatureTaskScopeInputSchema;
+export type McpGetFeatureReadinessInput = z.infer<typeof McpGetFeatureReadinessInputSchema>;
+export const McpGetFeatureReadinessResultSchema = FeatureReadinessStateSchema;
+
+export const McpListReadinessFindingsInputSchema = McpFeatureTaskScopeInputSchema;
+export type McpListReadinessFindingsInput = z.infer<typeof McpListReadinessFindingsInputSchema>;
+export const McpListReadinessFindingsResultSchema = RequirementFindingStateSchema;
+
+export const McpGetFeatureHandoffsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    featureTaskId: z.string().uuid('featureTaskId must be a valid UUID.'),
+    ...FeatureHandoffQuerySchema.shape,
+  })
+  .strict();
+export type McpGetFeatureHandoffsInput = z.infer<typeof McpGetFeatureHandoffsInputSchema>;
+export const McpGetFeatureHandoffsResultSchema = FeatureHandoffPageSchema;

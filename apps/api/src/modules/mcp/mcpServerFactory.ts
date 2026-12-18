@@ -45,7 +45,7 @@ function ok(data: unknown): CallToolResult {
 /** Domain errors use Qlick Hub's `CODE: message` convention; mask unexpected internals. */
 function failure(error: unknown): CallToolResult {
   const message = error instanceof Error ? error.message : 'Unexpected error.';
-  const safe = /^(FORBIDDEN|NOT_FOUND|BAD_REQUEST|CONFLICT):/.test(message)
+  const safe = /^(FORBIDDEN|NOT_FOUND|BAD_REQUEST|CONFLICT|TOO_MANY_REQUESTS):/.test(message)
     ? message
     : 'INTERNAL: Request failed.';
   return { isError: true, content: [{ type: 'text', text: safe }] };
