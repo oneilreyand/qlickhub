@@ -105,7 +105,9 @@ describe('TaskCollection Organism', () => {
     expect(screen.getAllByText('Cakupan 1/2 Requirement')).toHaveLength(2);
     expect(screen.getAllByText('1 pengujian gagal')).toHaveLength(2);
     expect(screen.getAllByText('Jejak dibatasi')).toHaveLength(2);
-    expect(screen.getByRole('columnheader', { name: 'Delivery & Rilis' })).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('columnheader', { name: 'Kesiapan Rilis' }).length,
+    ).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the shared backend Release Readiness signal in mobile and desktop rows', () => {
@@ -122,7 +124,7 @@ describe('TaskCollection Organism', () => {
     );
 
     expect(screen.getAllByText('Rilis terblokir · 1 gate perlu ditindaklanjuti')).toHaveLength(2);
-    expect(screen.getByRole('columnheader', { name: 'Delivery & Rilis' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Kesiapan Rilis' })).toBeInTheDocument();
   });
 
   it('hides the release signal while a Feature is still in Plan or PRD (UXP-6, F9)', () => {
@@ -213,21 +215,29 @@ describe('TaskCollection Organism', () => {
 
     // Switch Group By -> Folder
     fireEvent.click(screen.getByRole('button', { name: 'Folder' }));
-    expect(screen.getAllByText(/Wave 5 \(2\)/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Wave 5/).length).toBeGreaterThanOrEqual(1);
 
-    // Expand nested subtask row on desktop without opening parent
+    // First Feature with subtasks auto-expands on initial render (ClickUp mockup parity)
     const desktopRegion = screen.getByRole('region', { name: 'Daftar Feature' });
+    expect(within(desktopRegion).getByText('Nested Child UI')).toBeInTheDocument();
+
+    // Toggling closes and reopens nested subtask row without opening parent
+    fireEvent.click(screen.getByRole('button', { name: 'Tutup subtask Design Wireframes' }));
+    expect(onSelect).not.toHaveBeenCalled();
     expect(within(desktopRegion).queryByText('Nested Child UI')).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Design Wireframes' }));
     expect(onSelect).not.toHaveBeenCalled();
     expect(within(desktopRegion).getByText('Nested Child UI')).toBeInTheDocument();
 
     // Clicking nested child opens the subtask directly
-    fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Nested Child UI' }));
+    fireEvent.click(
+      within(desktopRegion).getByRole('row', { name: 'Buka subtask Nested Child UI' }),
+    );
     expect(onSelect).toHaveBeenCalledWith(nestedChild);
   });
 
-  it('renders PIC avatars, subtask progress bar, and role-colored area badges', () => {
+  it('renders PIC avatars, subtask progress bar, short dates, and role-colored area badges', () => {
     const backendSub: Task = {
       id: 'sub-be-1',
       workspaceId: 'ws-1',
@@ -236,6 +246,8 @@ describe('TaskCollection Organism', () => {
       title: 'API Readiness',
       status: 'done',
       priority: 'high',
+      startDate: '2026-02-12',
+      dueDate: '2026-02-15',
       assigneeId: 'user-2',
       reporterId: 'user-1',
       createdAt: '2026-08-01T00:00:00Z',
@@ -255,6 +267,8 @@ describe('TaskCollection Organism', () => {
     };
     const feature: Task = {
       ...mockTasks[0],
+      startDate: '2026-02-12',
+      dueDate: '2026-02-26',
       subtasks: [backendSub, qaSub],
       subtaskSummary: {
         total: 2,
@@ -268,12 +282,15 @@ describe('TaskCollection Organism', () => {
         },
       },
     };
+    const onOpenSubtaskCreate = vi.fn();
 
     render(
       <TaskCollection
         tasks={[feature]}
         folders={[]}
         isLoading={false}
+        canCreateFeature
+        onOpenSubtaskCreate={onOpenSubtaskCreate}
         membersByUserId={{
           'user-1': { name: 'Stigma Oneil', role: 'po' },
           'user-2': { name: 'Mandor Reyand', role: 'dev' },
@@ -282,16 +299,22 @@ describe('TaskCollection Organism', () => {
       />,
     );
 
-    expect(screen.getByRole('columnheader', { name: 'PIC' })).toBeInTheDocument();
-    expect(screen.getAllByTitle('Pelapor: Stigma Oneil').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('progressbar').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('1/2 (50%)').length).toBeGreaterThanOrEqual(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Buka subtask Design Wireframes' }));
     const desktopRegion = screen.getByRole('region', { name: 'Daftar Feature' });
+    expect(within(desktopRegion).getByRole('columnheader', { name: 'PIC' })).toBeInTheDocument();
+    expect(within(desktopRegion).getByTitle('Pelapor: Stigma Oneil')).toBeInTheDocument();
+    expect(within(desktopRegion).getByRole('progressbar')).toBeInTheDocument();
+    expect(within(desktopRegion).getByText('1/2 (50%)')).toBeInTheDocument();
+    expect(within(desktopRegion).getByText('12–26 Feb')).toBeInTheDocument();
+    expect(within(desktopRegion).getByText('12–15 Feb')).toBeInTheDocument();
+
+    // Auto-expanded: subtask details are visible immediately without clicking chevron
     expect(within(desktopRegion).getByTitle('PIC: Mandor Reyand')).toBeInTheDocument();
     expect(within(desktopRegion).getByText('BE')).toHaveClass('bg-amber-100');
     expect(within(desktopRegion).getByText('QA')).toHaveClass('bg-emerald-50');
+
+    // Planner sees "+ Tambah subtask baru..." linked to Feature Task stage
+    fireEvent.click(within(desktopRegion).getByRole('button', { name: /Tambah subtask baru/i }));
+    expect(onOpenSubtaskCreate).toHaveBeenCalledWith(feature);
   });
 
   it('shows quick-add Feature controls only for planners and forwards prefilled title', () => {
@@ -330,9 +353,12 @@ describe('TaskCollection Organism', () => {
     fireEvent.click(groupButtons[0]);
     expect(onQuickCreateFeature).toHaveBeenCalledWith('');
 
-    const input = screen.getByRole('textbox', { name: 'Judul Feature baru untuk tahap Plan' });
+    const desktopRegion = screen.getByRole('region', { name: 'Daftar Feature' });
+    const input = within(desktopRegion).getByRole('textbox', {
+      name: 'Judul Feature baru untuk tahap Plan',
+    });
     fireEvent.change(input, { target: { value: 'Export Laporan CSV' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjut ke Plan' }));
+    fireEvent.click(within(desktopRegion).getByRole('button', { name: 'Lanjut ke Plan' }));
     expect(onQuickCreateFeature).toHaveBeenCalledWith('Export Laporan CSV');
     expect(input).toHaveValue('');
   });

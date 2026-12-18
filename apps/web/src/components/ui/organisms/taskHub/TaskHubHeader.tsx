@@ -29,71 +29,61 @@ export const TaskHubHeader: React.FC<TaskHubHeaderProps> = ({
   onOpenMobileFolders,
 }) => {
   return (
-    <div className="space-y-3 border-b border-stone-200 pb-4 dark:border-stone-800">
+    <div className="space-y-2.5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-[0.14em] text-stone-500 dark:text-stone-400">
+        <div className="min-w-0">
+          <p className="mb-0.5 text-[11px] font-semibold tracking-wide text-stone-500 dark:text-stone-400">
             Workspace / {workspaceName}
           </p>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#22201F] dark:text-white sm:text-3xl">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#141413] dark:text-white">
               Task Hub
             </h1>
             {summary && (
-              <div className="flex flex-wrap items-center gap-2 border-stone-200 text-xs text-stone-500 dark:border-stone-800 dark:text-stone-400 sm:border-l sm:pl-3">
-                <span>
-                  <strong className="font-bold text-stone-900 dark:text-stone-100">
-                    {summary.totalFeatures}
-                  </strong>{' '}
-                  Feature
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-2.5 py-0.5 font-semibold text-stone-700 shadow-2xs dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-200">
+                  {summary.totalFeatures} Feature
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  <strong className="font-bold text-stone-900 dark:text-stone-100">
-                    {summary.totalSubtasks}
-                  </strong>{' '}
-                  Subtask
+                <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-2.5 py-0.5 font-semibold text-stone-700 shadow-2xs dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-200">
+                  {summary.totalSubtasks} Subtask
                 </span>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                <span className="inline-flex items-center rounded-full border border-stone-200 bg-white px-2.5 py-0.5 font-semibold text-emerald-700 shadow-2xs dark:border-stone-700 dark:bg-[#1C1A19] dark:text-emerald-400">
                   {summary.donePercentage}% selesai
                 </span>
                 {summary.urgentCount > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-rose-600 dark:text-rose-400">
-                      {summary.urgentCount} mendesak
-                    </span>
-                  </>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-white px-2.5 py-0.5 font-semibold text-rose-600 shadow-2xs dark:border-rose-900/70 dark:bg-[#1C1A19] dark:text-rose-400">
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" aria-hidden="true" />
+                    {summary.urgentCount} mendesak
+                  </span>
                 )}
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
+          <div className="lg:hidden">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenMobileFolders}
+              leftIcon={<Folder className="h-4 w-4 text-amber-500" />}
+            >
+              Lihat Folder
+            </Button>
+          </div>
           {canCreateTask && (
             <Button
               variant="primary"
               size="md"
               onClick={onCreateFeature}
-              leftIcon={<Plus className="h-5 w-5" />}
+              leftIcon={<Plus className="h-4 w-4" />}
+              className="font-bold shadow-xs"
             >
               Buat Feature
             </Button>
           )}
         </div>
-      </div>
-
-      <div className="lg:hidden">
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onOpenMobileFolders}
-          leftIcon={<Folder className="h-4 w-4 text-amber-500" />}
-        >
-          Lihat Folder
-        </Button>
       </div>
     </div>
   );
