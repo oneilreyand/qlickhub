@@ -2,11 +2,11 @@
 
 **Status:** Active
 **Owner:** Owner / Product Owner; pelaksana Gemini 4 Hydrogen
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-18
 **Applicable Policy IDs:** DOC-005, DOC-006, SDLC-001, SDLC-002, UI-001, UI-002, UI-003, UI-004, UI-005, AUTH-002, DOMAIN-005, FLOW-002, FLOW-004, FLOW-007, RELEASE-001, RELEASE-002, AI-007, AI-009, AI-020
 
-Baseline awal: `600809f6`; Phase 1 merged PR #205 (`230e7354`); Phase 2 merged PR #207 (`ca4d25d8`); Phase 3 merged PR #208 (`07dfd8b2`); Phase 4 merged PR #209 (`41920983`); Phase 5 merged PR #211 (`ac6e681f`), diikuti penyempurnaan pasca-merge PR #212 (`b317df21`), PR #214 (`3f3c5d65`), PR #218 (`f5fce5e1`), PR #219 (`91211b78`), PR #226 (`6e42c9a0`), dan PR #227 (`75de06f0`).
-Owner menyetujui G0–G3 + Phase 1 (`ok jalakan phase 1`, 2026-12-16), Phase 2 (`ok jalankan`, 2026-12-17), Phase 3 (`ok jalankan`, 2026-12-17), Phase 4 (`ok jalankan`, 2026-12-17), dan Approval Window Phase 5 (`ok jalankan`, 2026-12-17).
+Baseline awal: `600809f6`; Phase 1 merged PR #205 (`230e7354`); Phase 2 merged PR #207 (`ca4d25d8`); Phase 3 merged PR #208 (`07dfd8b2`); Phase 4 merged PR #209 (`41920983`); Phase 5 merged PR #211 (`ac6e681f`), diikuti penyempurnaan pasca-merge PR #212 (`b317df21`), PR #214 (`3f3c5d65`), PR #218 (`f5fce5e1`), PR #219 (`91211b78`), PR #226 (`6e42c9a0`), PR #227 (`75de06f0`), PR #229 (`bd1d91d8`), PR #234 (`5c0941a0`), dan laporan UAT E4 + stabilitas PR #237 (`7d80d826`).
+Owner menyetujui G0–G3 + Phase 1 (`ok jalakan phase 1`, 2026-12-16), Phase 2–5 (`ok jalankan`, 2026-12-17), serta penutupan G5/G6 pasca-UAT Production (`ok jalankan`, 2026-12-18).
 
 ## Stage Tracker
 
@@ -18,8 +18,8 @@ Owner menyetujui G0–G3 + Phase 1 (`ok jalakan phase 1`, 2026-12-16), Phase 2 (
 | 3 Breakdown       | [breakdown.md](breakdown.md)                                                                                                                                                                                         | Disetujui            | G3              | Owner / 2026-12-16       | Jalur Standar — 5 Phase (Phase 1 WRA 3/16)                                                       |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/)                                                                                                                               | Disetujui            | bagian G2       | Owner / 2026-12-16       | Tanpa perubahan API/DB/RBAC                                                                      |
 | 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md) · [phases/PHASE-02.md](phases/PHASE-02.md) · [phases/PHASE-03.md](phases/PHASE-03.md) · [phases/PHASE-04.md](phases/PHASE-04.md) · [phases/PHASE-05.md](phases/PHASE-05.md) | Selesai              | Approval Window | Owner / 2026-12-17       | Phase 1 (#205), Phase 2 (#207), Phase 3 (#208), Phase 4 (#209), Phase 5 (#211) + follow-up (#212, #214, #218, #219) merged ke `main` |
-| 5 Test & Review   | [testing.md](testing.md)                                                                                                                                                                                             | Menunggu persetujuan | G5              | —                        | CI PR #211 (`49970957636`) dan `main` (`50039577612` pasca-`#227`) `verify` & Playwright `e2e` lulus penuh; menunggu G5 sign-off |
-| 6 Release & Close | [release.md](release.md)                                                                                                                                                                                             | Menunggu persetujuan | G6              | —                        | Kode terdeploy di Vercel Production; menunggu QA/PO manual UAT dan penutupan G6 oleh Owner |
+| 5 Test & Review   | [testing.md](testing.md)                                                                                                                                                                                             | Selesai              | G5              | Owner / 2026-12-18       | CI (`50105888067`) + UAT Production E4 [FEAT_PO_CLICKUP_FLOW_UAT_2026-12-17.md](../../reports/FEAT_PO_CLICKUP_FLOW_UAT_2026-12-17.md) lulus; disetujui Owner (`ok jalankan`) |
+| 6 Release & Close | [release.md](release.md)                                                                                                                                                                                             | Selesai              | G6              | Owner / 2026-12-18       | Ditutup dengan persetujuan Owner (`ok jalankan`, 2026-12-18) pasca-deploy `7d80d826`; gap uji `/work?tab=overview` akun Owner tercatat & diterima |
 
 ## 1. Tujuan dan Pengguna
 

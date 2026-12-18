@@ -1,7 +1,7 @@
 # FEAT-PO-CLICKUP-FLOW — Tahap 5: Test & Review
 
-**Status:** Kandidat teruji
-**Gerbang:** G5 — verifier independen atau CI yang mencakup seluruh AC
+**Status:** Selesai — Ditutup pasca-CI & UAT Production E4 (Owner `ok jalankan`, 2026-12-18)
+**Gerbang:** G5 — disetujui; seluruh AC berbukti E2/E4 (`7d80d826` + UAT Production 2026-12-17)
 **Applicable Policy IDs:** AI-003, AI-004, AI-008, AI-010, UI-001, UI-002, UI-003, UI-004, UI-005, DOC-005
 
 Level bukti mengikuti `docs/4_AGENT_DEV_GUIDELINES.md` §2A.C: E0 klaim · E1 inspeksi · E2 dieksekusi ·
@@ -30,7 +30,7 @@ E3 persisten (PostgreSQL) · E4 runtime/UAT.
 | PR #211 (`ac6e681f`) GitHub Checks                | CI          | 0         | `verify` `SUCCESS`, `owner-gate` `SUCCESS`, `e2e` (`49970957636`) `SUCCESS`                                                                                      | AC-5.1      | merged & E2E hijau | Phase 5 terverifikasi penuh di CI                             |
 | Follow-up `#212`, `#214`, `#218`, `#219`, `#226`, `#227` (`main` run `50039577612` @ `75de06f0`) | CI | 0 | `verify` `SUCCESS`, `e2e` `SUCCESS` (polish visual, stepper kondisi aktif Plan/PRD/Task/Apply, rail Diskusi/Bug, & E2E stability) | AC-1.1..5.1 | merged & E2E hijau | Terkonfirmasi di Production lewat UAT E4 (`2026-12-17`) |
 | Slice 3B `#229` (`bd1d91d8`, run `50082995725`) & UI Polish `#234` (`5c0941a0`, run `50098321413`) | CI | 0 | `verify` `SUCCESS`, `e2e` `SUCCESS` (relokasi notifikasi Atomic, single-chevron `Select`, `twMerge` `34px`, `+ Subtask` wrap bebas overlap) | AC-1.1, 2.1, 4.1, 5.1 | merged & E2E hijau | Diverifikasi langsung di browser Production pasca-`5c0941a0` |
-| Read-Only UAT Production (`https://qlickhub.vercel.app`, `Owner / essential`) | Production | — | 0 mutasi, 0 API error HTTP ≥ 400; Phone `375×812`, Tablet `768×1024`, Desktop `1280×800` & Light/Dark lulus; gap: `/work?tab=overview` redirect ke `/leader-hub` bagi Owner | AC-1.1..5.1 | E4 lulus (gap peran PO) | Laporan lengkap: [FEAT_PO_CLICKUP_FLOW_UAT_2026-12-17.md](../../reports/FEAT_PO_CLICKUP_FLOW_UAT_2026-12-17.md); G6 menunggu PO |
+| PR #237 (`7d80d826`, run `50103521233`) & `main` (`50105888067`) | CI | 0 | `verify` `SUCCESS`, `e2e` `SUCCESS` (center `<Select>`, fix `H05 K07` / `clearCookies`, & laporan UAT E4) | AC-1.1..5.1 | hijau penuh | Ditutup G5/G6 Owner `2026-12-18` |
 | `npm --prefix apps/web run test` (UI Polish)      | local       | 0         | 185 files, 1074 passed, 0 failed (`TaskHubViews.test.tsx:224` disesuaikan ke `dark:bg-[#1C1A19]`)                                                                | AC-1.1..5.1 | sukses             | —                                                             |
 | `npm --prefix apps/web run test` (Fix Rail & Bug) | local       | 0         | 185 files, 1087 passed, 0 failed (duplikasi `FeatureBugRail`, `ReleaseAssurancePanel compact`, tab `Aktivitas`, & badge `Frontend` `w-28`)                       | AC-1.2, 2.1 | sukses             | —                                                             |
 | `npm --prefix apps/web run typecheck` (UI Polish) | local       | 0         | 0 errors                                                                                                                                                         | AC-1.1..5.1 | sukses             | —                                                             |
