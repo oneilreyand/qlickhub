@@ -20,13 +20,14 @@ import {
   Edit3,
   Maximize2,
   Minimize2,
-  X,
   GitFork,
   Table2,
   BarChart3,
   Info,
 } from 'lucide-react';
 import { FormattedText } from './FormattedText';
+import { Modal } from './Modal';
+import { Input } from '../atoms/Input';
 
 export interface RichTextEditorProps {
   id?: string;
@@ -700,151 +701,78 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       </div>
 
       {/* Insert Image Link Modal */}
-      {isImageModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-            onClick={() => setIsImageModalOpen(false)}
-          />
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 dark:bg-stone-900 dark:border-stone-800 p-5 space-y-4 z-10 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-brand-600" />
-                <span>Sisipkan Tautan Gambar</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsImageModalOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
-                  URL Gambar <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://example.com/screenshot.png"
-                  value={imageUrlInput}
-                  onChange={(e) => setImageUrlInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 outline-none focus:border-brand-500"
-                  autoFocus
-                />
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 pt-1">
-                  Deskripsi / Caption Gambar (Opsional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Reproduction Screenshot or UI Mockup"
-                  value={imageAltInput}
-                  onChange={(e) => setImageAltInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 outline-none focus:border-brand-500"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsImageModalOpen(false)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-800"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  disabled={!imageUrlInput.trim()}
-                  onClick={handleInsertUrlImage}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-900 text-white hover:bg-stone-800 dark:bg-brand-500 dark:text-stone-900 dark:hover:bg-brand-400 disabled:opacity-40"
-                >
-                  Sisipkan Tautan Gambar
-                </button>
-              </div>
-
-              <p className="text-[11px] text-stone-400 italic text-center pt-1">
-                Mendukung tautan PNG, JPG, GIF, WebP, dan SVG dengan pratinjau yang dapat
-                diperbesar.
-              </p>
-            </div>
+      <Modal
+        isOpen={isImageModalOpen}
+        onClose={() => setIsImageModalOpen(false)}
+        title="Sisipkan Tautan Gambar"
+        primaryActionLabel="Sisipkan Tautan Gambar"
+        onPrimaryAction={handleInsertUrlImage}
+        isPrimaryDisabled={!imageUrlInput.trim()}
+        secondaryActionLabel="Batal"
+        size="md"
+      >
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Input
+              label="URL Gambar *"
+              type="url"
+              placeholder="https://example.com/screenshot.png"
+              value={imageUrlInput}
+              onChange={(e) => setImageUrlInput(e.target.value)}
+              className="min-h-[40px] py-2 text-xs dark:bg-stone-950"
+              autoFocus
+            />
+            <Input
+              label="Deskripsi / Caption Gambar (Opsional)"
+              type="text"
+              placeholder="e.g. Reproduction Screenshot or UI Mockup"
+              value={imageAltInput}
+              onChange={(e) => setImageAltInput(e.target.value)}
+              className="min-h-[40px] py-2 text-xs dark:bg-stone-950"
+            />
           </div>
+          <p className="text-[11px] text-stone-400 italic text-center pt-1">
+            Mendukung tautan PNG, JPG, GIF, WebP, dan SVG dengan pratinjau yang dapat diperbesar.
+          </p>
         </div>
-      )}
+      </Modal>
 
       {/* Insert Video Link Modal */}
-      {isVideoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-            onClick={() => setIsVideoModalOpen(false)}
-          />
-          <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-stone-200 dark:bg-stone-900 dark:border-stone-800 p-5 space-y-4 z-10 animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-3">
-              <h3 className="text-sm font-bold text-stone-900 dark:text-stone-100 flex items-center gap-2">
-                <VideoIcon className="h-4 w-4 text-red-500" />
-                <span>Sisipkan Tautan Video</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsVideoModalOpen(false)}
-                className="p-1 rounded-lg text-stone-400 hover:text-stone-600 hover:bg-stone-100 dark:hover:bg-stone-800 dark:hover:text-stone-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300">
-                  URL Video / Tautan Embed <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://example.com/demo.mp4 atau tautan YouTube / Loom"
-                  value={videoUrlInput}
-                  onChange={(e) => setVideoUrlInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 outline-none focus:border-brand-500"
-                  autoFocus
-                />
-                <label className="block text-xs font-semibold text-stone-700 dark:text-stone-300 pt-1">
-                  Judul / Deskripsi Video (Opsional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Contoh: Demo reproduksi Bug atau walkthrough"
-                  value={videoTitleInput}
-                  onChange={(e) => setVideoTitleInput(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-100 outline-none focus:border-brand-500"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsVideoModalOpen(false)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-100 dark:border-stone-800 dark:text-stone-300 dark:hover:bg-stone-800"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  disabled={!videoUrlInput.trim()}
-                  onClick={handleInsertUrlVideo}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-stone-900 text-white hover:bg-stone-800 dark:bg-brand-500 dark:text-stone-900 dark:hover:bg-brand-400 disabled:opacity-40"
-                >
-                  Sisipkan Tautan Video
-                </button>
-              </div>
-
-              <p className="text-[11px] text-stone-400 italic text-center pt-1">
-                Supports MP4, WebM direct videos, YouTube videos, and Loom recordings.
-              </p>
-            </div>
+      <Modal
+        isOpen={isVideoModalOpen}
+        onClose={() => setIsVideoModalOpen(false)}
+        title="Sisipkan Tautan Video"
+        primaryActionLabel="Sisipkan Tautan Video"
+        onPrimaryAction={handleInsertUrlVideo}
+        isPrimaryDisabled={!videoUrlInput.trim()}
+        secondaryActionLabel="Batal"
+        size="md"
+      >
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <Input
+              label="URL Video / Tautan Embed *"
+              type="url"
+              placeholder="https://example.com/demo.mp4 atau tautan YouTube / Loom"
+              value={videoUrlInput}
+              onChange={(e) => setVideoUrlInput(e.target.value)}
+              className="min-h-[40px] py-2 text-xs dark:bg-stone-950"
+              autoFocus
+            />
+            <Input
+              label="Judul / Deskripsi Video (Opsional)"
+              type="text"
+              placeholder="Contoh: Demo reproduksi Bug atau walkthrough"
+              value={videoTitleInput}
+              onChange={(e) => setVideoTitleInput(e.target.value)}
+              className="min-h-[40px] py-2 text-xs dark:bg-stone-950"
+            />
           </div>
+          <p className="text-[11px] text-stone-400 italic text-center pt-1">
+            Supports MP4, WebM direct videos, YouTube videos, and Loom recordings.
+          </p>
         </div>
-      )}
+      </Modal>
 
       {error && <p className="text-xs text-rose-500 mt-1">{error}</p>}
       {helperText && !error && (

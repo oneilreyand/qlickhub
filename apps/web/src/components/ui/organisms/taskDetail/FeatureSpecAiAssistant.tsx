@@ -2,10 +2,10 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import type { FeatureSpecQuestion } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
+import { Textarea } from '../../atoms/Textarea';
 import type { FeatureSpecAiBusy } from '../../../../lib/hooks/useFeatureSpecAi';
 
-const inputClass =
-  'w-full rounded-xl border border-stone-300 bg-white p-3 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500/30 dark:border-stone-700 dark:bg-[#141413] dark:text-stone-100';
+const inputClass = 'border-stone-300 bg-white p-3 text-sm dark:border-stone-700 dark:bg-[#141413]';
 
 export interface FeatureSpecAiAssistantProps {
   questions: FeatureSpecQuestion[];
@@ -103,7 +103,7 @@ export const FeatureSpecAiAssistant: React.FC<FeatureSpecAiAssistantProps> = ({
                 {question.reason && (
                   <p className="text-xs text-stone-600 dark:text-stone-400">{question.reason}</p>
                 )}
-                <textarea
+                <Textarea
                   id={id}
                   rows={2}
                   disabled={isBusy}

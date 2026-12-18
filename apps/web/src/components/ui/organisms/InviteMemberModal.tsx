@@ -11,6 +11,7 @@ import { Checkbox } from '../atoms/Checkbox';
 import { Alert } from '../atoms/Alert';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
+import { Textarea } from '../atoms/Textarea';
 import type { WorkspaceItem } from '../../../lib/api/workspaceService';
 import { parseEmails } from './memberAccessLabels';
 
@@ -243,14 +244,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
           >
             Email
           </label>
-          <textarea
+          <Textarea
             id={`${formId}-emails`}
             rows={2}
             value={emailText}
             onChange={(event) => setEmailText(event.target.value)}
             placeholder="nadia@contoh.id, yoga@contoh.id"
             aria-describedby={`${formId}-emails-hint`}
-            className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-stone-500 focus:outline-hidden focus:ring-2 focus:ring-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:ring-stone-700"
+            className="border-stone-300 bg-white px-3 py-2.5 text-sm placeholder:text-stone-400 focus:border-stone-500 focus:ring-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-white dark:focus:ring-stone-700"
           />
           <p
             id={`${formId}-emails-hint`}
@@ -405,15 +406,17 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
             >
               Berakhir
             </label>
-            <input
-              id={`${formId}-expires`}
-              type="date"
-              min={minDate}
-              value={expiresOn}
-              disabled={!temporary}
-              onChange={(event) => setExpiresOn(event.target.value)}
-              className="min-h-[40px] rounded-lg border border-stone-300 bg-white px-2.5 text-sm text-stone-900 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
-            />
+            <div className="min-w-[150px]">
+              <Input
+                id={`${formId}-expires`}
+                type="date"
+                min={minDate}
+                value={expiresOn}
+                disabled={!temporary}
+                onChange={(event) => setExpiresOn(event.target.value)}
+                className="min-h-[40px] rounded-lg border-stone-300 bg-white px-2.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-white"
+              />
+            </div>
           </div>
         </div>
         {temporary && (

@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { Input } from '../atoms/Input';
 import { TaskStatusBadge } from './TaskStatusBadge';
 
 export interface CommandPaletteItem {
@@ -188,22 +189,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       size="lg"
     >
       <div className="space-y-4">
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-stone-400"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            autoFocus
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={handleInputKeyDown}
-            placeholder="Ketik nama Feature atau tujuan (mis. Kanban, Jadwal, Tugas Saya)…"
-            aria-label="Cari Feature atau menu cepat"
-            className="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-4 pl-10 text-sm text-stone-900 placeholder:text-stone-400 focus:border-[#B1E743] focus:outline-none focus:ring-2 focus:ring-[#B1E743]/30 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-100"
-          />
-        </div>
+        <Input
+          type="search"
+          autoFocus
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={handleInputKeyDown}
+          leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
+          placeholder="Ketik nama Feature atau tujuan (mis. Kanban, Jadwal, Tugas Saya)…"
+          aria-label="Cari Feature atau menu cepat"
+          className="border-stone-300 bg-white pl-10 focus:border-[#B1E743] focus:ring-[#B1E743]/30 dark:border-stone-700 dark:bg-[#1C1A19]"
+        />
 
         {items.length === 0 ? (
           <p className="rounded-xl border border-dashed border-stone-200 px-4 py-6 text-center text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">

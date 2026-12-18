@@ -12,10 +12,15 @@ import { useDismissableLayer } from '../../../../hooks/useDismissableLayer';
 import type { WorkspaceMemberItem } from '../../../../lib/api/workspaceService';
 import type { ReleaseReadinessViewState } from '../../../../lib/hooks/useReleaseReadinessMap';
 import { getIndonesianTaskScheduleMessage } from '../../../../lib/i18n/indonesianCopy';
-import { formatDateRange, getFolderPath } from '../../../../lib/utils/featureDisplay';
+import {
+  flattenFolders,
+  formatDateRange,
+  getFolderPath,
+} from '../../../../lib/utils/featureDisplay';
 import { isReleaseRelevantStage } from '../../../../lib/utils/featureStages';
 import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
+import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { ReleaseReadinessSignal } from '../../molecules/ReleaseReadinessSignal';
 import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
@@ -76,19 +81,6 @@ const STATUS_DOT: Record<TaskStatus, string> = {
   done: 'bg-emerald-500',
   canceled: 'bg-stone-400',
 };
-
-interface FlattenedFolder {
-  id: string;
-  name: string;
-  depth: number;
-}
-
-function flattenFolders(items: FolderTreeNode[], depth = 0): FlattenedFolder[] {
-  return items.flatMap((item) => [
-    { id: item.id, name: item.name, depth },
-    ...(item.children ? flattenFolders(item.children, depth + 1) : []),
-  ]);
-}
 
 const pillShellClass =
   'relative inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border border-stone-200/90 bg-white px-3 py-1 text-xs font-semibold text-stone-800 transition-colors hover:border-stone-300 dark:border-stone-700 dark:bg-[#1C1A19] dark:text-stone-200 dark:hover:border-stone-600';
@@ -279,7 +271,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                     >
                       Tanggal mulai
                     </label>
-                    <input
+                    <Input
                       id={startInputId}
                       type="date"
                       value={draftStart}
@@ -287,7 +279,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                         setDraftStart(event.target.value);
                         setLocalError(null);
                       }}
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-[#7CB518] focus:outline-none dark:border-stone-700 dark:bg-[#141413] dark:text-stone-100"
+                      className="min-h-[38px] bg-white px-3 py-2 text-xs focus:border-[#7CB518] focus:ring-[#7CB518]/20 dark:border-stone-700 dark:bg-[#141413]"
                     />
                   </div>
                   <div>
@@ -297,7 +289,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                     >
                       Tenggat
                     </label>
-                    <input
+                    <Input
                       id={dueInputId}
                       type="date"
                       value={draftDue}
@@ -305,7 +297,7 @@ export const FeaturePropertiesBar: React.FC<FeaturePropertiesBarProps> = ({
                         setDraftDue(event.target.value);
                         setLocalError(null);
                       }}
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900 focus:border-[#7CB518] focus:outline-none dark:border-stone-700 dark:bg-[#141413] dark:text-stone-100"
+                      className="min-h-[38px] bg-white px-3 py-2 text-xs focus:border-[#7CB518] focus:ring-[#7CB518]/20 dark:border-stone-700 dark:bg-[#141413]"
                     />
                   </div>
                   {displayError && <Alert tone="error">{displayError}</Alert>}

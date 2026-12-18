@@ -47,7 +47,7 @@ import {
   briefStatusNote,
   type FeatureStageParam,
 } from '../../../lib/utils/featureStages';
-import { formatDateRange, getFolderPath } from '../../../lib/utils/featureDisplay';
+import { flattenFolders, formatDateRange, getFolderPath } from '../../../lib/utils/featureDisplay';
 import { Modal } from '../molecules/Modal';
 import { Button } from '../atoms/Button';
 import { Skeleton } from '../atoms/Skeleton';
@@ -927,19 +927,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     : canPlan;
   const canEditPlanning = canPlan;
 
-  const flattenFolders = (
-    items: FolderTreeNode[],
-    depth = 0,
-  ): { id: string; name: string; depth: number }[] => {
-    let result: { id: string; name: string; depth: number }[] = [];
-    for (const item of items) {
-      result.push({ id: item.id, name: item.name, depth });
-      if (item.children && item.children.length > 0) {
-        result = result.concat(flattenFolders(item.children, depth + 1));
-      }
-    }
-    return result;
-  };
   const flatFolders = flattenFolders(folders);
   const scheduleIssue = getTaskScheduleValidationIssue(startDate, dueDate);
   const scheduleIssueMessage = getIndonesianTaskScheduleMessage(scheduleIssue);

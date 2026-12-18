@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { twMerge } from 'tailwind-merge';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
@@ -57,13 +58,16 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             type={computedType}
             disabled={disabled}
-            className={`min-h-[44px] w-full rounded-xl border bg-stone-50 text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-all focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/10 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-brand-500 dark:focus:bg-stone-950 dark:focus:ring-brand-500/20 ${
-              leftIcon ? 'pl-9' : 'pl-3.5'
-            } ${shortcut ? 'pr-12' : hasRightContent ? 'pr-10' : 'pr-3.5'} ${
+            className={twMerge(
+              'min-h-[44px] w-full rounded-xl border bg-stone-50 text-sm text-stone-900 placeholder:text-stone-400 outline-none transition-all focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/10 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-brand-500 dark:focus:bg-stone-950 dark:focus:ring-brand-500/20',
+              leftIcon ? 'pl-9' : 'pl-3.5',
+              shortcut ? 'pr-12' : hasRightContent ? 'pr-10' : 'pr-3.5',
               error
                 ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
-                : 'border-stone-200 dark:border-stone-800'
-            } ${disabled ? 'opacity-60 cursor-not-allowed' : ''} ${className}`}
+                : 'border-stone-200 dark:border-stone-800',
+              disabled ? 'opacity-60 cursor-not-allowed' : '',
+              className,
+            )}
             {...props}
           />
           {hasPasswordToggle && (

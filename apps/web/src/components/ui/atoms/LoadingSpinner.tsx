@@ -5,6 +5,8 @@ export interface LoadingSpinnerProps {
   variant?: 'brand' | 'white' | 'stone';
   className?: string;
   label?: string;
+  /** Sembunyikan role status saat spinner berada di dalam kontainer yang sudah memiliki teks live-region. */
+  decorative?: boolean;
 }
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
@@ -12,6 +14,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   variant = 'brand',
   className = '',
   label,
+  decorative = false,
 }) => {
   const sizeStyles = {
     sm: 'h-4 w-4 border-2',
@@ -30,8 +33,7 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
       <span
         className={`animate-spin rounded-full ${sizeStyles[size]} ${variantStyles[variant]}`}
-        role="status"
-        aria-label="memuat"
+        {...(decorative ? { 'aria-hidden': true } : { role: 'status', 'aria-label': 'memuat' })}
       />
       {label && (
         <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{label}</span>

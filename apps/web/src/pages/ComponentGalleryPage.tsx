@@ -21,6 +21,7 @@ import {
 import { Button } from '../components/ui/atoms/Button';
 import { Badge } from '../components/ui/atoms/Badge';
 import { Input } from '../components/ui/atoms/Input';
+import { Textarea } from '../components/ui/atoms/Textarea';
 import { Select } from '../components/ui/atoms/Select';
 import { Checkbox, ToggleSwitch } from '../components/ui/atoms/Checkbox';
 import { Avatar } from '../components/ui/atoms/Avatar';
@@ -996,16 +997,11 @@ export const ComponentGalleryPage: React.FC = () => {
             label="Requirement Title"
             placeholder="e.g., REQ-25: Multi-Factor Authentication"
           />
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300">
-              Acceptance Criteria
-            </label>
-            <textarea
-              rows={3}
-              placeholder="Detail explicit acceptance criteria..."
-              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-900 placeholder:text-stone-400 outline-none transition-all focus:border-[#22201F] focus:bg-white focus:ring-2 focus:ring-[#22201F]/10 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-[#B1E743] dark:focus:bg-stone-950 dark:focus:ring-[#B1E743]/20"
-            />
-          </div>
+          <Textarea
+            label="Acceptance Criteria"
+            rows={3}
+            placeholder="Detail explicit acceptance criteria..."
+          />
         </div>
       </Modal>
 

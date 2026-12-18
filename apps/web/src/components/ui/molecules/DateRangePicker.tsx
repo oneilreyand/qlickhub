@@ -4,6 +4,7 @@ import { useDismissableLayer } from '../../../hooks/useDismissableLayer';
 import { normalizeDateStr } from '../../../lib/utils/scheduleHealth';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
+import { Input } from '../atoms/Input';
 
 export interface DateRange {
   startDate: string; // YYYY-MM-DD
@@ -208,7 +209,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   >
                     Tanggal Mulai
                   </label>
-                  <input
+                  <Input
                     id={startDateInputId}
                     type="date"
                     value={internalRange?.startDate || ''}
@@ -218,7 +219,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                         endDate: prev?.endDate || e.target.value,
                       }))
                     }
-                    className="min-h-[44px] w-full rounded-xl border border-stone-200 bg-stone-50 p-2 text-xs text-stone-900 outline-none focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100"
+                    className="px-2 py-2 text-xs focus:border-[#B1E743] focus:ring-[#B1E743]/30 dark:bg-stone-950"
                   />
                 </div>
                 <div>
@@ -228,7 +229,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                   >
                     Tanggal Akhir
                   </label>
-                  <input
+                  <Input
                     id={endDateInputId}
                     type="date"
                     value={internalRange?.endDate || ''}
@@ -239,7 +240,7 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
                       }))
                     }
                     aria-describedby={isRangeInverted ? `${endDateInputId}-error` : undefined}
-                    className="min-h-[44px] w-full rounded-xl border border-stone-200 bg-stone-50 p-2 text-xs text-stone-900 outline-none focus:border-[#B1E743] focus:ring-2 focus:ring-[#B1E743]/30 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-100"
+                    className="px-2 py-2 text-xs focus:border-[#B1E743] focus:ring-[#B1E743]/30 dark:bg-stone-950"
                   />
                 </div>
               </div>

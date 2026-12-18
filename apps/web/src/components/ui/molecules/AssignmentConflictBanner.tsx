@@ -4,6 +4,7 @@ import { AlertTriangle, Clock, Lock, ArrowUpRight, RefreshCw } from 'lucide-reac
 import type { AssignmentConflictPreviewResponse } from '@qlick/contracts';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
+import { LoadingSpinner } from '../atoms/LoadingSpinner';
 
 export interface AssignmentConflictBannerProps {
   preview: AssignmentConflictPreviewResponse | null;
@@ -32,7 +33,7 @@ export const AssignmentConflictBanner: React.FC<AssignmentConflictBannerProps> =
         className={`flex items-center gap-2 p-3 rounded-xl border border-stone-200 bg-stone-50 text-stone-600 dark:border-stone-800 dark:bg-stone-900/60 dark:text-stone-300 text-xs ${className}`}
         aria-live="polite"
       >
-        <div className="h-3.5 w-3.5 border-2 border-stone-400 border-t-stone-800 dark:border-stone-600 dark:border-t-[#B1E743] rounded-full animate-spin shrink-0" />
+        <LoadingSpinner size="sm" variant="brand" decorative />
         <span>Memeriksa irisan jadwal & kapasitas {assigneeName || 'pelaksana'}...</span>
       </div>
     );
@@ -95,7 +96,8 @@ export const AssignmentConflictBanner: React.FC<AssignmentConflictBannerProps> =
             </span>
           </div>
           <p className="text-[11px] text-amber-800 dark:text-amber-300/90 mt-0.5">
-            Penugasan tetap dapat disimpan. Peringatan ini bersifat penasihat untuk membantu koordinasi kapasitas tim.
+            Penugasan tetap dapat disimpan. Peringatan ini bersifat penasihat untuk membantu
+            koordinasi kapasitas tim.
           </p>
         </div>
       </div>
@@ -134,7 +136,10 @@ export const AssignmentConflictBanner: React.FC<AssignmentConflictBannerProps> =
         <div className="flex items-center gap-1.5 p-2 rounded-lg bg-white/70 dark:bg-stone-900/60 border border-amber-200/70 dark:border-amber-800/40 text-stone-700 dark:text-stone-300">
           <Lock className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
           <span className="text-[11px]">
-            Terdapat <strong className="font-semibold">{redactedCrossWorkspaceCount} pekerjaan aktif</strong> pada workspace lain dalam rentang waktu ini (detail dirahasiakan sesuai kebijakan privasi).
+            Terdapat{' '}
+            <strong className="font-semibold">{redactedCrossWorkspaceCount} pekerjaan aktif</strong>{' '}
+            pada workspace lain dalam rentang waktu ini (detail dirahasiakan sesuai kebijakan
+            privasi).
           </span>
         </div>
       )}
@@ -144,7 +149,9 @@ export const AssignmentConflictBanner: React.FC<AssignmentConflictBannerProps> =
         <div className="flex items-center gap-1.5 p-2 rounded-lg bg-white/70 dark:bg-stone-900/60 border border-amber-200/70 dark:border-amber-800/40 text-stone-700 dark:text-stone-300">
           <Clock className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
           <span className="text-[11px]">
-            Pelaksana memiliki <strong className="font-semibold">{unscheduledActiveCount} subtask aktif</strong> tanpa jadwal (beban aktif tanpa jadwal; irisan waktu tidak dapat dinilai).
+            Pelaksana memiliki{' '}
+            <strong className="font-semibold">{unscheduledActiveCount} subtask aktif</strong> tanpa
+            jadwal (beban aktif tanpa jadwal; irisan waktu tidak dapat dinilai).
           </span>
         </div>
       )}
