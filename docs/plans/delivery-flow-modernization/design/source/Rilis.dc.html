@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Halaman Rilis</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#141413}
+a{color:#3F6212}a:hover{color:#1A2E05}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E7E5DF;border-radius:12px;font-size:14px}
+.t th,.t td{padding:12px 14px;text-align:left;border-bottom:1px solid #E7E5DF;vertical-align:middle}
+.t thead th{background:#F6F6F3;font-size:12px;font-weight:600;color:#5F5E5A}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width:1240px;min-height:920px;box-sizing:border-box;padding:32px;background:#F6F6F3;display:flex;flex-direction:column;gap:20px;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <p style="margin:0;font-size:13px;color:#5F5E5A">Workspace: Klinik Sehat</p>
+      <h1 style="margin:0;font-size:26px;font-weight:700">Rilis</h1>
+      <p style="margin:0;font-size:14px;color:#5F5E5A">Versi dibuat otomatis: tahun.bulan.urutan, per workspace.</p>
+    </div>
+    <button style="min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#B1E743;font:600 14px Inter,sans-serif;color:#141413">Buat rilis</button>
+  </div>
+
+  <section aria-label="Rilis berjalan" style="display:flex;flex-direction:column;gap:10px">
+    <h2 style="margin:0;font-size:17px;font-weight:700">Rilis berjalan</h2>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px">
+      <a href="RilisDetail.dc.html" style="background:#FFFFFF;border:2px solid #141413;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:#141413">
+        <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px;font-weight:700">2027.01.2</span><span style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Nomor rencana</span></span>
+        <span style="font-size:14px;color:#3D3C38">3 Feature · Rencana 22 Jan · Production</span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600"><span style="padding:4px 9px;border-radius:999px;background:#ECFCCB;color:#3F6212">Go dari QA</span><span style="padding:4px 9px;border-radius:999px;background:#FEF3C7;color:#78350F">Menunggu persetujuan PO</span></span>
+      </a>
+      <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+        <span style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:22px;font-weight:700">2027.01.3</span><span style="font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Nomor rencana</span></span>
+        <span style="font-size:14px;color:#3D3C38">1 Feature · Rencana 29 Jan · Production</span>
+        <span style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:600"><span style="padding:4px 9px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Draft · belum Go/No-Go</span></span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Siap masuk rilis" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">Siap masuk rilis</h2>
+      <span style="font-size:13px;color:#5F5E5A">Feature dengan Keputusan Rilis disetujui yang belum masuk rilis mana pun</span>
+    </div>
+    <table class="t">
+      <thead><tr><th scope="col" style="width:38%">Feature</th><th scope="col" style="width:22%">Keputusan Rilis</th><th scope="col" style="width:20%">Bukti QA</th><th scope="col" style="width:20%">Aksi</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight:600">Jadwal praktik dokter</th><td>Disetujui PO · 15 Jan</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus</span></td><td><button style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #C9C6BE;background:#FFFFFF;font:600 13px Inter,sans-serif;color:#141413">Tambah ke 2027.01.3</button></td></tr>
+        <tr><th scope="row" style="font-weight:600">Cetak kartu pasien</th><td>Disetujui PO · 16 Jan</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#FEF3C7;color:#78350F">Override beralasan</span></td><td><button style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #C9C6BE;background:#FFFFFF;font:600 13px Inter,sans-serif;color:#141413">Tambah ke 2027.01.3</button></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-label="Riwayat rilis" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:17px;font-weight:700">Riwayat</h2>
+    <table class="t">
+      <thead><tr><th scope="col" style="width:16%">Versi</th><th scope="col" style="width:20%">Tanggal rilis</th><th scope="col" style="width:14%">Feature</th><th scope="col" style="width:26%">Gate</th><th scope="col" style="width:24%">Bug produksi</th></tr></thead>
+      <tbody>
+        <tr><th scope="row" style="font-weight:700">2027.01.1</th><td>8 Jan 2027</td><td>4</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ECFCCB;color:#3F6212">Go/No-Go sebelum rilis</span></td><td>1 · terverifikasi</td></tr>
+        <tr><th scope="row" style="font-weight:700">2026.12.3</th><td>23 Des 2026</td><td>2</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#FEE2E2;color:#991B1B">Rilis tanpa Go/No-Go</span></td><td>2 · 1 terbuka</td></tr>
+        <tr><th scope="row" style="font-weight:700">2026.12.2</th><td>12 Des 2026</td><td>3</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ECFCCB;color:#3F6212">Go/No-Go sebelum rilis</span></td><td>0</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":920}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

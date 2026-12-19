@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Leader Hub — antrean, scope, rilis</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#141413}
+a{color:#3F6212}a:hover{color:#1A2E05}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E7E5DF;border-radius:12px;font-size:14px}
+.t th,.t td{padding:11px 14px;text-align:left;border-bottom:1px solid #E7E5DF;vertical-align:middle}
+.t thead th{background:#F6F6F3;font-size:12px;font-weight:600;color:#5F5E5A}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width:1240px;min-height:720px;box-sizing:border-box;padding:32px;background:#F6F6F3;display:flex;flex-direction:column;gap:20px;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <p style="margin:0;font-size:13px;color:#5F5E5A">Leader Hub · Klinik Sehat · 30 hari terakhir</p>
+      <h1 style="margin:0;font-size:26px;font-weight:700">Alur delivery</h1>
+      <p style="margin:0;font-size:14px;color:#5F5E5A">Angka untuk perbaikan proses, bukan nilai orang. Setiap angka menyebut jumlah data di belakangnya.</p>
+    </div>
+  </div>
+
+  <section aria-label="Antrean review" style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:14px">
+    <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:13px;color:#5F5E5A">Tunggu sampai review dimulai</span>
+      <span style="font-size:26px;font-weight:700">5 jam</span>
+      <span style="font-size:12px;color:#5F5E5A">median · 24 serah-terima</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #F3C9A8;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:13px;color:#5F5E5A">Menunggu lebih dari 1 hari kerja</span>
+      <span style="font-size:26px;font-weight:700;color:#9A3412">2 subtask</span>
+      <a href="#" style="font-size:12px">Lihat daftar</a>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:13px;color:#5F5E5A">Lama review</span>
+      <span style="font-size:26px;font-weight:700">1,5 jam</span>
+      <span style="font-size:12px;color:#5F5E5A">median · 22 review selesai</span>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:13px;color:#5F5E5A">Ditarik kembali Developer</span>
+      <span style="font-size:26px;font-weight:700">3</span>
+      <span style="font-size:12px;color:#5F5E5A">dari 24 serah-terima</span>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);gap:16px;align-items:start">
+    <section aria-label="Perubahan scope setelah dikerjakan" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">Perubahan scope setelah dikerjakan</h2>
+      <table class="t">
+        <thead><tr><th scope="col" style="width:52%">Feature</th><th scope="col" style="width:22%">Perubahan</th><th scope="col" style="width:26%">Terakhir</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight:600">Pendaftaran pasien</th><td><b>3</b> AC</td><td>1 jam lalu</td></tr>
+          <tr><th scope="row" style="font-weight:600">Antrian poli</th><td>1 AC</td><td>4 hari lalu</td></tr>
+          <tr><th scope="row" style="font-weight:600">Jadwal praktik dokter</th><td>0</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#5F5E5A">Angka tinggi berarti refinement awal perlu lebih banyak masukan Dev dan QA.</p>
+    </section>
+
+    <section aria-label="Metrik rilis" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">Rilis</h2>
+      <table class="t">
+        <thead><tr><th scope="col" style="width:52%">Metrik</th><th scope="col" style="width:48%">Nilai</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight:600">Frekuensi rilis</th><td>3 rilis / bulan</td></tr>
+          <tr><th scope="row" style="font-weight:600">Rilis dengan bug produksi</th><td>2 dari 3</td></tr>
+          <tr><th scope="row" style="font-weight:600">Waktu pemulihan bug produksi</th><td>median 1,5 hari · 3 bug</td></tr>
+          <tr><th scope="row" style="font-weight:600">Lead time Feature</th><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Data belum cukup (1 dari min. 5)</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#5F5E5A">Frekuensi deploy otomatis menunggu pipeline. Sekarang dihitung dari tanggal rilis yang dicatat manual.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

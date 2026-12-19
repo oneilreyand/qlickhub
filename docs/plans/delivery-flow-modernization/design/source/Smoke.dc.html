@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Smoke test produksi dan keputusan rollback atau hotfix</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#141413}
+a{color:#3F6212}a:hover{color:#1A2E05}
+</style>
+</helmet>
+<div style="width:1240px;min-height:900px;box-sizing:border-box;padding:32px;background:#F6F6F3;display:flex;flex-direction:column;gap:18px;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <p style="margin:0;font-size:13px;color:#5F5E5A">Tugas Saya › Smoke test produksi</p>
+      <h1 style="margin:0;font-size:26px;font-weight:700">Smoke test 2027.01.2 · Production</h1>
+      <p style="margin:0;font-size:14px;color:#5F5E5A">QA: Rina · Deploy selesai 21.15 · Akun uji Production: <b>qa-smoke@klinik</b></p>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+      <span style="font-size:13px;color:#5F5E5A">Batas waktu smoke</span>
+      <span style="font-size:22px;font-weight:700">Sisa 38 menit</span>
+      <span style="font-size:12px;color:#5F5E5A">dari 60 menit setelah deploy</span>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:minmax(0, 1fr) 420px;gap:18px;align-items:start">
+    <section aria-label="Test Case smoke" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+        <h2 style="margin:0;font-size:17px;font-weight:700">Test Case bertanda smoke</h2>
+        <span style="font-size:13px;color:#5F5E5A">4 lulus · 1 gagal · 1 belum</span>
+      </div>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#5F5E5A">Singkat dan aman: hanya akun uji atau cek baca-saja. Jangan membuat data pasien nyata.</p>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #E7E5DF"><span style="font-size:14px">TC-101 Login petugas dengan akun uji</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #E7E5DF"><span style="font-size:14px">TC-118 Halaman pendaftaran pasien terbuka</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;border:2px solid #B42318;background:#FEF2F2">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:14px;font-weight:600">TC-121 Simpan pasien uji dengan NIK wali</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#FEE2E2;color:#991B1B">Gagal</span></div>
+        <p style="margin:0;font-size:13px;line-height:1.5;color:#7F1D1D">Error 500 saat simpan. Bug produksi <a href="#" style="color:#7F1D1D;font-weight:700">BUG-041</a> dibuat otomatis, tertaut ke 2027.01.2.</p>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #E7E5DF"><span style="font-size:14px">TC-130 Antrian poli tampil untuk hari ini</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #E7E5DF"><span style="font-size:14px">TC-142 Riwayat kunjungan pasien uji terbaca</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid #E7E5DF"><span style="font-size:14px">TC-150 Jadwal dokter (Feature lama) masih tampil</span><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Belum</span></div>
+    </section>
+
+    <section aria-label="Keputusan" style="background:#FFFFFF;border:2px solid #141413;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">Smoke gagal: pilih tindakan</h2>
+      <p style="margin:0;font-size:14px;line-height:1.5;color:#3D3C38">Rilis belum Live. Keputusan dan alasannya tercatat di Rilis dan dilihat PO serta Owner.</p>
+
+      <fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:10px">
+        <legend style="font-size:13px;font-weight:600;margin-bottom:8px">Tindakan</legend>
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid #C9C6BE;font-size:14px;line-height:1.45"><input type="radio" name="aksi" checked style="width:18px;height:18px;margin-top:2px"><span><b>Rollback</b> ke 2027.01.1<br><span style="font-size:13px;color:#5F5E5A">Feature di rilis ini kembali ke versi sebelumnya di daftar Di Production.</span></span></label>
+        <label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid #C9C6BE;font-size:14px;line-height:1.45"><input type="radio" name="aksi" style="width:18px;height:18px;margin-top:2px"><span><b>Hotfix</b> sebagai 2027.01.3<br><span style="font-size:13px;color:#5F5E5A">Rilis baru berlabel Hotfix; wajib regresi singkat di staging sebelum deploy.</span></span></label>
+      </fieldset>
+
+      <label for="alasan" style="font-size:13px;font-weight:600">Alasan (wajib)</label>
+      <textarea id="alasan" rows="3" style="width:100%;box-sizing:border-box;border:1px solid #C9C6BE;border-radius:10px;padding:10px 12px;font:14px/1.5 Inter,sans-serif;resize:vertical">Simpan pasien gagal untuk pasien anak; dampak ke pendaftaran harian.</textarea>
+      <button style="min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#B1E743;font:600 14px Inter,sans-serif;color:#141413">Catat keputusan</button>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#5F5E5A">Semua lulus: tombol berubah menjadi "Tandai Live", lalu masa pantau 48 jam dimulai.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

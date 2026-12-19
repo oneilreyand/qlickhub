@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Detail Rilis berversi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#141413}
+a{color:#3F6212}a:hover{color:#1A2E05}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E7E5DF;border-radius:12px;font-size:14px}
+.t th,.t td{padding:11px 14px;text-align:left;border-bottom:1px solid #E7E5DF;vertical-align:middle}
+.t thead th{background:#F6F6F3;font-size:12px;font-weight:600;color:#5F5E5A}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width:1240px;min-height:840px;box-sizing:border-box;padding:32px;background:#F6F6F3;display:flex;flex-direction:column;gap:18px;font-family:Inter,system-ui,sans-serif">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <a href="Rilis.dc.html" style="font-size:13px">‹ Rilis</a>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <h1 style="margin:0;font-size:30px;font-weight:700">2027.01.2</h1>
+      <span style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#F6F6F3;border:1px solid #E7E5DF;color:#5F5E5A">Nomor rencana · dikunci saat PO menyetujui</span>
+    </div>
+    <p style="margin:0;font-size:14px;color:#5F5E5A">Production · Rencana 22 Jan 2027 · QA koordinator: Rina · Dibuat otomatis oleh sistem, tidak bisa diketik</p>
+  </div>
+
+  <section aria-label="Langkah rilis" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:14px">
+    <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:12px;font-weight:600;color:#5F5E5A">1 · QA koordinator</span>
+      <span style="font-size:17px;font-weight:700;color:#3F6212">Go</span>
+      <span style="font-size:13px;color:#3D3C38">Rina · 20 Jan 14.10</span>
+    </div>
+    <div style="background:#FFFFFF;border:2px solid #141413;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:12px;font-weight:600;color:#5F5E5A">2 · Persetujuan PO</span>
+      <span style="font-size:14px;color:#3D3C38">Menyetujui akan mengunci versi 2027.01.2.</span>
+      <button style="min-height:44px;padding:0 16px;border-radius:10px;border:0;background:#B1E743;font:600 14px Inter,sans-serif;color:#141413">Setujui rilis</button>
+    </div>
+    <div style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px">
+      <span style="font-size:12px;font-weight:600;color:#5F5E5A">3 · Tanggal rilis aktual</span>
+      <span style="font-size:14px;color:#3D3C38">Diisi setelah deploy (manual, belum ada pipeline).</span>
+      <button style="min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #C9C6BE;background:#FFFFFF;font:600 14px Inter,sans-serif;color:#141413">Catat tanggal rilis</button>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:minmax(0, 1fr) 380px;gap:16px;align-items:start">
+    <section aria-label="Feature dalam rilis" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:17px;font-weight:700">Feature dalam rilis</h2>
+      <table class="t">
+        <thead><tr><th scope="col" style="width:40%">Feature</th><th scope="col" style="width:30%">Keputusan Rilis</th><th scope="col" style="width:30%">Readiness</th></tr></thead>
+        <tbody>
+          <tr><th scope="row" style="font-weight:600">Pendaftaran pasien</th><td>Disetujui · 19 Jan</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus gate</span></td></tr>
+          <tr><th scope="row" style="font-weight:600">Antrian poli</th><td>Disetujui · 18 Jan</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#ECFCCB;color:#3F6212">Lulus gate</span></td></tr>
+          <tr><th scope="row" style="font-weight:600">Riwayat kunjungan</th><td>Disetujui + override · 17 Jan</td><td><span style="font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#FEF3C7;color:#78350F">1 gate gagal</span></td></tr>
+        </tbody>
+      </table>
+      <p style="margin:0;font-size:13px;color:#5F5E5A">Feature hanya bisa ditambah atau dilepas selama rilis masih Draft.</p>
+    </section>
+
+    <section aria-label="Catatan rilis otomatis" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px">
+        <h2 style="margin:0;font-size:17px;font-weight:700">Catatan rilis</h2>
+        <button style="min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #C9C6BE;background:#FFFFFF;font:600 13px Inter,sans-serif;color:#141413">Salin</button>
+      </div>
+      <p style="margin:0;font-size:12px;color:#5F5E5A">Disusun otomatis dari Feature dan Bug terverifikasi.</p>
+      <div style="font-size:14px;line-height:1.6;color:#3D3C38;display:flex;flex-direction:column;gap:8px">
+        <b style="color:#141413">Baru</b>
+        <span>• Pendaftaran pasien<br>• Antrian poli<br>• Riwayat kunjungan</span>
+        <b style="color:#141413">Perbaikan</b>
+        <span>• Data pasien hilang setelah simpan (BUG-031)<br>• Nomor antrian ganda di jam sibuk (BUG-034)</span>
+      </div>
+    </section>
+  </div>
+
+  <section aria-label="Bug produksi" style="background:#FFFFFF;border:1px solid #E7E5DF;border-radius:16px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <h2 style="margin:0;font-size:16px;font-weight:700">Bug produksi</h2>
+      <p style="margin:0;font-size:13px;color:#5F5E5A">Muncul setelah tanggal rilis dicatat. Bug produksi otomatis memakai versi ini bila Feature-nya ada di sini.</p>
+    </div>
+    <span style="font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:#F6F6F3;color:#5F5E5A">Belum rilis</span>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1240,"height":840}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
