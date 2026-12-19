@@ -4,6 +4,7 @@ import {
   McpGetBugInputSchema,
   McpGetBugRetestHistoryInputSchema,
   McpGetBugTriageOptionsInputSchema,
+  McpGetDeliveryTraceInputSchema,
   McpGetDeveloperReadinessInputSchema,
   McpGetFeatureHandoffsInputSchema,
   McpGetFeatureInputSchema,
@@ -13,6 +14,8 @@ import {
   McpGetLeaderQualityInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
+  McpGetProductBriefInputSchema,
+  McpGetQaDocumentInputSchema,
   McpGetQaWorkflowSummaryInputSchema,
   McpGetRequirementInputSchema,
   McpGetRequirementsWithAcInputSchema,
@@ -20,6 +23,7 @@ import {
   McpGetTaskActivityInputSchema,
   McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseInputSchema,
+  McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBlockersInputSchema,
   McpListBugActivityInputSchema,
@@ -27,7 +31,9 @@ import {
   McpListCommentsInputSchema,
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
+  McpListQaDocumentsInputSchema,
   McpListReadinessFindingsInputSchema,
+  McpListRequirementTestCasesInputSchema,
   McpListRequirementsInputSchema,
   McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
@@ -47,12 +53,15 @@ import {
   type LeaderReportDigestResponse,
   type LeaderTimelineResponse,
   type McpGetDeveloperReadinessResult,
+  type McpGetQaDocumentResult,
   type McpGetRequirementsWithAcResult,
   type McpListAcceptanceCriteriaResult,
   type McpListBlockersResult,
   type McpListBugActivityResult,
   type McpListBugsResult,
   type McpListFeatureSpecsResult,
+  type McpListQaDocumentsResult,
+  type McpListRequirementTestCasesResult,
   type McpListRequirementsResult,
   type McpListSpecQuestionsResult,
   type McpListTaskLinksResult,
@@ -62,6 +71,8 @@ import {
   type McpListTestRunsResult,
   type MyBugsResponse,
   type MyWorkReport,
+  type ParentTaskDeliveryTrace,
+  type ProductBriefResponse,
   type QaWorkflowSummary,
   type RequirementDetailResponse,
   type RequirementFindingState,
@@ -72,6 +83,7 @@ import {
   type TaskListResponse,
   type TaskTestExecutionWorkspace,
   type TestCase,
+  type WorkspaceTraceabilitySummary,
 } from '@qlick/contracts';
 import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
@@ -83,6 +95,7 @@ import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
+import { qaDocumentService } from '../qaDocuments/qaDocumentService.js';
 import { requirementService } from '../requirements/requirementService.js';
 import { listTaskBlockers } from '../tasks/internal/taskBlockers.js';
 import { listTaskRelations } from '../tasks/internal/taskRelations.js';
@@ -92,6 +105,7 @@ import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { traceabilityService } from '../traceability/traceabilityService.js';
 import { featureHandoffService } from '../workQueue/featureHandoffService.js';
 import { assertTaskReadable } from './mcpGuards.js';
 import { ADMIN_ROLES, isPlanner } from '../../policies/shared.js';
@@ -604,5 +618,74 @@ export async function listAcceptanceCriteriaMcp(
     workspaceId: input.workspaceId,
     requirementId: input.requirementId,
     acceptanceCriteria,
+  };
+}
+
+export async function getProductBriefMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<ProductBriefResponse> {
+  const input = parseOrBadRequest(McpGetProductBriefInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const brief = await qaDocumentService.getProductBrief(input.workspaceId, input.taskId, actorId);
+  return { brief };
+}
+
+export async function listQaDocumentsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListQaDocumentsResult> {
+  const input = parseOrBadRequest(McpListQaDocumentsInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'QA documents');
+  const documents = await qaDocumentService.listWorkspaceDocuments(
+    input.workspaceId,
+    input.folderId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, documents };
+}
+
+export async function getQaDocumentMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpGetQaDocumentResult> {
+  const input = parseOrBadRequest(McpGetQaDocumentInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'QA documents');
+  return qaDocumentService.getDocumentWithVersions(input.workspaceId, input.documentId, actorId);
+}
+
+export async function getWorkspaceTraceabilityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<WorkspaceTraceabilitySummary> {
+  const input = parseOrBadRequest(McpGetWorkspaceTraceabilityInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'traceability matrix');
+  return traceabilityService.getWorkspaceTraceabilityMatrix(input.workspaceId, actorId);
+}
+
+export async function getDeliveryTraceMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<ParentTaskDeliveryTrace> {
+  const input = parseOrBadRequest(McpGetDeliveryTraceInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  return traceabilityService.getParentTaskDeliveryTrace(input.workspaceId, input.taskId, actorId);
+}
+
+export async function listRequirementTestCasesMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListRequirementTestCasesResult> {
+  const input = parseOrBadRequest(McpListRequirementTestCasesInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'requirement test cases');
+  const testCases = await traceabilityService.listRequirementTestCases(
+    input.workspaceId,
+    input.requirementId,
+    actorId,
+  );
+  return {
+    workspaceId: input.workspaceId,
+    requirementId: input.requirementId,
+    testCases,
   };
 }

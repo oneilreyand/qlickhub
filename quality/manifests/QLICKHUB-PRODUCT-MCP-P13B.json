@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "id": "QLICKHUB-PRODUCT-MCP-P13B",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/modules/mcp/__tests__/mcpP11BugReadWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13aSpecsReqPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13bBriefDocsTracePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13bUnit.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpReadToolRegistrations.ts",
+    "apps/api/src/modules/mcp/mcpWriteService.ts",
+    "apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts",
+    "apps/api/src/modules/qaDocuments/qaDocumentService.ts",
+    "apps/api/src/modules/traceability/traceabilityService.ts",
+    "docs/features/QLICKHUB-PRODUCT-MCP/README.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/breakdown.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/phases/PHASE-13B.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QLICKHUB_MCP_P13B_BRIEF_DOCS_TRACE_2026-12-19.md",
+    "packages/contracts/src/mcpRead.test.ts",
+    "packages/contracts/src/mcpRead.ts",
+    "packages/contracts/src/mcpWrite.test.ts",
+    "packages/contracts/src/mcpWrite.ts",
+    "quality/manifests/QLICKHUB-PRODUCT-MCP-P13B.json"
+  ],
+  "scopes": ["dataAccess"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QLICKHUB_MCP_P13B_BRIEF_DOCS_TRACE_2026-12-19.md",
+        "apps/api/src/modules/mcp/__tests__/mcpP13bBriefDocsTracePostgresIntegration.test.ts"
+      ]
+    }
+  }
+}

@@ -74,14 +74,14 @@ tetapi belum diverifikasi end-to-end terhadap Qlick Hub sehingga tidak diklaim t
 
 Hasil uji nyata di client mana pun dicatat di [testing.md](testing.md) dan [release.md](release.md).
 
-## Katalog Tool (`v1`–`v3` + Wave 2 `P11`–`P13a`) & MCP Prompts (`K8`) Per Role
+## Katalog Tool (`v1`–`v3` + Wave 2 `P11`–`P13b`) & MCP Prompts (`K8`) Per Role
 
 | Role Workspace Aktif       | Total Tool (`Read + Write`)  | MCP Prompts (`K8`, terfilter `K4`)    | Panduan SSoT Peran                                             |
 | -------------------------- | ---------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| **Owner / Admin**          | `79` (`39` read, `40` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
-| **PO**                     | `68` (`34` read, `34` write) | `planner_grooming`                    | [PO](roles/po.md)                                              |
-| **Developer**              | `45` (`29` read, `16` write) | `developer_subtask`                   | [Developer](roles/developer.md)                                |
-| **QA**                     | `63` (`35` read, `28` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
+| **Owner / Admin**          | `90` (`45` read, `45` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
+| **PO**                     | `77` (`40` read, `37` write) | `planner_grooming`                    | [PO](roles/po.md)                                              |
+| **Developer**              | `51` (`35` read, `16` write) | `developer_subtask`                   | [Developer](roles/developer.md)                                |
+| **QA**                     | `73` (`41` read, `32` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
 | **`support`-only / Arsip** | `3` read dasar (write `0`)   | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
 
 Rincian endpoint/kontrak tiap tool berada di [contracts.md](contracts.md) dan matriks akses berada
@@ -106,5 +106,5 @@ Tindakan K6 (QA sign-off/pembatalan, keputusan rilis, governance, delete, peruba
 ## Batas Keamanan & Pemulihan
 
 - Login OAuth hanyalah grant koneksi pribadi (token access/refresh di-hash di database dan tidak memakai slot web session Qlick Hub). Jangan pernah menaruh password, token, atau secret di prompt maupun repositori.
-- Seluruh tool write (`publish_feature` `v1` + 51 tool write `v3` `P8a`/`P8b`/`KD-P1`/`P11`/`P12`/`P13a`) membutuhkan konfirmasi eksplisit di percakapan client (`K3 = a`) dan diaudit dengan `{ actorType: 'agent', via: 'mcp', clientId }`. UI dan API REST normal tetap berjalan terpisah.
+- Seluruh tool write (`publish_feature` `v1` + 56 tool write `v3` `P8a`/`P8b`/`KD-P1`/`P11`/`P12`/`P13a`/`P13b`) membutuhkan konfirmasi eksplisit di percakapan client (`K3 = a`) dan diaudit dengan `{ actorType: 'agent', via: 'mcp', clientId }`. UI dan API REST normal tetap berjalan terpisah.
 - **Pemulihan darurat:** Set `MCP_OAUTH_ENABLED=false` pada environment Production Vercel lalu redeploy jika endpoint `/mcp` perlu dinonaktifkan segera; seluruh Feature/Task/QA/Bug yang sudah tercatat tetap aman di database.

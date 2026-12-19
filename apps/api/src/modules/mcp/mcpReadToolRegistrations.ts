@@ -20,6 +20,7 @@ import {
   getBugMcp,
   getBugRetestHistoryMcp,
   getBugTriageOptionsMcp,
+  getDeliveryTraceMcp,
   getDeveloperReadinessMcp,
   getFeatureHandoffsMcp,
   getFeatureMcp,
@@ -29,6 +30,8 @@ import {
   getLeaderQualityMcp,
   getLeaderTimelineMcp,
   getMyWorkReportMcp,
+  getProductBriefMcp,
+  getQaDocumentMcp,
   getQaWorkflowSummaryMcp,
   getRequirementMcp,
   getRequirementsWithAcMcp,
@@ -36,6 +39,7 @@ import {
   getTaskActivityMcp,
   getTaskTestExecutionsMcp,
   getTestCaseMcp,
+  getWorkspaceTraceabilityMcp,
   listAcceptanceCriteriaMcp,
   listBlockersMcp,
   listBugActivityMcp,
@@ -43,7 +47,9 @@ import {
   listCommentsMcp,
   listFeatureSpecsMcp,
   listMyBugsMcp,
+  listQaDocumentsMcp,
   listReadinessFindingsMcp,
+  listRequirementTestCasesMcp,
   listRequirementsMcp,
   listSpecQuestionsMcp,
   listSubtasksMcp,
@@ -574,6 +580,98 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: listAcceptanceCriteriaMcp,
+  },
+  {
+    name: 'get_product_brief',
+    title: 'Get Task Product Brief',
+    description:
+      'Read the linked Product Brief and current version for a Feature or Task (enforces ADR-043 / AUTH-013).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Task id'),
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: getProductBriefMcp,
+  },
+  {
+    name: 'list_qa_documents',
+    title: 'List Workspace QA Documents',
+    description: 'List QA Documents in an active Workspace with optional folderId filter.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: UUID_PROP('Optional Work Folder id filter'),
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listQaDocumentsMcp,
+  },
+  {
+    name: 'get_qa_document',
+    title: 'Get QA Document with Versions',
+    description: 'Read one QA Document together with its current and historical versions.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        documentId: UUID_PROP('QA Document id'),
+      },
+      required: ['workspaceId', 'documentId'],
+      additionalProperties: false,
+    },
+    run: getQaDocumentMcp,
+  },
+  {
+    name: 'get_workspace_traceability',
+    title: 'Get Workspace Traceability Matrix',
+    description:
+      'Read the Workspace traceability summary mapping Requirements, Tasks, QA Documents, and Test Cases.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: getWorkspaceTraceabilityMcp,
+  },
+  {
+    name: 'get_delivery_trace',
+    title: 'Get Feature Delivery Trace',
+    description:
+      'Read structural and execution traceability across Requirements, AC, implementing Subtasks, and Test Cases for a Feature/Task (enforces ADR-043 / AUTH-013).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Subtask id'),
+      },
+      required: ['workspaceId', 'taskId'],
+      additionalProperties: false,
+    },
+    run: getDeliveryTraceMcp,
+  },
+  {
+    name: 'list_requirement_test_cases',
+    title: 'List Requirement Test Cases',
+    description: 'List traceability Requirement Test Cases linked to one Workspace Requirement.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+      },
+      required: ['workspaceId', 'requirementId'],
+      additionalProperties: false,
+    },
+    run: listRequirementTestCasesMcp,
   },
 ];
 

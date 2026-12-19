@@ -427,7 +427,7 @@ export class TraceabilityService {
     testCaseId: string,
     actorId: string,
     status: 'passed' | 'failed' | 'pending' | 'skipped',
-    executionDetails?: string,
+    executionDetails?: string | null,
   ): Promise<RequirementTestCase> {
     const member = await requireActiveMember(workspaceId, actorId);
     if (!['owner', 'admin', 'po', 'qa'].includes(member.role)) {

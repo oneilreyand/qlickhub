@@ -1,6 +1,7 @@
 import {
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddQaDocumentVersionInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
   McpAnswerSpecQuestionInputSchema,
@@ -15,9 +16,11 @@ import {
   McpCreateBugInputSchema,
   McpCreateFeatureSpecInputSchema,
   McpCreateFolderInputSchema,
+  McpCreateQaDocumentInputSchema,
   McpCreateQaTestCycleInputSchema,
   McpCreateReadinessFindingInputSchema,
   McpCreateRequirementInputSchema,
+  McpCreateRequirementTestCaseInputSchema,
   McpCreateSubtaskInputSchema,
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
@@ -45,7 +48,9 @@ import {
   McpUpdateCommentInputSchema,
   McpUpdateFeatureSpecSectionInputSchema,
   McpUpdateFolderInputSchema,
+  McpUpdateProductBriefInputSchema,
   McpUpdateRequirementInputSchema,
+  McpUpdateRequirementTestCaseInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
@@ -63,10 +68,13 @@ import {
   type Folder,
   type McpBulkCorrectTaskRequirementsResult,
   type McpCompleteQaReviewResult,
+  type McpQaDocumentMutationResult,
+  type ProductBrief,
   type QaTestCycle,
   type RemindPoResponse,
   type Requirement,
   type RequirementFinding,
+  type RequirementTestCase,
   type SubtaskAcceptanceChecksResponse,
   type Task,
   type TaskBlocker,
@@ -79,6 +87,7 @@ import {
   type TriageBugInput,
 } from '@qlick/contracts';
 import { TaskModel } from '../../db/models/index.js';
+import { assertCanCreateQaDocument, assertCanManageProductBrief } from '../../policies/qaDocumentPolicy.js';
 import { assertCanManageTaskLinks } from '../../policies/taskLinkPolicy.js';
 import { isPlanner } from '../../policies/shared.js';
 import { bugService } from '../bugs/bugService.js';
@@ -87,6 +96,7 @@ import { requirementFindingService } from '../featureReadiness/requirementFindin
 import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
 import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { folderService } from '../folders/folderService.js';
+import { qaDocumentService } from '../qaDocuments/qaDocumentService.js';
 import { requirementService } from '../requirements/requirementService.js';
 import { openTaskBlocker, resolveTaskBlocker } from '../tasks/internal/taskBlockers.js';
 import { createTaskRelation } from '../tasks/internal/taskRelations.js';
@@ -95,6 +105,7 @@ import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
 import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { traceabilityService } from '../traceability/traceabilityService.js';
 import {
   assertTaskReadable,
   assertWorkspaceActive,
@@ -996,4 +1007,107 @@ export async function bulkCorrectTaskRequirementsMcp(
     action: input.action,
     affectedCount: result.affectedCount,
   };
+}
+
+export async function updateProductBriefMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<ProductBrief> {
+  const input = parseOrBadRequest(McpUpdateProductBriefInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  assertCanManageProductBrief(membership.role);
+
+  return qaDocumentService.upsertProductBrief(
+    input.workspaceId,
+    input.taskId,
+    actorId,
+    {
+      title: input.title,
+      contentMarkdown: input.contentMarkdown,
+      inScope: input.inScope,
+      outScope: input.outScope,
+      acceptanceCriteria: input.acceptanceCriteria,
+      ownerId: input.ownerId,
+      status: input.status,
+      changelog: input.changelog,
+    },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function createQaDocumentMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpQaDocumentMutationResult> {
+  const input = parseOrBadRequest(McpCreateQaDocumentInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  assertCanCreateQaDocument(membership.role);
+
+  return qaDocumentService.createDocument(input.workspaceId, actorId, {
+    folderId: input.folderId,
+    title: input.title,
+    docType: input.docType,
+    ownerId: input.ownerId,
+    status: input.status,
+    contentMarkdown: input.contentMarkdown,
+    inScope: input.inScope,
+    outScope: input.outScope,
+    acceptanceCriteria: input.acceptanceCriteria,
+    changelog: input.changelog,
+  });
+}
+
+export async function addQaDocumentVersionMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpQaDocumentMutationResult> {
+  const input = parseOrBadRequest(McpAddQaDocumentVersionInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  assertCanCreateQaDocument(membership.role);
+
+  return qaDocumentService.createDocumentVersion(input.workspaceId, input.documentId, actorId, {
+    title: input.title,
+    contentMarkdown: input.contentMarkdown,
+    inScope: input.inScope,
+    outScope: input.outScope,
+    acceptanceCriteria: input.acceptanceCriteria,
+    changelog: input.changelog,
+  });
+}
+
+export async function createRequirementTestCaseMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<RequirementTestCase> {
+  const input = parseOrBadRequest(McpCreateRequirementTestCaseInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role) && membership.role !== 'qa') {
+    throw new Error(
+      'FORBIDDEN: Only Workspace Planner or QA roles may create Requirement Test Cases.',
+    );
+  }
+
+  return traceabilityService.createRequirementTestCase(input.workspaceId, actorId, input);
+}
+
+export async function updateRequirementTestCaseMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<RequirementTestCase> {
+  const input = parseOrBadRequest(McpUpdateRequirementTestCaseInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role) && membership.role !== 'qa') {
+    throw new Error(
+      'FORBIDDEN: Only Workspace Planner or QA roles may update Requirement Test Case status.',
+    );
+  }
+
+  return traceabilityService.updateTestCaseStatus(
+    input.workspaceId,
+    input.testCaseId,
+    actorId,
+    input.status,
+    input.executionDetails,
+  );
 }
