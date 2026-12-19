@@ -33,6 +33,7 @@ import {
   TestCaseSourceSchema,
   TestCaseStatusSchema,
   TestCaseTypeSchema,
+  TestCaseVersionAcceptanceCriterionMappingStatusSchema,
   TestResultStatusSchema,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
@@ -94,6 +95,7 @@ import {
   updateTaskLinkMcp,
   updateTaskMcp,
   updateTestCaseMcp,
+  updateTestCaseVersionAcMcp,
 } from './mcpWriteService.js';
 
 type JsonSchema = Record<string, unknown>;
@@ -1985,6 +1987,49 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: updateRequirementTestCaseMcp,
+  },
+  {
+    name: 'update_test_case_version_ac',
+    title: 'Update Test Case Version AC Mappings',
+    description:
+      'Replace Acceptance Criterion mappings (mapped or excluded with reason) on a draft canonical Test Case version in an active Workspace (QA only). Fails with 409 Conflict if the version is not a draft. Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Target Test Case id'),
+        testCaseVersionId: UUID_PROP('Target draft Test Case version id'),
+        mappings: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 100,
+          description:
+            'Complete replacement list of Acceptance Criterion mappings for this draft Test Case version',
+          items: {
+            type: 'object',
+            properties: {
+              acceptanceCriterionId: UUID_PROP('Acceptance Criterion id'),
+              mappingStatus: {
+                type: 'string',
+                enum: [...TestCaseVersionAcceptanceCriterionMappingStatusSchema.options],
+                description: 'Mapping disposition (mapped or excluded)',
+              },
+              exclusionReason: {
+                anyOf: [{ type: 'string', minLength: 1, maxLength: 2000 }, { type: 'null' }],
+                description:
+                  'Required non-empty reason when mappingStatus is excluded; optional or null when mapped',
+              },
+            },
+            required: ['acceptanceCriterionId', 'mappingStatus'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['workspaceId', 'testCaseId', 'testCaseVersionId', 'mappings'],
+      additionalProperties: false,
+    },
+    run: updateTestCaseVersionAcMcp,
   },
 ];
 

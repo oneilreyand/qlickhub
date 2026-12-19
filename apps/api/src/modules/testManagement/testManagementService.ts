@@ -836,6 +836,7 @@ class TestManagementService {
   async replaceTestCaseVersionAcceptanceCriteria(
     actorId: string,
     input: ReplaceTestCaseVersionAcceptanceCriteriaInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TestCaseVersionAcceptanceCriteriaResponse> {
     const uniqueCriterionIds = [
       ...new Set(input.mappings.map((mapping) => mapping.acceptanceCriterionId)),
@@ -907,6 +908,7 @@ class TestManagementService {
           metadata: {
             acceptanceCriterionId: mapping.acceptanceCriterionId,
             exclusionReason: mapping.exclusionReason || null,
+            ...(options?.auditMetadata ?? {}),
           },
         })),
         { transaction },

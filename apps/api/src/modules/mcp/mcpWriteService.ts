@@ -55,6 +55,7 @@ import {
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
   McpUpdateTestCaseInputSchema,
+  McpUpdateTestCaseVersionAcInputSchema,
   type AcceptanceCriterion,
   type ApplyFeatureSpecResponse,
   type BugEvidenceLink,
@@ -69,6 +70,7 @@ import {
   type McpBulkCorrectTaskRequirementsResult,
   type McpCompleteQaReviewResult,
   type McpQaDocumentMutationResult,
+  type McpUpdateTestCaseVersionAcResult,
   type ProductBrief,
   type QaTestCycle,
   type RemindPoResponse,
@@ -1110,4 +1112,18 @@ export async function updateRequirementTestCaseMcp(
     input.status,
     input.executionDetails,
   );
+}
+
+export async function updateTestCaseVersionAcMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<McpUpdateTestCaseVersionAcResult> {
+  const input = parseOrBadRequest(McpUpdateTestCaseVersionAcInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+  const acceptanceCriterionMappings =
+    await testManagementService.replaceTestCaseVersionAcceptanceCriteria(actorId, input, {
+      auditMetadata: buildMcpAuditMetadata(options),
+    });
+  return { acceptanceCriterionMappings };
 }
