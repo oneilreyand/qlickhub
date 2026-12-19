@@ -30,17 +30,22 @@ import {
   getLeaderTimelineMcp,
   getMyWorkReportMcp,
   getQaWorkflowSummaryMcp,
+  getRequirementMcp,
   getRequirementsWithAcMcp,
   getSubtaskMcp,
   getTaskActivityMcp,
   getTaskTestExecutionsMcp,
   getTestCaseMcp,
+  listAcceptanceCriteriaMcp,
   listBlockersMcp,
   listBugActivityMcp,
   listBugsMcp,
   listCommentsMcp,
+  listFeatureSpecsMcp,
   listMyBugsMcp,
   listReadinessFindingsMcp,
+  listRequirementsMcp,
+  listSpecQuestionsMcp,
   listSubtasksMcp,
   listTaskLinksMcp,
   listTaskRelationsMcp,
@@ -492,6 +497,83 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: listBugActivityMcp,
+  },
+  {
+    name: 'list_feature_specs',
+    title: 'List Workspace Feature Specs',
+    description:
+      'List Feature Specs in a Workspace with optional featureTaskId filter (Plan/PRD/Tasks sections, completeness, and recent versions).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureTaskId: UUID_PROP('Optional root Feature task id filter'),
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listFeatureSpecsMcp,
+  },
+  {
+    name: 'list_spec_questions',
+    title: 'List Feature Spec Questions',
+    description:
+      'List clarifying questions and recorded answers on a Feature Spec in an active Workspace.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        specId: UUID_PROP('Feature Spec id'),
+      },
+      required: ['workspaceId', 'specId'],
+      additionalProperties: false,
+    },
+    run: listSpecQuestionsMcp,
+  },
+  {
+    name: 'list_requirements',
+    title: 'List Workspace Requirements',
+    description: 'List all Requirements defined inside an active Workspace ordered by code.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listRequirementsMcp,
+  },
+  {
+    name: 'get_requirement',
+    title: 'Get Requirement Detail',
+    description:
+      'Read one Workspace Requirement together with its Acceptance Criteria and linked Tasks.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+      },
+      required: ['workspaceId', 'requirementId'],
+      additionalProperties: false,
+    },
+    run: getRequirementMcp,
+  },
+  {
+    name: 'list_acceptance_criteria',
+    title: 'List Requirement Acceptance Criteria',
+    description: 'List all Acceptance Criteria (AC-1..AC-n) for one Workspace Requirement.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+      },
+      required: ['workspaceId', 'requirementId'],
+      additionalProperties: false,
+    },
+    run: listAcceptanceCriteriaMcp,
   },
 ];
 

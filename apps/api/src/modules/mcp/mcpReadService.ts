@@ -14,17 +14,22 @@ import {
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
   McpGetQaWorkflowSummaryInputSchema,
+  McpGetRequirementInputSchema,
   McpGetRequirementsWithAcInputSchema,
   McpGetSubtaskInputSchema,
   McpGetTaskActivityInputSchema,
   McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseInputSchema,
+  McpListAcceptanceCriteriaInputSchema,
   McpListBlockersInputSchema,
   McpListBugActivityInputSchema,
   McpListBugsInputSchema,
   McpListCommentsInputSchema,
+  McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
   McpListReadinessFindingsInputSchema,
+  McpListRequirementsInputSchema,
+  McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
   McpListTaskLinksInputSchema,
   McpListTaskRelationsInputSchema,
@@ -43,9 +48,13 @@ import {
   type LeaderTimelineResponse,
   type McpGetDeveloperReadinessResult,
   type McpGetRequirementsWithAcResult,
+  type McpListAcceptanceCriteriaResult,
   type McpListBlockersResult,
   type McpListBugActivityResult,
   type McpListBugsResult,
+  type McpListFeatureSpecsResult,
+  type McpListRequirementsResult,
+  type McpListSpecQuestionsResult,
   type McpListTaskLinksResult,
   type McpListTaskRelationsResult,
   type McpListTestCasesResult,
@@ -54,6 +63,7 @@ import {
   type MyBugsResponse,
   type MyWorkReport,
   type QaWorkflowSummary,
+  type RequirementDetailResponse,
   type RequirementFindingState,
   type SubtaskAcceptanceChecksResponse,
   type Task,
@@ -68,6 +78,8 @@ import { requireActiveMember } from '../../db/repositories/workspaceMemberReposi
 import { bugService } from '../bugs/bugService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
+import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
+import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
@@ -516,4 +528,81 @@ export async function getFeatureHandoffsMcp(
     page: input.page,
     limit: input.limit,
   });
+}
+
+async function assertNonSupportWorkspaceMember(
+  workspaceId: string,
+  actorId: string,
+  resourceLabel: string,
+): Promise<void> {
+  const membership = await requireActiveMember(workspaceId, actorId);
+  if (membership.role === 'support') {
+    throw new Error(`FORBIDDEN: Support role cannot access Workspace ${resourceLabel}.`);
+  }
+}
+
+export async function listFeatureSpecsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListFeatureSpecsResult> {
+  const input = parseOrBadRequest(McpListFeatureSpecsInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'feature specs');
+  const featureSpecs = await featureSpecService.list(input.workspaceId, actorId, {
+    featureTaskId: input.featureTaskId,
+  });
+  return { workspaceId: input.workspaceId, featureSpecs };
+}
+
+export async function listSpecQuestionsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListSpecQuestionsResult> {
+  const input = parseOrBadRequest(McpListSpecQuestionsInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'feature spec questions');
+  const questions = await featureSpecAiService.listQuestions(
+    input.workspaceId,
+    input.specId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, specId: input.specId, questions };
+}
+
+export async function listRequirementsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListRequirementsResult> {
+  const input = parseOrBadRequest(McpListRequirementsInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'requirements');
+  const requirements = await requirementService.listWorkspaceRequirements(
+    input.workspaceId,
+    actorId,
+  );
+  return { workspaceId: input.workspaceId, requirements };
+}
+
+export async function getRequirementMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<RequirementDetailResponse> {
+  const input = parseOrBadRequest(McpGetRequirementInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'requirements');
+  return requirementService.getRequirementDetail(input.workspaceId, input.requirementId, actorId);
+}
+
+export async function listAcceptanceCriteriaMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListAcceptanceCriteriaResult> {
+  const input = parseOrBadRequest(McpListAcceptanceCriteriaInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'acceptance criteria');
+  const acceptanceCriteria = await requirementService.listAcceptanceCriteria(
+    input.workspaceId,
+    input.requirementId,
+    actorId,
+  );
+  return {
+    workspaceId: input.workspaceId,
+    requirementId: input.requirementId,
+    acceptanceCriteria,
+  };
 }

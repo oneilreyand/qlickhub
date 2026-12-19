@@ -6,23 +6,33 @@ import {
   MCP_P8B_TOOL_VISIBILITY,
   MCP_P11_TOOL_VISIBILITY,
   MCP_P12_TOOL_VISIBILITY,
+  MCP_P13A_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
+  McpAnswerSpecQuestionInputSchema,
+  McpApplyFeatureSpecInputSchema,
+  McpArchiveFolderInputSchema,
+  McpBulkCorrectTaskRequirementsInputSchema,
   McpClaimSubtaskInputSchema,
   McpClarifyReadinessFindingInputSchema,
   McpCompleteQaReviewInputSchema,
   McpCompleteTaskInputSchema,
+  McpCreateAcceptanceCriterionInputSchema,
   McpCreateBugInputSchema,
+  McpCreateFeatureSpecInputSchema,
+  McpCreateFolderInputSchema,
   McpCreateQaTestCycleInputSchema,
   McpCreateReadinessFindingInputSchema,
+  McpCreateRequirementInputSchema,
   McpCreateSubtaskInputSchema,
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
@@ -39,8 +49,12 @@ import {
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
   McpTriageReadinessFindingInputSchema,
+  McpUpdateAcceptanceCriterionInputSchema,
   McpUpdateBugInputSchema,
   McpUpdateCommentInputSchema,
+  McpUpdateFeatureSpecSectionInputSchema,
+  McpUpdateFolderInputSchema,
+  McpUpdateRequirementInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
@@ -413,7 +427,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 38);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 51);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -625,6 +639,121 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         rationale: 'Need explicit SLA wording.',
       }).success,
       true,
+    );
+  });
+
+  test('P13a Planner-only write schemas block delete action (K6), empty updates, and extra fields', () => {
+    const devCaps = deriveMcpRoleCapabilities([{ role: 'dev' }]);
+    const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
+    const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
+
+    assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 51);
+    assert.equal(
+      MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
+      true,
+    );
+    assert.equal(
+      MCP_P13A_TOOL_VISIBILITY.some((entry) => entry.isVisible(devCaps) || entry.isVisible(qaCaps)),
+      false,
+    );
+
+    assert.equal(
+      McpCreateFolderInputSchema.safeParse({ workspaceId: UUID_1, name: 'Q1 Release' }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateFolderInputSchema.safeParse({ workspaceId: UUID_1, folderId: UUID_2 }).success,
+      false,
+    );
+    assert.equal(
+      McpMoveFolderInputSchema.safeParse({ workspaceId: UUID_1, folderId: UUID_2, position: 0 })
+        .success,
+      true,
+    );
+    assert.equal(
+      McpArchiveFolderInputSchema.parse({ workspaceId: UUID_1, folderId: UUID_2 }).archive,
+      true,
+    );
+    assert.equal(
+      McpCreateFeatureSpecInputSchema.safeParse({
+        workspaceId: UUID_1,
+        title: 'SSO SAML',
+        idea: 'Allow enterprise SSO login.',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateFeatureSpecSectionInputSchema.safeParse({
+        workspaceId: UUID_1,
+        specId: UUID_2,
+        section: 'plan',
+        version: 1,
+        content: { goal: 'Enterprise login' },
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpAnswerSpecQuestionInputSchema.safeParse({
+        workspaceId: UUID_1,
+        specId: UUID_2,
+        questionId: UUID_3,
+        answer: 'SAML 2.0 only.',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpApplyFeatureSpecInputSchema.safeParse({
+        workspaceId: UUID_1,
+        specId: UUID_2,
+        version: 3,
+        idempotencyKey: 'apply-p13a-1',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpCreateRequirementInputSchema.safeParse({ workspaceId: UUID_1, title: 'Enforce SAML' })
+        .success,
+      true,
+    );
+    assert.equal(
+      McpUpdateRequirementInputSchema.safeParse({ workspaceId: UUID_1, requirementId: UUID_2 })
+        .success,
+      false,
+    );
+    assert.equal(
+      McpCreateAcceptanceCriterionInputSchema.safeParse({
+        workspaceId: UUID_1,
+        requirementId: UUID_2,
+        text: 'Invalid assertion returns 401.',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateAcceptanceCriterionInputSchema.safeParse({
+        workspaceId: UUID_1,
+        requirementId: UUID_2,
+        criterionId: UUID_3,
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpBulkCorrectTaskRequirementsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        requirementIds: [UUID_3],
+        action: 'deprecate',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpBulkCorrectTaskRequirementsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        taskId: UUID_2,
+        requirementIds: [UUID_3],
+        action: 'delete',
+      }).success,
+      false,
     );
   });
 });

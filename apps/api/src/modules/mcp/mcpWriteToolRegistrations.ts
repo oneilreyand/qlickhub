@@ -1,6 +1,7 @@
 import { fromJsonSchema, type CallToolResult, type McpServer } from '@modelcontextprotocol/server';
 import { UUID_PROP } from './mcpValidation.js';
 import {
+  AcceptanceCriterionStatusSchema,
   BUG_SEVERITY_KPI_LABELS,
   BugEnvironmentSchema,
   BugScopeSchema,
@@ -11,10 +12,12 @@ import {
   DeliveryAreaSchema,
   FeatureReadinessConcernSeveritySchema,
   FeatureReadinessRecommendationSchema,
+  FeatureSpecSectionSchema,
   MCP_WRITE_TOOL_VISIBILITY,
   RequirementFindingCategorySchema,
   RequirementFindingCauseSchema,
   RequirementFindingSeveritySchema,
+  RequirementStatusSchema,
   TaskBlockerCategorySchema,
   TaskCommentHandoffKindSchema,
   TaskEffortSchema,
@@ -35,18 +38,27 @@ import {
   addCommentMcp,
   addTaskLinkMcp,
   addTestEvidenceLinkMcp,
+  answerSpecQuestionMcp,
+  applyFeatureSpecMcp,
+  archiveFolderMcp,
+  bulkCorrectTaskRequirementsMcp,
   claimSubtaskMcp,
   clarifyReadinessFindingMcp,
   completeQaReviewMcp,
   completeTaskMcp,
+  createAcceptanceCriterionMcp,
   createBugMcp,
+  createFeatureSpecMcp,
+  createFolderMcp,
   createQaTestCycleMcp,
   createReadinessFindingMcp,
+  createRequirementMcp,
   createSubtaskMcp,
   createTaskMcp,
   createTaskRelationMcp,
   createTestCaseMcp,
   markAcceptanceCheckMcp,
+  moveFolderMcp,
   moveTaskMcp,
   openBlockerMcp,
   reassignSubtaskMcp,
@@ -63,8 +75,12 @@ import {
   submitReadinessReviewMcp,
   triageBugMcp,
   triageReadinessFindingMcp,
+  updateAcceptanceCriterionMcp,
   updateBugMcp,
   updateCommentMcp,
+  updateFeatureSpecSectionMcp,
+  updateFolderMcp,
+  updateRequirementMcp,
   updateSubtaskStatusMcp,
   updateTaskLinkMcp,
   updateTaskMcp,
@@ -1359,6 +1375,319 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: remindPoMcp,
+  },
+  {
+    name: 'create_folder',
+    title: 'Create Work Folder',
+    description:
+      'Create a Level 1 or Level 2 Work Folder in an active Workspace (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        parentFolderId: NULLABLE_UUID_PROP('Optional Level 1 parent Work Folder id'),
+        name: { type: 'string', minLength: 1, maxLength: 100, description: 'Folder name' },
+        position: { type: 'integer', minimum: 0, description: 'Optional sibling order position' },
+      },
+      required: ['workspaceId', 'name'],
+      additionalProperties: false,
+    },
+    run: createFolderMcp,
+  },
+  {
+    name: 'update_folder',
+    title: 'Update Work Folder',
+    description:
+      'Rename or reorder an existing Work Folder in an active Workspace (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: UUID_PROP('Work Folder id'),
+        name: { type: 'string', minLength: 1, maxLength: 100, description: 'Updated Folder name' },
+        position: { type: 'integer', minimum: 0, description: 'Updated sibling order position' },
+      },
+      required: ['workspaceId', 'folderId'],
+      additionalProperties: false,
+    },
+    run: updateFolderMcp,
+  },
+  {
+    name: 'move_folder',
+    title: 'Move Work Folder',
+    description:
+      'Move a Work Folder under another Level 1 parent Folder or top level (Planner only; max depth 2). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: UUID_PROP('Work Folder id to move'),
+        parentFolderId: NULLABLE_UUID_PROP('Destination parent Folder id or null for top level'),
+        position: { type: 'integer', minimum: 0, description: 'Target position within destination' },
+      },
+      required: ['workspaceId', 'folderId', 'position'],
+      additionalProperties: false,
+    },
+    run: moveFolderMcp,
+  },
+  {
+    name: 'archive_folder',
+    title: 'Archive or Unarchive Work Folder',
+    description:
+      'Archive or restore a Work Folder in an active Workspace (Planner only; reversible without permanent deletion). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: UUID_PROP('Work Folder id'),
+        archive: {
+          type: 'boolean',
+          description: 'True to archive (default true), false to unarchive',
+        },
+      },
+      required: ['workspaceId', 'folderId'],
+      additionalProperties: false,
+    },
+    run: archiveFolderMcp,
+  },
+  {
+    name: 'create_feature_spec',
+    title: 'Create Feature Spec',
+    description:
+      'Create a new root Feature together with version 1 of its Feature Spec in an active Workspace (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: NULLABLE_UUID_PROP('Optional Work Folder id'),
+        title: { type: 'string', minLength: 1, maxLength: 200, description: 'Feature title' },
+        idea: { type: 'string', minLength: 1, maxLength: 5000, description: 'Initial feature idea' },
+      },
+      required: ['workspaceId', 'title', 'idea'],
+      additionalProperties: false,
+    },
+    run: createFeatureSpecMcp,
+  },
+  {
+    name: 'update_feature_spec_section',
+    title: 'Update Feature Spec Section',
+    description:
+      'Save a draft or mark complete for one Feature Spec section (plan, prd, or tasks) with optimistic concurrency version (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        specId: UUID_PROP('Feature Spec id'),
+        section: {
+          type: 'string',
+          enum: [...FeatureSpecSectionSchema.options],
+          description: 'Spec section (plan, prd, or tasks)',
+        },
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Last read Spec version for optimistic locking (409 on stale)',
+        },
+        content: {
+          type: 'object',
+          description: 'Structured section payload (plan, prd, or tasks schema)',
+        },
+        complete: {
+          type: 'boolean',
+          description: 'Validate required fields and advance workflow stage when true (default false)',
+        },
+      },
+      required: ['workspaceId', 'specId', 'section', 'version', 'content'],
+      additionalProperties: false,
+    },
+    run: updateFeatureSpecSectionMcp,
+  },
+  {
+    name: 'answer_spec_question',
+    title: 'Answer Feature Spec Question',
+    description:
+      'Record an answer for an open Feature Spec clarifying question (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        specId: UUID_PROP('Feature Spec id'),
+        questionId: UUID_PROP('Question id'),
+        answer: { type: 'string', minLength: 1, maxLength: 2000, description: 'Question answer' },
+      },
+      required: ['workspaceId', 'specId', 'questionId', 'answer'],
+      additionalProperties: false,
+    },
+    run: answerSpecQuestionMcp,
+  },
+  {
+    name: 'apply_feature_spec',
+    title: 'Apply Feature Spec Atomically',
+    description:
+      'Atomically apply an existing complete Feature Spec version into its Feature, Brief, Requirements, and Subtasks using idempotencyKey (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        specId: UUID_PROP('Feature Spec id'),
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Expected Spec version in task stage',
+        },
+        idempotencyKey: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 128,
+          description: 'Stable retry key for idempotent apply',
+        },
+      },
+      required: ['workspaceId', 'specId', 'version', 'idempotencyKey'],
+      additionalProperties: false,
+    },
+    run: applyFeatureSpecMcp,
+  },
+  {
+    name: 'create_requirement',
+    title: 'Create Workspace Requirement',
+    description:
+      'Create a new active Requirement in an active Workspace (Planner only; auto-generates unique code if omitted). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        code: {
+          type: 'string',
+          minLength: 2,
+          maxLength: 50,
+          description: 'Optional unique Requirement code (e.g. REQ-101)',
+        },
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Requirement title' },
+        description: NULLABLE_STRING_PROP(10000, 'Optional Requirement description'),
+        url: {
+          anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }],
+          description: 'Optional external reference URL',
+        },
+      },
+      required: ['workspaceId', 'title'],
+      additionalProperties: false,
+    },
+    run: createRequirementMcp,
+  },
+  {
+    name: 'update_requirement',
+    title: 'Update Workspace Requirement',
+    description:
+      'Update code, title, description, reference URL, or status of a Workspace Requirement (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+        code: { type: 'string', minLength: 2, maxLength: 50, description: 'Updated unique code' },
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Updated title' },
+        description: NULLABLE_STRING_PROP(10000, 'Updated description'),
+        url: {
+          anyOf: [{ type: 'string', format: 'uri' }, { type: 'null' }],
+          description: 'Updated reference URL',
+        },
+        status: {
+          type: 'string',
+          enum: [...RequirementStatusSchema.options],
+          description: 'Lifecycle status (draft, active, deprecated)',
+        },
+      },
+      required: ['workspaceId', 'requirementId'],
+      additionalProperties: false,
+    },
+    run: updateRequirementMcp,
+  },
+  {
+    name: 'create_acceptance_criterion',
+    title: 'Create Acceptance Criterion',
+    description:
+      'Add an active Acceptance Criterion (AC-n) to a Requirement and audit linked Tasks (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+        text: { type: 'string', minLength: 1, description: 'Acceptance criterion statement' },
+        sequence: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Optional AC sequence number (auto-increments if omitted)',
+        },
+      },
+      required: ['workspaceId', 'requirementId', 'text'],
+      additionalProperties: false,
+    },
+    run: createAcceptanceCriterionMcp,
+  },
+  {
+    name: 'update_acceptance_criterion',
+    title: 'Update Acceptance Criterion',
+    description:
+      'Update Acceptance Criterion text, sequence, or status (active/deprecated) and audit linked Tasks (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+        criterionId: UUID_PROP('Acceptance Criterion id'),
+        text: { type: 'string', minLength: 1, description: 'Updated statement' },
+        sequence: { type: 'integer', minimum: 1, description: 'Updated AC sequence number' },
+        status: {
+          type: 'string',
+          enum: [...AcceptanceCriterionStatusSchema.options],
+          description: 'Status (active or deprecated)',
+        },
+      },
+      required: ['workspaceId', 'requirementId', 'criterionId'],
+      additionalProperties: false,
+    },
+    run: updateAcceptanceCriterionMcp,
+  },
+  {
+    name: 'bulk_correct_task_requirements',
+    title: 'Bulk Correct Task Requirements',
+    description:
+      'Unlink or deprecate up to 50 linked Requirements on one Task (Planner only; excludes K6 permanent deletion). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Subtask id'),
+        requirementIds: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 50,
+          items: { type: 'string', format: 'uuid' },
+          description: 'Distinct Requirement ids linked to this Task',
+        },
+        action: {
+          type: 'string',
+          enum: ['unlink', 'deprecate'],
+          description: 'Safe correction action (unlink or deprecate)',
+        },
+      },
+      required: ['workspaceId', 'taskId', 'requirementIds', 'action'],
+      additionalProperties: false,
+    },
+    run: bulkCorrectTaskRequirementsMcp,
   },
 ];
 

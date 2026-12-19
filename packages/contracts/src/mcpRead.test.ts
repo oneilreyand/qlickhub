@@ -11,11 +11,16 @@ import {
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
+  McpGetRequirementInputSchema,
   McpGetTaskTestExecutionsInputSchema,
+  McpListAcceptanceCriteriaInputSchema,
   McpListBugActivityInputSchema,
   McpListBugsInputSchema,
+  McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
   McpListReadinessFindingsInputSchema,
+  McpListRequirementsInputSchema,
+  McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
   McpListTaskLinksInputSchema,
   McpListTasksInputSchema,
@@ -215,5 +220,38 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
     });
     assert.equal(handoffs.page, 1);
     assert.equal(handoffs.limit, 20);
+  });
+
+  test('P13a Feature Spec & Requirement read schemas enforce UUIDs and strictness', () => {
+    const wsId = '00000000-0000-4000-8000-000000000001';
+    const refId = '00000000-0000-4000-8000-000000000002';
+
+    assert.equal(
+      McpListFeatureSpecsInputSchema.safeParse({ workspaceId: wsId, featureTaskId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListFeatureSpecsInputSchema.safeParse({ workspaceId: wsId, extra: 1 }).success,
+      false,
+    );
+    assert.equal(
+      McpListSpecQuestionsInputSchema.safeParse({ workspaceId: wsId, specId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListRequirementsInputSchema.safeParse({ workspaceId: wsId }).success,
+      true,
+    );
+    assert.equal(
+      McpGetRequirementInputSchema.safeParse({ workspaceId: wsId, requirementId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListAcceptanceCriteriaInputSchema.safeParse({
+        workspaceId: wsId,
+        requirementId: 'bad',
+      }).success,
+      false,
+    );
   });
 });
