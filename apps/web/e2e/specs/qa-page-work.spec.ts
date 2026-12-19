@@ -92,7 +92,10 @@ test('C: Tahap Uji records a result with evidence and starts the QA subtask', as
 
   // Back on the work page the result is shown and the QA subtask is now in progress.
   await page.goto(`/work/subtasks/${pageContext.testQaSubtaskId}`);
-  await expect(page.getByText('Sedang diuji')).toBeVisible();
+  // "Sedang diuji" also appears in the "Status uji" rail; the subtask status lives in its info card.
+  await expect(
+    page.getByRole('complementary', { name: 'Info subtask QA' }).getByText('Sedang diuji'),
+  ).toBeVisible();
 });
 
 test('D: CSV import rejects an unknown Requirement, corrects it in the preview, and imports both rows', async ({
