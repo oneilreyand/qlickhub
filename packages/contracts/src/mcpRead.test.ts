@@ -16,6 +16,8 @@ import {
   McpGetQaDocumentInputSchema,
   McpGetRequirementInputSchema,
   McpGetTaskTestExecutionsInputSchema,
+  McpGetTestCaseActivityInputSchema,
+  McpGetTestCaseVersionAcInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBugActivityInputSchema,
@@ -23,6 +25,7 @@ import {
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
   McpListQaDocumentsInputSchema,
+  McpListQaTestCyclesInputSchema,
   McpListReadinessFindingsInputSchema,
   McpListRequirementTestCasesInputSchema,
   McpListRequirementsInputSchema,
@@ -31,6 +34,7 @@ import {
   McpListTaskLinksInputSchema,
   McpListTasksInputSchema,
   McpListTestCaseVersionsInputSchema,
+  McpValidateTestScopeInputSchema,
 } from './mcpRead.js';
 
 describe('MCP P7 read contracts & K4 capability derivation', () => {
@@ -305,6 +309,52 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       McpListRequirementTestCasesInputSchema.safeParse({
         workspaceId: wsId,
         requirementId: 'bad',
+      }).success,
+      false,
+    );
+  });
+
+  test('P14 QA Test Management read schemas enforce UUIDs, requirementIds bounds, and strictness', () => {
+    const wsId = '00000000-0000-4000-8000-000000000001';
+    const refId = '00000000-0000-4000-8000-000000000002';
+    const verId = '00000000-0000-4000-8000-000000000003';
+
+    assert.equal(
+      McpListQaTestCyclesInputSchema.safeParse({ workspaceId: wsId, featureTaskId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListQaTestCyclesInputSchema.safeParse({
+        workspaceId: wsId,
+        featureTaskId: refId,
+        qaSubtaskId: verId,
+        extra: 1,
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpGetTestCaseVersionAcInputSchema.safeParse({
+        workspaceId: wsId,
+        testCaseId: refId,
+        testCaseVersionId: verId,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpGetTestCaseActivityInputSchema.safeParse({ workspaceId: wsId, testCaseId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpValidateTestScopeInputSchema.safeParse({
+        workspaceId: wsId,
+        requirementIds: [refId],
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpValidateTestScopeInputSchema.safeParse({
+        workspaceId: wsId,
+        requirementIds: [],
       }).success,
       false,
     );

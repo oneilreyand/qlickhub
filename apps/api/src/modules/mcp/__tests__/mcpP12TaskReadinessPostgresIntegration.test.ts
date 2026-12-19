@@ -874,7 +874,7 @@ describe('MCP P12 Task, Links & Readiness Pack PostgreSQL integration (REQ-12, K
     assert.equal(ownerMap.size, 90);
     assert.equal(poMap.size, 77);
     assert.equal(devMap.size, 51);
-    assert.equal(qaMap.size, 73);
+    assert.equal(qaMap.size, 78);
     assert.equal(supportMap.size, 3);
 
     for (const readName of P12_READ_TOOLS) {

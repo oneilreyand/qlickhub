@@ -8,6 +8,7 @@ import {
   MCP_P12_TOOL_VISIBILITY,
   MCP_P13A_TOOL_VISIBILITY,
   MCP_P13B_TOOL_VISIBILITY,
+  MCP_P14_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
@@ -66,6 +67,7 @@ import {
   McpUpdateTaskLinkInputSchema,
   MCP_KPI_DATA_TOOL_VISIBILITY,
   McpUpdateTestCaseInputSchema,
+  McpUpdateTestCaseVersionAcInputSchema,
   findAgentForbiddenInputFields,
 } from './index.js';
 
@@ -433,7 +435,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 56);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 57);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -654,7 +656,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
 
     assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 56);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 57);
     assert.equal(
       MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
       true,
@@ -833,6 +835,47 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         executionDetails: 'Verified on staging.',
       }).success,
       true,
+    );
+  });
+
+  test('P14 QA Test Case version AC schema enforces QA-only visibility and exclusion reason rules', () => {
+    const ownerCaps = deriveMcpRoleCapabilities([{ role: 'owner' }]);
+    const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
+    const devCaps = deriveMcpRoleCapabilities([{ role: 'dev' }]);
+    const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
+
+    assert.equal(MCP_P14_TOOL_VISIBILITY.length, 1);
+    assert.equal(MCP_P14_TOOL_VISIBILITY[0]?.isVisible(qaCaps), true);
+    assert.equal(MCP_P14_TOOL_VISIBILITY[0]?.isVisible(ownerCaps), false);
+    assert.equal(MCP_P14_TOOL_VISIBILITY[0]?.isVisible(poCaps), false);
+    assert.equal(MCP_P14_TOOL_VISIBILITY[0]?.isVisible(devCaps), false);
+
+    assert.equal(
+      McpUpdateTestCaseVersionAcInputSchema.safeParse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testCaseVersionId: UUID_3,
+        mappings: [{ acceptanceCriterionId: UUID_1, mappingStatus: 'mapped' }],
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateTestCaseVersionAcInputSchema.safeParse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testCaseVersionId: UUID_3,
+        mappings: [{ acceptanceCriterionId: UUID_1, mappingStatus: 'excluded' }],
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateTestCaseVersionAcInputSchema.safeParse({
+        workspaceId: UUID_1,
+        testCaseId: UUID_2,
+        testCaseVersionId: UUID_3,
+        mappings: [],
+      }).success,
+      false,
     );
   });
 });

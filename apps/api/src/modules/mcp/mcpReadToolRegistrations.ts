@@ -38,7 +38,9 @@ import {
   getSubtaskMcp,
   getTaskActivityMcp,
   getTaskTestExecutionsMcp,
+  getTestCaseActivityMcp,
   getTestCaseMcp,
+  getTestCaseVersionAcMcp,
   getWorkspaceTraceabilityMcp,
   listAcceptanceCriteriaMcp,
   listBlockersMcp,
@@ -48,6 +50,7 @@ import {
   listFeatureSpecsMcp,
   listMyBugsMcp,
   listQaDocumentsMcp,
+  listQaTestCyclesMcp,
   listReadinessFindingsMcp,
   listRequirementTestCasesMcp,
   listRequirementsMcp,
@@ -59,6 +62,7 @@ import {
   listTestCasesMcp,
   listTestCaseVersionsMcp,
   listTestRunsMcp,
+  validateTestScopeMcp,
 } from './mcpReadService.js';
 
 const READ_ONLY = {
@@ -805,6 +809,78 @@ const QA_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: listTestCaseVersionsMcp,
+  },
+  {
+    name: 'list_qa_test_cycles',
+    title: 'List QA Test Cycles',
+    description:
+      'List QA Test Cycles for a Feature Task (optionally filtered to one QA Subtask) in an active Workspace (QA only).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        featureTaskId: UUID_PROP('Feature Task id'),
+        qaSubtaskId: UUID_PROP('Optional QA Subtask id filter'),
+      },
+      required: ['workspaceId', 'featureTaskId'],
+      additionalProperties: false,
+    },
+    run: listQaTestCyclesMcp,
+  },
+  {
+    name: 'get_test_case_version_ac',
+    title: 'Get Test Case Version AC Mappings',
+    description:
+      'List Acceptance Criterion mappings and exclusion reasons for a specific Test Case version (QA only).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Target Test Case id'),
+        testCaseVersionId: UUID_PROP('Target Test Case version id'),
+      },
+      required: ['workspaceId', 'testCaseId', 'testCaseVersionId'],
+      additionalProperties: false,
+    },
+    run: getTestCaseVersionAcMcp,
+  },
+  {
+    name: 'get_test_case_activity',
+    title: 'Get Test Case Activity',
+    description: 'Read chronological audit activity for a canonical Test Case (QA only).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Target Test Case id'),
+      },
+      required: ['workspaceId', 'testCaseId'],
+      additionalProperties: false,
+    },
+    run: getTestCaseActivityMcp,
+  },
+  {
+    name: 'validate_test_scope',
+    title: 'Validate Test Case Scope',
+    description:
+      'Dry-run validation of Requirement IDs and optional QA Subtask scope before creating or scoping a canonical Test Case (QA only, read-only).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementIds: {
+          type: 'array',
+          items: UUID_PROP('Requirement id in Feature scope'),
+          minItems: 1,
+          maxItems: 50,
+          description: 'Requirement ids to validate for Test Case scope',
+        },
+        qaSubtaskId: UUID_PROP('Optional QA Subtask id to verify Feature scope binding'),
+      },
+      required: ['workspaceId', 'requirementIds'],
+      additionalProperties: false,
+    },
+    run: validateTestScopeMcp,
   },
 ];
 

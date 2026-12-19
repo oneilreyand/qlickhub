@@ -22,7 +22,9 @@ import {
   McpGetSubtaskInputSchema,
   McpGetTaskActivityInputSchema,
   McpGetTaskTestExecutionsInputSchema,
+  McpGetTestCaseActivityInputSchema,
   McpGetTestCaseInputSchema,
+  McpGetTestCaseVersionAcInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBlockersInputSchema,
@@ -32,6 +34,7 @@ import {
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
   McpListQaDocumentsInputSchema,
+  McpListQaTestCyclesInputSchema,
   McpListReadinessFindingsInputSchema,
   McpListRequirementTestCasesInputSchema,
   McpListRequirementsInputSchema,
@@ -43,6 +46,7 @@ import {
   McpListTestCasesInputSchema,
   McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
+  McpValidateTestScopeInputSchema,
   type BugRetestHistory,
   type BugTriageOptions,
   type BugWithContext,
@@ -55,12 +59,15 @@ import {
   type McpGetDeveloperReadinessResult,
   type McpGetQaDocumentResult,
   type McpGetRequirementsWithAcResult,
+  type McpGetTestCaseActivityResult,
+  type McpGetTestCaseVersionAcResult,
   type McpListAcceptanceCriteriaResult,
   type McpListBlockersResult,
   type McpListBugActivityResult,
   type McpListBugsResult,
   type McpListFeatureSpecsResult,
   type McpListQaDocumentsResult,
+  type McpListQaTestCyclesResult,
   type McpListRequirementTestCasesResult,
   type McpListRequirementsResult,
   type McpListSpecQuestionsResult,
@@ -69,6 +76,7 @@ import {
   type McpListTestCasesResult,
   type McpListTestCaseVersionsResult,
   type McpListTestRunsResult,
+  type McpValidateTestScopeResult,
   type MyBugsResponse,
   type MyWorkReport,
   type ParentTaskDeliveryTrace,
@@ -687,5 +695,83 @@ export async function listRequirementTestCasesMcp(
     workspaceId: input.workspaceId,
     requirementId: input.requirementId,
     testCases,
+  };
+}
+
+export async function listQaTestCyclesMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpListQaTestCyclesResult> {
+  const input = parseOrBadRequest(McpListQaTestCyclesInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  if (membership.role !== 'qa') {
+    throw new Error('FORBIDDEN: Only QA Engineer members may list QA test cycles via MCP.');
+  }
+  await assertTaskReadable(input.workspaceId, input.featureTaskId, actorId);
+  const testCycles = await testManagementService.listQaTestCycles(input.workspaceId, actorId, {
+    featureTaskId: input.featureTaskId,
+    ...(input.qaSubtaskId ? { qaSubtaskId: input.qaSubtaskId } : {}),
+  });
+  return {
+    workspaceId: input.workspaceId,
+    testCycles,
+  };
+}
+
+export async function getTestCaseVersionAcMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpGetTestCaseVersionAcResult> {
+  const input = parseOrBadRequest(McpGetTestCaseVersionAcInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  if (membership.role !== 'qa') {
+    throw new Error(
+      'FORBIDDEN: Only QA Engineer members may inspect Test Case version Acceptance Criteria mappings via MCP.',
+    );
+  }
+  const acceptanceCriterionMappings =
+    await testManagementService.listTestCaseVersionAcceptanceCriteria(
+      input.workspaceId,
+      input.testCaseId,
+      input.testCaseVersionId,
+      actorId,
+    );
+  return { acceptanceCriterionMappings };
+}
+
+export async function getTestCaseActivityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpGetTestCaseActivityResult> {
+  const input = parseOrBadRequest(McpGetTestCaseActivityInputSchema, rawInput);
+  const membership = await requireActiveMember(input.workspaceId, actorId);
+  if (membership.role !== 'qa') {
+    throw new Error('FORBIDDEN: Only QA Engineer members may read Test Case activity via MCP.');
+  }
+  const activity = await testManagementService.listTestCaseActivity(
+    input.workspaceId,
+    input.testCaseId,
+    actorId,
+  );
+  return {
+    workspaceId: input.workspaceId,
+    testCaseId: input.testCaseId,
+    activity,
+  };
+}
+
+export async function validateTestScopeMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpValidateTestScopeResult> {
+  const input = parseOrBadRequest(McpValidateTestScopeInputSchema, rawInput);
+  const validation = await testManagementService.validateTestCaseScope(
+    input.workspaceId,
+    actorId,
+    input,
+  );
+  return {
+    workspaceId: input.workspaceId,
+    validation,
   };
 }

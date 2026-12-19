@@ -48,12 +48,18 @@ import { TaskLinkSchema } from './taskLink.js';
 import { TaskRelationSchema } from './taskRelation.js';
 import {
   DeveloperReadinessSchema,
+  ListQaTestCyclesQuerySchema,
+  QaTestCycleSchema,
   QaWorkflowSummarySchema,
   TaskTestExecutionWorkspaceSchema,
+  TestCaseActivitySchema,
   TestCaseDefinitionStatusSchema,
   TestCaseSchema,
+  TestCaseScopeValidationResultSchema,
+  TestCaseVersionAcceptanceCriteriaResponseSchema,
   TestCaseVersionCoverageSummarySchema,
   TestRunSchema,
+  ValidateTestCaseScopeSchema,
 } from './testManagement.js';
 import {
   ParentTaskDeliveryTraceSchema,
@@ -569,3 +575,55 @@ export const McpListRequirementTestCasesResultSchema = z.object({
 export type McpListRequirementTestCasesResult = z.infer<
   typeof McpListRequirementTestCasesResultSchema
 >;
+
+// ---------------------------------------------------------------------------
+// QA Test Management Advanced reads (P14 / Wave 2 S5, QA-only)
+// ---------------------------------------------------------------------------
+
+export const McpListQaTestCyclesInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    ...ListQaTestCyclesQuerySchema.shape,
+  })
+  .strict();
+export type McpListQaTestCyclesInput = z.infer<typeof McpListQaTestCyclesInputSchema>;
+export const McpListQaTestCyclesResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  testCycles: z.array(QaTestCycleSchema),
+});
+export type McpListQaTestCyclesResult = z.infer<typeof McpListQaTestCyclesResultSchema>;
+
+export const McpGetTestCaseVersionAcInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    testCaseId: z.string().uuid('testCaseId must be a valid UUID.'),
+    testCaseVersionId: z.string().uuid('testCaseVersionId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetTestCaseVersionAcInput = z.infer<typeof McpGetTestCaseVersionAcInputSchema>;
+export const McpGetTestCaseVersionAcResultSchema = z.object({
+  acceptanceCriterionMappings: TestCaseVersionAcceptanceCriteriaResponseSchema,
+});
+export type McpGetTestCaseVersionAcResult = z.infer<typeof McpGetTestCaseVersionAcResultSchema>;
+
+export const McpGetTestCaseActivityInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    testCaseId: z.string().uuid('testCaseId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetTestCaseActivityInput = z.infer<typeof McpGetTestCaseActivityInputSchema>;
+export const McpGetTestCaseActivityResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  testCaseId: z.string().uuid(),
+  activity: z.array(TestCaseActivitySchema),
+});
+export type McpGetTestCaseActivityResult = z.infer<typeof McpGetTestCaseActivityResultSchema>;
+
+export const McpValidateTestScopeInputSchema = ValidateTestCaseScopeSchema.strict();
+export type McpValidateTestScopeInput = z.infer<typeof McpValidateTestScopeInputSchema>;
+export const McpValidateTestScopeResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  validation: TestCaseScopeValidationResultSchema,
+});
+export type McpValidateTestScopeResult = z.infer<typeof McpValidateTestScopeResultSchema>;
