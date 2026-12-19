@@ -226,6 +226,7 @@ class RequirementService {
     requirementId: string,
     actorId: string,
     input: Omit<CreateAcceptanceCriterionInput, 'workspaceId' | 'requirementId'>,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<AcceptanceCriterion> {
     const member = await requireActiveMember(workspaceId, actorId);
     assertCanUpdateRequirement(member.role);
@@ -281,6 +282,7 @@ class RequirementService {
               acceptanceCriterionId: criterion.id,
               sequence,
               code: `AC-${sequence}`,
+              ...(options?.auditMetadata ?? {}),
             },
           })),
           { transaction },
@@ -299,6 +301,7 @@ class RequirementService {
     criterionId: string,
     actorId: string,
     input: UpdateAcceptanceCriterionInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<AcceptanceCriterion> {
     const member = await requireActiveMember(workspaceId, actorId);
     assertCanUpdateRequirement(member.role);
@@ -348,6 +351,7 @@ class RequirementService {
               sequence: criterion.sequence,
               code: `AC-${criterion.sequence}`,
               status: criterion.status,
+              ...(options?.auditMetadata ?? {}),
             },
           })),
           { transaction },
@@ -648,6 +652,7 @@ class RequirementService {
     taskId: string,
     actorId: string,
     input: BulkCorrectTaskRequirementsInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BulkCorrectTaskRequirementsResponse> {
     const member = await requireActiveMember(workspaceId, actorId);
     assertCanLinkRequirement(member.role);
@@ -790,6 +795,7 @@ class RequirementService {
           metadataJson: {
             affectedCount: input.requirementIds.length,
             requirements: requirementSummaries,
+            ...(options?.auditMetadata ?? {}),
           },
         },
         { transaction },

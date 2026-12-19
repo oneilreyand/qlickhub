@@ -13,6 +13,8 @@ import {
 import { TaskCommentListResponseSchema } from './comment.js';
 import { DateStringSchema, refineDateFilter } from './dateFilter.js';
 import { FeatureReadinessStateSchema } from './featureReadiness.js';
+import { FeatureSpecSchema } from './featureSpec.js';
+import { FeatureSpecQuestionSchema } from './featureSpecQuestions.js';
 import {
   LeaderMetricsTimeframeSchema,
   LeaderQualityMetricsResponseSchema,
@@ -25,7 +27,11 @@ import {
   MyWorkReportSchema,
   WorkPunctualitySchema,
 } from './myWorkReport.js';
-import { AcceptanceCriterionSchema, RequirementSchema } from './requirement.js';
+import {
+  AcceptanceCriterionSchema,
+  RequirementDetailResponseSchema,
+  RequirementSchema,
+} from './requirement.js';
 import { RequirementFindingStateSchema } from './requirementFinding.js';
 import {
   SubtaskAcceptanceChecksResponseSchema,
@@ -429,3 +435,64 @@ export const McpGetFeatureHandoffsInputSchema = z
   .strict();
 export type McpGetFeatureHandoffsInput = z.infer<typeof McpGetFeatureHandoffsInputSchema>;
 export const McpGetFeatureHandoffsResultSchema = FeatureHandoffPageSchema;
+
+// ---------------------------------------------------------------------------
+// Folders, Feature Specs & Requirements reads (P13a / Wave 2 S4a)
+// ---------------------------------------------------------------------------
+
+export const McpListFeatureSpecsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    featureTaskId: z.string().uuid('featureTaskId must be a valid UUID.').optional(),
+  })
+  .strict();
+export type McpListFeatureSpecsInput = z.infer<typeof McpListFeatureSpecsInputSchema>;
+export const McpListFeatureSpecsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  featureSpecs: z.array(FeatureSpecSchema),
+});
+export type McpListFeatureSpecsResult = z.infer<typeof McpListFeatureSpecsResultSchema>;
+
+export const McpListSpecQuestionsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    specId: z.string().uuid('specId must be a valid UUID.'),
+  })
+  .strict();
+export type McpListSpecQuestionsInput = z.infer<typeof McpListSpecQuestionsInputSchema>;
+export const McpListSpecQuestionsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  specId: z.string().uuid(),
+  questions: z.array(FeatureSpecQuestionSchema),
+});
+export type McpListSpecQuestionsResult = z.infer<typeof McpListSpecQuestionsResultSchema>;
+
+export const McpListRequirementsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  })
+  .strict();
+export type McpListRequirementsInput = z.infer<typeof McpListRequirementsInputSchema>;
+export const McpListRequirementsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  requirements: z.array(RequirementSchema),
+});
+export type McpListRequirementsResult = z.infer<typeof McpListRequirementsResultSchema>;
+
+export const McpGetRequirementInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    requirementId: z.string().uuid('requirementId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetRequirementInput = z.infer<typeof McpGetRequirementInputSchema>;
+export const McpGetRequirementResultSchema = RequirementDetailResponseSchema;
+
+export const McpListAcceptanceCriteriaInputSchema = McpGetRequirementInputSchema;
+export type McpListAcceptanceCriteriaInput = z.infer<typeof McpListAcceptanceCriteriaInputSchema>;
+export const McpListAcceptanceCriteriaResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  requirementId: z.string().uuid(),
+  acceptanceCriteria: z.array(AcceptanceCriterionSchema),
+});
+export type McpListAcceptanceCriteriaResult = z.infer<typeof McpListAcceptanceCriteriaResultSchema>;

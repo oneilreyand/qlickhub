@@ -25,7 +25,33 @@ import {
   FeatureReadinessRecommendationSchema,
   FeatureReadinessReviewSchema,
 } from './featureReadiness.js';
+import {
+  ApplyFeatureSpecResponseSchema,
+  ApplyFeatureSpecSchema,
+  CreateFeatureSpecSchema,
+  FeatureSpecSchema,
+  SaveFeatureSpecSectionSchema,
+} from './featureSpec.js';
+import {
+  AnswerFeatureSpecQuestionSchema,
+  FeatureSpecQuestionSchema,
+} from './featureSpecQuestions.js';
+import {
+  ArchiveFolderSchema,
+  CreateFolderSchema,
+  FolderSchema,
+  MoveFolderSchema,
+  UpdateFolderSchema,
+} from './folder.js';
 import type { McpRoleCapabilities } from './mcpRead.js';
+import {
+  AcceptanceCriterionSchema,
+  AcceptanceCriterionStatusSchema,
+  CreateAcceptanceCriterionSchema,
+  CreateRequirementSchema,
+  RequirementSchema,
+  RequirementStatusSchema,
+} from './requirement.js';
 import {
   CreateRequirementFindingClarificationSchema,
   CreateRequirementFindingSchema,
@@ -661,12 +687,183 @@ export const MCP_P12_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'remind_po', isVisible: (c) => c.isPlanner || c.isQa },
 ];
 
+/** Wave 2 P13a (`REQ-13`, `K6`, `AI-021`): Folders, Feature Specs (non-Gemini), & Requirements/AC. */
+export const McpCreateFolderInputSchema = CreateFolderSchema.strict();
+export type McpCreateFolderInput = z.infer<typeof McpCreateFolderInputSchema>;
+export const McpCreateFolderResultSchema = FolderSchema;
+
+export const McpUpdateFolderInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    folderId: z.string().uuid(),
+    ...UpdateFolderSchema.shape,
+  })
+  .strict()
+  .refine((value) => value.name !== undefined || value.position !== undefined, {
+    message: 'At least one Folder field (name or position) must be provided.',
+  });
+export type McpUpdateFolderInput = z.infer<typeof McpUpdateFolderInputSchema>;
+export const McpUpdateFolderResultSchema = FolderSchema;
+
+export const McpMoveFolderInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    folderId: z.string().uuid(),
+    ...MoveFolderSchema.shape,
+  })
+  .strict();
+export type McpMoveFolderInput = z.infer<typeof McpMoveFolderInputSchema>;
+export const McpMoveFolderResultSchema = FolderSchema;
+
+export const McpArchiveFolderInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    folderId: z.string().uuid(),
+    ...ArchiveFolderSchema.shape,
+  })
+  .strict();
+export type McpArchiveFolderInput = z.infer<typeof McpArchiveFolderInputSchema>;
+export const McpArchiveFolderResultSchema = FolderSchema;
+
+export const McpCreateFeatureSpecInputSchema = CreateFeatureSpecSchema.strict();
+export type McpCreateFeatureSpecInput = z.infer<typeof McpCreateFeatureSpecInputSchema>;
+export const McpCreateFeatureSpecResultSchema = FeatureSpecSchema;
+
+export const McpUpdateFeatureSpecSectionInputSchema = SaveFeatureSpecSectionSchema.strict();
+export type McpUpdateFeatureSpecSectionInput = z.infer<typeof McpUpdateFeatureSpecSectionInputSchema>;
+export const McpUpdateFeatureSpecSectionResultSchema = FeatureSpecSchema;
+
+export const McpAnswerSpecQuestionInputSchema = AnswerFeatureSpecQuestionSchema.strict();
+export type McpAnswerSpecQuestionInput = z.infer<typeof McpAnswerSpecQuestionInputSchema>;
+export const McpAnswerSpecQuestionResultSchema = FeatureSpecQuestionSchema;
+
+export const McpApplyFeatureSpecInputSchema = ApplyFeatureSpecSchema;
+export type McpApplyFeatureSpecInput = z.infer<typeof McpApplyFeatureSpecInputSchema>;
+export const McpApplyFeatureSpecResultSchema = ApplyFeatureSpecResponseSchema;
+
+export const McpCreateRequirementInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    code: z.string().trim().min(2).max(50).optional(),
+    title: z.string().trim().min(1).max(255),
+    description: z.string().nullable().optional(),
+    url: z.string().url().nullable().optional(),
+  })
+  .strict();
+export type McpCreateRequirementInput = z.infer<typeof McpCreateRequirementInputSchema>;
+export const McpCreateRequirementResultSchema = RequirementSchema;
+
+export const McpUpdateRequirementInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    requirementId: z.string().uuid(),
+    code: z.string().trim().min(2).max(50).optional(),
+    title: z.string().trim().min(1).max(255).optional(),
+    description: z.string().nullable().optional(),
+    url: z.string().url().nullable().optional(),
+    status: RequirementStatusSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.code !== undefined ||
+      value.title !== undefined ||
+      value.description !== undefined ||
+      value.url !== undefined ||
+      value.status !== undefined,
+    { message: 'At least one Requirement field must be provided.' },
+  );
+export type McpUpdateRequirementInput = z.infer<typeof McpUpdateRequirementInputSchema>;
+export const McpUpdateRequirementResultSchema = RequirementSchema;
+
+export const McpCreateAcceptanceCriterionInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    requirementId: z.string().uuid(),
+    text: z.string().trim().min(1),
+    sequence: z.number().int().positive().optional(),
+  })
+  .strict();
+export type McpCreateAcceptanceCriterionInput = z.infer<
+  typeof McpCreateAcceptanceCriterionInputSchema
+>;
+export const McpCreateAcceptanceCriterionResultSchema = AcceptanceCriterionSchema;
+
+export const McpUpdateAcceptanceCriterionInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    requirementId: z.string().uuid(),
+    criterionId: z.string().uuid(),
+    text: z.string().trim().min(1).optional(),
+    sequence: z.number().int().positive().optional(),
+    status: AcceptanceCriterionStatusSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.text !== undefined || value.sequence !== undefined || value.status !== undefined,
+    { message: 'At least one Acceptance Criterion field must be provided.' },
+  );
+export type McpUpdateAcceptanceCriterionInput = z.infer<
+  typeof McpUpdateAcceptanceCriterionInputSchema
+>;
+export const McpUpdateAcceptanceCriterionResultSchema = AcceptanceCriterionSchema;
+
+/** K6: agents only perform unlink or deprecate via MCP; permanent Requirement deletion stays in UI/REST. */
+export const McpBulkCorrectTaskRequirementsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    taskId: z.string().uuid(),
+    requirementIds: z.array(z.string().uuid()).min(1).max(50),
+    action: z.enum(['unlink', 'deprecate']),
+  })
+  .strict()
+  .superRefine((data, context) => {
+    if (new Set(data.requirementIds).size !== data.requirementIds.length) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['requirementIds'],
+        message: 'Each Requirement may be selected only once.',
+      });
+    }
+  });
+export type McpBulkCorrectTaskRequirementsInput = z.infer<
+  typeof McpBulkCorrectTaskRequirementsInputSchema
+>;
+export const McpBulkCorrectTaskRequirementsResultSchema = z.object({
+  action: z.enum(['unlink', 'deprecate']),
+  affectedCount: z.number().int().nonnegative(),
+});
+export type McpBulkCorrectTaskRequirementsResult = z.infer<
+  typeof McpBulkCorrectTaskRequirementsResultSchema
+>;
+
+export const MCP_P13A_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'create_folder', isVisible: (c) => c.isPlanner },
+  { name: 'update_folder', isVisible: (c) => c.isPlanner },
+  { name: 'move_folder', isVisible: (c) => c.isPlanner },
+  { name: 'archive_folder', isVisible: (c) => c.isPlanner },
+  { name: 'create_feature_spec', isVisible: (c) => c.isPlanner },
+  { name: 'update_feature_spec_section', isVisible: (c) => c.isPlanner },
+  { name: 'answer_spec_question', isVisible: (c) => c.isPlanner },
+  { name: 'apply_feature_spec', isVisible: (c) => c.isPlanner },
+  { name: 'create_requirement', isVisible: (c) => c.isPlanner },
+  { name: 'update_requirement', isVisible: (c) => c.isPlanner },
+  { name: 'create_acceptance_criterion', isVisible: (c) => c.isPlanner },
+  { name: 'update_acceptance_criterion', isVisible: (c) => c.isPlanner },
+  { name: 'bulk_correct_task_requirements', isVisible: (c) => c.isPlanner },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
   ...MCP_KPI_DATA_TOOL_VISIBILITY,
   ...MCP_P11_TOOL_VISIBILITY,
   ...MCP_P12_TOOL_VISIBILITY,
+  ...MCP_P13A_TOOL_VISIBILITY,
 ] as const;
 
 /**

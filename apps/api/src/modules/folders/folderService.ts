@@ -136,7 +136,11 @@ class FolderService {
    * Creates a folder enforcing workspace ownership, same-workspace parent, max 2 levels depth,
    * unique sibling positions, and atomic transaction execution.
    */
-  async createFolder(userId: string, input: CreateFolderInput): Promise<Folder> {
+  async createFolder(
+    userId: string,
+    input: CreateFolderInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<Folder> {
     const { workspaceId, parentFolderId, name } = input;
 
     return await sequelize.transaction(async (transaction) => {
@@ -188,7 +192,11 @@ class FolderService {
           folderId: folder.id,
           actorId: userId,
           action: 'created',
-          metadataJson: { name: folder.name, parentFolderId: folder.parentFolderId },
+          metadataJson: {
+            name: folder.name,
+            parentFolderId: folder.parentFolderId,
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -204,6 +212,7 @@ class FolderService {
     workspaceId: string,
     folderId: string,
     input: UpdateFolderInput,
+    options?: { actorId?: string; auditMetadata?: Record<string, unknown> },
   ): Promise<Folder> {
     return await sequelize.transaction(async (transaction) => {
       const folder = await WorkFolderModel.findOne({
@@ -226,9 +235,13 @@ class FolderService {
             {
               workspaceId,
               folderId: folder.id,
-              actorId: null,
+              actorId: options?.actorId ?? null,
               action: 'updated',
-              metadataJson: { name: folder.name, position: folder.position },
+              metadataJson: {
+                name: folder.name,
+                position: folder.position,
+                ...(options?.auditMetadata ?? {}),
+              },
             },
             { transaction },
           );
@@ -254,9 +267,13 @@ class FolderService {
           {
             workspaceId,
             folderId: orderedFolder.id,
-            actorId: null,
+            actorId: options?.actorId ?? null,
             action: 'updated',
-            metadataJson: { name: orderedFolder.name, position: orderedFolder.position },
+            metadataJson: {
+              name: orderedFolder.name,
+              position: orderedFolder.position,
+              ...(options?.auditMetadata ?? {}),
+            },
           },
           { transaction },
         );
@@ -271,9 +288,13 @@ class FolderService {
         {
           workspaceId,
           folderId: folder.id,
-          actorId: null,
+          actorId: options?.actorId ?? null,
           action: 'updated',
-          metadataJson: { name: folder.name, position: folder.position },
+          metadataJson: {
+            name: folder.name,
+            position: folder.position,
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -285,7 +306,12 @@ class FolderService {
   /**
    * Moves a folder (re-parents or re-orders), enforcing hierarchy constraints and atomic transactions.
    */
-  async moveFolder(workspaceId: string, folderId: string, input: MoveFolderInput): Promise<Folder> {
+  async moveFolder(
+    workspaceId: string,
+    folderId: string,
+    input: MoveFolderInput,
+    options?: { actorId?: string; auditMetadata?: Record<string, unknown> },
+  ): Promise<Folder> {
     return await sequelize.transaction(async (transaction) => {
       const folder = await WorkFolderModel.findOne({
         where: { id: folderId, workspaceId },
@@ -362,6 +388,22 @@ class FolderService {
           orderedFolder,
         );
         await persistFolderOrder(sourceSiblings, transaction);
+        if (options?.auditMetadata) {
+          await FolderActivityModel.create(
+            {
+              workspaceId,
+              folderId: orderedFolder.id,
+              actorId: options.actorId ?? null,
+              action: 'moved',
+              metadataJson: {
+                parentFolderId: targetParentId,
+                position: input.position,
+                ...options.auditMetadata,
+              },
+            },
+            { transaction },
+          );
+        }
         return formatFolder(orderedFolder);
       }
 
@@ -381,9 +423,13 @@ class FolderService {
         {
           workspaceId,
           folderId: orderedFolder.id,
-          actorId: null,
+          actorId: options?.actorId ?? null,
           action: 'moved',
-          metadataJson: { parentFolderId: targetParentId, position: input.position },
+          metadataJson: {
+            parentFolderId: targetParentId,
+            position: input.position,
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -401,6 +447,7 @@ class FolderService {
     folderId: string,
     archive = true,
     actorId: string | null = null,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<Folder> {
     return await sequelize.transaction(async (transaction) => {
       const folder = await WorkFolderModel.findOne({
@@ -449,7 +496,7 @@ class FolderService {
             folderId: folder.id,
             actorId,
             action: 'archived',
-            metadataJson: { folderName: folder.name },
+            metadataJson: { folderName: folder.name, ...(options?.auditMetadata ?? {}) },
           },
           { transaction },
         );
@@ -472,7 +519,7 @@ class FolderService {
             folderId: folder.id,
             actorId,
             action: 'unarchived',
-            metadataJson: null,
+            metadataJson: options?.auditMetadata ? { ...options.auditMetadata } : null,
           },
           { transaction },
         );

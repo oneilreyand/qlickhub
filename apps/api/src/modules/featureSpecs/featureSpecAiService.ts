@@ -367,17 +367,31 @@ export const featureSpecAiService = {
   async answerQuestion(
     actorId: string,
     input: AnswerFeatureSpecQuestionInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<FeatureSpecQuestion> {
-    await loadSpecForAiWrite(input.workspaceId, input.specId, actorId);
-    const question = await FeatureSpecQuestionModel.findOne({
-      where: { id: input.questionId, specId: input.specId, workspaceId: input.workspaceId },
+    const spec = await loadSpecForAiWrite(input.workspaceId, input.specId, actorId);
+    return sequelize.transaction(async (transaction) => {
+      const question = await FeatureSpecQuestionModel.findOne({
+        where: { id: input.questionId, specId: input.specId, workspaceId: input.workspaceId },
+        transaction,
+      });
+      if (!question) throw new Error('NOT_FOUND: Question not found for this Feature Spec.');
+      question.answer = input.answer;
+      question.answeredBy = actorId;
+      question.answeredAt = new Date();
+      await question.save({ transaction });
+      if (options?.auditMetadata) {
+        await logActivity(
+          input.workspaceId,
+          spec.featureTaskId,
+          actorId,
+          'feature_spec.question_answered',
+          { specId: spec.id, questionId: question.id, ...options.auditMetadata },
+          transaction,
+        );
+      }
+      return toQuestionResource(question);
     });
-    if (!question) throw new Error('NOT_FOUND: Question not found for this Feature Spec.');
-    question.answer = input.answer;
-    question.answeredBy = actorId;
-    question.answeredAt = new Date();
-    await question.save();
-    return toQuestionResource(question);
   },
 
   /**

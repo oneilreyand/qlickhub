@@ -299,6 +299,7 @@ export const featureSpecService = {
     actorId: string,
     rawInput: ApplyFeatureSpecInput,
     actor: FeatureSpecActor = { type: 'user', id: actorId, via: 'web' },
+    options: { clientId?: string; auditMetadata?: Record<string, unknown> } = {},
   ): Promise<ApplyFeatureSpecResponse> {
     const input = ApplyFeatureSpecSchema.parse(rawInput);
     const fingerprint = createHash('sha256')
@@ -391,7 +392,10 @@ export const featureSpecService = {
           version: spec.version,
           createdRequirementCount: receipt.createdRequirementCount,
           createdSubtaskCount: receipt.createdSubtaskCount,
+          actorType: actor.type,
           via: actor.via,
+          ...(options.auditMetadata ?? {}),
+          ...(options.clientId ? { clientId: options.clientId } : {}),
         },
         transaction,
       );
@@ -538,6 +542,7 @@ export const featureSpecService = {
     actorId: string,
     input: CreateFeatureSpecInput,
     actor: FeatureSpecActor = { type: 'user', id: actorId, via: 'web' },
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<FeatureSpec> {
     return sequelize.transaction(async (transaction) => {
       const membership = await getActorMembership(input.workspaceId, actorId, transaction);
@@ -554,6 +559,8 @@ export const featureSpecService = {
           priority: 'medium',
         },
         transaction,
+        'assigned',
+        options,
       );
 
       const spec = await FeatureSpecModel.create(
@@ -572,7 +579,12 @@ export const featureSpecService = {
         feature.id,
         actorId,
         'feature_spec.created',
-        { specId: spec.id, version: spec.version, via: actor.via },
+        {
+          specId: spec.id,
+          version: spec.version,
+          via: actor.via,
+          ...(options?.auditMetadata ?? {}),
+        },
         transaction,
       );
       return toResource(spec, transaction);
@@ -619,6 +631,7 @@ export const featureSpecService = {
     actorId: string,
     input: SaveFeatureSpecSectionInput,
     actor: FeatureSpecActor = { type: 'user', id: actorId, via: 'web' },
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<FeatureSpec> {
     return sequelize.transaction(async (transaction) => {
       const membership = await getActorMembership(input.workspaceId, actorId, transaction);
@@ -690,6 +703,7 @@ export const featureSpecService = {
           version: spec.version,
           complete: input.complete,
           via: actor.via,
+          ...(options?.auditMetadata ?? {}),
         },
         transaction,
       );

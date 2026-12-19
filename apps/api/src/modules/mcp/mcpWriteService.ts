@@ -3,18 +3,27 @@ import {
   McpAddCommentInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
+  McpAnswerSpecQuestionInputSchema,
+  McpApplyFeatureSpecInputSchema,
+  McpArchiveFolderInputSchema,
+  McpBulkCorrectTaskRequirementsInputSchema,
   McpClaimSubtaskInputSchema,
   McpClarifyReadinessFindingInputSchema,
   McpCompleteQaReviewInputSchema,
   McpCompleteTaskInputSchema,
+  McpCreateAcceptanceCriterionInputSchema,
   McpCreateBugInputSchema,
+  McpCreateFeatureSpecInputSchema,
+  McpCreateFolderInputSchema,
   McpCreateQaTestCycleInputSchema,
   McpCreateReadinessFindingInputSchema,
+  McpCreateRequirementInputSchema,
   McpCreateSubtaskInputSchema,
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
   McpReassignSubtaskInputSchema,
@@ -31,21 +40,32 @@ import {
   McpSubmitReadinessReviewInputSchema,
   McpTriageBugInputSchema,
   McpTriageReadinessFindingInputSchema,
+  McpUpdateAcceptanceCriterionInputSchema,
   McpUpdateBugInputSchema,
   McpUpdateCommentInputSchema,
+  McpUpdateFeatureSpecSectionInputSchema,
+  McpUpdateFolderInputSchema,
+  McpUpdateRequirementInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
   McpUpdateTestCaseInputSchema,
+  type AcceptanceCriterion,
+  type ApplyFeatureSpecResponse,
   type BugEvidenceLink,
   type BugResolutionEvent,
   type BugRetestAttempt,
   type BugRetestRun,
   type BugWithContext,
   type FeatureReadinessReview,
+  type FeatureSpec,
+  type FeatureSpecQuestion,
+  type Folder,
+  type McpBulkCorrectTaskRequirementsResult,
   type McpCompleteQaReviewResult,
   type QaTestCycle,
   type RemindPoResponse,
+  type Requirement,
   type RequirementFinding,
   type SubtaskAcceptanceChecksResponse,
   type Task,
@@ -64,6 +84,10 @@ import { isPlanner } from '../../policies/shared.js';
 import { bugService } from '../bugs/bugService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
+import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
+import { featureSpecService } from '../featureSpecs/featureSpecService.js';
+import { folderService } from '../folders/folderService.js';
+import { requirementService } from '../requirements/requirementService.js';
 import { openTaskBlocker, resolveTaskBlocker } from '../tasks/internal/taskBlockers.js';
 import { createTaskRelation } from '../tasks/internal/taskRelations.js';
 import { taskAcceptanceCheckService } from '../tasks/taskAcceptanceCheckService.js';
@@ -750,4 +774,226 @@ export async function remindPoMcp(
   return testManagementService.remindPo(input.workspaceId, input.featureTaskId, actorId, {
     auditMetadata: buildMcpAuditMetadata(options),
   });
+}
+
+export async function createFolderMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Folder> {
+  const input = parseOrBadRequest(McpCreateFolderInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may create Work Folders.');
+  }
+
+  return folderService.createFolder(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function updateFolderMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Folder> {
+  const input = parseOrBadRequest(McpUpdateFolderInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may update Work Folders.');
+  }
+
+  return folderService.updateFolder(
+    input.workspaceId,
+    input.folderId,
+    { name: input.name, position: input.position },
+    { actorId, auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function moveFolderMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Folder> {
+  const input = parseOrBadRequest(McpMoveFolderInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may move Work Folders.');
+  }
+
+  return folderService.moveFolder(
+    input.workspaceId,
+    input.folderId,
+    { parentFolderId: input.parentFolderId, position: input.position },
+    { actorId, auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function archiveFolderMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<Folder> {
+  const input = parseOrBadRequest(McpArchiveFolderInputSchema, rawInput);
+  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
+  if (!isPlanner(membership.role)) {
+    throw new Error('FORBIDDEN: Only Workspace Planner roles may archive Work Folders.');
+  }
+
+  return folderService.archiveFolder(input.workspaceId, input.folderId, input.archive, actorId, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function createFeatureSpecMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<FeatureSpec> {
+  const input = parseOrBadRequest(McpCreateFeatureSpecInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return featureSpecService.create(
+    actorId,
+    input,
+    { type: 'agent', id: actorId, via: 'mcp' },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function updateFeatureSpecSectionMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<FeatureSpec> {
+  const input = parseOrBadRequest(McpUpdateFeatureSpecSectionInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return featureSpecService.saveSection(
+    actorId,
+    input,
+    { type: 'agent', id: actorId, via: 'mcp' },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function answerSpecQuestionMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<FeatureSpecQuestion> {
+  const input = parseOrBadRequest(McpAnswerSpecQuestionInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return featureSpecAiService.answerQuestion(actorId, input, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function applyFeatureSpecMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<ApplyFeatureSpecResponse> {
+  const input = parseOrBadRequest(McpApplyFeatureSpecInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return featureSpecService.apply(
+    actorId,
+    input,
+    { type: 'agent', id: actorId, via: 'mcp' },
+    { clientId: options?.clientId, auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function createRequirementMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<Requirement> {
+  const input = parseOrBadRequest(McpCreateRequirementInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return requirementService.createRequirement(input.workspaceId, actorId, {
+    code: input.code,
+    title: input.title,
+    description: input.description,
+    url: input.url,
+  });
+}
+
+export async function updateRequirementMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<Requirement> {
+  const input = parseOrBadRequest(McpUpdateRequirementInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return requirementService.updateRequirement(input.workspaceId, input.requirementId, actorId, {
+    code: input.code,
+    title: input.title,
+    description: input.description,
+    url: input.url,
+    status: input.status,
+  });
+}
+
+export async function createAcceptanceCriterionMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<AcceptanceCriterion> {
+  const input = parseOrBadRequest(McpCreateAcceptanceCriterionInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return requirementService.createAcceptanceCriterion(
+    input.workspaceId,
+    input.requirementId,
+    actorId,
+    { text: input.text, sequence: input.sequence },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function updateAcceptanceCriterionMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<AcceptanceCriterion> {
+  const input = parseOrBadRequest(McpUpdateAcceptanceCriterionInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  return requirementService.updateAcceptanceCriterion(
+    input.workspaceId,
+    input.requirementId,
+    input.criterionId,
+    actorId,
+    { text: input.text, sequence: input.sequence, status: input.status },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function bulkCorrectTaskRequirementsMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<McpBulkCorrectTaskRequirementsResult> {
+  const input = parseOrBadRequest(McpBulkCorrectTaskRequirementsInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId);
+
+  const result = await requirementService.bulkCorrectTaskRequirements(
+    input.workspaceId,
+    input.taskId,
+    actorId,
+    {
+      workspaceId: input.workspaceId,
+      requirementIds: input.requirementIds,
+      action: input.action,
+    },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+  return {
+    action: input.action,
+    affectedCount: result.affectedCount,
+  };
 }
