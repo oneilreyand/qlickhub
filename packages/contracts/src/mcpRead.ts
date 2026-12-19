@@ -28,6 +28,11 @@ import {
   WorkPunctualitySchema,
 } from './myWorkReport.js';
 import {
+  ProductBriefResponseSchema,
+  QaDocumentSchema,
+  QaDocumentVersionSchema,
+} from './qaDocument.js';
+import {
   AcceptanceCriterionSchema,
   RequirementDetailResponseSchema,
   RequirementSchema,
@@ -50,6 +55,11 @@ import {
   TestCaseVersionCoverageSummarySchema,
   TestRunSchema,
 } from './testManagement.js';
+import {
+  ParentTaskDeliveryTraceSchema,
+  RequirementTestCaseSchema,
+  WorkspaceTraceabilitySummarySchema,
+} from './traceability.js';
 import { IsoDateSchema } from './workCalendar.js';
 import { FeatureHandoffPageSchema, FeatureHandoffQuerySchema } from './workQueue.js';
 import type { WorkspaceRole } from './workspace.js';
@@ -496,3 +506,66 @@ export const McpListAcceptanceCriteriaResultSchema = z.object({
   acceptanceCriteria: z.array(AcceptanceCriterionSchema),
 });
 export type McpListAcceptanceCriteriaResult = z.infer<typeof McpListAcceptanceCriteriaResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Product Brief, QA Documents, & Traceability reads (P13b / Wave 2 S4b)
+// ---------------------------------------------------------------------------
+
+export const McpGetProductBriefInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    taskId: z.string().uuid('taskId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetProductBriefInput = z.infer<typeof McpGetProductBriefInputSchema>;
+export const McpGetProductBriefResultSchema = ProductBriefResponseSchema;
+
+export const McpListQaDocumentsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    folderId: z.string().uuid('folderId must be a valid UUID.').optional(),
+  })
+  .strict();
+export type McpListQaDocumentsInput = z.infer<typeof McpListQaDocumentsInputSchema>;
+export const McpListQaDocumentsResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  documents: z.array(QaDocumentSchema),
+});
+export type McpListQaDocumentsResult = z.infer<typeof McpListQaDocumentsResultSchema>;
+
+export const McpGetQaDocumentInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    documentId: z.string().uuid('documentId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetQaDocumentInput = z.infer<typeof McpGetQaDocumentInputSchema>;
+export const McpGetQaDocumentResultSchema = z.object({
+  document: QaDocumentSchema,
+  versions: z.array(QaDocumentVersionSchema),
+  currentVersion: QaDocumentVersionSchema,
+});
+export type McpGetQaDocumentResult = z.infer<typeof McpGetQaDocumentResultSchema>;
+
+export const McpGetWorkspaceTraceabilityInputSchema = McpListRequirementsInputSchema;
+export type McpGetWorkspaceTraceabilityInput = z.infer<
+  typeof McpGetWorkspaceTraceabilityInputSchema
+>;
+export const McpGetWorkspaceTraceabilityResultSchema = WorkspaceTraceabilitySummarySchema;
+
+export const McpGetDeliveryTraceInputSchema = McpGetProductBriefInputSchema;
+export type McpGetDeliveryTraceInput = z.infer<typeof McpGetDeliveryTraceInputSchema>;
+export const McpGetDeliveryTraceResultSchema = ParentTaskDeliveryTraceSchema;
+
+export const McpListRequirementTestCasesInputSchema = McpGetRequirementInputSchema;
+export type McpListRequirementTestCasesInput = z.infer<
+  typeof McpListRequirementTestCasesInputSchema
+>;
+export const McpListRequirementTestCasesResultSchema = z.object({
+  workspaceId: z.string().uuid(),
+  requirementId: z.string().uuid(),
+  testCases: z.array(RequirementTestCaseSchema),
+});
+export type McpListRequirementTestCasesResult = z.infer<
+  typeof McpListRequirementTestCasesResultSchema
+>;

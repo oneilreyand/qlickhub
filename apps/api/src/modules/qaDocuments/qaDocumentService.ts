@@ -387,7 +387,7 @@ export class QaDocumentService {
     taskId: string,
     actorId: string,
     input: Omit<UpsertProductBriefInput, 'workspaceId' | 'taskId'>,
-    options: { transaction?: Transaction } = {},
+    options: { transaction?: Transaction; auditMetadata?: Record<string, unknown> } = {},
   ): Promise<ProductBrief> {
     const member = await requireActiveMember(workspaceId, actorId, options.transaction);
     assertCanManageProductBrief(member.role);
@@ -502,6 +502,7 @@ export class QaDocumentService {
             inScopeCount: inScope.length,
             outScopeCount: outScope.length,
             acceptanceCriteriaCount: acceptanceCriteria.length,
+            ...(options.auditMetadata ?? {}),
           },
         },
         { transaction },

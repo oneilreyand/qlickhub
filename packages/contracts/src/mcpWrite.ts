@@ -45,6 +45,15 @@ import {
 } from './folder.js';
 import type { McpRoleCapabilities } from './mcpRead.js';
 import {
+  ProductBriefAcceptanceCriterionInputSchema,
+  ProductBriefSchema,
+  ProductBriefScopeItemInputSchema,
+  ProductBriefStatusSchema,
+  QaDocumentSchema,
+  QaDocumentVersionSchema,
+  UpsertProductBriefSchema,
+} from './qaDocument.js';
+import {
   AcceptanceCriterionSchema,
   AcceptanceCriterionStatusSchema,
   CreateAcceptanceCriterionSchema,
@@ -93,6 +102,11 @@ import {
   UpdateTestCaseFieldsSchema,
   hasTestCaseUpdateField,
 } from './testManagement.js';
+import {
+  RequirementTestCaseSchema,
+  TestCaseStatusSchema,
+  TestCaseTypeSchema,
+} from './traceability.js';
 
 /**
  * QLICKHUB-PRODUCT-MCP P8a (`AC-8.1`, `AC-8.3`, `ADR-038`, `ADR-048`, `ADR-052`):
@@ -857,6 +871,103 @@ export const MCP_P13A_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'bulk_correct_task_requirements', isVisible: (c) => c.isPlanner },
 ];
 
+/**
+ * Wave 2 P13b (`REQ-13`, `K4`, `AI-021`): Product Brief, QA Docs & Traceability.
+ * QA Document write operations are restricted to Owner, Admin, and QA (`assertCanCreateQaDocument`).
+ */
+export const NON_BRIEF_QA_DOC_TYPES = [
+  'test_plan',
+  'test_strategy',
+  'release_report',
+  'qa_guide',
+] as const;
+
+export const McpUpdateProductBriefInputSchema = UpsertProductBriefSchema.strict();
+export type McpUpdateProductBriefInput = z.infer<typeof McpUpdateProductBriefInputSchema>;
+export const McpUpdateProductBriefResultSchema = ProductBriefSchema;
+
+export const McpCreateQaDocumentInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    folderId: z.string().uuid().nullable().optional(),
+    title: z.string().trim().min(1).max(255),
+    docType: z.enum(NON_BRIEF_QA_DOC_TYPES).optional().default('test_plan'),
+    ownerId: z.string().uuid().optional(),
+    status: ProductBriefStatusSchema.optional(),
+    contentMarkdown: z.string().trim().min(1),
+    inScope: z.array(ProductBriefScopeItemInputSchema).max(100).optional().default([]),
+    outScope: z.array(ProductBriefScopeItemInputSchema).max(100).optional().default([]),
+    acceptanceCriteria: z
+      .array(ProductBriefAcceptanceCriterionInputSchema)
+      .max(100)
+      .optional()
+      .default([]),
+    changelog: z.string().nullable().optional(),
+  })
+  .strict();
+export type McpCreateQaDocumentInput = z.input<typeof McpCreateQaDocumentInputSchema>;
+export const McpQaDocumentMutationResultSchema = z.object({
+  document: QaDocumentSchema,
+  version: QaDocumentVersionSchema,
+});
+export type McpQaDocumentMutationResult = z.infer<typeof McpQaDocumentMutationResultSchema>;
+
+export const McpAddQaDocumentVersionInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    documentId: z.string().uuid(),
+    title: z.string().trim().min(1).max(255).optional(),
+    contentMarkdown: z.string().trim().min(1),
+    inScope: z.array(ProductBriefScopeItemInputSchema).max(100).optional().default([]),
+    outScope: z.array(ProductBriefScopeItemInputSchema).max(100).optional().default([]),
+    acceptanceCriteria: z
+      .array(ProductBriefAcceptanceCriterionInputSchema)
+      .max(100)
+      .optional()
+      .default([]),
+    changelog: z.string().nullable().optional(),
+  })
+  .strict();
+export type McpAddQaDocumentVersionInput = z.input<typeof McpAddQaDocumentVersionInputSchema>;
+
+export const McpCreateRequirementTestCaseInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    requirementId: z.string().uuid(),
+    title: z.string().trim().min(1).max(255),
+    testType: TestCaseTypeSchema.optional().default('manual'),
+    status: TestCaseStatusSchema.optional().default('pending'),
+    executionDetails: z.string().nullable().optional(),
+  })
+  .strict();
+export type McpCreateRequirementTestCaseInput = z.input<
+  typeof McpCreateRequirementTestCaseInputSchema
+>;
+export const McpRequirementTestCaseResultSchema = RequirementTestCaseSchema;
+
+export const McpUpdateRequirementTestCaseInputSchema = z
+  .object({
+    workspaceId: z.string().uuid(),
+    testCaseId: z.string().uuid(),
+    status: TestCaseStatusSchema,
+    executionDetails: z.string().nullable().optional(),
+  })
+  .strict();
+export type McpUpdateRequirementTestCaseInput = z.infer<
+  typeof McpUpdateRequirementTestCaseInputSchema
+>;
+
+export const MCP_P13B_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'update_product_brief', isVisible: (c) => c.isPlanner },
+  { name: 'create_qa_document', isVisible: (c) => c.isLeader || c.isQa },
+  { name: 'add_qa_document_version', isVisible: (c) => c.isLeader || c.isQa },
+  { name: 'create_requirement_test_case', isVisible: (c) => c.isPlanner || c.isQa },
+  { name: 'update_requirement_test_case', isVisible: (c) => c.isPlanner || c.isQa },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
@@ -864,6 +975,7 @@ export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P11_TOOL_VISIBILITY,
   ...MCP_P12_TOOL_VISIBILITY,
   ...MCP_P13A_TOOL_VISIBILITY,
+  ...MCP_P13B_TOOL_VISIBILITY,
 ] as const;
 
 /**

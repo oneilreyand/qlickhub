@@ -6,19 +6,25 @@ import {
   McpGetBugInputSchema,
   McpGetBugRetestHistoryInputSchema,
   McpGetBugTriageOptionsInputSchema,
+  McpGetDeliveryTraceInputSchema,
   McpGetFeatureHandoffsInputSchema,
   McpGetFeatureReadinessInputSchema,
   McpGetLeaderPipelineInputSchema,
   McpGetLeaderTimelineInputSchema,
   McpGetMyWorkReportInputSchema,
+  McpGetProductBriefInputSchema,
+  McpGetQaDocumentInputSchema,
   McpGetRequirementInputSchema,
   McpGetTaskTestExecutionsInputSchema,
+  McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBugActivityInputSchema,
   McpListBugsInputSchema,
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
+  McpListQaDocumentsInputSchema,
   McpListReadinessFindingsInputSchema,
+  McpListRequirementTestCasesInputSchema,
   McpListRequirementsInputSchema,
   McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
@@ -248,6 +254,55 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
     );
     assert.equal(
       McpListAcceptanceCriteriaInputSchema.safeParse({
+        workspaceId: wsId,
+        requirementId: 'bad',
+      }).success,
+      false,
+    );
+  });
+
+  test('P13b Product Brief, QA Document & Traceability read schemas enforce UUIDs and strictness', () => {
+    const wsId = '00000000-0000-4000-8000-000000000001';
+    const refId = '00000000-0000-4000-8000-000000000002';
+
+    assert.equal(
+      McpGetProductBriefInputSchema.safeParse({ workspaceId: wsId, taskId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpGetProductBriefInputSchema.safeParse({ workspaceId: wsId, taskId: refId, extra: 1 })
+        .success,
+      false,
+    );
+    assert.equal(
+      McpListQaDocumentsInputSchema.safeParse({ workspaceId: wsId, folderId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListQaDocumentsInputSchema.safeParse({ workspaceId: wsId, folderId: 'bad' }).success,
+      false,
+    );
+    assert.equal(
+      McpGetQaDocumentInputSchema.safeParse({ workspaceId: wsId, documentId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpGetWorkspaceTraceabilityInputSchema.safeParse({ workspaceId: wsId }).success,
+      true,
+    );
+    assert.equal(
+      McpGetDeliveryTraceInputSchema.safeParse({ workspaceId: wsId, taskId: refId }).success,
+      true,
+    );
+    assert.equal(
+      McpListRequirementTestCasesInputSchema.safeParse({
+        workspaceId: wsId,
+        requirementId: refId,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpListRequirementTestCasesInputSchema.safeParse({
         workspaceId: wsId,
         requirementId: 'bad',
       }).success,

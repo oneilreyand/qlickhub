@@ -14,6 +14,8 @@ import {
   FeatureReadinessRecommendationSchema,
   FeatureSpecSectionSchema,
   MCP_WRITE_TOOL_VISIBILITY,
+  NON_BRIEF_QA_DOC_TYPES,
+  ProductBriefStatusSchema,
   RequirementFindingCategorySchema,
   RequirementFindingCauseSchema,
   RequirementFindingSeveritySchema,
@@ -29,6 +31,8 @@ import {
   TestCasePrioritySchema,
   TestCaseScenarioKindSchema,
   TestCaseSourceSchema,
+  TestCaseStatusSchema,
+  TestCaseTypeSchema,
   TestResultStatusSchema,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
@@ -36,6 +40,7 @@ import type { McpMutationOptions } from './mcpGuards.js';
 import {
   addBugEvidenceLinkMcp,
   addCommentMcp,
+  addQaDocumentVersionMcp,
   addTaskLinkMcp,
   addTestEvidenceLinkMcp,
   answerSpecQuestionMcp,
@@ -50,9 +55,11 @@ import {
   createBugMcp,
   createFeatureSpecMcp,
   createFolderMcp,
+  createQaDocumentMcp,
   createQaTestCycleMcp,
   createReadinessFindingMcp,
   createRequirementMcp,
+  createRequirementTestCaseMcp,
   createSubtaskMcp,
   createTaskMcp,
   createTaskRelationMcp,
@@ -80,7 +87,9 @@ import {
   updateCommentMcp,
   updateFeatureSpecSectionMcp,
   updateFolderMcp,
+  updateProductBriefMcp,
   updateRequirementMcp,
+  updateRequirementTestCaseMcp,
   updateSubtaskStatusMcp,
   updateTaskLinkMcp,
   updateTaskMcp,
@@ -1688,6 +1697,294 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: bulkCorrectTaskRequirementsMcp,
+  },
+  {
+    name: 'update_product_brief',
+    title: 'Upsert Task Product Brief',
+    description:
+      'Create or append a new versioned Product Brief linked as primary_prd on a Task in an active Workspace (Planner only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        taskId: UUID_PROP('Feature or Task id'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Product Brief title' },
+        contentMarkdown: {
+          type: 'string',
+          maxLength: 100000,
+          description: 'Product Brief markdown content (supports managed Mermaid blocks)',
+        },
+        inScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured in-scope items',
+        },
+        outScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured out-of-scope items',
+        },
+        acceptanceCriteria: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured acceptance summary items',
+        },
+        ownerId: UUID_PROP('Optional Brief owner Workspace member id'),
+        status: {
+          type: 'string',
+          enum: [...ProductBriefStatusSchema.options],
+          description: 'Brief lifecycle status (draft, in_review, approved)',
+        },
+        changelog: { type: 'string', maxLength: 2000, description: 'Optional version changelog note' },
+      },
+      required: ['workspaceId', 'taskId', 'title', 'contentMarkdown'],
+      additionalProperties: false,
+    },
+    run: updateProductBriefMcp,
+  },
+  {
+    name: 'create_qa_document',
+    title: 'Create QA Document',
+    description:
+      'Create a versioned Workspace QA Document such as a test plan or release report (Owner, Admin, or QA only; excludes product_brief). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        folderId: NULLABLE_UUID_PROP('Optional Work Folder id'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Document title' },
+        docType: {
+          type: 'string',
+          enum: [...NON_BRIEF_QA_DOC_TYPES],
+          description: 'QA Document type (default test_plan)',
+        },
+        ownerId: UUID_PROP('Optional Document owner Workspace member id'),
+        status: {
+          type: 'string',
+          enum: [...ProductBriefStatusSchema.options],
+          description: 'Optional status (draft, in_review, approved)',
+        },
+        contentMarkdown: {
+          type: 'string',
+          minLength: 1,
+          description: 'Markdown content for version 1',
+        },
+        inScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured in-scope items',
+        },
+        outScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured out-of-scope items',
+        },
+        acceptanceCriteria: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured acceptance criteria items',
+        },
+        changelog: {
+          anyOf: [{ type: 'string' }, { type: 'null' }],
+          description: 'Optional initial version changelog note',
+        },
+      },
+      required: ['workspaceId', 'title', 'contentMarkdown'],
+      additionalProperties: false,
+    },
+    run: createQaDocumentMcp,
+  },
+  {
+    name: 'add_qa_document_version',
+    title: 'Add QA Document Version',
+    description:
+      'Append a new version to an existing Workspace QA Document (Owner, Admin, or QA only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        documentId: UUID_PROP('QA Document id'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Optional new document title' },
+        contentMarkdown: {
+          type: 'string',
+          minLength: 1,
+          description: 'Markdown content for the new version',
+        },
+        inScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured in-scope items',
+        },
+        outScope: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured out-of-scope items',
+        },
+        acceptanceCriteria: {
+          type: 'array',
+          maxItems: 100,
+          items: {
+            type: 'object',
+            properties: {
+              id: UUID_PROP('Optional existing item id'),
+              text: { type: 'string', minLength: 1, maxLength: 2000 },
+              position: { type: 'integer', minimum: 0 },
+            },
+            required: ['text', 'position'],
+            additionalProperties: false,
+          },
+          description: 'Structured acceptance criteria items',
+        },
+        changelog: {
+          anyOf: [{ type: 'string' }, { type: 'null' }],
+          description: 'Optional version changelog note',
+        },
+      },
+      required: ['workspaceId', 'documentId', 'contentMarkdown'],
+      additionalProperties: false,
+    },
+    run: addQaDocumentVersionMcp,
+  },
+  {
+    name: 'create_requirement_test_case',
+    title: 'Create Requirement Traceability Test Case',
+    description:
+      'Create a Requirement-linked traceability test case in an active Workspace (Planner or QA only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        requirementId: UUID_PROP('Requirement id'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Test case title' },
+        testType: {
+          type: 'string',
+          enum: [...TestCaseTypeSchema.options],
+          description: 'Test type (default manual)',
+        },
+        status: {
+          type: 'string',
+          enum: [...TestCaseStatusSchema.options],
+          description: 'Initial status (default pending)',
+        },
+        executionDetails: {
+          anyOf: [{ type: 'string' }, { type: 'null' }],
+          description: 'Optional initial execution notes',
+        },
+      },
+      required: ['workspaceId', 'requirementId', 'title'],
+      additionalProperties: false,
+    },
+    run: createRequirementTestCaseMcp,
+  },
+  {
+    name: 'update_requirement_test_case',
+    title: 'Update Requirement Traceability Test Case',
+    description:
+      'Update status and optional execution notes of a Requirement traceability test case in an active Workspace (Planner or QA only). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        testCaseId: UUID_PROP('Requirement Test Case id'),
+        status: {
+          type: 'string',
+          enum: [...TestCaseStatusSchema.options],
+          description: 'Updated status (passed, failed, pending, skipped)',
+        },
+        executionDetails: {
+          anyOf: [{ type: 'string' }, { type: 'null' }],
+          description: 'Updated execution details or null to clear',
+        },
+      },
+      required: ['workspaceId', 'testCaseId', 'status'],
+      additionalProperties: false,
+    },
+    run: updateRequirementTestCaseMcp,
   },
 ];
 
