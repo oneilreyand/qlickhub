@@ -34,6 +34,7 @@ Varian Dark belum dibuat; ikuti pemetaan Light → Dark di
 - A3 review berbasis risiko (menunggu data A1).
 - D1–D2 tautan PR/CI dan event deploy dari pipeline (ditunda, belum ada pipeline).
 - Form UAT staging (siklus uji bertipe UAT memakai layar siklus uji yang ada) dan pengaturan environment per Workspace.
+- G8 Rilis sebagian: tarik Feature dari Rilis (sebelum deploy) dan pilihan Tahan Feature saat smoke gagal.
 - State Loading, Empty, Error, dan Permission denied untuk setiap layar.
 
 ## Ekspor ulang
