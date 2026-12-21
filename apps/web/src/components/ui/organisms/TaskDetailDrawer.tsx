@@ -2112,122 +2112,81 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
               {/* TAB 7: DISCUSSION */}
               {layout === 'page' &&
                 activeTab === 'discussion' &&
-                (showFeatureSplitRail ? (
-                  <div className="flex min-w-0 flex-col gap-4">
-                    {featureSpec && (
-                      <FeatureSpecPlanPanel
-                        spec={featureSpec}
-                        canEdit={canPlan && featureSpec.status !== 'applied'}
-                        onSave={handleSaveFeatureSpecPlan}
-                        onDirtyChange={setSpecDraftIsDirty}
-                        ai={{
-                          questions: featureSpecAi.questions,
-                          busy: featureSpecAi.busy,
-                          onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
-                          onAnswer: featureSpecAi.answerQuestion,
-                          onGeneratePlan: () => void featureSpecAi.generatePlan(),
-                        }}
-                      />
-                    )}
-                    <FeaturePlanSummary
-                      hideIdea={Boolean(featureSpec)}
-                      task={task}
-                      canEdit={canEditTask && !task.parentTaskId}
-                      messageCount={commentsTotal}
-                      onSaveIdea={async (nextDescription) => {
-                        if (!activeWorkspaceId) return;
-                        try {
-                          await dispatch(
-                            updateTask({
-                              workspaceId: activeWorkspaceId,
-                              taskId: task.id,
-                              input: { description: nextDescription },
-                            }),
-                          ).unwrap();
-                          dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
-                          onDataChanged?.();
-                        } catch (err) {
-                          dispatch(
-                            enqueueSnackbar(
-                              err instanceof Error ? err.message : 'Ide awal gagal disimpan',
-                              'error',
-                            ),
-                          );
-                          throw err;
-                        }
-                      }}
-                      discussion={discussionWithHandoffs}
-                    />
-                  </div>
-                ) : (
-                  <FeatureStageLayout
-                    main={
-                      <>
-                        {featureSpec && (
-                          <FeatureSpecPlanPanel
-                            spec={featureSpec}
-                            canEdit={canPlan && featureSpec.status !== 'applied'}
-                            onSave={handleSaveFeatureSpecPlan}
-                            onDirtyChange={setSpecDraftIsDirty}
-                            ai={{
-                              questions: featureSpecAi.questions,
-                              busy: featureSpecAi.busy,
-                              onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
-                              onAnswer: featureSpecAi.answerQuestion,
-                              onGeneratePlan: () => void featureSpecAi.generatePlan(),
-                            }}
-                          />
-                        )}
-                        <FeaturePlanSummary
-                          hideIdea={Boolean(featureSpec)}
-                          task={task}
-                          canEdit={canEditTask && !task.parentTaskId}
-                          messageCount={commentsTotal}
-                          onSaveIdea={async (nextDescription) => {
-                            if (!activeWorkspaceId) return;
-                            try {
-                              await dispatch(
-                                updateTask({
-                                  workspaceId: activeWorkspaceId,
-                                  taskId: task.id,
-                                  input: { description: nextDescription },
-                                }),
-                              ).unwrap();
-                              dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
-                              onDataChanged?.();
-                            } catch (err) {
-                              dispatch(
-                                enqueueSnackbar(
-                                  err instanceof Error ? err.message : 'Ide awal gagal disimpan',
-                                  'error',
-                                ),
-                              );
-                              throw err;
-                            }
-                          }}
-                          discussion={discussionWithHandoffs}
-                        />
-                      </>
-                    }
-                    rail={
-                      featureSpec ? (
-                        <FeatureSpecPlanRail
+                (() => {
+                  const featureDiscussionMain = (
+                    <>
+                      {featureSpec && (
+                        <FeatureSpecPlanPanel
                           spec={featureSpec}
-                          onOpenPrd={() => handleTabChange('prd-summary')}
+                          canEdit={canPlan && featureSpec.status !== 'applied'}
+                          onSave={handleSaveFeatureSpecPlan}
+                          onDirtyChange={setSpecDraftIsDirty}
+                          ai={{
+                            questions: featureSpecAi.questions,
+                            busy: featureSpecAi.busy,
+                            onGenerateQuestions: () => void featureSpecAi.generateQuestions(),
+                            onAnswer: featureSpecAi.answerQuestion,
+                            onGeneratePlan: () => void featureSpecAi.generatePlan(),
+                          }}
                         />
-                      ) : (
-                        <FeaturePlanRail
-                          hasIdea={Boolean(task.description?.trim())}
-                          messageCount={commentsTotal}
-                          requirementCount={traceRequirements.length}
-                          subtaskCount={subtasks.length}
-                          isDone={derivedStage === 'task'}
-                          onContinue={() => handleTabChange('prd-summary')}
-                        />
-                      )
-                    }
-                  />
-                ))}
+                      )}
+                      <FeaturePlanSummary
+                        hideIdea={Boolean(featureSpec)}
+                        task={task}
+                        canEdit={canEditTask && !task.parentTaskId}
+                        messageCount={commentsTotal}
+                        onSaveIdea={async (nextDescription) => {
+                          if (!activeWorkspaceId) return;
+                          try {
+                            await dispatch(
+                              updateTask({
+                                workspaceId: activeWorkspaceId,
+                                taskId: task.id,
+                                input: { description: nextDescription },
+                              }),
+                            ).unwrap();
+                            dispatch(enqueueSnackbar('Ide awal disimpan', 'success'));
+                            onDataChanged?.();
+                          } catch (err) {
+                            dispatch(
+                              enqueueSnackbar(
+                                err instanceof Error ? err.message : 'Ide awal gagal disimpan',
+                                'error',
+                              ),
+                            );
+                            throw err;
+                          }
+                        }}
+                        discussion={discussionWithHandoffs}
+                      />
+                    </>
+                  );
+
+                  return showFeatureSplitRail ? (
+                    <div className="flex min-w-0 flex-col gap-4">{featureDiscussionMain}</div>
+                  ) : (
+                    <FeatureStageLayout
+                      main={featureDiscussionMain}
+                      rail={
+                        featureSpec ? (
+                          <FeatureSpecPlanRail
+                            spec={featureSpec}
+                            onOpenPrd={() => handleTabChange('prd-summary')}
+                          />
+                        ) : (
+                          <FeaturePlanRail
+                            hasIdea={Boolean(task.description?.trim())}
+                            messageCount={commentsTotal}
+                            requirementCount={traceRequirements.length}
+                            subtaskCount={subtasks.length}
+                            isDone={derivedStage === 'task'}
+                            onContinue={() => handleTabChange('prd-summary')}
+                          />
+                        )
+                      }
+                    />
+                  );
+                })()}
               {layout !== 'page' && activeTab === 'discussion' && discussionWithHandoffs}
             </>
           )}

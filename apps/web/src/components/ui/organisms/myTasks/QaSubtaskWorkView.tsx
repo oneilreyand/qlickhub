@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Calendar, Flag, Gauge, Layers, ListChecks, Tag, User, Wrench } from 'lucide-react';
+import { Gauge, Tag, Wrench } from 'lucide-react';
 import type {
   ParentTaskDeliveryTrace,
   QaTestCycle,
@@ -7,7 +7,6 @@ import type {
   TaskTestCaseExecution,
   TestResultStatus,
 } from '@qlick/contracts';
-import { Avatar } from '../../atoms/Avatar';
 import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { Checkbox } from '../../atoms/Checkbox';
@@ -16,6 +15,7 @@ import {
   ClickUpPropertiesGrid,
   type ClickUpPropertyItem,
 } from '../taskDetail/ClickUpPropertiesGrid';
+import { buildSubtaskBasePropertyItems } from './subtaskPropertyItems';
 import { ExpandableSpecSection } from '../taskDetail/ExpandableSpecSection';
 import { SubtaskHeaderBar } from '../taskDetail/SubtaskHeaderBar';
 import {
@@ -23,8 +23,6 @@ import {
   getAreaLabel,
   getInitials,
   TASK_EFFORT_LABELS,
-  TASK_PRIORITY_BADGE_VARIANT,
-  TASK_PRIORITY_LABELS,
 } from '../../../../lib/utils/featureDisplay';
 
 const cardClass =
@@ -223,56 +221,16 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
 
   const qaPropertyItems: ClickUpPropertyItem[] = useMemo(
     () => [
-      {
-        id: 'status',
-        label: 'Status',
-        icon: <ListChecks className="h-3.5 w-3.5" />,
-        value: (
-          <Badge variant={subtask.status === 'done' ? 'passed' : 'info'} size="sm">
-            {STATUS_LABELS[subtask.status] ?? subtask.status}
-          </Badge>
-        ),
-        isEmpty: false,
-      },
-      {
-        id: 'assignee',
-        label: 'PIC QA',
-        icon: <User className="h-3.5 w-3.5" />,
-        value: assigneeName ? (
-          <span className="inline-flex items-center gap-2">
-            <Avatar name={assigneeName} size="xs" />
-            <span className="truncate font-medium">{assigneeName}</span>
-          </span>
-        ) : (
-          'Belum ditugaskan'
-        ),
-        isEmpty: !assigneeName,
-      },
-      {
-        id: 'schedule',
-        label: 'Jadwal',
-        icon: <Calendar className="h-3.5 w-3.5" />,
-        value: scheduleRange || 'Belum dijadwalkan',
-        isEmpty: !scheduleRange,
-      },
-      {
-        id: 'priority',
-        label: 'Prioritas',
-        icon: <Flag className="h-3.5 w-3.5" />,
-        value: (
-          <Badge variant={TASK_PRIORITY_BADGE_VARIANT[subtask.priority] ?? 'neutral'} size="sm">
-            {TASK_PRIORITY_LABELS[subtask.priority] ?? subtask.priority}
-          </Badge>
-        ),
-        isEmpty: !subtask.priority,
-      },
-      {
-        id: 'area',
-        label: 'Area',
-        icon: <Layers className="h-3.5 w-3.5" />,
-        value: <span className="font-bold">{area || '—'}</span>,
-        isEmpty: !area || area === '—',
-      },
+      ...buildSubtaskBasePropertyItems({
+        statusLabel: STATUS_LABELS[subtask.status] ?? subtask.status,
+        statusVariant: subtask.status === 'done' ? 'passed' : 'info',
+        assigneeLabel: 'PIC QA',
+        assigneeName,
+        scheduleRange,
+        priority: subtask.priority,
+        priorityEmptyWhenMissing: true,
+        area,
+      }),
       {
         id: 'developers',
         label: 'Developer',
