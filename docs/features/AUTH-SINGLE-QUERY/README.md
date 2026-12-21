@@ -7,16 +7,16 @@
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status    | Gerbang         | Disetujui oleh / tanggal | Catatan                                      |
-| ----------------- | -------------------------------------------------------------------------------------- | --------- | --------------- | ------------------------ | -------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui | G0              | Owner / 2026-12-21       | "ok jalankan" (P4 dari rencana performa)     |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui | G1              | Owner / 2026-12-21       | ADR: Tidak perlu — tanpa perubahan policy    |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner / 2026-12-21       | Keamanan `AUTH-001` & `AUTH-005` tetap       |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner / 2026-12-21       | Jalur: Standar (WRA 5/16)                    |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner / 2026-12-21       | Join aman tanpa kolom rahasia                |
-| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai   | dalam window G3 | Owner / 2026-12-21       | PR #265 (`32adb06e`) merged                  |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | Menunggu verifikasi E4   | CI #265 hijau (verify/e2e/owner-gate/Vercel) |
-| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | Menunggu E4 & penutupan  | Tier 2 (`owner-approved`), live di produksi  |
+| Tahap             | Dokumen                                                                                | Status    | Gerbang         | Disetujui oleh / tanggal  | Catatan                                     |
+| ----------------- | -------------------------------------------------------------------------------------- | --------- | --------------- | ------------------------- | ------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui | G0              | Owner / 2026-12-21        | "ok jalankan" (P4 dari rencana performa)    |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui | G1              | Owner / 2026-12-21        | ADR: Tidak perlu — tanpa perubahan policy   |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner / 2026-12-21        | Keamanan `AUTH-001` & `AUTH-005` tetap      |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner / 2026-12-21        | Jalur: Standar (WRA 5/16)                   |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner / 2026-12-21        | Join aman tanpa kolom rahasia               |
+| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai   | dalam window G3 | Owner / 2026-12-21        | PR #265 (`32adb06e`) merged                 |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | Menunggu verifikasi akhir | CI hijau; E4 live `/v1/auth/session` `200`  |
+| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | Menunggu penutupan Owner  | Tier 2 (`owner-approved`), live di produksi |
 
 ## 1. Tujuan dan Pengguna
 
