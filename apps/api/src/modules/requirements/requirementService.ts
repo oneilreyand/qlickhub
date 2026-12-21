@@ -182,7 +182,7 @@ class RequirementService {
       order: [['sequence', 'ASC']],
     });
 
-    const linkedTasks = links.map((l: any) => {
+    const linkedTasks = links.map((l) => {
       const task = l.task;
       return {
         taskId: l.taskId,

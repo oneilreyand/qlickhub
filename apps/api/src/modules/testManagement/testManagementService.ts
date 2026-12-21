@@ -12,7 +12,6 @@ import {
   TestCase,
   TestCaseActivity,
   TestResult,
-  TestResultEvidenceManifest,
   TestResultEvidenceManifestItem,
   TestResultEvidenceManifestKind,
   TestResultEvidenceLink,
@@ -70,7 +69,11 @@ import { fcmService } from '../../services/fcmService.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { evaluateQaCompletionGate } from '../releaseDecisions/qaEvidenceCompletionGate.js';
 import { iso } from '../../utils/dateUtils.js';
-import { formatExternalEvidenceLink, formatTestRun } from './testRunFormatter.js';
+import {
+  formatEvidenceManifest,
+  formatExternalEvidenceLink,
+  formatTestRun,
+} from './testRunFormatter.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { developerReadinessForOne } from './developerReadiness.js';
@@ -339,26 +342,6 @@ function attachmentEvidenceMediaKind(
 function attachmentEvidencePreviewStatus(attachment: TaskAttachmentModel): 'ready' | 'unsupported' {
   const mediaKind = attachmentEvidenceMediaKind(attachment);
   return mediaKind === 'image' || mediaKind === 'video' ? 'ready' : 'unsupported';
-}
-
-function formatEvidenceManifest(
-  manifest: TestResultEvidenceManifestModel,
-): TestResultEvidenceManifest {
-  return {
-    id: manifest.id,
-    workspaceId: manifest.workspaceId,
-    testResultId: manifest.testResultId,
-    sequence: manifest.sequence,
-    kind: manifest.kind,
-    reason: manifest.reason || null,
-    itemCount: manifest.itemCount,
-    imageCount: manifest.imageCount,
-    videoCount: manifest.videoCount,
-    readyCount: manifest.readyCount,
-    evidenceSnapshot: manifest.evidenceSnapshot as TestResultEvidenceManifestItem[],
-    sealedBy: manifest.sealedBy,
-    sealedAt: iso(manifest.sealedAt),
-  };
 }
 
 function buildEvidenceManifestSnapshot(
