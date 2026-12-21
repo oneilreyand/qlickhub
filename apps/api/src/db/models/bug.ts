@@ -1,6 +1,7 @@
 import { DataTypes, Model, Optional } from 'sequelize';
 import type {
   BugEnvironment,
+  BugEscapeCause,
   BugScope,
   BugSeverity,
   BugSource,
@@ -19,6 +20,10 @@ export interface BugAttributes {
   assigneeId: string | null;
   source: BugSource;
   scope?: BugScope | null;
+  escapeCause?: BugEscapeCause | null;
+  escapeCauseNote?: string | null;
+  followUpTestCaseId?: string | null;
+  affectedUserCount?: number | null;
   releaseId?: string | null;
   triageOutcome?: BugTriageOutcome | null;
   duplicateOfBugId?: string | null;
@@ -45,6 +50,10 @@ type BugCreationAttributes = Optional<
   | 'environment'
   | 'source'
   | 'scope'
+  | 'escapeCause'
+  | 'escapeCauseNote'
+  | 'followUpTestCaseId'
+  | 'affectedUserCount'
   | 'releaseId'
   | 'triageOutcome'
   | 'duplicateOfBugId'
@@ -68,6 +77,10 @@ export class BugModel extends Model<BugAttributes, BugCreationAttributes> implem
   declare assigneeId: string | null;
   declare source: BugSource;
   declare scope: BugScope | null;
+  declare escapeCause: BugEscapeCause | null;
+  declare escapeCauseNote: string | null;
+  declare followUpTestCaseId: string | null;
+  declare affectedUserCount: number | null;
   declare releaseId: string | null;
   declare triageOutcome: BugTriageOutcome | null;
   declare duplicateOfBugId: string | null;
@@ -105,6 +118,18 @@ BugModel.init(
     assigneeId: { type: DataTypes.UUID, allowNull: true, field: 'assignee_id' },
     source: { type: DataTypes.STRING(32), allowNull: false, defaultValue: 'qa_test' },
     scope: { type: DataTypes.STRING(16), allowNull: true },
+    escapeCause: { type: DataTypes.STRING(40), allowNull: true, field: 'escape_cause' },
+    escapeCauseNote: { type: DataTypes.TEXT, allowNull: true, field: 'escape_cause_note' },
+    followUpTestCaseId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      field: 'follow_up_test_case_id',
+    },
+    affectedUserCount: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'affected_user_count',
+    },
     releaseId: { type: DataTypes.UUID, allowNull: true, field: 'release_id' },
     triageOutcome: { type: DataTypes.STRING(32), allowNull: true, field: 'triage_outcome' },
     duplicateOfBugId: { type: DataTypes.UUID, allowNull: true, field: 'duplicate_of_bug_id' },

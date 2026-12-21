@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 115 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 116 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16+KD-P2 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -465,6 +465,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'triage_readiness_finding',
           'update_acceptance_criterion',
           'update_bug',
+          'update_bug_kpi_fields',
           'update_comment',
           'update_feature_spec_section',
           'update_folder',

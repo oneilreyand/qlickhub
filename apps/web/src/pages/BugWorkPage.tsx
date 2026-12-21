@@ -6,12 +6,17 @@ import type {
   BugScope,
   BugWithContext,
   TriageBugInput,
+  UpdateBugProductionFollowUpInput,
 } from '@qlick/contracts';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
 import { BugWorkView, type BugResolveValues } from '../components/ui/organisms/myTasks/BugWorkView';
 import { BugTriagePanel, type BugTriageOption } from '../components/ui/organisms/BugTriagePanel';
+import {
+  ProductionBugFollowUpPanel,
+  type FollowUpTestCaseOption,
+} from '../components/ui/organisms/ProductionBugFollowUpPanel';
 import { bugService } from '../lib/api/bugService';
 import { testManagementService } from '../lib/api/testManagementService';
 import { getTestCaseRunPath } from '../lib/utils/taskRoutes';
@@ -88,6 +93,31 @@ export const BugWorkPage: React.FC = () => {
   const canTriage = ['qa', 'owner', 'admin'].includes(userRole) && bug?.status === 'needs_triage';
   const [triageRequirements, setTriageRequirements] = useState<BugTriageOption[]>([]);
   const [duplicateCandidates, setDuplicateCandidates] = useState<BugTriageOption[]>([]);
+  const [followUpTestCases, setFollowUpTestCases] = useState<FollowUpTestCaseOption[]>([]);
+  const isProductionBug = bug?.source === 'production' || bug?.source === 'user_ticket';
+  const canEditFollowUp = ['qa', 'owner', 'admin'].includes(userRole) && isProductionBug;
+  useEffect(() => {
+    let isCurrent = true;
+    if (!isProductionBug || !activeWorkspaceId || !bug) return undefined;
+    testManagementService
+      .listTestCases(activeWorkspaceId)
+      .then((cases) => {
+        if (!isCurrent) return;
+        setFollowUpTestCases(
+          cases.map((tc) => ({
+            id: tc.id,
+            label: tc.externalReference ? `${tc.externalReference} · ${tc.title}` : tc.title,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!isCurrent) return;
+        setFollowUpTestCases([]);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [isProductionBug, activeWorkspaceId, bug]);
   useEffect(() => {
     let isCurrent = true;
     if (!canTriage || !activeWorkspaceId || !bug) return undefined;
@@ -249,6 +279,14 @@ export const BugWorkPage: React.FC = () => {
     ).catch(() => undefined);
   };
 
+  const handleSaveFollowUp = async (input: UpdateBugProductionFollowUpInput) => {
+    if (!activeWorkspaceId || !bug) return;
+    await run(async () => {
+      await bugService.updateProductionFollowUp(activeWorkspaceId, bug.id, input);
+      reload();
+    }, 'Tindak lanjut bug produksi disimpan').catch(() => undefined);
+  };
+
   const handleReopen = async (reason: string) => {
     if (!activeWorkspaceId || !bug) return;
     await run(async () => {
@@ -373,6 +411,18 @@ export const BugWorkPage: React.FC = () => {
         onReopen={handleReopen}
         onSetScope={canSetScope ? handleSetScope : undefined}
       />
+      {isProductionBug && (
+        <div className="mx-auto max-w-4xl">
+          <ProductionBugFollowUpPanel
+            bug={bug}
+            testCases={followUpTestCases}
+            canEdit={canEditFollowUp}
+            isBusy={isBusy}
+            error={actionError}
+            onSave={handleSaveFollowUp}
+          />
+        </div>
+      )}
     </div>
   );
 };

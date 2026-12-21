@@ -2,7 +2,7 @@
 
 **Status:** Draft
 **Owner:** Owner Qlick Hub
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-21
 **Applicable Policy IDs:** DOC-005, SDLC-001, QA-011, QA-012, RELEASE-002, RELEASE-005, AI-001, AI-021
 
 Data kerja QA yang dibutuhkan untuk menghitung KPI QA 2027 dari qlickHub: tahap 1 (field Test Case dan Bug)
@@ -17,8 +17,8 @@ dan tahap 2 (entitas Rilis per produk). Perhitungan skor KPI sendiri **di luar s
 | 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner (reyand), 2026-12-17 |                                                                              |
 | 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner (reyand), 2026-12-17 | Satu PR per phase (Owner, 2026-12-17)                                        |
 | (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner (reyand), 2026-12-17 |                                                                              |
-| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | Owner (reyand), 2026-12-17 | KD-P1 kandidat teruji (PR); KD-P2, KD-P3 belum mulai                         |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft       | G5              |                            | Bukti KD-P1 di testing.md                                                    |
+| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | Owner (reyand), 2026-12-17 | KD-P1 merge; KD-P2 kandidat teruji (PR Tier 2); KD-P3 belum mulai            |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft       | G5              |                            | Bukti KD-P1 & KD-P2 di testing.md                                            |
 | 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              |                            |                                                                              |
 
 Status tahap: `Belum mulai`, `Draft`, `Menunggu persetujuan`, `Disetujui`, `Blocked`, `Selesai`.

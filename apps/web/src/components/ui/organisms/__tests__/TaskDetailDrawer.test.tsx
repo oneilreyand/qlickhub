@@ -100,6 +100,12 @@ vi.mock('../../../../lib/api/featureSpecService', () => ({
     listQuestions: vi.fn().mockResolvedValue([]),
   },
 }));
+// Declare absent PRD QA milestones for legacy-detail tests instead of hitting unmocked fetch.
+vi.mock('../../../../lib/api/prdQaService', () => ({
+  prdQaService: {
+    getMilestone: vi.fn().mockResolvedValue({ milestone: null }),
+  },
+}));
 
 vi.mock('../../../../lib/api/bugService', () => ({
   bugService: {

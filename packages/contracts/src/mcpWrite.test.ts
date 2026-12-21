@@ -8,6 +8,7 @@ import {
   MCP_P12_TOOL_VISIBILITY,
   MCP_P13A_TOOL_VISIBILITY,
   MCP_P13B_TOOL_VISIBILITY,
+  MCP_KPI_DATA_P2_TOOL_VISIBILITY,
   MCP_P14_TOOL_VISIBILITY,
   MCP_P15_TOOL_VISIBILITY,
   MCP_P16_TOOL_VISIBILITY,
@@ -46,6 +47,7 @@ import {
   McpMarkAcceptanceCheckInputSchema,
   McpMarkAllNotificationsReadInputSchema,
   McpMarkNotificationReadInputSchema,
+  McpMarkPrdMilestoneInputSchema,
   McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
@@ -65,6 +67,7 @@ import {
   McpTriageReadinessFindingInputSchema,
   McpUpdateAcceptanceCriterionInputSchema,
   McpUpdateBugInputSchema,
+  McpUpdateBugKpiFieldsInputSchema,
   McpUpdateCommentInputSchema,
   McpUpdateFeatureSpecSectionInputSchema,
   McpUpdateFolderInputSchema,
@@ -446,7 +449,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -667,7 +670,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
 
     assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
     assert.equal(
       MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
       true,
@@ -899,7 +902,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const archivedCaps = deriveMcpRoleCapabilities([{ role: 'owner', archived: true }]);
 
     assert.equal(MCP_P15_TOOL_VISIBILITY.length, 4);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
     for (const caps of [ownerCaps, poCaps, devCaps, qaCaps]) {
       assert.equal(
         MCP_P15_TOOL_VISIBILITY.every((entry) => entry.isVisible(caps)),
@@ -960,7 +963,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const archivedSupportCaps = deriveMcpRoleCapabilities([{ role: 'support', archived: true }]);
 
     assert.equal(MCP_P16_TOOL_VISIBILITY.length, 5);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
 
     const namesFor = (caps: ReturnType<typeof deriveMcpRoleCapabilities>) =>
       MCP_P16_TOOL_VISIBILITY.filter((entry) => entry.isVisible(caps)).map((entry) => entry.name);
@@ -1067,6 +1070,83 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         body: 'Sedang dicek CS',
       }).success,
       true,
+    );
+  });
+
+  test('QA-KPI-DATA KD-P2 write schemas enforce AI-021, escape-cause rules, and K4 visibility', () => {
+    const ownerCaps = deriveMcpRoleCapabilities([{ role: 'owner' }]);
+    const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
+    const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
+    const devCaps = deriveMcpRoleCapabilities([{ role: 'dev' }]);
+    const supportCaps = deriveMcpRoleCapabilities([{ role: 'support' }]);
+
+    assert.equal(MCP_KPI_DATA_P2_TOOL_VISIBILITY.length, 3);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+
+    const namesFor = (caps: ReturnType<typeof deriveMcpRoleCapabilities>) =>
+      MCP_KPI_DATA_P2_TOOL_VISIBILITY.filter((entry) => entry.isVisible(caps)).map(
+        (entry) => entry.name,
+      );
+
+    assert.deepEqual(namesFor(qaCaps), [
+      'update_bug_kpi_fields',
+      'mark_prd_received',
+      'mark_prd_reviewed',
+    ]);
+    assert.deepEqual(namesFor(ownerCaps), ['update_bug_kpi_fields']);
+    assert.deepEqual(namesFor(poCaps), []);
+    assert.deepEqual(namesFor(devCaps), []);
+    assert.deepEqual(namesFor(supportCaps), []);
+
+    assert.deepEqual(
+      findAgentForbiddenInputFields(Object.keys(McpUpdateBugKpiFieldsInputSchema._def.schema.shape)),
+      [],
+    );
+    assert.deepEqual(
+      findAgentForbiddenInputFields(Object.keys(McpMarkPrdMilestoneInputSchema.shape)),
+      [],
+    );
+    assert.equal(
+      McpMarkPrdMilestoneInputSchema.safeParse({
+        workspaceId: UUID_1,
+        featureTaskId: UUID_2,
+        receivedAt: ISO_TS,
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateBugKpiFieldsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        escapeCause: 'no_test_case',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateBugKpiFieldsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        escapeCause: 'no_test_case',
+        followUpTestCaseId: UUID_3,
+        affectedUserCount: 12,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpUpdateBugKpiFieldsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        escapeCause: 'other',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateBugKpiFieldsInputSchema.safeParse({
+        workspaceId: UUID_1,
+        bugId: UUID_2,
+        affectedUserCount: 5,
+      }).success,
+      false,
     );
   });
 });

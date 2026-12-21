@@ -10,6 +10,7 @@ import type {
   ReopenBugInput,
   TriageBugInput,
   UpdateBugInput,
+  UpdateBugProductionFollowUpInput,
 } from '@qlick/contracts';
 import { sequelize } from '../../../db/sequelize.js';
 import {
@@ -36,6 +37,8 @@ import { activityForTransition, formatBugEvidenceLink } from './bugFormatters.js
 import { getBug } from './bugQueries.js';
 import {
   assertDeveloperAssignee,
+  assertFollowUpTestCaseOnFeature,
+  assertProductionBugFollowUpComplete,
   assertRequirementOnFeature,
   assertValidBugTrace,
   listHighSeverityPlannerUserIds,
@@ -487,6 +490,7 @@ export async function updateBug(
         update.resolvedAt = new Date();
         update.verifiedAt = null;
       } else if (input.status === 'verified') {
+        assertProductionBugFollowUpComplete(bug);
         update.verifiedAt = new Date();
       } else if (input.status === 'reopened') {
         update.resolvedAt = null;
@@ -695,4 +699,78 @@ export async function addBugEvidenceLink(
     }
     throw err;
   }
+}
+
+/**
+ * QA-KPI-DATA KD-P2 (`AC-4.1`, `AC-4.2`): records escape cause, note, follow-up Test Case, and
+ * affected user count for `production` / `user_ticket` Bugs (400 for other sources).
+ */
+export async function updateBugProductionFollowUp(
+  actorId: string,
+  workspaceId: string,
+  bugId: string,
+  input: UpdateBugProductionFollowUpInput,
+  options?: { auditMetadata?: Record<string, unknown> },
+): Promise<BugWithContext> {
+  await sequelize.transaction(async (transaction) => {
+    const membership = await requireActiveMember(workspaceId, actorId, transaction);
+    if (!['owner', 'admin', 'qa'].includes(membership.role)) {
+      throw new Error(
+        'FORBIDDEN: Only Owner, Admin, or QA may update production Bug follow-up data.',
+      );
+    }
+    const bug = await BugModel.findOne({
+      where: { id: bugId, workspaceId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!bug) throw new Error('NOT_FOUND: Bug not found in this workspace.');
+    if (bug.source !== 'production' && bug.source !== 'user_ticket') {
+      throw new Error(
+        'BAD_REQUEST: Production follow-up fields are only allowed for production or user_ticket Bugs.',
+      );
+    }
+    if (input.followUpTestCaseId) {
+      await assertFollowUpTestCaseOnFeature(
+        workspaceId,
+        bug.featureTaskId,
+        input.followUpTestCaseId,
+        transaction,
+      );
+    }
+
+    const nextNote = input.escapeCauseNote?.trim() || null;
+    const nextFollowUpTestCaseId = input.followUpTestCaseId ?? null;
+    const nextAffectedUserCount = input.affectedUserCount ?? null;
+    await bug.update(
+      {
+        escapeCause: input.escapeCause,
+        escapeCauseNote: nextNote,
+        followUpTestCaseId: nextFollowUpTestCaseId,
+        affectedUserCount: nextAffectedUserCount,
+      },
+      { transaction },
+    );
+    await BugActivityModel.create(
+      {
+        workspaceId,
+        bugId: bug.id,
+        actorId,
+        action: 'bug_updated',
+        fromStatus: bug.status,
+        toStatus: bug.status,
+        metadata: {
+          kind: 'production_follow_up',
+          escapeCause: input.escapeCause,
+          escapeCauseNote: nextNote,
+          followUpTestCaseId: nextFollowUpTestCaseId,
+          affectedUserCount: nextAffectedUserCount,
+          ...(options?.auditMetadata ?? {}),
+        },
+      },
+      { transaction },
+    );
+  });
+
+  return getBug(workspaceId, bugId, actorId);
 }

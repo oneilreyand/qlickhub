@@ -40,7 +40,10 @@ import {
 import { assertTestCaseVersionWithinBaseline } from '../../testManagement/internal/testManagementValidation.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { assertBugReadable, formatBugEvidenceLink } from './bugFormatters.js';
-import { listHighSeverityPlannerUserIds } from './bugValidation.js';
+import {
+  assertProductionBugFollowUpComplete,
+  listHighSeverityPlannerUserIds,
+} from './bugValidation.js';
 
 export async function getRetestHistory(
   workspaceId: string,
@@ -681,6 +684,9 @@ export async function applyRetestAttempt(
     throw new Error('BAD_REQUEST: A skipped Result cannot determine a Bug Retest Attempt.');
   }
   const outcome = result.status === 'passed' ? 'verified' : 'reopened';
+  if (outcome === 'verified') {
+    assertProductionBugFollowUpComplete(bug);
+  }
   const attempt = await BugRetestAttemptModel.create(
     {
       workspaceId: input.workspaceId,

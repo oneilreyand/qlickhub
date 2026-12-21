@@ -67,6 +67,7 @@ import {
   FeatureStageLayout,
   FeaturePropertiesBar,
   FeatureContextRail,
+  FeaturePrdQaCard,
   type FeatureContextRailTab,
   FeaturePrdSummary,
   FeaturePlanRail,
@@ -1527,34 +1528,53 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
     ) : undefined;
 
   const activeBugCount = bugInitialState ? summarizeFeatureBugs(bugInitialState.bugs).active : 0;
+  const prdQaCardNode =
+    showFeatureSplitRail && !task.parentTaskId && effectiveWorkspaceId ? (
+      <FeaturePrdQaCard
+        workspaceId={effectiveWorkspaceId}
+        featureTaskId={task.id}
+        userRole={userWorkspaceRole}
+      />
+    ) : undefined;
   const stageRailNode = showFeatureSplitRail ? (
     activeTab === 'prd-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
-      <FeaturePrdRail
-        productBrief={productBrief}
-        trace={traceForPage}
-        showBrief={!task.parentTaskId}
-        onContinue={() => handleTabChange('task-summary')}
-      />
-    ) : activeTab === 'task-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
-      <FeatureTaskRail
-        trace={traceForPage}
-        specApplied={featureSpec?.status === 'applied'}
-        canEdit={canPlan}
-      />
-    ) : activeTab === 'discussion' ? (
-      featureSpec ? (
-        <FeatureSpecPlanRail spec={featureSpec} onOpenPrd={() => handleTabChange('prd-summary')} />
-      ) : (
-        <FeaturePlanRail
-          hasIdea={Boolean(task.description?.trim())}
-          messageCount={commentsTotal}
-          requirementCount={traceRequirements.length}
-          subtaskCount={subtasks.length}
-          isDone={derivedStage === 'task'}
-          onContinue={() => handleTabChange('prd-summary')}
+      <div className="space-y-4">
+        {prdQaCardNode}
+        <FeaturePrdRail
+          productBrief={productBrief}
+          trace={traceForPage}
+          showBrief={!task.parentTaskId}
+          onContinue={() => handleTabChange('task-summary')}
         />
-      )
-    ) : undefined
+      </div>
+    ) : activeTab === 'task-summary' && (!featureSpec || featureSpec.status === 'applied') ? (
+      <div className="space-y-4">
+        {prdQaCardNode}
+        <FeatureTaskRail
+          trace={traceForPage}
+          specApplied={featureSpec?.status === 'applied'}
+          canEdit={canPlan}
+        />
+      </div>
+    ) : activeTab === 'discussion' ? (
+      <div className="space-y-4">
+        {prdQaCardNode}
+        {featureSpec ? (
+          <FeatureSpecPlanRail spec={featureSpec} onOpenPrd={() => handleTabChange('prd-summary')} />
+        ) : (
+          <FeaturePlanRail
+            hasIdea={Boolean(task.description?.trim())}
+            messageCount={commentsTotal}
+            requirementCount={traceRequirements.length}
+            subtaskCount={subtasks.length}
+            isDone={derivedStage === 'task'}
+            onContinue={() => handleTabChange('prd-summary')}
+          />
+        )}
+      </div>
+    ) : (
+      prdQaCardNode
+    )
   ) : undefined;
 
   const subtaskWorkspaceNode = (

@@ -160,6 +160,7 @@
         "WorkspaceModel"
       ],
       "Task & kolaborasi": [
+        "FeaturePrdQaMilestoneModel",
         "FeatureSpecModel",
         "FeatureSpecQuestionModel",
         "FeatureSpecVersionModel",

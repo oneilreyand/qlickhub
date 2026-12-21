@@ -19,6 +19,7 @@ import type {
   ReopenBugInput,
   TriageBugInput,
   UpdateBugInput,
+  UpdateBugProductionFollowUpInput,
 } from '@qlick/contracts';
 import type { BugModel } from '../../db/models/index.js';
 import {
@@ -35,6 +36,7 @@ import {
   reopenBug,
   triageBug,
   updateBug,
+  updateBugProductionFollowUp,
 } from './internal/bugMutations.js';
 import {
   applyRetestAttempt,
@@ -152,6 +154,16 @@ class BugService {
     options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<BugWithContext> {
     return updateBug(actorId, input, options);
+  }
+
+  updateProductionFollowUp(
+    actorId: string,
+    workspaceId: string,
+    bugId: string,
+    input: UpdateBugProductionFollowUpInput,
+    options?: { auditMetadata?: Record<string, unknown> },
+  ): Promise<BugWithContext> {
+    return updateBugProductionFollowUp(actorId, workspaceId, bugId, input, options);
   }
 
   addBugEvidenceLink(

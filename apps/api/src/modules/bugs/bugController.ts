@@ -10,6 +10,7 @@ import {
   CreateBugRetestRunSchema,
   ReopenBugSchema,
   TriageBugSchema,
+  UpdateBugProductionFollowUpSchema,
   ListMyBugsQuerySchema,
 } from '@qlick/contracts';
 import type { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
@@ -188,6 +189,22 @@ export async function listMyBugs(req: AuthenticatedRequest, res: Response) {
   try {
     const query = ListMyBugsQuerySchema.parse(req.query);
     return res.status(200).json(await bugService.listMyBugs(req.user!.userId, query));
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+}
+
+export async function updateBugProductionFollowUp(req: AuthenticatedRequest, res: Response) {
+  try {
+    const bugId = z.string().uuid().parse(req.params.bugId);
+    const input = UpdateBugProductionFollowUpSchema.parse(req.body);
+    const bug = await bugService.updateProductionFollowUp(
+      req.user!.userId,
+      req.params.workspaceId,
+      bugId,
+      input,
+    );
+    return res.status(200).json({ bug });
   } catch (error) {
     return sendProblemDetails(res, error);
   }

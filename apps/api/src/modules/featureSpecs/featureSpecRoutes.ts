@@ -19,6 +19,12 @@ import {
   listFeatureSpecs,
   saveFeatureSpecSection,
 } from './featureSpecController.js';
+import {
+  correctPrdQaMilestone,
+  getPrdQaMilestone,
+  markPrdQaReceived,
+  markPrdQaReviewed,
+} from './prdQaController.js';
 
 export const featureSpecRoutes = Router({ mergeParams: true });
 
@@ -92,4 +98,26 @@ featureSpecRoutes.post(
   featureSpecAiUserRateLimiter,
   featureSpecAiWorkspaceRateLimiter,
   generateFeatureSpecTasks,
+);
+
+// QA-KPI-DATA KD-P2 (AC-5.1–AC-5.3, ADR-054, AI-021): server-stamped PRD QA milestones.
+featureSpecRoutes.get(
+  '/workspaces/:workspaceId/features/:featureTaskId/prd-qa',
+  requireWorkspaceMember(),
+  getPrdQaMilestone,
+);
+featureSpecRoutes.post(
+  '/workspaces/:workspaceId/features/:featureTaskId/prd-qa/received',
+  requireWorkspaceMember(['qa']),
+  markPrdQaReceived,
+);
+featureSpecRoutes.post(
+  '/workspaces/:workspaceId/features/:featureTaskId/prd-qa/reviewed',
+  requireWorkspaceMember(['qa']),
+  markPrdQaReviewed,
+);
+featureSpecRoutes.put(
+  '/workspaces/:workspaceId/features/:featureTaskId/prd-qa/correction',
+  requireWorkspaceMember(['owner', 'admin']),
+  correctPrdQaMilestone,
 );

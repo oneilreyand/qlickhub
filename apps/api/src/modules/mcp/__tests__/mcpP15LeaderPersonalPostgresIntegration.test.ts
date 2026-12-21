@@ -634,7 +634,7 @@ describe('MCP P15 Leader Hub, Workspace Operational & Personal PostgreSQL integr
     await sequelize.close();
   });
 
-  test('K4 role-filtered tools/list: Owner 115 / PO 89 / Dev 63 / QA 97 / support 8, annotations, K9=a, AI-021 bans', async () => {
+  test('K4 role-filtered tools/list: Owner 116 / PO 89 / Dev 63 / QA 100 / support 8, annotations, K9=a, AI-021 bans', async () => {
     const inspectTools = (token: string) =>
       withMcpClient(token, async (client) => {
         const listed = await client.listTools();
@@ -649,10 +649,10 @@ describe('MCP P15 Leader Hub, Workspace Operational & Personal PostgreSQL integr
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 115);
+    assert.equal(ownerMap.size, 116);
     assert.equal(poMap.size, 89);
     assert.equal(devMap.size, 63);
-    assert.equal(qaMap.size, 97);
+    assert.equal(qaMap.size, 100);
     assert.equal(supportMap.size, 8);
 
     for (const leaderTool of P15_LEADER_READ_TOOLS) {
