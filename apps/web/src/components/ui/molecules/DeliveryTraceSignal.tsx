@@ -1,5 +1,5 @@
 import React from 'react';
-import type { ParentTaskDeliveryTrace } from '@qlick/contracts';
+import type { DeliveryTraceSummaryData } from '@qlick/contracts';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -12,7 +12,7 @@ import { Badge } from '../atoms/Badge';
 import { Skeleton } from '../atoms/Skeleton';
 
 export interface DeliveryTraceSignalProps {
-  trace?: ParentTaskDeliveryTrace | null;
+  trace?: DeliveryTraceSummaryData | null;
   isLoading?: boolean;
   error?: string | null;
   permissionDenied?: boolean;

@@ -13,6 +13,7 @@ import {
   TestResultModel,
 } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { readableFeatureIdsForActor } from '../tasks/internal/taskAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 import { formatDocument } from '../qaDocuments/qaDocumentService.js';
 import {
@@ -29,6 +30,10 @@ import {
   ParentTaskDeliveryTrace,
   DeliveryTraceStructuralStatus,
   DeliveryTraceExecutionStatus,
+  DeliveryTraceSummaryData,
+  FeatureDeliveryTraceSummaryItem,
+  WorkspaceDeliveryTraceSummaries,
+  TestCaseStatus,
 } from '@qlick/contracts';
 
 type TestCaseLike =
@@ -56,6 +61,79 @@ function formatTestCase(tc: TestCaseLike): RequirementTestCase {
     createdBy: json.createdBy,
     createdAt: iso(json.createdAt),
     updatedAt: iso(json.updatedAt),
+  };
+}
+
+function toDeliveryTraceTestStatus(result: TestResultModel | undefined): TestCaseStatus {
+  if (!result) return 'pending';
+  if (result.status === 'blocked') return 'failed';
+  return result.status;
+}
+
+function computeDeliveryTraceCounts(params: {
+  activeRequirementIds: string[];
+  totalFeatureSubtasks: number;
+  linkedImplementingSubtaskCount: number;
+  implementingSubtaskCountByRequirement: Map<string, number>;
+  testCaseStatusesByRequirement: Map<string, TestCaseStatus[]>;
+  totalTestCasesCount: number;
+}): DeliveryTraceSummaryData {
+  const {
+    activeRequirementIds,
+    totalFeatureSubtasks,
+    linkedImplementingSubtaskCount,
+    implementingSubtaskCountByRequirement,
+    testCaseStatusesByRequirement,
+    totalTestCasesCount,
+  } = params;
+
+  let requirementsWithImplementingSubtasks = 0;
+  let requirementsWithTestCases = 0;
+  let fullyCoveredRequirements = 0;
+  let passedTestCases = 0;
+  let failedTestCases = 0;
+  let pendingTestCases = 0;
+  let skippedTestCases = 0;
+
+  for (const requirementId of activeRequirementIds) {
+    const implCount = implementingSubtaskCountByRequirement.get(requirementId) ?? 0;
+    const statuses = testCaseStatusesByRequirement.get(requirementId) ?? [];
+    if (implCount > 0) requirementsWithImplementingSubtasks += 1;
+    if (statuses.length > 0) requirementsWithTestCases += 1;
+    if (implCount > 0 && statuses.length > 0) fullyCoveredRequirements += 1;
+    for (const status of statuses) {
+      if (status === 'passed') passedTestCases += 1;
+      else if (status === 'failed') failedTestCases += 1;
+      else if (status === 'pending') pendingTestCases += 1;
+      else if (status === 'skipped') skippedTestCases += 1;
+    }
+  }
+
+  const totalRequirements = activeRequirementIds.length;
+  const executedTestCases = passedTestCases + failedTestCases;
+
+  return {
+    structural: {
+      totalRequirements,
+      totalFeatureSubtasks,
+      linkedImplementingSubtasks: linkedImplementingSubtaskCount,
+      unlinkedSubtasks: totalFeatureSubtasks - linkedImplementingSubtaskCount,
+      requirementsWithImplementingSubtasks,
+      requirementsWithTestCases,
+      fullyCoveredRequirements,
+      missingImplementationRequirements: totalRequirements - requirementsWithImplementingSubtasks,
+      missingTestCaseRequirements: totalRequirements - requirementsWithTestCases,
+      coveragePercent: percentage(fullyCoveredRequirements, totalRequirements),
+    },
+    execution: {
+      totalTestCases: totalTestCasesCount,
+      executedTestCases,
+      passedTestCases,
+      failedTestCases,
+      pendingTestCases,
+      skippedTestCases,
+      passRatePercent: percentage(passedTestCases, executedTestCases),
+    },
   };
 }
 
@@ -111,10 +189,7 @@ async function loadVersionedRequirementTestCases(
 
   const statusFor = (testCaseId: string): RequirementTestCase['status'] => {
     const run = latestRunByCase.get(testCaseId);
-    const result = run ? resultByRun.get(run.id) : undefined;
-    if (!result) return 'pending';
-    if (result.status === 'blocked') return 'failed';
-    return result.status;
+    return toDeliveryTraceTestStatus(run ? resultByRun.get(run.id) : undefined);
   };
 
   const mapped: RequirementTestCase[] = [];
@@ -288,14 +363,6 @@ export class TraceabilityService {
       testCasesByRequirement.set(testCase.requirementId, linkedTestCases);
     }
 
-    let requirementsWithImplementingSubtasks = 0;
-    let requirementsWithTestCases = 0;
-    let fullyCoveredRequirements = 0;
-    let passedTestCases = 0;
-    let failedTestCases = 0;
-    let pendingTestCases = 0;
-    let skippedTestCases = 0;
-
     const requirementNodes = requirements.map((requirement) => {
       const implementingSubtasks = requirementSubtasks.get(requirement.id) || [];
       const criteria = criteriaByRequirement.get(requirement.id) || [];
@@ -304,16 +371,6 @@ export class TraceabilityService {
       const failed = linkedTestCases.filter((testCase) => testCase.status === 'failed').length;
       const pending = linkedTestCases.filter((testCase) => testCase.status === 'pending').length;
       const skipped = linkedTestCases.filter((testCase) => testCase.status === 'skipped').length;
-
-      if (implementingSubtasks.length > 0) requirementsWithImplementingSubtasks += 1;
-      if (linkedTestCases.length > 0) requirementsWithTestCases += 1;
-      if (implementingSubtasks.length > 0 && linkedTestCases.length > 0) {
-        fullyCoveredRequirements += 1;
-      }
-      passedTestCases += passed;
-      failedTestCases += failed;
-      pendingTestCases += pending;
-      skippedTestCases += skipped;
 
       return {
         requirement: formatRequirement(requirement),
@@ -338,8 +395,6 @@ export class TraceabilityService {
     const unlinkedSubtasks = featureSubtasks.filter(
       (task) => !linkedFeatureSubtaskIds.has(task.id),
     );
-    const totalRequirements = requirements.length;
-    const executedTestCases = passedTestCases + failedTestCases;
 
     return {
       workspaceId,
@@ -349,29 +404,261 @@ export class TraceabilityService {
       unlinkedSubtasks: unlinkedSubtasks.map(formatTask),
       testCaseLinkBasis: 'legacy_requirement',
       acceptanceCriterionCoverageAvailable: false,
-      structural: {
-        totalRequirements,
+      ...computeDeliveryTraceCounts({
+        activeRequirementIds: requirements.map((requirement) => requirement.id),
         totalFeatureSubtasks: featureSubtasks.length,
-        linkedImplementingSubtasks: linkedFeatureSubtaskIds.size,
-        unlinkedSubtasks: unlinkedSubtasks.length,
-        requirementsWithImplementingSubtasks,
-        requirementsWithTestCases,
-        fullyCoveredRequirements,
-        missingImplementationRequirements: totalRequirements - requirementsWithImplementingSubtasks,
-        missingTestCaseRequirements: totalRequirements - requirementsWithTestCases,
-        coveragePercent: percentage(fullyCoveredRequirements, totalRequirements),
-      },
-      execution: {
-        totalTestCases: allTestCases.length,
-        executedTestCases,
-        passedTestCases,
-        failedTestCases,
-        pendingTestCases,
-        skippedTestCases,
-        passRatePercent: percentage(passedTestCases, executedTestCases),
-      },
+        linkedImplementingSubtaskCount: linkedFeatureSubtaskIds.size,
+        implementingSubtaskCountByRequirement: new Map(
+          [...requirementSubtasks.entries()].map(([id, tasks]) => [id, tasks.length]),
+        ),
+        testCaseStatusesByRequirement: new Map(
+          [...testCasesByRequirement.entries()].map(([id, cases]) => [
+            id,
+            cases.map((tc) => tc.status),
+          ]),
+        ),
+        totalTestCasesCount: allTestCases.length,
+      }),
       requirements: requirementNodes,
     };
+  }
+
+  /**
+   * Batched delivery-trace summaries for Task Hub (BATCH-DELIVERY-TRACE, PERF-001).
+   * Runs a bounded constant set of queries regardless of how many Features are requested (1..100)
+   * and enforces AUTH-013 per Feature: Developer/QA receive `status: 'forbidden'` with null counts
+   * for any Feature outside their readable scope (without disclosing existence).
+   */
+  async listWorkspaceDeliveryTraceSummaries(
+    workspaceId: string,
+    requestedFeatureTaskIds: string[],
+    actorId: string,
+  ): Promise<WorkspaceDeliveryTraceSummaries> {
+    const member = await requireActiveMember(workspaceId, actorId);
+    const uniqueFeatureTaskIds = [...new Set(requestedFeatureTaskIds)];
+    if (uniqueFeatureTaskIds.length === 0) {
+      return { workspaceId, items: [] };
+    }
+
+    const isRestrictedActor = member.role === 'dev' || member.role === 'qa';
+    const readableFeatureIdSet = isRestrictedActor
+      ? new Set(await readableFeatureIdsForActor(workspaceId, actorId))
+      : null;
+
+    const candidateIds = readableFeatureIdSet
+      ? uniqueFeatureTaskIds.filter((id) => readableFeatureIdSet.has(id))
+      : uniqueFeatureTaskIds;
+
+    if (candidateIds.length === 0) {
+      return {
+        workspaceId,
+        items: uniqueFeatureTaskIds.map((featureTaskId) => ({
+          featureTaskId,
+          status: 'forbidden',
+          structural: null,
+          execution: null,
+        })),
+      };
+    }
+
+    const existingRoots = await TaskModel.findAll({
+      where: {
+        workspaceId,
+        id: { [Op.in]: candidateIds },
+        parentTaskId: null,
+      },
+      attributes: ['id'],
+    });
+    const existingRootIdSet = new Set(existingRoots.map((task) => task.id));
+    const existingFeatureIds = candidateIds.filter((id) => existingRootIdSet.has(id));
+
+    if (existingFeatureIds.length === 0) {
+      return {
+        workspaceId,
+        items: uniqueFeatureTaskIds.map((featureTaskId) => ({
+          featureTaskId,
+          status: isRestrictedActor ? 'forbidden' : 'not_found',
+          structural: null,
+          execution: null,
+        })),
+      };
+    }
+
+    const subtasks = await TaskModel.findAll({
+      where: { workspaceId, parentTaskId: { [Op.in]: existingFeatureIds } },
+      attributes: ['id', 'parentTaskId'],
+    });
+    const subtaskIdsByFeature = new Map<string, Set<string>>(
+      existingFeatureIds.map((id) => [id, new Set<string>()]),
+    );
+    const featureIdByTaskId = new Map<string, string>(existingFeatureIds.map((id) => [id, id]));
+    for (const subtask of subtasks) {
+      if (!subtask.parentTaskId) continue;
+      featureIdByTaskId.set(subtask.id, subtask.parentTaskId);
+      subtaskIdsByFeature.get(subtask.parentTaskId)?.add(subtask.id);
+    }
+
+    const allRequirementLinks = await TaskRequirementModel.findAll({
+      where: { workspaceId, taskId: { [Op.in]: [...featureIdByTaskId.keys()] } },
+      attributes: ['taskId', 'requirementId'],
+    });
+    const requirementIdsByFeature = new Map<string, Set<string>>(
+      existingFeatureIds.map((id) => [id, new Set<string>()]),
+    );
+    const linkedSubtaskIdsByFeature = new Map<string, Set<string>>(
+      existingFeatureIds.map((id) => [id, new Set<string>()]),
+    );
+    const implCountByFeatureAndReq = new Map<string, Map<string, number>>();
+    const allRequirementIds = new Set<string>();
+
+    for (const link of allRequirementLinks) {
+      const featureId = featureIdByTaskId.get(link.taskId);
+      if (!featureId) continue;
+      requirementIdsByFeature.get(featureId)?.add(link.requirementId);
+      allRequirementIds.add(link.requirementId);
+
+      if (subtaskIdsByFeature.get(featureId)?.has(link.taskId)) {
+        linkedSubtaskIdsByFeature.get(featureId)?.add(link.taskId);
+        let reqMap = implCountByFeatureAndReq.get(featureId);
+        if (!reqMap) {
+          reqMap = new Map<string, number>();
+          implCountByFeatureAndReq.set(featureId, reqMap);
+        }
+        reqMap.set(link.requirementId, (reqMap.get(link.requirementId) ?? 0) + 1);
+      }
+    }
+
+    const reqIdList = [...allRequirementIds];
+    const [activeRequirements, legacyTestCases, versionedLinks] =
+      reqIdList.length > 0
+        ? await Promise.all([
+            RequirementModel.findAll({
+              where: { workspaceId, id: { [Op.in]: reqIdList } },
+              attributes: ['id'],
+            }),
+            RequirementTestCaseModel.findAll({
+              where: { workspaceId, requirementId: { [Op.in]: reqIdList } },
+              attributes: ['requirementId', 'status'],
+            }),
+            TestCaseRequirementModel.findAll({
+              where: { workspaceId, requirementId: { [Op.in]: reqIdList } },
+              attributes: ['testCaseId', 'requirementId'],
+            }),
+          ])
+        : [[], [], []];
+
+    const activeRequirementIdSet = new Set(activeRequirements.map((req) => req.id));
+    const legacyStatusesByReq = new Map<string, TestCaseStatus[]>();
+    for (const tc of legacyTestCases) {
+      const list = legacyStatusesByReq.get(tc.requirementId) ?? [];
+      list.push(tc.status);
+      legacyStatusesByReq.set(tc.requirementId, list);
+    }
+
+    const versionedTestCaseIds = [...new Set(versionedLinks.map((link) => link.testCaseId))];
+    const [activeVersionedCases, completedRuns] =
+      versionedTestCaseIds.length > 0
+        ? await Promise.all([
+            TestCaseModel.findAll({
+              where: { workspaceId, id: { [Op.in]: versionedTestCaseIds }, status: 'active' },
+              attributes: ['id'],
+            }),
+            TestRunModel.findAll({
+              where: {
+                workspaceId,
+                featureTaskId: { [Op.in]: existingFeatureIds },
+                testCaseId: { [Op.in]: versionedTestCaseIds },
+                status: 'completed',
+              },
+              attributes: ['id', 'featureTaskId', 'testCaseId', 'completedAt', 'createdAt'],
+              order: [
+                ['completedAt', 'DESC'],
+                ['createdAt', 'DESC'],
+              ],
+            }),
+          ])
+        : [[], []];
+
+    const activeVersionedCaseIdSet = new Set(activeVersionedCases.map((tc) => tc.id));
+    const versionedCaseIdsByReq = new Map<string, string[]>();
+    for (const link of versionedLinks) {
+      if (!activeVersionedCaseIdSet.has(link.testCaseId)) continue;
+      const list = versionedCaseIdsByReq.get(link.requirementId) ?? [];
+      list.push(link.testCaseId);
+      versionedCaseIdsByReq.set(link.requirementId, list);
+    }
+
+    const latestRunByFeatureAndCase = new Map<string, string>();
+    for (const run of completedRuns) {
+      const key = `${run.featureTaskId}:${run.testCaseId}`;
+      if (!latestRunByFeatureAndCase.has(key)) {
+        latestRunByFeatureAndCase.set(key, run.id);
+      }
+    }
+    const latestRunIds = [...latestRunByFeatureAndCase.values()];
+    const results =
+      latestRunIds.length > 0
+        ? await TestResultModel.findAll({
+            where: { workspaceId, testRunId: { [Op.in]: latestRunIds } },
+            attributes: ['testRunId', 'status'],
+          })
+        : [];
+    const resultByRunId = new Map(results.map((result) => [result.testRunId, result]));
+
+    const items: FeatureDeliveryTraceSummaryItem[] = uniqueFeatureTaskIds.map((featureTaskId) => {
+      if (readableFeatureIdSet && !readableFeatureIdSet.has(featureTaskId)) {
+        return {
+          featureTaskId,
+          status: 'forbidden',
+          structural: null,
+          execution: null,
+        };
+      }
+      if (!existingRootIdSet.has(featureTaskId)) {
+        return {
+          featureTaskId,
+          status: isRestrictedActor ? 'forbidden' : 'not_found',
+          structural: null,
+          execution: null,
+        };
+      }
+
+      const featureReqIds = [...(requirementIdsByFeature.get(featureTaskId) ?? [])];
+      const activeFeatureReqIds = featureReqIds.filter((id) => activeRequirementIdSet.has(id));
+      const testCaseStatusesByRequirement = new Map<string, TestCaseStatus[]>();
+      let totalTestCasesCount = 0;
+
+      for (const requirementId of featureReqIds) {
+        const legacyStatuses = legacyStatusesByReq.get(requirementId) ?? [];
+        const versionedIds = versionedCaseIdsByReq.get(requirementId) ?? [];
+        const versionedStatuses = versionedIds.map((testCaseId) => {
+          const runId = latestRunByFeatureAndCase.get(`${featureTaskId}:${testCaseId}`);
+          return toDeliveryTraceTestStatus(runId ? resultByRunId.get(runId) : undefined);
+        });
+        const combined = [...legacyStatuses, ...versionedStatuses];
+        totalTestCasesCount += combined.length;
+        testCaseStatusesByRequirement.set(requirementId, combined);
+      }
+
+      const summary = computeDeliveryTraceCounts({
+        activeRequirementIds: activeFeatureReqIds,
+        totalFeatureSubtasks: subtaskIdsByFeature.get(featureTaskId)?.size ?? 0,
+        linkedImplementingSubtaskCount: linkedSubtaskIdsByFeature.get(featureTaskId)?.size ?? 0,
+        implementingSubtaskCountByRequirement:
+          implCountByFeatureAndReq.get(featureTaskId) ?? new Map<string, number>(),
+        testCaseStatusesByRequirement,
+        totalTestCasesCount,
+      });
+
+      return {
+        featureTaskId,
+        status: 'ok',
+        structural: summary.structural,
+        execution: summary.execution,
+      };
+    });
+
+    return { workspaceId, items };
   }
 
   async listRequirementTestCases(

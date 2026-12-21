@@ -151,3 +151,40 @@ export const ParentTaskDeliveryTraceSchema = z.object({
 });
 
 export type ParentTaskDeliveryTrace = z.infer<typeof ParentTaskDeliveryTraceSchema>;
+
+export const DeliveryTraceSummaryDataSchema = z.object({
+  structural: DeliveryTraceStructuralSummarySchema,
+  execution: DeliveryTraceExecutionSummarySchema,
+});
+
+export type DeliveryTraceSummaryData = z.infer<typeof DeliveryTraceSummaryDataSchema>;
+
+export const ListWorkspaceDeliveryTraceSummariesQuerySchema = z.object({
+  workspaceId: z.string().uuid(),
+  featureTaskIds: z.array(z.string().uuid()).min(1).max(100),
+});
+
+export type ListWorkspaceDeliveryTraceSummariesQuery = z.infer<
+  typeof ListWorkspaceDeliveryTraceSummariesQuerySchema
+>;
+
+export const FeatureDeliveryTraceSummaryStatusSchema = z.enum(['ok', 'forbidden', 'not_found']);
+export type FeatureDeliveryTraceSummaryStatus = z.infer<
+  typeof FeatureDeliveryTraceSummaryStatusSchema
+>;
+
+export const FeatureDeliveryTraceSummaryItemSchema = z.object({
+  featureTaskId: z.string().uuid(),
+  status: FeatureDeliveryTraceSummaryStatusSchema,
+  structural: DeliveryTraceStructuralSummarySchema.nullable(),
+  execution: DeliveryTraceExecutionSummarySchema.nullable(),
+});
+
+export type FeatureDeliveryTraceSummaryItem = z.infer<typeof FeatureDeliveryTraceSummaryItemSchema>;
+
+export const WorkspaceDeliveryTraceSummariesSchema = z.object({
+  workspaceId: z.string().uuid(),
+  items: z.array(FeatureDeliveryTraceSummaryItemSchema),
+});
+
+export type WorkspaceDeliveryTraceSummaries = z.infer<typeof WorkspaceDeliveryTraceSummariesSchema>;

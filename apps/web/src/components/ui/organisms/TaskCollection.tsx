@@ -1,7 +1,7 @@
 import React from 'react';
 import { FeaturePlanningStageBadge } from '../molecules/FeaturePlanningStageBadge';
 import { ChevronDown, ChevronRight, Folder, ChevronsUpDown, Plus } from 'lucide-react';
-import type { Task, FolderTreeNode, TaskStatus, ParentTaskDeliveryTrace } from '@qlick/contracts';
+import type { Task, FolderTreeNode, TaskStatus, DeliveryTraceSummaryData } from '@qlick/contracts';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Skeleton } from '../atoms/Skeleton';
@@ -25,7 +25,7 @@ export type TaskCollectionGroupBy = 'status' | 'folder' | 'priority';
 export type TaskCollectionMemberInfo = TaskHubMemberInfo;
 
 export interface TaskDeliveryTraceRowState {
-  trace: ParentTaskDeliveryTrace | null;
+  trace: DeliveryTraceSummaryData | null;
   isLoading: boolean;
   error: string | null;
   permissionDenied: boolean;

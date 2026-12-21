@@ -4,11 +4,7 @@ import type { FolderTreeNode, Task } from '@qlick/contracts';
 import { Card } from '../atoms/Card';
 import { Drawer } from '../molecules/Drawer';
 import { FolderTree } from '../organisms/FolderTree';
-import {
-  TaskCollection,
-  type TaskCollectionGroupBy,
-  type TaskDeliveryTraceRowState,
-} from '../organisms/TaskCollection';
+import { TaskCollection, type TaskCollectionGroupBy } from '../organisms/TaskCollection';
 import { FeatureSpecCreateModal } from '../organisms/FeatureSpecCreateModal';
 import { TaskHubKanbanBoard } from '../organisms/taskHub/TaskHubKanbanBoard';
 import { TaskHubSchedule } from '../organisms/taskHub/TaskHubSchedule';
@@ -31,7 +27,7 @@ import { fetchMembers } from '../../../store/workspaceSlice';
 import { useDebounce } from '../../../lib/hooks/useDebounce';
 import { usePatchSearchParams } from '../../../lib/hooks/usePatchSearchParams';
 import { useReleaseReadinessMap } from '../../../lib/hooks/useReleaseReadinessMap';
-import { traceabilityService } from '../../../lib/api/traceabilityService';
+import { useDeliveryTraceSummaryMap } from '../../../lib/hooks/useDeliveryTraceSummaryMap';
 import { getTaskPagePath } from '../../../lib/utils/taskRoutes';
 import {
   parseTaskHubQueryState,
@@ -110,9 +106,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
   const [listGroupBy, setListGroupBy] = useState<TaskCollectionGroupBy>('status');
   const [collapsedListGroups, setCollapsedListGroups] = useState<Set<string>>(new Set());
   const [isMobileFolderDrawerOpen, setIsMobileFolderDrawerOpen] = useState(false);
-  const [deliveryTraceStateByTaskId, setDeliveryTraceStateByTaskId] = useState<
-    Record<string, TaskDeliveryTraceRowState>
-  >({});
 
   const activeWorkspace = useMemo(
     () => workspaces.find((w: { id: string }) => w.id === activeWorkspaceId),
@@ -128,6 +121,10 @@ export const TaskHubDashboardTemplate: React.FC = () => {
 
   const workspaceFeatureTaskIds = useMemo(() => hubTasks.map((task) => task.id), [hubTasks]);
   const { stateByFeatureTaskId: releaseReadinessStateByTaskId } = useReleaseReadinessMap(
+    activeWorkspaceId || undefined,
+    workspaceFeatureTaskIds,
+  );
+  const { stateByTaskId: deliveryTraceStateByTaskId } = useDeliveryTraceSummaryMap(
     activeWorkspaceId || undefined,
     workspaceFeatureTaskIds,
   );
@@ -212,75 +209,6 @@ export const TaskHubDashboardTemplate: React.FC = () => {
     dateRange,
     dispatch,
   ]);
-
-  useEffect(() => {
-    const workspaceTasks = activeWorkspaceId
-      ? tasks.filter((task) => task.workspaceId === activeWorkspaceId)
-      : [];
-
-    if (!activeWorkspaceId || workspaceTasks.length === 0) {
-      setDeliveryTraceStateByTaskId({});
-      return;
-    }
-
-    let isCancelled = false;
-
-    setDeliveryTraceStateByTaskId(
-      Object.fromEntries(
-        workspaceTasks.map((task) => [
-          task.id,
-          {
-            trace: null,
-            isLoading: true,
-            error: null,
-            permissionDenied: false,
-          },
-        ]),
-      ),
-    );
-
-    workspaceTasks.forEach((task) => {
-      void traceabilityService
-        .getParentTaskDeliveryTrace(activeWorkspaceId, task.id)
-        .then((trace) => {
-          if (isCancelled) return;
-          setDeliveryTraceStateByTaskId((current) => ({
-            ...current,
-            [task.id]: {
-              trace,
-              isLoading: false,
-              error: null,
-              permissionDenied: false,
-            },
-          }));
-        })
-        .catch((error: unknown) => {
-          if (isCancelled) return;
-          const status =
-            typeof error === 'object' && error !== null && 'status' in error
-              ? Number(error.status)
-              : undefined;
-          setDeliveryTraceStateByTaskId((current) => ({
-            ...current,
-            [task.id]: {
-              trace: null,
-              isLoading: false,
-              error:
-                status === 403
-                  ? null
-                  : error instanceof Error
-                    ? error.message
-                    : 'Jejak delivery tidak tersedia',
-              permissionDenied: status === 403,
-            },
-          }));
-        });
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [activeWorkspaceId, tasks]);
 
   const loadWorkspaceData = useCallback(async () => {
     if (!activeWorkspaceId) return;

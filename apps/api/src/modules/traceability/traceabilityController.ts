@@ -1,7 +1,10 @@
 import { Response } from 'express';
 import { AuthenticatedRequest } from '../../http/middleware/authenticate.js';
 import { traceabilityService } from './traceabilityService.js';
-import { CreateRequirementTestCaseSchema } from '@qlick/contracts';
+import {
+  CreateRequirementTestCaseSchema,
+  ListWorkspaceDeliveryTraceSummariesQuerySchema,
+} from '@qlick/contracts';
 import { sendProblemDetails } from '../../http/problemDetails.js';
 
 export const getTraceabilitySummary = async (req: AuthenticatedRequest, res: Response) => {
@@ -10,6 +13,30 @@ export const getTraceabilitySummary = async (req: AuthenticatedRequest, res: Res
     const actorId = req.user!.userId;
     const summary = await traceabilityService.getWorkspaceTraceabilityMatrix(workspaceId, actorId);
     return res.status(200).json(summary);
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+};
+
+export const listWorkspaceDeliveryTraceSummaries = async (
+  req: AuthenticatedRequest,
+  res: Response,
+) => {
+  try {
+    const rawFeatureTaskIds =
+      typeof req.query.featureTaskIds === 'string'
+        ? req.query.featureTaskIds.split(',').filter(Boolean)
+        : [];
+    const query = ListWorkspaceDeliveryTraceSummariesQuerySchema.parse({
+      workspaceId: req.params.workspaceId,
+      featureTaskIds: rawFeatureTaskIds,
+    });
+    const summaries = await traceabilityService.listWorkspaceDeliveryTraceSummaries(
+      query.workspaceId,
+      query.featureTaskIds,
+      req.user!.userId,
+    );
+    return res.status(200).json({ summaries });
   } catch (error) {
     return sendProblemDetails(res, error);
   }
