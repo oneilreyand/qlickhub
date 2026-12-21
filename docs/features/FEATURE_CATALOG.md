@@ -110,7 +110,8 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [QA-KPI-DATA](QA-KPI-DATA/README.md)                                 | QA, PO, Owner/Admin      | Data kerja QA untuk KPI 2027: risiko kritis TC, scope bug, tanggal PRD, Rilis per produk.                | Draft — G0/G1 disetujui                        |
 | [BE-HYGIENE-TIER2](BE-HYGIENE-TIER2/README.md)                       | Owner/Admin, Developer   | Pembersihan DRY, export mati/berlebih, literal role, dan error envelope pada jalur Tier 2 backend.       | Active — Selesai (PR #225)                     |
 | [BE-HYGIENE-TIER2-P2](BE-HYGIENE-TIER2-P2/README.md)                 | Owner/Admin, Developer   | Konsolidasi `ADMIN_ROLES`, pensiun alias `formatProblemDetails`, dan sisa `any`/tanggal di jalur Tier 2. | Active — Selesai (PR #232)                     |
-| [BATCH-DELIVERY-TRACE](BATCH-DELIVERY-TRACE/README.md)               | Semua role (non-support) | Ringkasan jejak delivery batch (`GET /delivery-trace-summary`) untuk menghilangkan N+1 di Task Hub.      | Active — Phase 01 (PR Tier 1 berjalan)         |
+| [BATCH-DELIVERY-TRACE](BATCH-DELIVERY-TRACE/README.md)               | Semua role (non-support) | Ringkasan jejak delivery batch (`GET /delivery-trace-summary`) untuk menghilangkan N+1 di Task Hub.      | Active — Phase 01 (PR #263 merged)             |
+| [AUTH-SINGLE-QUERY](AUTH-SINGLE-QUERY/README.md)                     | Owner/Admin, Developer   | Gabung validasi sesi dan profil user menjadi satu query DB di `authenticate` dan `/v1/auth/session`.     | Active — Phase 01 (PR Tier 2 berjalan)         |
 
 ## Format Feature ke depan
 
