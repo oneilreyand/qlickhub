@@ -5,6 +5,7 @@ import { taskService } from '../api/taskService';
 /** The API caps one page at 100 rows; 50 pages keep a runaway loop bounded (5.000 Features). */
 const PAGE_SIZE = 100;
 const MAX_PAGES = 50;
+const MAX_CONCURRENT_PAGES = 4;
 
 export interface WorkspaceRootFeaturesState {
   tasks: Task[];
@@ -14,9 +15,9 @@ export interface WorkspaceRootFeaturesState {
 }
 
 /**
- * Every root Feature of a Workspace, read page by page from the authenticated task list API
- * (UX-OWNER-NAV). Beranda counts from this complete list instead of the first 100 rows, and keeps
- * it local so it never replaces the Task Hub list in the shared store.
+ * Every root Feature of a Workspace, read from the authenticated task list API (UX-OWNER-NAV).
+ * Page 1 discovers `total`, then remaining pages load in bounded parallel waves so large
+ * Workspaces avoid a strict sequential waterfall. Kept local so it never replaces Task Hub state.
  */
 export function useWorkspaceRootFeatures(workspaceId: string | null | undefined) {
   const [state, setState] = useState<WorkspaceRootFeaturesState>({
@@ -37,21 +38,47 @@ export function useWorkspaceRootFeatures(workspaceId: string | null | undefined)
     }
     setState((current) => ({ ...current, isLoading: true, error: null }));
 
+    const fetchPage = (page: number) =>
+      taskService.listTasks(workspaceId, {
+        rootOnly: true,
+        includeSubtaskSummary: true,
+        limit: PAGE_SIZE,
+        page,
+      });
+
     void (async () => {
       try {
-        const collected: Task[] = [];
-        let total = 0;
-        for (let page = 1; page <= MAX_PAGES; page += 1) {
-          const response = await taskService.listTasks(workspaceId, {
-            rootOnly: true,
-            includeSubtaskSummary: true,
-            limit: PAGE_SIZE,
-            page,
-          });
-          total = response.total;
-          collected.push(...response.tasks);
-          if (response.tasks.length < PAGE_SIZE || collected.length >= total) break;
+        const firstPage = await fetchPage(1);
+        if (requestId !== requestIdRef.current) return;
+
+        const total = firstPage.total;
+        const collected: Task[] = [...firstPage.tasks];
+        const totalPages = Math.min(MAX_PAGES, Math.ceil(total / PAGE_SIZE));
+
+        if (firstPage.tasks.length === PAGE_SIZE && totalPages > 1) {
+          for (let start = 2; start <= totalPages; start += MAX_CONCURRENT_PAGES) {
+            const pages: number[] = [];
+            for (
+              let page = start;
+              page < start + MAX_CONCURRENT_PAGES && page <= totalPages;
+              page += 1
+            ) {
+              pages.push(page);
+            }
+            const responses = await Promise.all(pages.map(fetchPage));
+            if (requestId !== requestIdRef.current) return;
+            for (const response of responses) {
+              collected.push(...response.tasks);
+            }
+            if (
+              responses.some((response) => response.tasks.length < PAGE_SIZE) ||
+              collected.length >= total
+            ) {
+              break;
+            }
+          }
         }
+
         if (requestId !== requestIdRef.current) return;
         setState({ tasks: collected, total, isLoading: false, error: null });
       } catch (error) {
@@ -64,6 +91,10 @@ export function useWorkspaceRootFeatures(workspaceId: string | null | undefined)
         });
       }
     })();
+
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [workspaceId, reloadToken]);
 
   return { ...state, reload };
