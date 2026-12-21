@@ -84,6 +84,13 @@ import {
   ValidateTestCaseScopeSchema,
 } from './testManagement.js';
 import {
+  ListTicketsQuerySchema,
+  TicketChannelSchema,
+  TicketDetailSchema,
+  TicketListResponseSchema,
+  TicketStatusSchema,
+} from './ticket.js';
+import {
   ParentTaskDeliveryTraceSchema,
   RequirementTestCaseSchema,
   WorkspaceTraceabilitySummarySchema,
@@ -116,25 +123,33 @@ export interface McpRoleCapabilities {
   isDeveloper: boolean;
   isQa: boolean;
   isLeader: boolean;
+  canReadSupportTickets: boolean;
+  canLinkTicketBugs: boolean;
 }
 
 /**
  * Derives K4 `tools/list` tool-group visibility from a principal's persisted memberships.
  * Archived Workspaces never unlock role-specific tools (`P1b`, `AC-9.2`).
+ * `USER-TICKETS` (`P16`, `ADR-049`) grants `support` scoped access solely to ticket tools.
  */
 export function deriveMcpRoleCapabilities(
   memberships: readonly McpMembershipRoleInput[],
 ): McpRoleCapabilities {
   const active = memberships.filter((m) => !m.archived);
   const nonSupportActive = active.filter((m) => m.role !== 'support');
+  const isQa = nonSupportActive.some((m) => m.role === 'qa');
+  const isLeader = nonSupportActive.some((m) => MCP_LEADER_ROLES.has(m.role));
+  const hasSupportActive = active.some((m) => m.role === 'support');
 
   return {
     hasNonSupportActiveMembership: nonSupportActive.length > 0,
     hasOnlySupportMembership: active.length > 0 && nonSupportActive.length === 0,
     isPlanner: nonSupportActive.some((m) => MCP_PLANNER_ROLES.has(m.role)),
     isDeveloper: nonSupportActive.some((m) => m.role === 'dev'),
-    isQa: nonSupportActive.some((m) => m.role === 'qa'),
-    isLeader: nonSupportActive.some((m) => MCP_LEADER_ROLES.has(m.role)),
+    isQa,
+    isLeader,
+    canReadSupportTickets: isLeader || isQa || hasSupportActive,
+    canLinkTicketBugs: isLeader || isQa,
   };
 }
 
@@ -770,3 +785,24 @@ export const McpListNotificationsInputSchema = z
   .strict();
 export type McpListNotificationsInput = z.infer<typeof McpListNotificationsInputSchema>;
 export const McpListNotificationsResultSchema = ListNotificationsResponseSchema;
+
+// ---------------------------------------------------------------------------
+// Wave 2 P16 (`REQ-16`, `ADR-049`): USER-TICKETS reads (owner/admin/qa/support)
+// ---------------------------------------------------------------------------
+
+export const McpListTicketsInputSchema = ListTicketsQuerySchema.extend({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  status: TicketStatusSchema.optional(),
+  channel: TicketChannelSchema.optional(),
+}).strict();
+export type McpListTicketsInput = z.infer<typeof McpListTicketsInputSchema>;
+export const McpListTicketsResultSchema = TicketListResponseSchema;
+
+export const McpGetTicketInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    number: z.number().int().positive('number must be a positive integer.'),
+  })
+  .strict();
+export type McpGetTicketInput = z.infer<typeof McpGetTicketInputSchema>;
+export const McpGetTicketResultSchema = TicketDetailSchema;

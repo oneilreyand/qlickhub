@@ -1,4 +1,5 @@
 import type { Request, RequestHandler } from 'express';
+import type { WorkspaceRole } from '@qlick/contracts';
 import { Op } from 'sequelize';
 import { TaskModel, WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
@@ -42,8 +43,17 @@ export function buildMcpAuditMetadata(options?: McpMutationOptions): Record<stri
  * without leaking whether an arbitrary foreign Workspace is archived), then rejects archived
  * Workspaces (`CONFLICT:`) since `/mcp` mounts before `rejectArchivedWorkspaceMutation` middleware.
  */
-export async function assertWorkspaceActive(workspaceId: string, actorId: string) {
-  const membership = await requireActiveMember(workspaceId, actorId);
+export async function assertWorkspaceActive(
+  workspaceId: string,
+  actorId: string,
+  options?: { allowSupport?: boolean; allowedRoles?: readonly WorkspaceRole[] },
+) {
+  const membership = await requireActiveMember(workspaceId, actorId, undefined, {
+    allowSupport: options?.allowSupport,
+  });
+  if (options?.allowedRoles && !options.allowedRoles.includes(membership.role)) {
+    throw new Error('FORBIDDEN: Your role in this Workspace cannot perform this action.');
+  }
   const workspace = await WorkspaceModel.findByPk(workspaceId, {
     attributes: ['id', 'archivedAt'],
   });

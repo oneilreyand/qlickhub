@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 108 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 115 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -366,6 +366,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'add_my_time_off',
           'add_qa_document_version',
           'add_task_link',
+          'add_ticket_note',
           'answer_spec_question',
           'apply_feature_spec',
           'archive_folder',
@@ -373,6 +374,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'check_assignment_conflict',
           'clarify_readiness_finding',
           'complete_task',
+          'convert_ticket_to_bug',
           'create_acceptance_criterion',
           'create_bug',
           'create_feature_spec',
@@ -384,6 +386,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'create_subtask',
           'create_task',
           'create_task_relation',
+          'create_ticket',
           'find_available_assignees',
           'get_acceptance_checks',
           'get_bug',
@@ -416,9 +419,11 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'get_requirements_with_ac',
           'get_subtask',
           'get_task_activity',
+          'get_ticket',
           'get_work_calendar',
           'get_workspace',
           'get_workspace_traceability',
+          'link_ticket_bug',
           'list_acceptance_criteria',
           'list_blockers',
           'list_bug_activity',
@@ -440,6 +445,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'list_task_links',
           'list_task_relations',
           'list_tasks',
+          'list_tickets',
           'list_workspace_activities',
           'mark_acceptance_check',
           'mark_all_notifications_read',
@@ -469,6 +475,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'update_subtask_status',
           'update_task',
           'update_task_link',
+          'update_ticket_status',
         ]);
 
         const profile = parseToolJson<{ id: string; name: string; email: string }>(

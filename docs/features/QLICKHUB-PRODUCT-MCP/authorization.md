@@ -37,13 +37,16 @@ route dan tetap berlaku.
 | Tiket Support (`USER-TICKETS`) [Wave 2 `S7`]         | Baca, status, jadikan bug     | Tidak (tanpa PII di Hub bug saja) | Tidak (`tickets` bug tanpa PII saja) | Baca, status, jadikan bug | `ticketRoutes.ts`, `ADR-049` (role `support` diizinkan khusus modul tiket) |
 | Sign-off, rilis, governance, delete, anggota, deploy | Tidak lewat MCP               | Tidak lewat MCP | Tidak lewat MCP                 | Tidak lewat MCP                 | K6; tetap di UI                                                            |
 
-Modul [USER-TICKETS](../../features/USER-TICKETS/README.md) (`role support`) kini berstatus `Active` (`PR #170`, 2026-12-13); tool tiket `support` dijadwalkan di Wave 2 **`S7` (`P16`)**, sedangkan metrik `TICKET-SLA` / integrasi eksternal tetap menunggu program `BUG-INTAKE-SLA`. Seluruh tool `QA-KPI-DATA` (`KD-P2`/`KD-P3`) mematuhi pagar `AI-021`.
+Modul [USER-TICKETS](../../features/USER-TICKETS/README.md) (`role support`) kini berstatus `Active` (`PR #170`, 2026-12-13); tool tiket `support` diimplementasikan di Wave 2 **`S7` (`P16`)**, sedangkan metrik `TICKET-SLA` / integrasi eksternal tetap menunggu program `BUG-INTAKE-SLA`. Seluruh tool `QA-KPI-DATA` (`KD-P2`/`KD-P3`) mematuhi pagar `AI-021`.
 
 ## Visibilitas tool & prompt (`K4`, `K8`)
 
 `tools/list` dan `prompts/list` menampilkan gabungan tool serta prompt yang diizinkan oleh role user
-di seluruh Workspace aktif non-arsip miliknya (`deriveMcpRoleCapabilities`, sementara `support`-only
-atau Workspace terarsip menerima `0` tool write & `prompts: []`). Setiap tool call tetap diperiksa
+di seluruh Workspace aktif non-arsip miliknya (`deriveMcpRoleCapabilities`). Pengguna **`support`-only**
+pada Workspace aktif hanya memperoleh `3` tool dasar ditambah `5` tool tiket `USER-TICKETS` (`list_tickets`,
+`get_ticket`, `create_ticket`, `update_ticket_status`, `add_ticket_note`; tanpa `convert_ticket_to_bug`
+atau `link_ticket_bug`, tanpa tool non-tiket, dan `prompts: []`). Pengguna pada **Workspace terarsip saja**
+menerima `0` tool write & `prompts: []`. Setiap tool call tetap diperiksa
 secara real-time terhadap role & status arsip PostgreSQL pada Workspace yang diminta. Karena endpoint
 `/mcp` berjalan stateless HTTP (`responseMode: 'json'` di [mcpRoutes.ts](../../../apps/api/src/modules/mcp/mcpRoutes.ts)),
 [mcpServerFactory.ts](../../../apps/api/src/modules/mcp/mcpServerFactory.ts) mengiklankan

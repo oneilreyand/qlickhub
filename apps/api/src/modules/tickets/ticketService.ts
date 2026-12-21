@@ -245,6 +245,7 @@ class TicketService {
     actorId: string,
     workspaceId: string,
     input: CreateTicketInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TicketDetail> {
     const number = await sequelize.transaction(async (transaction) => {
       await requireTicketMember(workspaceId, actorId, transaction);
@@ -280,7 +281,12 @@ class TicketService {
           ticketId: ticket.id,
           actorId,
           type: 'created',
-          payloadJson: { status: 'new', severity: input.severity, channel: input.channel },
+          payloadJson: {
+            status: 'new',
+            severity: input.severity,
+            channel: input.channel,
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -294,6 +300,7 @@ class TicketService {
     workspaceId: string,
     number: number,
     input: ChangeTicketStatusInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TicketDetail> {
     await sequelize.transaction(async (transaction) => {
       await requireTicketMember(workspaceId, actorId, transaction);
@@ -323,7 +330,12 @@ class TicketService {
           ticketId: ticket.id,
           actorId,
           type: 'status_changed',
-          payloadJson: { from, to: input.status, ...(closeReason ? { reason: closeReason } : {}) },
+          payloadJson: {
+            from,
+            to: input.status,
+            ...(closeReason ? { reason: closeReason } : {}),
+            ...(options?.auditMetadata ?? {}),
+          },
         },
         { transaction },
       );
@@ -337,6 +349,7 @@ class TicketService {
     workspaceId: string,
     number: number,
     input: TicketToBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TicketDetail> {
     await sequelize.transaction(async (transaction) => {
       const ticket = await this.lockTicketForBugWork(actorId, workspaceId, number, transaction);
@@ -358,8 +371,9 @@ class TicketService {
           reproductionDetails: input.reproductionDetails ?? ticket.description,
         },
         transaction,
+        options,
       );
-      await this.attachBug(ticket, bug, actorId, transaction, true);
+      await this.attachBug(ticket, bug, actorId, transaction, true, options?.auditMetadata);
     });
     void reliableNotificationOutboxService.dispatchDue(50);
     return this.getTicket(actorId, workspaceId, number);
@@ -371,6 +385,7 @@ class TicketService {
     workspaceId: string,
     number: number,
     input: LinkTicketBugInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TicketDetail> {
     await sequelize.transaction(async (transaction) => {
       const ticket = await this.lockTicketForBugWork(actorId, workspaceId, number, transaction);
@@ -388,7 +403,7 @@ class TicketService {
         transaction,
       });
       if (existing) throw new Error('CONFLICT: This ticket is already linked to that Bug.');
-      await this.attachBug(ticket, bug, actorId, transaction, false);
+      await this.attachBug(ticket, bug, actorId, transaction, false, options?.auditMetadata);
     });
     return this.getTicket(actorId, workspaceId, number);
   }
@@ -399,6 +414,7 @@ class TicketService {
     workspaceId: string,
     number: number,
     input: AddTicketNoteInput,
+    options?: { auditMetadata?: Record<string, unknown> },
   ): Promise<TicketDetail> {
     await requireTicketMember(workspaceId, actorId);
     const ticket = await SupportTicketModel.findOne({
@@ -411,7 +427,7 @@ class TicketService {
       ticketId: ticket.id,
       actorId,
       type: input.kind,
-      payloadJson: { body: input.body.trim() },
+      payloadJson: { body: input.body.trim(), ...(options?.auditMetadata ?? {}) },
     });
     return this.getTicket(actorId, workspaceId, number);
   }
@@ -445,6 +461,7 @@ class TicketService {
     actorId: string,
     transaction: Transaction,
     created: boolean,
+    auditMetadata?: Record<string, unknown>,
   ): Promise<void> {
     await TicketBugLinkModel.create(
       { workspaceId: ticket.workspaceId, ticketId: ticket.id, bugId: bug.id, linkedBy: actorId },
@@ -456,7 +473,7 @@ class TicketService {
         ticketId: ticket.id,
         actorId,
         type: 'linked_bug',
-        payloadJson: { bugId: bug.id, title: bug.title, created },
+        payloadJson: { bugId: bug.id, title: bug.title, created, ...(auditMetadata ?? {}) },
       },
       { transaction },
     );
@@ -469,7 +486,7 @@ class TicketService {
           ticketId: ticket.id,
           actorId,
           type: 'status_changed',
-          payloadJson: { from, to: 'in_progress' },
+          payloadJson: { from, to: 'in_progress', ...(auditMetadata ?? {}) },
         },
         { transaction },
       );

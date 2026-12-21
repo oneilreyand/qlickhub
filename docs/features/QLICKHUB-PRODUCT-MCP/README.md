@@ -113,7 +113,8 @@ State dan batas UI dijelaskan di [product.md](product.md).
 [laporan P13a Folders, Feature Specs & Requirements](../../reports/QLICKHUB_MCP_P13A_SPECS_REQ_2026-12-18.md), dan
 [laporan P13b Product Brief, QA Docs & Traceability](../../reports/QLICKHUB_MCP_P13B_BRIEF_DOCS_TRACE_2026-12-19.md), dan
 [laporan P14 QA Test Management Lanjutan](../../reports/QLICKHUB_MCP_P14_QA_ADVANCED_2026-12-19.md), dan
-[laporan P15 Leader Hub, Operational & Pribadi](../../reports/QLICKHUB_MCP_P15_LEADER_PERSONAL_2026-12-21.md)
+[laporan P15 Leader Hub, Operational & Pribadi](../../reports/QLICKHUB_MCP_P15_LEADER_PERSONAL_2026-12-21.md), dan
+[laporan P16 Tiket User / Support](../../reports/QLICKHUB_MCP_P16_TICKETS_2026-12-21.md)
 (penutupan G5/G6 menunggu verifikasi akhir Tier 2 & UAT client E4). Keputusan arsitektur &
 tata kelola yang disetujui ditautkan dari [solution.md](solution.md) dan
 [indeks keputusan arsitektur](../../adr/README.md).

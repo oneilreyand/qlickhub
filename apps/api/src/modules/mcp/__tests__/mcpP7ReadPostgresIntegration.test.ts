@@ -901,7 +901,16 @@ describe('MCP P7 v2 read tools PostgreSQL integration (AC-6.1, AC-6.2, AC-7.1, A
       'owner in archived Workspace must not unlock Leader tools',
     );
 
-    assert.deepEqual(supportNames, ['get_my_profile', 'get_my_work_queue', 'list_my_workspaces']);
+    assert.deepEqual(supportNames, [
+      'add_ticket_note',
+      'create_ticket',
+      'get_my_profile',
+      'get_my_work_queue',
+      'get_ticket',
+      'list_my_workspaces',
+      'list_tickets',
+      'update_ticket_status',
+    ]);
   });
 
   test('Developer and QA read allowed Features/Subtasks/ACs/comments/blockers/relations and are denied 403 on unrelated Tasks (AC-6.1, ADR-043, AUTH-011)', async () => {

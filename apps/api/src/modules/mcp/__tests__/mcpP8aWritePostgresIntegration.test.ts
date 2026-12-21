@@ -748,9 +748,14 @@ describe('MCP P8a v3 write tools PostgreSQL integration (AC-8.1, AC-8.3, ADR-038
     assert.ok(!qaMap.has('record_bug_resolution'));
 
     assert.deepEqual([...supportMap.keys()].sort(), [
+      'add_ticket_note',
+      'create_ticket',
       'get_my_profile',
       'get_my_work_queue',
+      'get_ticket',
       'list_my_workspaces',
+      'list_tickets',
+      'update_ticket_status',
     ]);
   });
 
