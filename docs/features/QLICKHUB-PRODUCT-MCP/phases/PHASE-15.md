@@ -1,0 +1,30 @@
+# QLICKHUB-PRODUCT-MCP — Build Phase P15 (`S6`: Leader Hub Lengkap, Operational Workspace, & Pribadi)
+
+**Status:** Disetujui
+**Baseline:** `origin/main` @ `32adb06e` (rebased bersih pasca `P14` `PR #259` `ba5a39c2` dan PR `#260`–`#266`)
+**Worktree & Branch:** `.worktrees/wt-mcp-p15-leader-personal` · `feat/mcp-p15-leader-personal`
+**WRA:** 6/16 (`Ready` untuk E2 + E3 — `14` tool read-only & `4` tool write terfilter `K4`, `0` migrasi DB, `0` perubahan UI `apps/web`)
+**Applicable Policy IDs:** `SDLC-001`, `SDLC-002`, `AUTH-001`, `AUTH-002`, `AUTH-011`, `AUTH-013`, `AUTH-015`, `ADR-043`, `ADR-044`, `ADR-045`, `ADR-049`, `ADR-052`, `AI-001`, `AI-013`, `AI-020`, `AI-021`, `CONTRACT-001`, `DATA-001`, `DOC-005`, `DOC-006`, `TEST-001`
+
+## Approval Window P15
+
+- **Persetujuan Owner:** `ok jalankan` (`2026-12-21`) terhadap rencana Wave 2 Slice `P15` (`S6`, **Opsi 1**: `hasNonSupportActiveMembership` untuk `/me/*` & `/notifications` sesuai `K4` tanpa memberi tool write pada `support`-only sebelum `P16`, WRA `6/16` `Ready`, `0` migrasi database, `0` perubahan UI `apps/web`, PR Tier 2 terpisah setelah `PR #259` merged).
+- **Ruang lingkup (`14` tool read-only `readOnlyHint: true` + `4` tool write `readOnlyHint: false`, `destructiveHint: false`, `openWorldHint: false`):**
+  1. Kontrak ketat `@qlick/contracts`: [mcpRead.ts](../../../../packages/contracts/src/mcpRead.ts) & [mcpRead.test.ts](../../../../packages/contracts/src/mcpRead.test.ts) (`6` Leader Hub schemas, `get_effort_baseline`, `get_workspace`, `list_workspace_activities`, `get_qa_assurance_rollout`, `get_work_calendar`, `list_task_attachments`, `get_my_capacity`, `list_notifications`), serta [mcpWrite.ts](../../../../packages/contracts/src/mcpWrite.ts) & [mcpWrite.test.ts](../../../../packages/contracts/src/mcpWrite.test.ts) (`McpUpdateMyCapacity*`, `McpAddMyTimeOff*` tanpa `reason`/`userId`, `McpMarkNotificationRead*`, `McpMarkAllNotificationsRead*`, `MCP_P15_TOOL_VISIBILITY`, dan total `61` aturan pada `MCP_WRITE_TOOL_VISIBILITY`).
+  2. Guard bersama `assertHasNonSupportActiveMembership` di [mcpGuards.ts](../../../../apps/api/src/modules/mcp/mcpGuards.ts) untuk endpoint user-scoped (`/me/*`, `/notifications`) agar principal `support`-only atau arsip-only ditolak fail-closed `FORBIDDEN:` selaras dengan `deriveMcpRoleCapabilities`.
+  3. Registrasi `6` tool read Leader (`LEADER_READ_TOOLS` `c.isLeader` + `requireLeaderScope` + `AUTH-011`) & `8` tool read Shared non-`support` (`SHARED_READ_TOOLS`, termasuk `assertTaskReadable` `ADR-043` pada `list_task_attachments` dan `assertNonSupportWorkspaceMember` pada endpoint Workspace) di [mcpReadService.ts](../../../../apps/api/src/modules/mcp/mcpReadService.ts) & [mcpReadToolRegistrations.ts](../../../../apps/api/src/modules/mcp/mcpReadToolRegistrations.ts).
+  4. Registrasi `4` tool write milik sendiri (`MCP_P15_TOOL_VISIBILITY` `c => c.hasNonSupportActiveMembership`, tanpa `userId` `K9 = a`, tanpa `reason`, kewajiban `confirmation` dalam deskripsi, bebas field `AI-021`) di [mcpWriteService.ts](../../../../apps/api/src/modules/mcp/mcpWriteService.ts) & [mcpWriteToolRegistrations.ts](../../../../apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts).
+  5. Unit & PostgreSQL integration tests: [mcpP15Unit.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP15Unit.test.ts), [mcpP15LeaderPersonalPostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP15LeaderPersonalPostgresIntegration.test.ts), serta pembaruan role counts (`108` owner, `89` po, `63` dev, `90` qa, `3` support) pada [mcpP1bToolsPostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts), [mcpP11BugReadWritePostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP11BugReadWritePostgresIntegration.test.ts), [mcpP12TaskReadinessPostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts), [mcpP13aSpecsReqPostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP13aSpecsReqPostgresIntegration.test.ts), [mcpP13bBriefDocsTracePostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP13bBriefDocsTracePostgresIntegration.test.ts), dan [mcpP14QaAdvancedPostgresIntegration.test.ts](../../../../apps/api/src/modules/mcp/__tests__/mcpP14QaAdvancedPostgresIntegration.test.ts).
+  6. Dokumentasi operasional & SDLC: [setup.md](../setup.md), [contracts.md](../contracts.md), [breakdown.md](../breakdown.md), [testing.md](../testing.md), [README.md](../README.md), [TODO.md](../../../../TODO.md), laporan verifikasi, dan manifest kualitas `QLICKHUB-PRODUCT-MCP-P15`.
+- **Di luar ruang lingkup:** manajemen kapasitas/cuti anggota lain (`/users/:userId/*`, `K9 = a`), `DELETE /me/time-off/*` & `DELETE /notifications*` (`K6`), mutasi Workspace/Calendar/QA Rollout (`K6`), upload/download/delete binary lampiran, SSE `/leader/stream`, migrasi DB (`0` migrasi), `apps/web` (`0` file), serta label `owner-approved`.
+
+## Keputusan Teknis P15
+
+- **Opsi 1 (`hasNonSupportActiveMembership`) untuk tool `/me/capacity` dan `/notifications`:** Menjaga agar role `support`-only (hingga `P16`) dan keanggotaan Workspace terarsip tetap menerima `3` read dasar dan `0` write tools pada `tools/list`, sekaligus mewajibkan `assertWorkspaceActive` bila `workspaceId` diberikan pada `mark_all_notifications_read`.
+- **Penegakan guard eksplisit pada service REST yang bergantung pada middleware route:** Karena `getEffortBaseline`, `getWorkCalendar`, `listWorkspaceActivities`, dan `getQaAssuranceRollout` di REST dilindungi oleh middleware router Express (`requireWorkspaceMember()`), handler MCP memanggil `assertNonSupportWorkspaceMember` (dan `assertTaskReadable` `ADR-043` untuk `list_task_attachments`) agar isolasi Workspace & role tetap berlaku per tool call.
+
+## Verifikasi Slice P15
+
+Bukti verifikasi penuh tercatat pada [laporan P15](../../../reports/QLICKHUB_MCP_P15_LEADER_PERSONAL_2026-12-21.md).
+
+- PR **Tier 2** (`packages/contracts/src/**`, `apps/api/src/modules/mcp/**`, `quality/**`).

@@ -610,10 +610,10 @@ describe('MCP P14 QA Test Management Lanjutan PostgreSQL integration (REQ-14, K4
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 90);
-    assert.equal(poMap.size, 77);
-    assert.equal(devMap.size, 51);
-    assert.equal(qaMap.size, 78);
+    assert.equal(ownerMap.size, 108);
+    assert.equal(poMap.size, 89);
+    assert.equal(devMap.size, 63);
+    assert.equal(qaMap.size, 90);
     assert.equal(supportMap.size, 3);
 
     for (const readName of P14_QA_READ_TOOLS) {

@@ -6,15 +6,24 @@ import {
   McpGetBugTriageOptionsInputSchema,
   McpGetDeliveryTraceInputSchema,
   McpGetDeveloperReadinessInputSchema,
+  McpGetEffortBaselineInputSchema,
   McpGetFeatureHandoffsInputSchema,
   McpGetFeatureInputSchema,
   McpGetFeatureReadinessInputSchema,
+  McpGetLeaderBlockersInputSchema,
   McpGetLeaderDigestInputSchema,
+  McpGetLeaderFeatureInputSchema,
+  McpGetLeaderFlowInputSchema,
   McpGetLeaderPipelineInputSchema,
+  McpGetLeaderQualityBoardInputSchema,
   McpGetLeaderQualityInputSchema,
+  McpGetLeaderTeamReportInputSchema,
   McpGetLeaderTimelineInputSchema,
+  McpGetLeaderWorkloadInputSchema,
+  McpGetMyCapacityInputSchema,
   McpGetMyWorkReportInputSchema,
   McpGetProductBriefInputSchema,
+  McpGetQaAssuranceRolloutInputSchema,
   McpGetQaDocumentInputSchema,
   McpGetQaWorkflowSummaryInputSchema,
   McpGetRequirementInputSchema,
@@ -25,6 +34,8 @@ import {
   McpGetTestCaseActivityInputSchema,
   McpGetTestCaseInputSchema,
   McpGetTestCaseVersionAcInputSchema,
+  McpGetWorkCalendarInputSchema,
+  McpGetWorkspaceInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBlockersInputSchema,
@@ -33,6 +44,7 @@ import {
   McpListCommentsInputSchema,
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
+  McpListNotificationsInputSchema,
   McpListQaDocumentsInputSchema,
   McpListQaTestCyclesInputSchema,
   McpListReadinessFindingsInputSchema,
@@ -40,22 +52,32 @@ import {
   McpListRequirementsInputSchema,
   McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
+  McpListTaskAttachmentsInputSchema,
   McpListTaskLinksInputSchema,
   McpListTaskRelationsInputSchema,
   McpListTasksInputSchema,
   McpListTestCasesInputSchema,
   McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
+  McpListWorkspaceActivitiesInputSchema,
   McpValidateTestScopeInputSchema,
   type BugRetestHistory,
   type BugTriageOptions,
   type BugWithContext,
+  type EffortBaseline,
   type FeatureHandoffPage,
   type FeatureReadinessState,
+  type LeaderBlockerBoard,
+  type LeaderFeatureDetail,
+  type LeaderFlowMetrics,
   type LeaderPipelineSummary,
+  type LeaderQualityBoard,
   type LeaderQualityMetricsResponse,
   type LeaderReportDigestResponse,
+  type LeaderTeamReport,
   type LeaderTimelineResponse,
+  type LeaderWorkload,
+  type ListNotificationsResponse,
   type McpGetDeveloperReadinessResult,
   type McpGetQaDocumentResult,
   type McpGetRequirementsWithAcResult,
@@ -81,28 +103,44 @@ import {
   type MyWorkReport,
   type ParentTaskDeliveryTrace,
   type ProductBriefResponse,
+  type QaAssuranceRolloutSettings,
   type QaWorkflowSummary,
   type RequirementDetailResponse,
   type RequirementFindingState,
   type SubtaskAcceptanceChecksResponse,
   type Task,
   type TaskActivityListResponse,
+  type TaskAttachmentListResponse,
   type TaskCommentListResponse,
   type TaskListResponse,
   type TaskTestExecutionWorkspace,
   type TestCase,
+  type UserCapacity,
+  type WorkCalendar,
+  type WorkspaceActivityListResponse,
   type WorkspaceTraceabilitySummary,
+  type WorkspaceWithRole,
 } from '@qlick/contracts';
 import { WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { attachmentService } from '../attachments/attachmentService.js';
 import { bugService } from '../bugs/bugService.js';
+import { getPersonalCapacity } from '../capacity/internal/personalCapacity.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
 import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
 import { featureSpecService } from '../featureSpecs/featureSpecService.js';
+import { getLeaderBlockerBoard } from '../leader/blockerBoard.js';
+import { getLeaderFeatureDetail } from '../leader/featureDetail.js';
+import { getLeaderFlowMetrics } from '../leader/flowMetrics.js';
 import { getLeaderPipelineSummary } from '../leader/leaderPipeline.js';
 import { leaderService } from '../leader/leaderService.js';
+import { getLeaderQualityBoard } from '../leader/qualityBoard.js';
+import { getLeaderTeamReport } from '../leader/teamReport.js';
+import { getLeaderWorkload } from '../leader/workload.js';
+import { getEffortBaseline } from '../myWork/fairness.js';
 import { getMyWorkReport } from '../myWork/workReport.js';
+import { notificationService } from '../notifications/notificationService.js';
 import { qaDocumentService } from '../qaDocuments/qaDocumentService.js';
 import { requirementService } from '../requirements/requirementService.js';
 import { listTaskBlockers } from '../tasks/internal/taskBlockers.js';
@@ -115,7 +153,9 @@ import { developerReadinessForOne } from '../testManagement/developerReadiness.j
 import { testManagementService } from '../testManagement/testManagementService.js';
 import { traceabilityService } from '../traceability/traceabilityService.js';
 import { featureHandoffService } from '../workQueue/featureHandoffService.js';
-import { assertTaskReadable } from './mcpGuards.js';
+import { getWorkCalendar } from '../workspaces/internal/workCalendar.js';
+import { workspaceService } from '../workspaces/workspaceService.js';
+import { assertHasNonSupportActiveMembership, assertTaskReadable } from './mcpGuards.js';
 import { ADMIN_ROLES, isPlanner } from '../../policies/shared.js';
 import { parseOrBadRequest } from './mcpValidation.js';
 
@@ -774,4 +814,166 @@ export async function validateTestScopeMcp(
     workspaceId: input.workspaceId,
     validation,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Leader Hub Full & Workspace / Personal Operational reads (P15 / Wave 2 S6)
+// ---------------------------------------------------------------------------
+
+export async function getLeaderFlowMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderFlowMetrics> {
+  const input = parseOrBadRequest(McpGetLeaderFlowInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderFlowMetrics(workspaceIds, input.timeframe);
+}
+
+export async function getLeaderQualityBoardMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderQualityBoard> {
+  const input = parseOrBadRequest(McpGetLeaderQualityBoardInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderQualityBoard(actorId, workspaceIds, input.timeframe);
+}
+
+export async function getLeaderWorkloadMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderWorkload> {
+  const input = parseOrBadRequest(McpGetLeaderWorkloadInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderWorkload(workspaceIds, input.weeks);
+}
+
+export async function getLeaderBlockersMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderBlockerBoard> {
+  const input = parseOrBadRequest(McpGetLeaderBlockersInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderBlockerBoard(actorId, workspaceIds);
+}
+
+export async function getLeaderFeatureMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderFeatureDetail> {
+  const input = parseOrBadRequest(McpGetLeaderFeatureInputSchema, rawInput);
+  return getLeaderFeatureDetail(actorId, input.featureId);
+}
+
+export async function getLeaderTeamReportMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<LeaderTeamReport> {
+  const input = parseOrBadRequest(McpGetLeaderTeamReportInputSchema, rawInput);
+  const workspaceIds = await requireLeaderScope(actorId, input.workspaceIds);
+  return getLeaderTeamReport(actorId, workspaceIds, input.period, input.date);
+}
+
+export async function getEffortBaselineMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<EffortBaseline> {
+  const input = parseOrBadRequest(McpGetEffortBaselineInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'effort baseline');
+  return getEffortBaseline(input.workspaceId);
+}
+
+export async function getWorkspaceMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<WorkspaceWithRole> {
+  const input = parseOrBadRequest(McpGetWorkspaceInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'details');
+  const workspace = await workspaceService.getWorkspaceById(input.workspaceId, actorId);
+  return {
+    ...workspace,
+    createdAt:
+      workspace.createdAt instanceof Date
+        ? workspace.createdAt.toISOString()
+        : String(workspace.createdAt ?? ''),
+    updatedAt:
+      workspace.updatedAt instanceof Date
+        ? workspace.updatedAt.toISOString()
+        : String(workspace.updatedAt ?? ''),
+  } as WorkspaceWithRole;
+}
+
+export async function listWorkspaceActivitiesMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<WorkspaceActivityListResponse> {
+  const input = parseOrBadRequest(McpListWorkspaceActivitiesInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'activities');
+  return workspaceService.listWorkspaceActivities(
+    input.workspaceId,
+    {
+      entityType: input.entityType,
+      actorId: input.actorId,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      page: input.page,
+      limit: input.limit,
+    },
+    actorId,
+  );
+}
+
+export async function getQaAssuranceRolloutMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<QaAssuranceRolloutSettings> {
+  const input = parseOrBadRequest(McpGetQaAssuranceRolloutInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'QA assurance rollout settings');
+  return workspaceService.getQaAssuranceRollout(input.workspaceId, actorId);
+}
+
+export async function getWorkCalendarMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<WorkCalendar> {
+  const input = parseOrBadRequest(McpGetWorkCalendarInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'work calendar');
+  return getWorkCalendar(input.workspaceId);
+}
+
+export async function listTaskAttachmentsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TaskAttachmentListResponse> {
+  const input = parseOrBadRequest(McpListTaskAttachmentsInputSchema, rawInput);
+  await assertTaskReadable(input.workspaceId, input.taskId, actorId);
+  const attachments = await attachmentService.listTaskAttachments(
+    input.workspaceId,
+    input.taskId,
+    actorId,
+  );
+  return { attachments };
+}
+
+export async function getMyCapacityMcp(actorId: string, rawInput: unknown): Promise<UserCapacity> {
+  parseOrBadRequest(McpGetMyCapacityInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  return getPersonalCapacity(actorId, actorId);
+}
+
+export async function listNotificationsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<ListNotificationsResponse> {
+  const input = parseOrBadRequest(McpListNotificationsInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  if (input.workspaceId) {
+    await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'notifications');
+  }
+  return notificationService.listUserNotifications(actorId, {
+    workspaceId: input.workspaceId,
+    unreadOnly: input.unreadOnly ?? false,
+    type: input.type,
+    limit: input.limit,
+    offset: input.offset,
+  });
 }

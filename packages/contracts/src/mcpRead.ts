@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { TaskActivityListResponseSchema } from './activity.js';
+import {
+  TaskActivityListResponseSchema,
+  WorkspaceActivityEntityTypeSchema,
+  WorkspaceActivityListResponseSchema,
+} from './activity.js';
+import { TaskAttachmentListResponseSchema } from './attachment.js';
 import { TaskBlockerSchema } from './blocker.js';
 import {
   BugActivitySchema,
@@ -21,12 +26,29 @@ import {
   LeaderReportDigestResponseSchema,
   LeaderTimelineResponseSchema,
 } from './leader.js';
-import { LeaderPipelineSummarySchema, LeaderPipelineWeekSchema } from './leaderPipeline.js';
 import {
+  LeaderBlockerBoardSchema,
+  LeaderFeatureDetailSchema,
+  LeaderFlowMetricsSchema,
+  LeaderPipelineSummarySchema,
+  LeaderPipelineWeekSchema,
+  LeaderQualityBoardSchema,
+  LeaderTeamReportPeriodSchema,
+  LeaderTeamReportSchema,
+  LEADER_WORKLOAD_WEEK_COUNTS,
+  LeaderWorkloadSchema,
+} from './leaderPipeline.js';
+import {
+  EffortBaselineSchema,
   MY_WORK_REPORT_MAX_DAYS,
   MyWorkReportSchema,
   WorkPunctualitySchema,
 } from './myWorkReport.js';
+import {
+  ListNotificationsResponseSchema,
+  NotificationTypeSchema,
+} from './notification.js';
+import { UserCapacitySchema } from './capacity.js';
 import {
   ProductBriefResponseSchema,
   QaDocumentSchema,
@@ -66,9 +88,13 @@ import {
   RequirementTestCaseSchema,
   WorkspaceTraceabilitySummarySchema,
 } from './traceability.js';
-import { IsoDateSchema } from './workCalendar.js';
+import { IsoDateSchema, WorkCalendarSchema } from './workCalendar.js';
 import { FeatureHandoffPageSchema, FeatureHandoffQuerySchema } from './workQueue.js';
-import type { WorkspaceRole } from './workspace.js';
+import {
+  QaAssuranceRolloutSettingsSchema,
+  WorkspaceWithRoleSchema,
+  type WorkspaceRole,
+} from './workspace.js';
 
 /**
  * QLICKHUB-PRODUCT-MCP P7 (`AC-6.1`, `AC-6.2`, `AC-7.1`, `AC-9.1`, `AC-9.2`):
@@ -627,3 +653,120 @@ export const McpValidateTestScopeResultSchema = z.object({
   validation: TestCaseScopeValidationResultSchema,
 });
 export type McpValidateTestScopeResult = z.infer<typeof McpValidateTestScopeResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Leader Hub Full & Workspace / Personal Operational reads (P15 / Wave 2 S6)
+// ---------------------------------------------------------------------------
+
+export const McpGetLeaderFlowInputSchema = z
+  .object({
+    workspaceIds: OptionalWorkspaceIdsSchema,
+    timeframe: LeaderMetricsTimeframeSchema.default('month'),
+  })
+  .strict();
+export type McpGetLeaderFlowInput = z.infer<typeof McpGetLeaderFlowInputSchema>;
+export const McpGetLeaderFlowResultSchema = LeaderFlowMetricsSchema;
+
+export const McpGetLeaderQualityBoardInputSchema = McpGetLeaderFlowInputSchema;
+export type McpGetLeaderQualityBoardInput = z.infer<typeof McpGetLeaderQualityBoardInputSchema>;
+export const McpGetLeaderQualityBoardResultSchema = LeaderQualityBoardSchema;
+
+export const McpGetLeaderWorkloadInputSchema = z
+  .object({
+    workspaceIds: OptionalWorkspaceIdsSchema,
+    weeks: z
+      .union([
+        z.literal(LEADER_WORKLOAD_WEEK_COUNTS[0]),
+        z.literal(LEADER_WORKLOAD_WEEK_COUNTS[1]),
+      ])
+      .default(4),
+  })
+  .strict();
+export type McpGetLeaderWorkloadInput = z.infer<typeof McpGetLeaderWorkloadInputSchema>;
+export const McpGetLeaderWorkloadResultSchema = LeaderWorkloadSchema;
+
+export const McpGetLeaderBlockersInputSchema = z
+  .object({
+    workspaceIds: OptionalWorkspaceIdsSchema,
+  })
+  .strict();
+export type McpGetLeaderBlockersInput = z.infer<typeof McpGetLeaderBlockersInputSchema>;
+export const McpGetLeaderBlockersResultSchema = LeaderBlockerBoardSchema;
+
+export const McpGetLeaderFeatureInputSchema = z
+  .object({
+    featureId: z.string().uuid('featureId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetLeaderFeatureInput = z.infer<typeof McpGetLeaderFeatureInputSchema>;
+export const McpGetLeaderFeatureResultSchema = LeaderFeatureDetailSchema;
+
+export const McpGetLeaderTeamReportInputSchema = z
+  .object({
+    workspaceIds: OptionalWorkspaceIdsSchema,
+    period: LeaderTeamReportPeriodSchema.default('weekly'),
+    date: IsoDateSchema.optional(),
+  })
+  .strict();
+export type McpGetLeaderTeamReportInput = z.infer<typeof McpGetLeaderTeamReportInputSchema>;
+export const McpGetLeaderTeamReportResultSchema = LeaderTeamReportSchema;
+
+export const McpGetEffortBaselineInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetEffortBaselineInput = z.infer<typeof McpGetEffortBaselineInputSchema>;
+export const McpGetEffortBaselineResultSchema = EffortBaselineSchema;
+
+export const McpGetWorkspaceInputSchema = McpGetEffortBaselineInputSchema;
+export type McpGetWorkspaceInput = z.infer<typeof McpGetWorkspaceInputSchema>;
+export const McpGetWorkspaceResultSchema = WorkspaceWithRoleSchema;
+
+export const McpListWorkspaceActivitiesInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    entityType: WorkspaceActivityEntityTypeSchema.optional(),
+    actorId: z.string().uuid('actorId must be a valid UUID.').optional(),
+    startDate: DateStringSchema.optional(),
+    endDate: DateStringSchema.optional(),
+    page: z.number().int().min(1).default(1),
+    limit: z.number().int().min(1).max(100).default(50),
+  })
+  .strict()
+  .superRefine(refineDateFilter);
+export type McpListWorkspaceActivitiesInput = z.infer<typeof McpListWorkspaceActivitiesInputSchema>;
+export const McpListWorkspaceActivitiesResultSchema = WorkspaceActivityListResponseSchema;
+
+export const McpGetQaAssuranceRolloutInputSchema = McpGetEffortBaselineInputSchema;
+export type McpGetQaAssuranceRolloutInput = z.infer<typeof McpGetQaAssuranceRolloutInputSchema>;
+export const McpGetQaAssuranceRolloutResultSchema = QaAssuranceRolloutSettingsSchema;
+
+export const McpGetWorkCalendarInputSchema = McpGetEffortBaselineInputSchema;
+export type McpGetWorkCalendarInput = z.infer<typeof McpGetWorkCalendarInputSchema>;
+export const McpGetWorkCalendarResultSchema = WorkCalendarSchema;
+
+export const McpListTaskAttachmentsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    taskId: z.string().uuid('taskId must be a valid UUID.'),
+  })
+  .strict();
+export type McpListTaskAttachmentsInput = z.infer<typeof McpListTaskAttachmentsInputSchema>;
+export const McpListTaskAttachmentsResultSchema = TaskAttachmentListResponseSchema;
+
+export const McpGetMyCapacityInputSchema = z.object({}).strict();
+export type McpGetMyCapacityInput = z.infer<typeof McpGetMyCapacityInputSchema>;
+export const McpGetMyCapacityResultSchema = UserCapacitySchema;
+
+export const McpListNotificationsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.').optional(),
+    unreadOnly: z.boolean().optional(),
+    type: NotificationTypeSchema.optional(),
+    limit: z.number().int().min(1).max(100).default(20),
+    offset: z.number().int().min(0).default(0),
+  })
+  .strict();
+export type McpListNotificationsInput = z.infer<typeof McpListNotificationsInputSchema>;
+export const McpListNotificationsResultSchema = ListNotificationsResponseSchema;

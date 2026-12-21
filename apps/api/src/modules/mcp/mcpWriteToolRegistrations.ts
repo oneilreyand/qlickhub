@@ -41,6 +41,7 @@ import type { McpMutationOptions } from './mcpGuards.js';
 import {
   addBugEvidenceLinkMcp,
   addCommentMcp,
+  addMyTimeOffMcp,
   addQaDocumentVersionMcp,
   addTaskLinkMcp,
   addTestEvidenceLinkMcp,
@@ -66,6 +67,8 @@ import {
   createTaskRelationMcp,
   createTestCaseMcp,
   markAcceptanceCheckMcp,
+  markAllNotificationsReadMcp,
+  markNotificationReadMcp,
   moveFolderMcp,
   moveTaskMcp,
   openBlockerMcp,
@@ -88,6 +91,7 @@ import {
   updateCommentMcp,
   updateFeatureSpecSectionMcp,
   updateFolderMcp,
+  updateMyCapacityMcp,
   updateProductBriefMcp,
   updateRequirementMcp,
   updateRequirementTestCaseMcp,
@@ -2030,6 +2034,74 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: updateTestCaseVersionAcMcp,
+  },
+  {
+    name: 'update_my_capacity',
+    title: 'Update My Weekly Capacity',
+    description:
+      'Set or reset (null) the signed-in caller personal weekly effort capacity override in points (own account only; K9=a). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        weeklyPoints: {
+          anyOf: [{ type: 'integer', minimum: 1, maximum: 200 }, { type: 'null' }],
+          description:
+            'Weekly effort capacity points (1..200) or null to reset to Workspace default',
+        },
+      },
+      required: ['weeklyPoints'],
+      additionalProperties: false,
+    },
+    run: updateMyCapacityMcp,
+  },
+  {
+    name: 'add_my_time_off',
+    title: 'Add My Time Off',
+    description:
+      'Record a personal time-off date range (inclusive YYYY-MM-DD, without reason text) for the signed-in caller only (K9=a). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        startDate: { type: 'string', description: 'Time-off start date (YYYY-MM-DD)' },
+        endDate: { type: 'string', description: 'Time-off end date (YYYY-MM-DD)' },
+      },
+      required: ['startDate', 'endDate'],
+      additionalProperties: false,
+    },
+    run: addMyTimeOffMcp,
+  },
+  {
+    name: 'mark_notification_read',
+    title: 'Mark Notification Read',
+    description:
+      'Mark one in-app notification owned by the signed-in user as read. Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        notificationId: UUID_PROP('Notification id owned by signed-in user'),
+      },
+      required: ['notificationId'],
+      additionalProperties: false,
+    },
+    run: markNotificationReadMcp,
+  },
+  {
+    name: 'mark_all_notifications_read',
+    title: 'Mark All Notifications Read',
+    description:
+      'Mark all unread notifications owned by the signed-in user as read (optionally scoped to an active Workspace). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Optional active Workspace id filter'),
+      },
+      additionalProperties: false,
+    },
+    run: markAllNotificationsReadMcp,
   },
 ];
 

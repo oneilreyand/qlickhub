@@ -9,9 +9,11 @@ import {
   MCP_P13A_TOOL_VISIBILITY,
   MCP_P13B_TOOL_VISIBILITY,
   MCP_P14_TOOL_VISIBILITY,
+  MCP_P15_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddMyTimeOffInputSchema,
   McpAddQaDocumentVersionInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
@@ -37,6 +39,8 @@ import {
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMarkAllNotificationsReadInputSchema,
+  McpMarkNotificationReadInputSchema,
   McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
@@ -59,6 +63,7 @@ import {
   McpUpdateCommentInputSchema,
   McpUpdateFeatureSpecSectionInputSchema,
   McpUpdateFolderInputSchema,
+  McpUpdateMyCapacityInputSchema,
   McpUpdateProductBriefInputSchema,
   McpUpdateRequirementInputSchema,
   McpUpdateRequirementTestCaseInputSchema,
@@ -435,7 +440,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 57);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -656,7 +661,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
 
     assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 57);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
     assert.equal(
       MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
       true,
@@ -875,6 +880,67 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         testCaseVersionId: UUID_3,
         mappings: [],
       }).success,
+      false,
+    );
+  });
+
+  test('P15 personal capacity & notification write schemas enforce K9=a, K4 visibility, and strict inputs', () => {
+    const ownerCaps = deriveMcpRoleCapabilities([{ role: 'owner' }]);
+    const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
+    const devCaps = deriveMcpRoleCapabilities([{ role: 'dev' }]);
+    const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
+    const supportCaps = deriveMcpRoleCapabilities([{ role: 'support' }]);
+    const archivedCaps = deriveMcpRoleCapabilities([{ role: 'owner', archived: true }]);
+
+    assert.equal(MCP_P15_TOOL_VISIBILITY.length, 4);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
+    for (const caps of [ownerCaps, poCaps, devCaps, qaCaps]) {
+      assert.equal(
+        MCP_P15_TOOL_VISIBILITY.every((entry) => entry.isVisible(caps)),
+        true,
+      );
+    }
+    assert.equal(
+      MCP_P15_TOOL_VISIBILITY.some((entry) => entry.isVisible(supportCaps) || entry.isVisible(archivedCaps)),
+      false,
+    );
+
+    assert.equal(McpUpdateMyCapacityInputSchema.safeParse({ weeklyPoints: 20 }).success, true);
+    assert.equal(McpUpdateMyCapacityInputSchema.safeParse({ weeklyPoints: null }).success, true);
+    assert.equal(
+      McpUpdateMyCapacityInputSchema.safeParse({ weeklyPoints: 20, userId: UUID_1 }).success,
+      false,
+    );
+    assert.equal(
+      McpAddMyTimeOffInputSchema.safeParse({ startDate: '2026-12-22', endDate: '2026-12-24' })
+        .success,
+      true,
+    );
+    assert.equal(
+      McpAddMyTimeOffInputSchema.safeParse({
+        startDate: '2026-12-24',
+        endDate: '2026-12-22',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpAddMyTimeOffInputSchema.safeParse({
+        startDate: '2026-12-22',
+        endDate: '2026-12-24',
+        reason: 'Vacation',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpMarkNotificationReadInputSchema.safeParse({ notificationId: UUID_1 }).success,
+      true,
+    );
+    assert.equal(
+      McpMarkAllNotificationsReadInputSchema.safeParse({ workspaceId: UUID_1 }).success,
+      true,
+    );
+    assert.equal(
+      McpMarkAllNotificationsReadInputSchema.safeParse({ extra: true }).success,
       false,
     );
   });
