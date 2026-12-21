@@ -327,6 +327,30 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
     }
   };
 
+  const sheetSelectorBar =
+    previewData?.availableSheets && previewData.availableSheets.length > 1 ? (
+      <div className="flex items-center justify-between gap-3 p-3 bg-stone-50/80 rounded-xl border border-stone-200/80 text-xs dark:bg-stone-900/50 dark:border-stone-800">
+        <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
+          <Layers className="w-4 h-4 text-[#141413] dark:text-[#B1E743]" />
+          <span className="font-semibold">Pilih Sheet / Tab:</span>
+        </div>
+        <div className="min-w-[160px]">
+          <Select
+            aria-label="Pilih sheet spreadsheet"
+            value={selectedSheet}
+            onChange={(e) => handleSheetChange(e.target.value)}
+            disabled={loading}
+          >
+            {previewData.availableSheets.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </Select>
+        </div>
+      </div>
+    ) : null;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -479,28 +503,7 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
             )}
 
             {/* Sheet selection bar (if multi-sheet XLSX) */}
-            {previewData.availableSheets && previewData.availableSheets.length > 1 && (
-              <div className="flex items-center justify-between gap-3 p-3 bg-stone-50/80 rounded-xl border border-stone-200/80 text-xs dark:bg-stone-900/50 dark:border-stone-800">
-                <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
-                  <Layers className="w-4 h-4 text-[#141413] dark:text-[#B1E743]" />
-                  <span className="font-semibold">Pilih Sheet / Tab:</span>
-                </div>
-                <div className="min-w-[160px]">
-                  <Select
-                    aria-label="Pilih sheet spreadsheet"
-                    value={selectedSheet}
-                    onChange={(e) => handleSheetChange(e.target.value)}
-                    disabled={loading}
-                  >
-                    {previewData.availableSheets.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-            )}
+            {sheetSelectorBar}
 
             {/* Mapping Grid */}
             <div className="flex-1 overflow-auto border border-stone-200/80 rounded-xl bg-stone-50/60 p-3 space-y-2 max-h-[42vh] dark:border-stone-800 dark:bg-stone-900/60">
@@ -662,28 +665,7 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
             )}
 
             {/* Sheet selection bar (if multi-sheet XLSX) */}
-            {previewData.availableSheets && previewData.availableSheets.length > 1 && (
-              <div className="flex items-center justify-between gap-3 p-3 bg-stone-50/80 rounded-xl border border-stone-200/80 text-xs dark:bg-stone-900/50 dark:border-stone-800">
-                <div className="flex items-center gap-2 text-stone-700 dark:text-stone-300">
-                  <Layers className="w-4 h-4 text-[#141413] dark:text-[#B1E743]" />
-                  <span className="font-semibold">Pilih Sheet / Tab:</span>
-                </div>
-                <div className="min-w-[160px]">
-                  <Select
-                    aria-label="Pilih sheet spreadsheet"
-                    value={selectedSheet}
-                    onChange={(e) => handleSheetChange(e.target.value)}
-                    disabled={loading}
-                  >
-                    {previewData.availableSheets.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              </div>
-            )}
+            {sheetSelectorBar}
 
             {/* Mode selection */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-stone-50/80 rounded-xl border border-stone-200/80 text-xs dark:bg-stone-900/40 dark:border-stone-800">

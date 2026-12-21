@@ -83,6 +83,99 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
     return false;
   };
 
+  const renderMemberRole = (
+    member: WorkspaceMemberItem,
+    roleConfig: { label: string; variant: BadgeProps['variant'] },
+  ) => {
+    const u = member.user;
+    if (
+      canManageMembers &&
+      member.role !== 'owner' &&
+      (managerRole === 'owner' || member.role !== 'admin')
+    ) {
+      return (
+        <div className="min-w-[150px]">
+          <Select
+            aria-label={`Peran ${u?.name || member.userId}`}
+            value={member.role}
+            onChange={(e) =>
+              onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
+            }
+            className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
+          >
+            {managerRole === 'owner' && <option value="admin">Admin</option>}
+            <option value="po">Product Owner (PO)</option>
+            <option value="dev">Developer (Dev)</option>
+            <option value="qa">QA Engineer (QA)</option>
+          </Select>
+        </div>
+      );
+    }
+    return (
+      <Badge variant={roleConfig.variant} size="sm" icon={<Shield className="h-3 w-3" />}>
+        {roleConfig.label}
+      </Badge>
+    );
+  };
+
+  const renderMemberActions = (member: WorkspaceMemberItem, alignEnd = false) => {
+    const u = member.user;
+    return (
+      <div className={`flex items-center ${alignEnd ? 'justify-end ' : ''}gap-1`}>
+        {canManageMembers && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onManageAccess(member)}
+            title="Kelola akses Workspace"
+            aria-label="Kelola akses Workspace"
+          >
+            <Settings2 className="h-4 w-4 text-stone-500" />
+          </Button>
+        )}
+        {canManageMembers && onCapacityClick && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onCapacityClick(member)}
+            title="Kapasitas & cuti"
+            aria-label={`Kapasitas & cuti ${u?.name || u?.email || 'anggota'}`}
+          >
+            <Gauge className="h-4 w-4 text-stone-500" />
+          </Button>
+        )}
+        {canResetMemberPassword(member.role) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              onResetPasswordClick({
+                id: member.userId,
+                name: u?.name || 'Pengguna Workspace',
+                email: u?.email || '',
+              })
+            }
+            title="Atur ulang kata sandi anggota"
+            aria-label="Atur ulang kata sandi anggota"
+          >
+            <Key className="h-4 w-4 text-amber-500" />
+          </Button>
+        )}
+        {canRemoveMember(member.role) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onRemoveMember(member.userId, u?.email || 'anggota ini')}
+            title="Hapus Anggota"
+            aria-label="Hapus anggota"
+          >
+            <Trash2 className="h-4 w-4 text-rose-500" />
+          </Button>
+        )}
+      </div>
+    );
+  };
+
   const renderSpecialties = (member: WorkspaceMemberItem) => {
     if (member.role !== 'dev')
       return <span className="text-[11px] text-stone-400">Tidak berlaku</span>;
@@ -216,57 +309,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {canManageMembers && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onManageAccess(member)}
-                        title="Kelola akses Workspace"
-                        aria-label="Kelola akses Workspace"
-                      >
-                        <Settings2 className="h-4 w-4 text-stone-500" />
-                      </Button>
-                    )}
-                    {canManageMembers && onCapacityClick && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onCapacityClick(member)}
-                        title="Kapasitas & cuti"
-                        aria-label={`Kapasitas & cuti ${u?.name || u?.email || 'anggota'}`}
-                      >
-                        <Gauge className="h-4 w-4 text-stone-500" />
-                      </Button>
-                    )}
-                    {canResetMemberPassword(member.role) && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          onResetPasswordClick({
-                            id: member.userId,
-                            name: u?.name || 'Pengguna Workspace',
-                            email: u?.email || '',
-                          })
-                        }
-                        title="Atur ulang kata sandi anggota"
-                        aria-label="Atur ulang kata sandi anggota"
-                      >
-                        <Key className="h-4 w-4 text-amber-500" />
-                      </Button>
-                    )}
-                    {canRemoveMember(member.role) && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onRemoveMember(member.userId, u?.email || 'anggota ini')}
-                        aria-label="Hapus anggota"
-                      >
-                        <Trash2 className="h-4 w-4 text-rose-500" />
-                      </Button>
-                    )}
-                  </div>
+                  {renderMemberActions(member)}
                 </div>
 
                 <div className="flex items-center justify-between border-t border-stone-100 pt-2 text-xs dark:border-stone-800">
@@ -274,35 +317,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                     Bergabung {new Date(member.joinedAt).toLocaleDateString('id-ID')}
                   </span>
 
-                  <div>
-                    {canManageMembers &&
-                    member.role !== 'owner' &&
-                    (managerRole === 'owner' || member.role !== 'admin') ? (
-                      <div className="min-w-[150px]">
-                        <Select
-                          aria-label={`Peran ${u?.name || member.userId}`}
-                          value={member.role}
-                          onChange={(e) =>
-                            onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
-                          }
-                          className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
-                        >
-                          {managerRole === 'owner' && <option value="admin">Admin</option>}
-                          <option value="po">Product Owner (PO)</option>
-                          <option value="dev">Developer (Dev)</option>
-                          <option value="qa">QA Engineer (QA)</option>
-                        </Select>
-                      </div>
-                    ) : (
-                      <Badge
-                        variant={roleConfig.variant}
-                        size="sm"
-                        icon={<Shield className="h-3 w-3" />}
-                      >
-                        {roleConfig.label}
-                      </Badge>
-                    )}
-                  </div>
+                  <div>{renderMemberRole(member, roleConfig)}</div>
                 </div>
                 <div className="border-t border-stone-100 pt-2 dark:border-stone-800">
                   <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-stone-400">
@@ -384,35 +399,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3">
-                      {canManageMembers &&
-                      member.role !== 'owner' &&
-                      (managerRole === 'owner' || member.role !== 'admin') ? (
-                        <div className="min-w-[150px]">
-                          <Select
-                            aria-label={`Peran ${u?.name || member.userId}`}
-                            value={member.role}
-                            onChange={(e) =>
-                              onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
-                            }
-                            className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
-                          >
-                            {managerRole === 'owner' && <option value="admin">Admin</option>}
-                            <option value="po">Product Owner (PO)</option>
-                            <option value="dev">Developer (Dev)</option>
-                            <option value="qa">QA Engineer (QA)</option>
-                          </Select>
-                        </div>
-                      ) : (
-                        <Badge
-                          variant={roleConfig.variant}
-                          size="sm"
-                          icon={<Shield className="h-3 w-3" />}
-                        >
-                          {roleConfig.label}
-                        </Badge>
-                      )}
-                    </td>
+                    <td className="py-3.5 px-3">{renderMemberRole(member, roleConfig)}</td>
 
                     <td className="py-3.5 px-3">{renderSpecialties(member)}</td>
 
@@ -423,62 +410,9 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
                     <td className="py-3.5 px-3 text-right">
                       {canManageMembers ||
                       canResetMemberPassword(member.role) ||
-                      canRemoveMember(member.role) ? (
-                        <div className="flex items-center justify-end gap-1">
-                          {canManageMembers && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onManageAccess(member)}
-                              title="Kelola akses Workspace"
-                              aria-label="Kelola akses Workspace"
-                            >
-                              <Settings2 className="h-4 w-4 text-stone-500" />
-                            </Button>
-                          )}
-                          {canManageMembers && onCapacityClick && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onCapacityClick(member)}
-                              title="Kapasitas & cuti"
-                              aria-label={`Kapasitas & cuti ${u?.name || u?.email || 'anggota'}`}
-                            >
-                              <Gauge className="h-4 w-4 text-stone-500" />
-                            </Button>
-                          )}
-                          {canResetMemberPassword(member.role) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                onResetPasswordClick({
-                                  id: member.userId,
-                                  name: u?.name || 'Pengguna Workspace',
-                                  email: u?.email || '',
-                                });
-                              }}
-                              title="Atur ulang kata sandi anggota"
-                              aria-label="Atur ulang kata sandi anggota"
-                            >
-                              <Key className="h-4 w-4 text-amber-500" />
-                            </Button>
-                          )}
-                          {canRemoveMember(member.role) && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() =>
-                                onRemoveMember(member.userId, u?.email || 'anggota ini')
-                              }
-                              title="Hapus Anggota"
-                              aria-label="Hapus anggota"
-                            >
-                              <Trash2 className="h-4 w-4 text-rose-500" />
-                            </Button>
-                          )}
-                        </div>
-                      ) : null}
+                      canRemoveMember(member.role)
+                        ? renderMemberActions(member, true)
+                        : null}
                     </td>
                   </tr>
                 );
