@@ -1,6 +1,7 @@
 import {
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
+  McpAddMyTimeOffInputSchema,
   McpAddQaDocumentVersionInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
@@ -26,6 +27,8 @@ import {
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
   McpMarkAcceptanceCheckInputSchema,
+  McpMarkAllNotificationsReadInputSchema,
+  McpMarkNotificationReadInputSchema,
   McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
@@ -48,6 +51,7 @@ import {
   McpUpdateCommentInputSchema,
   McpUpdateFeatureSpecSectionInputSchema,
   McpUpdateFolderInputSchema,
+  McpUpdateMyCapacityInputSchema,
   McpUpdateProductBriefInputSchema,
   McpUpdateRequirementInputSchema,
   McpUpdateRequirementTestCaseInputSchema,
@@ -67,8 +71,10 @@ import {
   type FeatureSpec,
   type FeatureSpecQuestion,
   type Folder,
+  type InAppNotification,
   type McpBulkCorrectTaskRequirementsResult,
   type McpCompleteQaReviewResult,
+  type McpMarkAllNotificationsReadResult,
   type McpQaDocumentMutationResult,
   type McpUpdateTestCaseVersionAcResult,
   type ProductBrief,
@@ -87,17 +93,21 @@ import {
   type TestResultEvidenceLink,
   type TestRun,
   type TriageBugInput,
+  type UserCapacity,
+  type UserTimeOff,
 } from '@qlick/contracts';
 import { TaskModel } from '../../db/models/index.js';
 import { assertCanCreateQaDocument, assertCanManageProductBrief } from '../../policies/qaDocumentPolicy.js';
 import { assertCanManageTaskLinks } from '../../policies/taskLinkPolicy.js';
 import { isPlanner } from '../../policies/shared.js';
 import { bugService } from '../bugs/bugService.js';
+import { addTimeOff, updatePersonalCapacity } from '../capacity/internal/personalCapacity.js';
 import { featureReadinessService } from '../featureReadiness/featureReadinessService.js';
 import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
 import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
 import { featureSpecService } from '../featureSpecs/featureSpecService.js';
 import { folderService } from '../folders/folderService.js';
+import { notificationService } from '../notifications/notificationService.js';
 import { qaDocumentService } from '../qaDocuments/qaDocumentService.js';
 import { requirementService } from '../requirements/requirementService.js';
 import { openTaskBlocker, resolveTaskBlocker } from '../tasks/internal/taskBlockers.js';
@@ -109,6 +119,7 @@ import { taskService } from '../tasks/taskService.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
 import { traceabilityService } from '../traceability/traceabilityService.js';
 import {
+  assertHasNonSupportActiveMembership,
   assertTaskReadable,
   assertWorkspaceActive,
   buildMcpAuditMetadata,
@@ -1126,4 +1137,43 @@ export async function updateTestCaseVersionAcMcp(
       auditMetadata: buildMcpAuditMetadata(options),
     });
   return { acceptanceCriterionMappings };
+}
+
+export async function updateMyCapacityMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<UserCapacity> {
+  const input = parseOrBadRequest(McpUpdateMyCapacityInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  return updatePersonalCapacity(actorId, actorId, input);
+}
+
+export async function addMyTimeOffMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<UserTimeOff> {
+  const input = parseOrBadRequest(McpAddMyTimeOffInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  return addTimeOff(actorId, actorId, input);
+}
+
+export async function markNotificationReadMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<InAppNotification> {
+  const input = parseOrBadRequest(McpMarkNotificationReadInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  return notificationService.markAsRead(actorId, input.notificationId);
+}
+
+export async function markAllNotificationsReadMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<McpMarkAllNotificationsReadResult> {
+  const input = parseOrBadRequest(McpMarkAllNotificationsReadInputSchema, rawInput);
+  await assertHasNonSupportActiveMembership(actorId);
+  if (input.workspaceId) {
+    await assertWorkspaceActive(input.workspaceId, actorId);
+  }
+  return notificationService.markAllAsRead(actorId, input.workspaceId);
 }

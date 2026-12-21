@@ -7,23 +7,35 @@ import {
   McpGetBugRetestHistoryInputSchema,
   McpGetBugTriageOptionsInputSchema,
   McpGetDeliveryTraceInputSchema,
+  McpGetEffortBaselineInputSchema,
   McpGetFeatureHandoffsInputSchema,
   McpGetFeatureReadinessInputSchema,
+  McpGetLeaderBlockersInputSchema,
+  McpGetLeaderFeatureInputSchema,
+  McpGetLeaderFlowInputSchema,
   McpGetLeaderPipelineInputSchema,
+  McpGetLeaderQualityBoardInputSchema,
+  McpGetLeaderTeamReportInputSchema,
   McpGetLeaderTimelineInputSchema,
+  McpGetLeaderWorkloadInputSchema,
+  McpGetMyCapacityInputSchema,
   McpGetMyWorkReportInputSchema,
   McpGetProductBriefInputSchema,
+  McpGetQaAssuranceRolloutInputSchema,
   McpGetQaDocumentInputSchema,
   McpGetRequirementInputSchema,
   McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseActivityInputSchema,
   McpGetTestCaseVersionAcInputSchema,
+  McpGetWorkCalendarInputSchema,
+  McpGetWorkspaceInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
   McpListAcceptanceCriteriaInputSchema,
   McpListBugActivityInputSchema,
   McpListBugsInputSchema,
   McpListFeatureSpecsInputSchema,
   McpListMyBugsInputSchema,
+  McpListNotificationsInputSchema,
   McpListQaDocumentsInputSchema,
   McpListQaTestCyclesInputSchema,
   McpListReadinessFindingsInputSchema,
@@ -31,9 +43,11 @@ import {
   McpListRequirementsInputSchema,
   McpListSpecQuestionsInputSchema,
   McpListSubtasksInputSchema,
+  McpListTaskAttachmentsInputSchema,
   McpListTaskLinksInputSchema,
   McpListTasksInputSchema,
   McpListTestCaseVersionsInputSchema,
+  McpListWorkspaceActivitiesInputSchema,
   McpValidateTestScopeInputSchema,
 } from './mcpRead.js';
 
@@ -358,5 +372,68 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       }).success,
       false,
     );
+  });
+
+  test('P15 Leader Hub, Workspace Operational & Personal read schemas enforce strict inputs', () => {
+    const wsId = '00000000-0000-4000-8000-000000000001';
+    const refId = '00000000-0000-4000-8000-000000000002';
+
+    assert.equal(
+      McpGetLeaderFlowInputSchema.safeParse({ workspaceIds: [wsId], timeframe: 'quarter' })
+        .success,
+      true,
+    );
+    assert.equal(
+      McpGetLeaderQualityBoardInputSchema.safeParse({ workspaceIds: ['bad'] }).success,
+      false,
+    );
+    assert.equal(McpGetLeaderWorkloadInputSchema.safeParse({ weeks: 8 }).success, true);
+    assert.equal(McpGetLeaderWorkloadInputSchema.safeParse({ weeks: 6 }).success, false);
+    assert.equal(McpGetLeaderBlockersInputSchema.safeParse({}).success, true);
+    assert.equal(McpGetLeaderFeatureInputSchema.safeParse({ featureId: refId }).success, true);
+    assert.equal(
+      McpGetLeaderTeamReportInputSchema.safeParse({
+        period: 'monthly',
+        date: '2026-12-01',
+      }).success,
+      true,
+    );
+    assert.equal(McpGetEffortBaselineInputSchema.safeParse({ workspaceId: wsId }).success, true);
+    assert.equal(McpGetWorkspaceInputSchema.safeParse({ workspaceId: wsId }).success, true);
+    assert.equal(
+      McpListWorkspaceActivitiesInputSchema.safeParse({
+        workspaceId: wsId,
+        entityType: 'task',
+        startDate: '2026-12-01',
+        endDate: '2026-12-10',
+        page: 1,
+        limit: 20,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpListWorkspaceActivitiesInputSchema.safeParse({
+        workspaceId: wsId,
+        startDate: '2026-12-10',
+        endDate: '2026-12-01',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpGetQaAssuranceRolloutInputSchema.safeParse({ workspaceId: wsId }).success,
+      true,
+    );
+    assert.equal(McpGetWorkCalendarInputSchema.safeParse({ workspaceId: wsId }).success, true);
+    assert.equal(
+      McpListTaskAttachmentsInputSchema.safeParse({ workspaceId: wsId, taskId: refId }).success,
+      true,
+    );
+    assert.equal(McpGetMyCapacityInputSchema.safeParse({}).success, true);
+    assert.equal(McpGetMyCapacityInputSchema.safeParse({ userId: refId }).success, false);
+    assert.equal(
+      McpListNotificationsInputSchema.safeParse({ unreadOnly: true, limit: 10 }).success,
+      true,
+    );
+    assert.equal(McpListNotificationsInputSchema.safeParse({ limit: 101 }).success, false);
   });
 });

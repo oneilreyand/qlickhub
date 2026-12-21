@@ -911,10 +911,10 @@ describe('MCP P11 Bug Read & Edit Pack PostgreSQL integration (REQ-11, AUTH-013,
     assert.ok(!devMap.has('get_bug_triage_options'));
     assert.ok(devMap.has('update_bug'));
 
-    assert.equal(ownerMap.size, 90);
-    assert.equal(poMap.size, 77);
-    assert.equal(devMap.size, 51);
-    assert.equal(qaMap.size, 78);
+    assert.equal(ownerMap.size, 108);
+    assert.equal(poMap.size, 89);
+    assert.equal(devMap.size, 63);
+    assert.equal(qaMap.size, 90);
     assert.equal(supportMap.size, 3);
 
     for (const readName of P11_READ_TOOLS) {

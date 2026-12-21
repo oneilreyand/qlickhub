@@ -9,10 +9,15 @@ import {
   BugStatusSchema,
   DeliveryAreaSchema,
   LEADER_PIPELINE_WEEKS,
+  LEADER_TEAM_REPORT_PERIODS,
+  LEADER_WORKLOAD_WEEK_COUNTS,
+  LeaderMetricsTimeframeSchema,
+  NotificationTypeSchema,
   TaskDatePresetSchema,
   TaskPrioritySchema,
   TaskStatusSchema,
   WORK_PUNCTUALITIES,
+  WorkspaceActivityEntityTypeSchema,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
 import {
@@ -22,15 +27,24 @@ import {
   getBugTriageOptionsMcp,
   getDeliveryTraceMcp,
   getDeveloperReadinessMcp,
+  getEffortBaselineMcp,
   getFeatureHandoffsMcp,
   getFeatureMcp,
   getFeatureReadinessMcp,
+  getLeaderBlockersMcp,
   getLeaderDigestMcp,
+  getLeaderFeatureMcp,
+  getLeaderFlowMcp,
   getLeaderPipelineMcp,
+  getLeaderQualityBoardMcp,
   getLeaderQualityMcp,
+  getLeaderTeamReportMcp,
   getLeaderTimelineMcp,
+  getLeaderWorkloadMcp,
+  getMyCapacityMcp,
   getMyWorkReportMcp,
   getProductBriefMcp,
+  getQaAssuranceRolloutMcp,
   getQaDocumentMcp,
   getQaWorkflowSummaryMcp,
   getRequirementMcp,
@@ -41,6 +55,8 @@ import {
   getTestCaseActivityMcp,
   getTestCaseMcp,
   getTestCaseVersionAcMcp,
+  getWorkCalendarMcp,
+  getWorkspaceMcp,
   getWorkspaceTraceabilityMcp,
   listAcceptanceCriteriaMcp,
   listBlockersMcp,
@@ -49,6 +65,7 @@ import {
   listCommentsMcp,
   listFeatureSpecsMcp,
   listMyBugsMcp,
+  listNotificationsMcp,
   listQaDocumentsMcp,
   listQaTestCyclesMcp,
   listReadinessFindingsMcp,
@@ -56,12 +73,14 @@ import {
   listRequirementsMcp,
   listSpecQuestionsMcp,
   listSubtasksMcp,
+  listTaskAttachmentsMcp,
   listTaskLinksMcp,
   listTaskRelationsMcp,
   listTasksMcp,
   listTestCasesMcp,
   listTestCaseVersionsMcp,
   listTestRunsMcp,
+  listWorkspaceActivitiesMcp,
   validateTestScopeMcp,
 } from './mcpReadService.js';
 
@@ -90,6 +109,15 @@ const WORKSPACE_AND_TASK_SCHEMA: JsonSchema = {
     taskId: UUID_PROP('Feature or Subtask id'),
   },
   required: ['workspaceId', 'taskId'],
+  additionalProperties: false,
+};
+
+const WORKSPACE_ONLY_SCHEMA: JsonSchema = {
+  type: 'object',
+  properties: {
+    workspaceId: UUID_PROP('Target Workspace id'),
+  },
+  required: ['workspaceId'],
   additionalProperties: false,
 };
 
@@ -677,6 +705,104 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
     },
     run: listRequirementTestCasesMcp,
   },
+  {
+    name: 'get_effort_baseline',
+    title: 'Get Workspace Effort Baseline',
+    description:
+      'Return median working days and sample counts per effort size over the last 90 days in a Workspace.',
+    schema: WORKSPACE_ONLY_SCHEMA,
+    run: getEffortBaselineMcp,
+  },
+  {
+    name: 'get_workspace',
+    title: 'Get Workspace Details',
+    description:
+      'Read metadata, settings, allowQaTaskCreation flag, archive state, and caller role for one Workspace.',
+    schema: WORKSPACE_ONLY_SCHEMA,
+    run: getWorkspaceMcp,
+  },
+  {
+    name: 'list_workspace_activities',
+    title: 'List Workspace Activities',
+    description:
+      'Read the paginated Workspace audit activity feed across tasks, bugs, test cases, folders, and memberships.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        entityType: {
+          type: 'string',
+          enum: [...WorkspaceActivityEntityTypeSchema.options],
+          description: 'Optional activity entity type filter',
+        },
+        actorId: UUID_PROP('Optional actor user id filter'),
+        startDate: { type: 'string', description: 'Optional start date (YYYY-MM-DD)' },
+        endDate: { type: 'string', description: 'Optional end date (YYYY-MM-DD)' },
+        page: { type: 'integer', minimum: 1, description: 'Page number (default 1)' },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 50)' },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listWorkspaceActivitiesMcp,
+  },
+  {
+    name: 'get_qa_assurance_rollout',
+    title: 'Get QA Assurance Rollout Settings',
+    description: 'Read current Workspace QA assurance enforcement rollout mode.',
+    schema: WORKSPACE_ONLY_SCHEMA,
+    run: getQaAssuranceRolloutMcp,
+  },
+  {
+    name: 'get_work_calendar',
+    title: 'Get Workspace Work Calendar',
+    description:
+      'Read Workspace timezone, working days, default weekly capacity points, and holidays.',
+    schema: WORKSPACE_ONLY_SCHEMA,
+    run: getWorkCalendarMcp,
+  },
+  {
+    name: 'list_task_attachments',
+    title: 'List Task Attachment Metadata',
+    description:
+      'List attachment metadata (without binary download) for one Feature or Subtask (enforces ADR-043 / AUTH-013).',
+    schema: WORKSPACE_AND_TASK_SCHEMA,
+    run: listTaskAttachmentsMcp,
+  },
+  {
+    name: 'get_my_capacity',
+    title: 'My Weekly Capacity & Time Off',
+    description:
+      'Read the signed-in caller personal weekly effort capacity and upcoming time off ranges (own account only).',
+    schema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+    run: getMyCapacityMcp,
+  },
+  {
+    name: 'list_notifications',
+    title: 'List My Notifications',
+    description:
+      'List in-app notifications, unread counts, and filters for the signed-in user.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Optional Workspace id filter'),
+        unreadOnly: { type: 'boolean', description: 'Filter unread notifications only' },
+        type: {
+          type: 'string',
+          enum: [...NotificationTypeSchema.options],
+          description: 'Optional notification type filter',
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Page size (default 20)' },
+        offset: { type: 'integer', minimum: 0, description: 'Offset (default 0)' },
+      },
+      additionalProperties: false,
+    },
+    run: listNotificationsMcp,
+  },
 ];
 
 const BUG_TRIAGE_READ_TOOLS: readonly ReadToolSpec[] = [
@@ -963,6 +1089,115 @@ const LEADER_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: getLeaderDigestMcp,
+  },
+  {
+    name: 'get_leader_flow',
+    title: 'Get Leader Flow Metrics',
+    description:
+      'Return lead time, cycle time, stage durations, throughput, and on-time completion metrics for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        timeframe: {
+          type: 'string',
+          enum: [...LeaderMetricsTimeframeSchema.options],
+          description: 'Rolling window (default month)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderFlowMcp,
+  },
+  {
+    name: 'get_leader_quality_board',
+    title: 'Get Leader Quality Board',
+    description:
+      'Return staging/production bug counts, defect escape rate, reopen rate, and first-pass rate across Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        timeframe: {
+          type: 'string',
+          enum: [...LeaderMetricsTimeframeSchema.options],
+          description: 'Rolling window (default month)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderQualityBoardMcp,
+  },
+  {
+    name: 'get_leader_workload',
+    title: 'Get Leader Team Workload',
+    description:
+      'Return multi-week member effort load percentages, unmeasured subtasks, and redacted cross-Workspace counts for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        weeks: {
+          type: 'integer',
+          enum: [...LEADER_WORKLOAD_WEEK_COUNTS],
+          description: 'Number of weeks starting from current week (4 or 8; default 4)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderWorkloadMcp,
+  },
+  {
+    name: 'get_leader_blockers',
+    title: 'Get Leader Blocker Board',
+    description:
+      'Return open blockers, resolution statistics, and 30-day category patterns across Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderBlockersMcp,
+  },
+  {
+    name: 'get_leader_feature',
+    title: 'Get Leader Feature Detail',
+    description:
+      'Return pipeline stages, health reasons, open blockers, and subtask notes for one Feature in an Owner/Admin Workspace (AUTH-011 fail-closed).',
+    schema: {
+      type: 'object',
+      properties: {
+        featureId: UUID_PROP('Feature task id'),
+      },
+      required: ['featureId'],
+      additionalProperties: false,
+    },
+    run: getLeaderFeatureMcp,
+  },
+  {
+    name: 'get_leader_team_report',
+    title: 'Get Leader Team Report',
+    description:
+      'Return structured weekly or monthly team delivery report (releases, done subtasks, blocked features, critical/high bugs, next-week load) for Owner/Admin Workspaces.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceIds: WORKSPACE_IDS_PROP,
+        period: {
+          type: 'string',
+          enum: [...LEADER_TEAM_REPORT_PERIODS],
+          description: 'Report period cadence (default weekly)',
+        },
+        date: {
+          type: 'string',
+          description: 'Optional target day inside the period (YYYY-MM-DD; defaults to today)',
+        },
+      },
+      additionalProperties: false,
+    },
+    run: getLeaderTeamReportMcp,
   },
 ];
 

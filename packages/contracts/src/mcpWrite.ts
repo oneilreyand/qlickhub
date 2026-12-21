@@ -43,7 +43,10 @@ import {
   MoveFolderSchema,
   UpdateFolderSchema,
 } from './folder.js';
+import { UserCapacitySchema, UserTimeOffSchema, UpdateUserCapacitySchema } from './capacity.js';
 import type { McpRoleCapabilities } from './mcpRead.js';
+import { InAppNotificationSchema, MarkAllNotificationsReadSchema } from './notification.js';
+import { IsoDateSchema } from './workCalendar.js';
 import {
   ProductBriefAcceptanceCriterionInputSchema,
   ProductBriefSchema,
@@ -1009,6 +1012,64 @@ export const MCP_P14_TOOL_VISIBILITY: ReadonlyArray<{
   isVisible: (caps: McpRoleCapabilities) => boolean;
 }> = [{ name: 'update_test_case_version_ac', isVisible: (c) => c.isQa }];
 
+/**
+ * Wave 2 P15 (`REQ-15`, `K4`, `K9 = a`, `AI-021`): caller-owned personal capacity & notifications
+ * only (`no userId param`, active non-support roles).
+ */
+export const McpUpdateMyCapacityInputSchema = UpdateUserCapacitySchema.strict();
+export type McpUpdateMyCapacityInput = z.infer<typeof McpUpdateMyCapacityInputSchema>;
+export const McpUpdateMyCapacityResultSchema = UserCapacitySchema;
+
+export const McpAddMyTimeOffInputSchema = z
+  .object({
+    startDate: IsoDateSchema,
+    endDate: IsoDateSchema,
+  })
+  .strict()
+  .refine((value) => value.endDate >= value.startDate, {
+    message: 'Tanggal selesai tidak boleh sebelum tanggal mulai',
+    path: ['endDate'],
+  })
+  .refine(
+    (value) =>
+      (Date.parse(`${value.endDate}T00:00:00Z`) - Date.parse(`${value.startDate}T00:00:00Z`)) /
+        86_400_000 <
+      366,
+    { message: 'Cuti maksimal 366 hari per rentang', path: ['endDate'] },
+  );
+export type McpAddMyTimeOffInput = z.infer<typeof McpAddMyTimeOffInputSchema>;
+export const McpAddMyTimeOffResultSchema = UserTimeOffSchema;
+
+export const McpMarkNotificationReadInputSchema = z
+  .object({
+    notificationId: z.string().uuid('notificationId must be a valid UUID.'),
+  })
+  .strict();
+export type McpMarkNotificationReadInput = z.infer<typeof McpMarkNotificationReadInputSchema>;
+export const McpMarkNotificationReadResultSchema = InAppNotificationSchema;
+
+export const McpMarkAllNotificationsReadInputSchema = MarkAllNotificationsReadSchema.strict();
+export type McpMarkAllNotificationsReadInput = z.infer<
+  typeof McpMarkAllNotificationsReadInputSchema
+>;
+export const McpMarkAllNotificationsReadResultSchema = z.object({
+  success: z.boolean(),
+  updatedCount: z.number().int().nonnegative(),
+});
+export type McpMarkAllNotificationsReadResult = z.infer<
+  typeof McpMarkAllNotificationsReadResultSchema
+>;
+
+export const MCP_P15_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'update_my_capacity', isVisible: (c) => c.hasNonSupportActiveMembership },
+  { name: 'add_my_time_off', isVisible: (c) => c.hasNonSupportActiveMembership },
+  { name: 'mark_notification_read', isVisible: (c) => c.hasNonSupportActiveMembership },
+  { name: 'mark_all_notifications_read', isVisible: (c) => c.hasNonSupportActiveMembership },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
@@ -1018,6 +1079,7 @@ export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P13A_TOOL_VISIBILITY,
   ...MCP_P13B_TOOL_VISIBILITY,
   ...MCP_P14_TOOL_VISIBILITY,
+  ...MCP_P15_TOOL_VISIBILITY,
 ] as const;
 
 /**

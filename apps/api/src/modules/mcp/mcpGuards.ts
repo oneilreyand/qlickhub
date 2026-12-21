@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from 'express';
-import { TaskModel, WorkspaceModel } from '../../db/models/index.js';
+import { Op } from 'sequelize';
+import { TaskModel, WorkspaceMemberModel, WorkspaceModel } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { assertTaskAccessForActor } from '../tasks/internal/taskAccess.js';
 
@@ -72,4 +73,29 @@ export async function assertTaskReadable(workspaceId: string, taskId: string, ac
   }
   await assertTaskAccessForActor(workspaceId, task, actorId, membership.role);
   return { membership, task };
+}
+
+/**
+ * Verifies the caller holds at least one active non-`support` membership in a non-archived
+ * Workspace before serving user-scoped (`/me/*`, `/notifications`) MCP tools (`K4`).
+ */
+export async function assertHasNonSupportActiveMembership(actorId: string): Promise<void> {
+  const row = await WorkspaceMemberModel.findOne({
+    where: { userId: actorId, role: { [Op.ne]: 'support' } },
+    include: [
+      {
+        model: WorkspaceModel,
+        as: 'workspace',
+        where: { archivedAt: null },
+        attributes: ['id'],
+        required: true,
+      },
+    ],
+    attributes: ['id'],
+  });
+  if (!row) {
+    throw new Error(
+      'FORBIDDEN: Requires an active non-support membership in a non-archived Workspace.',
+    );
+  }
 }
