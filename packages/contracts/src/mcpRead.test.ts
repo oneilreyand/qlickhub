@@ -27,6 +27,7 @@ import {
   McpGetTaskTestExecutionsInputSchema,
   McpGetTestCaseActivityInputSchema,
   McpGetTestCaseVersionAcInputSchema,
+  McpGetTicketInputSchema,
   McpGetWorkCalendarInputSchema,
   McpGetWorkspaceInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
@@ -47,12 +48,13 @@ import {
   McpListTaskLinksInputSchema,
   McpListTasksInputSchema,
   McpListTestCaseVersionsInputSchema,
+  McpListTicketsInputSchema,
   McpListWorkspaceActivitiesInputSchema,
   McpValidateTestScopeInputSchema,
 } from './mcpRead.js';
 
 describe('MCP P7 read contracts & K4 capability derivation', () => {
-  test('deriveMcpRoleCapabilities unions active non-archived roles and excludes archived or support-only', () => {
+  test('deriveMcpRoleCapabilities unions active non-archived roles and grants support tickets only to authorized roles', () => {
     assert.deepEqual(deriveMcpRoleCapabilities([]), {
       hasNonSupportActiveMembership: false,
       hasOnlySupportMembership: false,
@@ -60,6 +62,8 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       isDeveloper: false,
       isQa: false,
       isLeader: false,
+      canReadSupportTickets: false,
+      canLinkTicketBugs: false,
     });
 
     // Archived memberships never unlock tools
@@ -67,6 +71,7 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       deriveMcpRoleCapabilities([
         { role: 'owner', archived: true },
         { role: 'qa', archived: true },
+        { role: 'support', archived: true },
         { role: 'dev', archived: false },
       ]),
       {
@@ -76,6 +81,8 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
         isDeveloper: true,
         isQa: false,
         isLeader: false,
+        canReadSupportTickets: false,
+        canLinkTicketBugs: false,
       },
     );
 
@@ -92,10 +99,12 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
         isDeveloper: false,
         isQa: true,
         isLeader: false,
+        canReadSupportTickets: true,
+        canLinkTicketBugs: true,
       },
     );
 
-    // Owner/Admin unlocks both Planner and Leader
+    // Owner/Admin unlocks Planner, Leader, and Ticket read + bug link
     assert.deepEqual(deriveMcpRoleCapabilities([{ role: 'admin', archived: false }]), {
       hasNonSupportActiveMembership: true,
       hasOnlySupportMembership: false,
@@ -103,9 +112,23 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       isDeveloper: false,
       isQa: false,
       isLeader: true,
+      canReadSupportTickets: true,
+      canLinkTicketBugs: true,
     });
 
-    // Support-only users do not receive task-domain capabilities
+    // PO alone never sees ticket tools (ADR-049)
+    assert.deepEqual(deriveMcpRoleCapabilities([{ role: 'po', archived: false }]), {
+      hasNonSupportActiveMembership: true,
+      hasOnlySupportMembership: false,
+      isPlanner: true,
+      isDeveloper: false,
+      isQa: false,
+      isLeader: false,
+      canReadSupportTickets: false,
+      canLinkTicketBugs: false,
+    });
+
+    // Support-only users receive ONLY ticket read capability (not non-ticket tools or bug linking)
     assert.deepEqual(deriveMcpRoleCapabilities([{ role: 'support', archived: false }]), {
       hasNonSupportActiveMembership: false,
       hasOnlySupportMembership: true,
@@ -113,6 +136,8 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       isDeveloper: false,
       isQa: false,
       isLeader: false,
+      canReadSupportTickets: true,
+      canLinkTicketBugs: false,
     });
   });
 
@@ -435,5 +460,26 @@ describe('MCP P7 read contracts & K4 capability derivation', () => {
       true,
     );
     assert.equal(McpListNotificationsInputSchema.safeParse({ limit: 101 }).success, false);
+
+    assert.equal(
+      McpListTicketsInputSchema.safeParse({
+        workspaceId: wsId,
+        view: 'all',
+        status: 'in_review',
+        severity: 'high',
+        channel: 'whatsapp',
+        q: 'login',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpListTicketsInputSchema.safeParse({ workspaceId: wsId, extra: true }).success,
+      false,
+    );
+    assert.equal(McpGetTicketInputSchema.safeParse({ workspaceId: wsId, number: 1 }).success, true);
+    assert.equal(
+      McpGetTicketInputSchema.safeParse({ workspaceId: wsId, number: 0 }).success,
+      false,
+    );
   });
 });

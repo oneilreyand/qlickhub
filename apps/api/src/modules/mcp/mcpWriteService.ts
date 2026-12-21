@@ -5,6 +5,7 @@ import {
   McpAddQaDocumentVersionInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
+  McpAddTicketNoteInputSchema,
   McpAnswerSpecQuestionInputSchema,
   McpApplyFeatureSpecInputSchema,
   McpArchiveFolderInputSchema,
@@ -13,6 +14,7 @@ import {
   McpClarifyReadinessFindingInputSchema,
   McpCompleteQaReviewInputSchema,
   McpCompleteTaskInputSchema,
+  McpConvertTicketToBugInputSchema,
   McpCreateAcceptanceCriterionInputSchema,
   McpCreateBugInputSchema,
   McpCreateFeatureSpecInputSchema,
@@ -26,6 +28,8 @@ import {
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
+  McpCreateTicketInputSchema,
+  McpLinkTicketBugInputSchema,
   McpMarkAcceptanceCheckInputSchema,
   McpMarkAllNotificationsReadInputSchema,
   McpMarkNotificationReadInputSchema,
@@ -60,6 +64,7 @@ import {
   McpUpdateTaskLinkInputSchema,
   McpUpdateTestCaseInputSchema,
   McpUpdateTestCaseVersionAcInputSchema,
+  McpUpdateTicketStatusInputSchema,
   type AcceptanceCriterion,
   type ApplyFeatureSpecResponse,
   type BugEvidenceLink,
@@ -92,9 +97,11 @@ import {
   type TestCase,
   type TestResultEvidenceLink,
   type TestRun,
+  type TicketDetail,
   type TriageBugInput,
   type UserCapacity,
   type UserTimeOff,
+  type WorkspaceRole,
 } from '@qlick/contracts';
 import { TaskModel } from '../../db/models/index.js';
 import { assertCanCreateQaDocument, assertCanManageProductBrief } from '../../policies/qaDocumentPolicy.js';
@@ -117,6 +124,7 @@ import { taskDiscussionService } from '../tasks/taskDiscussionService.js';
 import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { ticketService } from '../tickets/ticketService.js';
 import { traceabilityService } from '../traceability/traceabilityService.js';
 import {
   assertHasNonSupportActiveMembership,
@@ -1176,4 +1184,119 @@ export async function markAllNotificationsReadMcp(
     await assertWorkspaceActive(input.workspaceId, actorId);
   }
   return notificationService.markAllAsRead(actorId, input.workspaceId);
+}
+
+const TICKET_WRITE_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'qa', 'support'];
+const TICKET_BUG_LINK_ROLES: readonly WorkspaceRole[] = ['owner', 'admin', 'qa'];
+
+export async function createTicketMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpCreateTicketInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowSupport: true,
+    allowedRoles: TICKET_WRITE_ROLES,
+  });
+  return ticketService.createTicket(
+    actorId,
+    input.workspaceId,
+    {
+      title: input.title,
+      description: input.description,
+      severity: input.severity,
+      channel: input.channel,
+      receivedAt: input.reportedAt ?? new Date().toISOString(),
+      reporterName: input.reporterName,
+      customerRef: input.customerRef,
+    },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function updateTicketStatusMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpUpdateTicketStatusInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowSupport: true,
+    allowedRoles: TICKET_WRITE_ROLES,
+  });
+  return ticketService.changeStatus(
+    actorId,
+    input.workspaceId,
+    input.number,
+    {
+      status: input.status,
+      closeReason: input.closeReason,
+    },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function convertTicketToBugMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpConvertTicketToBugInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowedRoles: TICKET_BUG_LINK_ROLES,
+  });
+  return ticketService.toBug(
+    actorId,
+    input.workspaceId,
+    input.number,
+    {
+      featureTaskId: input.featureTaskId,
+      useProductionFixes: input.useProductionFixes,
+      requirementId: input.requirementId,
+      severity: input.severity,
+      scope: input.scope,
+      assigneeId: input.assigneeId,
+      title: input.title,
+      reproductionDetails: input.reproductionDetails,
+    },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function linkTicketBugMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpLinkTicketBugInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowedRoles: TICKET_BUG_LINK_ROLES,
+  });
+  return ticketService.linkBug(
+    actorId,
+    input.workspaceId,
+    input.number,
+    { bugId: input.bugId },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
+}
+
+export async function addTicketNoteMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpAddTicketNoteInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowSupport: true,
+    allowedRoles: TICKET_WRITE_ROLES,
+  });
+  return ticketService.addNote(
+    actorId,
+    input.workspaceId,
+    input.number,
+    { kind: input.kind, body: input.body },
+    { auditMetadata: buildMcpAuditMetadata(options) },
+  );
 }

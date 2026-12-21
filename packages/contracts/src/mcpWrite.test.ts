@@ -10,6 +10,7 @@ import {
   MCP_P13B_TOOL_VISIBILITY,
   MCP_P14_TOOL_VISIBILITY,
   MCP_P15_TOOL_VISIBILITY,
+  MCP_P16_TOOL_VISIBILITY,
   MCP_WRITE_TOOL_VISIBILITY,
   McpAddBugEvidenceLinkInputSchema,
   McpAddCommentInputSchema,
@@ -17,6 +18,7 @@ import {
   McpAddQaDocumentVersionInputSchema,
   McpAddTaskLinkInputSchema,
   McpAddTestEvidenceLinkInputSchema,
+  McpAddTicketNoteInputSchema,
   McpAnswerSpecQuestionInputSchema,
   McpApplyFeatureSpecInputSchema,
   McpArchiveFolderInputSchema,
@@ -25,6 +27,7 @@ import {
   McpClarifyReadinessFindingInputSchema,
   McpCompleteQaReviewInputSchema,
   McpCompleteTaskInputSchema,
+  McpConvertTicketToBugInputSchema,
   McpCreateAcceptanceCriterionInputSchema,
   McpCreateBugInputSchema,
   McpCreateFeatureSpecInputSchema,
@@ -38,6 +41,8 @@ import {
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
   McpCreateTestCaseInputSchema,
+  McpCreateTicketInputSchema,
+  McpLinkTicketBugInputSchema,
   McpMarkAcceptanceCheckInputSchema,
   McpMarkAllNotificationsReadInputSchema,
   McpMarkNotificationReadInputSchema,
@@ -73,6 +78,7 @@ import {
   MCP_KPI_DATA_TOOL_VISIBILITY,
   McpUpdateTestCaseInputSchema,
   McpUpdateTestCaseVersionAcInputSchema,
+  McpUpdateTicketStatusInputSchema,
   findAgentForbiddenInputFields,
 } from './index.js';
 
@@ -440,7 +446,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -661,7 +667,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
 
     assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
     assert.equal(
       MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
       true,
@@ -893,7 +899,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const archivedCaps = deriveMcpRoleCapabilities([{ role: 'owner', archived: true }]);
 
     assert.equal(MCP_P15_TOOL_VISIBILITY.length, 4);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 61);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
     for (const caps of [ownerCaps, poCaps, devCaps, qaCaps]) {
       assert.equal(
         MCP_P15_TOOL_VISIBILITY.every((entry) => entry.isVisible(caps)),
@@ -942,6 +948,125 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     assert.equal(
       McpMarkAllNotificationsReadInputSchema.safeParse({ extra: true }).success,
       false,
+    );
+  });
+
+  test('P16 ticket write schemas enforce K4 visibility (ADR-049), AI-021 reportedAt, and domain refinements', () => {
+    const ownerCaps = deriveMcpRoleCapabilities([{ role: 'owner' }]);
+    const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
+    const supportCaps = deriveMcpRoleCapabilities([{ role: 'support' }]);
+    const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
+    const devCaps = deriveMcpRoleCapabilities([{ role: 'dev' }]);
+    const archivedSupportCaps = deriveMcpRoleCapabilities([{ role: 'support', archived: true }]);
+
+    assert.equal(MCP_P16_TOOL_VISIBILITY.length, 5);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 66);
+
+    const namesFor = (caps: ReturnType<typeof deriveMcpRoleCapabilities>) =>
+      MCP_P16_TOOL_VISIBILITY.filter((entry) => entry.isVisible(caps)).map((entry) => entry.name);
+
+    assert.deepEqual(namesFor(ownerCaps), [
+      'create_ticket',
+      'update_ticket_status',
+      'add_ticket_note',
+      'convert_ticket_to_bug',
+      'link_ticket_bug',
+    ]);
+    assert.deepEqual(namesFor(qaCaps), namesFor(ownerCaps));
+    assert.deepEqual(namesFor(supportCaps), [
+      'create_ticket',
+      'update_ticket_status',
+      'add_ticket_note',
+    ]);
+    assert.deepEqual(namesFor(poCaps), []);
+    assert.deepEqual(namesFor(devCaps), []);
+    assert.deepEqual(namesFor(archivedSupportCaps), []);
+
+    assert.deepEqual(
+      findAgentForbiddenInputFields(Object.keys(McpCreateTicketInputSchema.shape)),
+      [],
+    );
+    assert.equal(
+      McpCreateTicketInputSchema.safeParse({
+        workspaceId: UUID_1,
+        title: 'Checkout gagal',
+        description: 'Error 500 saat bayar',
+        severity: 'high',
+        channel: 'whatsapp',
+        reportedAt: ISO_TS,
+        reporterName: 'Budi',
+        customerRef: 'CUS-100',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpCreateTicketInputSchema.safeParse({
+        workspaceId: UUID_1,
+        title: 'Checkout gagal',
+        description: 'Error 500 saat bayar',
+        severity: 'high',
+        channel: 'whatsapp',
+        receivedAt: ISO_TS,
+        reporterName: 'Budi',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateTicketStatusInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        status: 'closed',
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpUpdateTicketStatusInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        status: 'closed',
+        closeReason: 'Duplikat',
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpConvertTicketToBugInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        featureTaskId: UUID_2,
+        useProductionFixes: true,
+        severity: 'high',
+        scope: 'in_scope',
+        assigneeId: UUID_3,
+      }).success,
+      false,
+    );
+    assert.equal(
+      McpConvertTicketToBugInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        useProductionFixes: true,
+        severity: 'high',
+        scope: 'in_scope',
+        assigneeId: UUID_3,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpLinkTicketBugInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        bugId: UUID_2,
+      }).success,
+      true,
+    );
+    assert.equal(
+      McpAddTicketNoteInputSchema.safeParse({
+        workspaceId: UUID_1,
+        number: 1,
+        kind: 'note',
+        body: 'Sedang dicek CS',
+      }).success,
+      true,
     );
   });
 });

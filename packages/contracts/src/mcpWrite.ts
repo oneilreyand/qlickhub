@@ -109,6 +109,12 @@ import {
   hasTestCaseUpdateField,
 } from './testManagement.js';
 import {
+  TicketChannelSchema,
+  TicketDetailSchema,
+  TicketNoteKindSchema,
+  TicketStatusSchema,
+} from './ticket.js';
+import {
   RequirementTestCaseSchema,
   TestCaseStatusSchema,
   TestCaseTypeSchema,
@@ -1070,6 +1076,94 @@ export const MCP_P15_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'mark_all_notifications_read', isVisible: (c) => c.hasNonSupportActiveMembership },
 ];
 
+/**
+ * Wave 2 P16 (`REQ-16`, `K4`, `ADR-049`, `ADR-052`, `AI-021`): USER-TICKETS write tools.
+ * Uses `reportedAt` (optional, server defaults to now) mapped to REST `receivedAt` so
+ * `MCP_AGENT_FORBIDDEN_INPUT_FIELDS` (`receivedAt` for PRD dates) stays intact (`Opsi 1`).
+ */
+export const McpCreateTicketInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    title: z.string().trim().min(1).max(255),
+    description: z.string().trim().min(1).max(20000),
+    severity: BugSeveritySchema,
+    channel: TicketChannelSchema,
+    reportedAt: z.string().datetime().optional(),
+    reporterName: z.string().trim().min(1).max(255),
+    customerRef: z.string().trim().min(1).max(255).nullable().optional(),
+  })
+  .strict();
+export type McpCreateTicketInput = z.infer<typeof McpCreateTicketInputSchema>;
+export const McpCreateTicketResultSchema = TicketDetailSchema;
+
+export const McpUpdateTicketStatusInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    number: z.number().int().positive('number must be a positive integer.'),
+    status: TicketStatusSchema,
+    closeReason: z.string().trim().min(1).max(2000).optional(),
+  })
+  .strict()
+  .refine((input) => input.status !== 'closed' || Boolean(input.closeReason), {
+    message: 'A reason is required to close a ticket.',
+    path: ['closeReason'],
+  });
+export type McpUpdateTicketStatusInput = z.infer<typeof McpUpdateTicketStatusInputSchema>;
+export const McpUpdateTicketStatusResultSchema = TicketDetailSchema;
+
+export const McpConvertTicketToBugInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    number: z.number().int().positive('number must be a positive integer.'),
+    featureTaskId: z.string().uuid().optional(),
+    useProductionFixes: z.boolean().optional(),
+    requirementId: z.string().uuid().nullable().optional(),
+    severity: BugSeveritySchema,
+    scope: BugScopeSchema,
+    assigneeId: z.string().uuid(),
+    title: z.string().trim().min(1).max(255).optional(),
+    reproductionDetails: z.string().trim().min(1).max(20000).optional(),
+  })
+  .strict()
+  .refine((input) => Boolean(input.featureTaskId) !== Boolean(input.useProductionFixes), {
+    message: 'Choose a Feature or the production fixes Feature, not both.',
+    path: ['featureTaskId'],
+  });
+export type McpConvertTicketToBugInput = z.infer<typeof McpConvertTicketToBugInputSchema>;
+export const McpConvertTicketToBugResultSchema = TicketDetailSchema;
+
+export const McpLinkTicketBugInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    number: z.number().int().positive('number must be a positive integer.'),
+    bugId: z.string().uuid('bugId must be a valid UUID.'),
+  })
+  .strict();
+export type McpLinkTicketBugInput = z.infer<typeof McpLinkTicketBugInputSchema>;
+export const McpLinkTicketBugResultSchema = TicketDetailSchema;
+
+export const McpAddTicketNoteInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    number: z.number().int().positive('number must be a positive integer.'),
+    kind: TicketNoteKindSchema,
+    body: z.string().trim().min(1).max(5000),
+  })
+  .strict();
+export type McpAddTicketNoteInput = z.infer<typeof McpAddTicketNoteInputSchema>;
+export const McpAddTicketNoteResultSchema = TicketDetailSchema;
+
+export const MCP_P16_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'create_ticket', isVisible: (c) => c.canReadSupportTickets },
+  { name: 'update_ticket_status', isVisible: (c) => c.canReadSupportTickets },
+  { name: 'add_ticket_note', isVisible: (c) => c.canReadSupportTickets },
+  { name: 'convert_ticket_to_bug', isVisible: (c) => c.canLinkTicketBugs },
+  { name: 'link_ticket_bug', isVisible: (c) => c.canLinkTicketBugs },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
@@ -1080,6 +1174,7 @@ export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P13B_TOOL_VISIBILITY,
   ...MCP_P14_TOOL_VISIBILITY,
   ...MCP_P15_TOOL_VISIBILITY,
+  ...MCP_P16_TOOL_VISIBILITY,
 ] as const;
 
 /**

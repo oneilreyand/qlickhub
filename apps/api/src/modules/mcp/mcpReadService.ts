@@ -34,6 +34,7 @@ import {
   McpGetTestCaseActivityInputSchema,
   McpGetTestCaseInputSchema,
   McpGetTestCaseVersionAcInputSchema,
+  McpGetTicketInputSchema,
   McpGetWorkCalendarInputSchema,
   McpGetWorkspaceInputSchema,
   McpGetWorkspaceTraceabilityInputSchema,
@@ -59,6 +60,7 @@ import {
   McpListTestCasesInputSchema,
   McpListTestCaseVersionsInputSchema,
   McpListTestRunsInputSchema,
+  McpListTicketsInputSchema,
   McpListWorkspaceActivitiesInputSchema,
   McpValidateTestScopeInputSchema,
   type BugRetestHistory,
@@ -115,6 +117,8 @@ import {
   type TaskListResponse,
   type TaskTestExecutionWorkspace,
   type TestCase,
+  type TicketDetail,
+  type TicketListResponse,
   type UserCapacity,
   type WorkCalendar,
   type WorkspaceActivityListResponse,
@@ -151,6 +155,7 @@ import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
+import { ticketService } from '../tickets/ticketService.js';
 import { traceabilityService } from '../traceability/traceabilityService.js';
 import { featureHandoffService } from '../workQueue/featureHandoffService.js';
 import { getWorkCalendar } from '../workspaces/internal/workCalendar.js';
@@ -976,4 +981,23 @@ export async function listNotificationsMcp(
     limit: input.limit,
     offset: input.offset,
   });
+}
+
+export async function listTicketsMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<TicketListResponse> {
+  const input = parseOrBadRequest(McpListTicketsInputSchema, rawInput);
+  return ticketService.listTickets(actorId, input.workspaceId, {
+    view: input.view,
+    status: input.status,
+    severity: input.severity,
+    channel: input.channel,
+    q: input.q,
+  });
+}
+
+export async function getTicketMcp(actorId: string, rawInput: unknown): Promise<TicketDetail> {
+  const input = parseOrBadRequest(McpGetTicketInputSchema, rawInput);
+  return ticketService.getTicket(actorId, input.workspaceId, input.number);
 }

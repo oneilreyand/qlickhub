@@ -16,6 +16,8 @@ const ALL_ROLES: McpRoleCapabilities = {
   isDeveloper: true,
   isQa: true,
   isLeader: true,
+  canReadSupportTickets: true,
+  canLinkTicketBugs: true,
 };
 
 type StandardJsonSchema = {

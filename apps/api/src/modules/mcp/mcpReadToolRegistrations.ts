@@ -16,6 +16,8 @@ import {
   TaskDatePresetSchema,
   TaskPrioritySchema,
   TaskStatusSchema,
+  TicketChannelSchema,
+  TicketStatusSchema,
   WORK_PUNCTUALITIES,
   WorkspaceActivityEntityTypeSchema,
   type McpRoleCapabilities,
@@ -55,6 +57,7 @@ import {
   getTestCaseActivityMcp,
   getTestCaseMcp,
   getTestCaseVersionAcMcp,
+  getTicketMcp,
   getWorkCalendarMcp,
   getWorkspaceMcp,
   getWorkspaceTraceabilityMcp,
@@ -80,6 +83,7 @@ import {
   listTestCasesMcp,
   listTestCaseVersionsMcp,
   listTestRunsMcp,
+  listTicketsMcp,
   listWorkspaceActivitiesMcp,
   validateTestScopeMcp,
 } from './mcpReadService.js';
@@ -1201,6 +1205,69 @@ const LEADER_READ_TOOLS: readonly ReadToolSpec[] = [
   },
 ];
 
+const TICKET_READ_TOOLS: readonly ReadToolSpec[] = [
+  {
+    name: 'list_tickets',
+    title: 'List Support Tickets',
+    description:
+      'List end-user support tickets in a Workspace (Owner, Admin, QA, or Support only; Developers and PO are denied to keep reporter data scoped to USER-TICKETS, ADR-049).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Workspace id'),
+        view: {
+          type: 'string',
+          enum: ['open', 'all'],
+          description: 'Filter view (default open; oldest first when open without status filter)',
+        },
+        status: {
+          type: 'string',
+          enum: [...TicketStatusSchema.options],
+          description: 'Optional ticket status filter',
+        },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: 'Optional ticket severity filter',
+        },
+        channel: {
+          type: 'string',
+          enum: [...TicketChannelSchema.options],
+          description: 'Optional intake channel filter',
+        },
+        q: {
+          type: 'string',
+          maxLength: 200,
+          description: 'Optional search by title, reporter name, or ticket number',
+        },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listTicketsMcp,
+  },
+  {
+    name: 'get_ticket',
+    title: 'Get Support Ticket',
+    description:
+      'Return one end-user support ticket with append-only events, allowed next statuses, linked Bugs, and resolve-blocked reason (Owner, Admin, QA, or Support only; ADR-049).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Workspace id'),
+        number: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Sequential ticket number within the Workspace',
+        },
+      },
+      required: ['workspaceId', 'number'],
+      additionalProperties: false,
+    },
+    run: getTicketMcp,
+  },
+];
+
 function registerGroup(
   server: McpServer,
   userId: string,
@@ -1245,5 +1312,8 @@ export function registerMcpV2ReadTools(
   }
   if (capabilities.isLeader) {
     registerGroup(server, userId, guarded, LEADER_READ_TOOLS);
+  }
+  if (capabilities.canReadSupportTickets) {
+    registerGroup(server, userId, guarded, TICKET_READ_TOOLS);
   }
 }

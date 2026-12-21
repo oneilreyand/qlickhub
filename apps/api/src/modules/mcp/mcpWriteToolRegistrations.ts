@@ -35,6 +35,9 @@ import {
   TestCaseTypeSchema,
   TestCaseVersionAcceptanceCriterionMappingStatusSchema,
   TestResultStatusSchema,
+  TicketChannelSchema,
+  TicketNoteKindSchema,
+  TicketStatusSchema,
   type McpRoleCapabilities,
 } from '@qlick/contracts';
 import type { McpMutationOptions } from './mcpGuards.js';
@@ -45,6 +48,7 @@ import {
   addQaDocumentVersionMcp,
   addTaskLinkMcp,
   addTestEvidenceLinkMcp,
+  addTicketNoteMcp,
   answerSpecQuestionMcp,
   applyFeatureSpecMcp,
   archiveFolderMcp,
@@ -53,6 +57,7 @@ import {
   clarifyReadinessFindingMcp,
   completeQaReviewMcp,
   completeTaskMcp,
+  convertTicketToBugMcp,
   createAcceptanceCriterionMcp,
   createBugMcp,
   createFeatureSpecMcp,
@@ -66,6 +71,8 @@ import {
   createTaskMcp,
   createTaskRelationMcp,
   createTestCaseMcp,
+  createTicketMcp,
+  linkTicketBugMcp,
   markAcceptanceCheckMcp,
   markAllNotificationsReadMcp,
   markNotificationReadMcp,
@@ -100,6 +107,7 @@ import {
   updateTaskMcp,
   updateTestCaseMcp,
   updateTestCaseVersionAcMcp,
+  updateTicketStatusMcp,
 } from './mcpWriteService.js';
 
 type JsonSchema = Record<string, unknown>;
@@ -2102,6 +2110,196 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: markAllNotificationsReadMcp,
+  },
+  {
+    name: 'create_ticket',
+    title: 'Create Support Ticket',
+    description:
+      'Record a new end-user support ticket in an active Workspace (Owner, Admin, QA, or Support only; ADR-049). `reportedAt` is mapped to ticket intake `receivedAt` (defaults to current server time when omitted). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Ticket summary title' },
+        description: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 20000,
+          description: 'Detailed complaint or reproduction report',
+        },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: `Severity (${BUG_SEVERITY_KPI_LABELS.critical}/${BUG_SEVERITY_KPI_LABELS.high}/${BUG_SEVERITY_KPI_LABELS.medium}/${BUG_SEVERITY_KPI_LABELS.low})`,
+        },
+        channel: {
+          type: 'string',
+          enum: [...TicketChannelSchema.options],
+          description: 'Intake channel where the complaint arrived',
+        },
+        reportedAt: {
+          type: 'string',
+          description:
+            'Optional ISO-8601 datetime when the user report arrived (mapped to REST receivedAt; defaults to server now when omitted)',
+        },
+        reporterName: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 255,
+          description: 'End-user reporter name (restricted to Owner/Admin/QA/Support; ADR-049)',
+        },
+        customerRef: {
+          anyOf: [{ type: 'string', minLength: 1, maxLength: 255 }, { type: 'null' }],
+          description: 'Optional external customer or ticket reference identifier',
+        },
+      },
+      required: ['workspaceId', 'title', 'description', 'severity', 'channel', 'reporterName'],
+      additionalProperties: false,
+    },
+    run: createTicketMcp,
+  },
+  {
+    name: 'update_ticket_status',
+    title: 'Update Support Ticket Status',
+    description:
+      'Transition a support ticket status along the valid lifecycle (Owner, Admin, QA, or Support only; closing requires closeReason; resolving requires all linked Bugs verified). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        number: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Sequential ticket number within the Workspace',
+        },
+        status: {
+          type: 'string',
+          enum: [...TicketStatusSchema.options],
+          description: 'Target ticket lifecycle status',
+        },
+        closeReason: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 2000,
+          description: 'Required non-empty reason when moving status to closed',
+        },
+      },
+      required: ['workspaceId', 'number', 'status'],
+      additionalProperties: false,
+    },
+    run: updateTicketStatusMcp,
+  },
+  {
+    name: 'convert_ticket_to_bug',
+    title: 'Convert Support Ticket to Bug',
+    description:
+      'Create a production `user_ticket` Bug from an open support ticket and link both ways (Owner, Admin, or QA only; Support cannot open Bugs). Choose exactly one of featureTaskId or useProductionFixes=true. Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        number: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Sequential ticket number within the Workspace',
+        },
+        featureTaskId: UUID_PROP(
+          'Existing Feature task id (mutually exclusive with useProductionFixes=true)',
+        ),
+        useProductionFixes: {
+          type: 'boolean',
+          description:
+            'Use or auto-create the Workspace "Perbaikan production" Feature (mutually exclusive with featureTaskId)',
+        },
+        requirementId: {
+          anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
+          description: 'Optional Requirement id linked to the new Bug',
+        },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: 'Bug severity',
+        },
+        scope: {
+          type: 'string',
+          enum: [...BugScopeSchema.options],
+          description: 'Bug QA scope classification (QA-012)',
+        },
+        assigneeId: UUID_PROP('Developer user id assigned to fix the Bug'),
+        title: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 255,
+          description: 'Optional Bug title override (defaults to ticket title)',
+        },
+        reproductionDetails: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 20000,
+          description: 'Optional reproduction details override (defaults to ticket description)',
+        },
+      },
+      required: ['workspaceId', 'number', 'severity', 'scope', 'assigneeId'],
+      additionalProperties: false,
+    },
+    run: convertTicketToBugMcp,
+  },
+  {
+    name: 'link_ticket_bug',
+    title: 'Link Support Ticket to Bug',
+    description:
+      'Link an open support ticket to an existing non-rejected Bug in the same Workspace (Owner, Admin, or QA only; Support cannot link Bugs). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        number: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Sequential ticket number within the Workspace',
+        },
+        bugId: UUID_PROP('Existing Bug id in the same Workspace'),
+      },
+      required: ['workspaceId', 'number', 'bugId'],
+      additionalProperties: false,
+    },
+    run: linkTicketBugMcp,
+  },
+  {
+    name: 'add_ticket_note',
+    title: 'Add Support Ticket Note or Reply',
+    description:
+      'Append an internal note or user-facing reply record to a support ticket (append-only; Owner, Admin, QA, or Support only). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        number: {
+          type: 'integer',
+          minimum: 1,
+          description: 'Sequential ticket number within the Workspace',
+        },
+        kind: {
+          type: 'string',
+          enum: [...TicketNoteKindSchema.options],
+          description: 'Append-only entry kind (note or reply)',
+        },
+        body: {
+          type: 'string',
+          minLength: 1,
+          maxLength: 5000,
+          description: 'Note or reply text body',
+        },
+      },
+      required: ['workspaceId', 'number', 'kind', 'body'],
+      additionalProperties: false,
+    },
+    run: addTicketNoteMcp,
   },
 ];
 
