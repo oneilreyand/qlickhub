@@ -17,7 +17,6 @@ import {
   BugModel,
   BugResolutionEventModel,
   BugRetestAttemptModel,
-  FeatureReadinessBaselineRequirementModel,
   QaTestCycleModel,
   TaskAttachmentModel,
   TaskModel,
@@ -38,6 +37,7 @@ import {
   formatExternalEvidenceLink,
   formatTestRun,
 } from '../../testManagement/testRunFormatter.js';
+import { assertTestCaseVersionWithinBaseline } from '../../testManagement/internal/testManagementValidation.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { assertBugReadable, formatBugEvidenceLink } from './bugFormatters.js';
 import { listHighSeverityPlannerUserIds } from './bugValidation.js';
@@ -472,30 +472,14 @@ export async function createRetestRun(
         );
       }
 
-      const baselineRequirements = await FeatureReadinessBaselineRequirementModel.findAll({
-        where: {
-          workspaceId: input.workspaceId,
-          baselineId: cycle.readinessBaselineId,
-        },
-        attributes: ['requirementId'],
+      await assertTestCaseVersionWithinBaseline({
+        workspaceId: input.workspaceId,
+        baselineId: cycle.readinessBaselineId,
+        testCaseVersion,
+        errorMessage:
+          'CONFLICT: The originating Test Case revision is outside the matching Test Cycle baseline.',
         transaction,
       });
-      const baselineRequirementIds = new Set(
-        baselineRequirements.map((requirement) => requirement.requirementId),
-      );
-      const versionRequirementIds = Array.isArray(testCaseVersion.definitionSnapshot.requirementIds)
-        ? testCaseVersion.definitionSnapshot.requirementIds.filter(
-            (value): value is string => typeof value === 'string',
-          )
-        : [];
-      if (
-        versionRequirementIds.length === 0 ||
-        versionRequirementIds.some((requirementId) => !baselineRequirementIds.has(requirementId))
-      ) {
-        throw new Error(
-          'CONFLICT: The originating Test Case revision is outside the matching Test Cycle baseline.',
-        );
-      }
 
       const run = await TestRunModel.create(
         {
