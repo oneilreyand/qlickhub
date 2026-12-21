@@ -1,5 +1,5 @@
-import { initializeApp, getApps, cert, applicationDefault, App } from 'firebase-admin/app';
-import { getMessaging, MulticastMessage } from 'firebase-admin/messaging';
+import type { App } from 'firebase-admin/app';
+import type { MulticastMessage } from 'firebase-admin/messaging';
 import { Op } from 'sequelize';
 import { env } from '../config/env.js';
 import { UserFcmTokenModel } from '../db/models/userFcmToken.js';
@@ -9,64 +9,70 @@ import { PushNotificationPayload } from '@qlick/contracts';
 import type { NotificationService } from '../modules/notifications/notificationService.js';
 
 let firebaseApp: App | null = null;
+let firebaseInitPromise: Promise<App | null> | null = null;
 
-function initializeFirebaseAdmin(): App | null {
+async function initializeFirebaseAdmin(): Promise<App | null> {
   if (firebaseApp) return firebaseApp;
-  const apps = getApps();
-  if (apps.length > 0) {
-    firebaseApp = apps[0];
-    return firebaseApp;
-  }
+  if (firebaseInitPromise) return firebaseInitPromise;
 
-  try {
-    if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-      const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
-      firebaseApp = initializeApp({
-        credential: cert(serviceAccount),
-        projectId: serviceAccount.project_id || env.FIREBASE_PROJECT_ID,
-      });
-      console.log('✅ Firebase Admin SDK initialized from service account JSON.');
-      return firebaseApp;
-    }
+  firebaseInitPromise = (async () => {
+    try {
+      const { initializeApp, getApps, cert, applicationDefault } =
+        await import('firebase-admin/app');
+      const apps = getApps();
+      if (apps.length > 0) {
+        firebaseApp = apps[0];
+        return firebaseApp;
+      }
 
-    if (env.FIREBASE_SERVICE_ACCOUNT_PATH) {
+      if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+        const serviceAccount = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+        firebaseApp = initializeApp({
+          credential: cert(serviceAccount),
+          projectId: serviceAccount.project_id || env.FIREBASE_PROJECT_ID,
+        });
+        console.log('✅ Firebase Admin SDK initialized from service account JSON.');
+        return firebaseApp;
+      }
+
+      if (env.FIREBASE_SERVICE_ACCOUNT_PATH) {
+        firebaseApp = initializeApp({
+          credential: cert(env.FIREBASE_SERVICE_ACCOUNT_PATH),
+          projectId: env.FIREBASE_PROJECT_ID,
+        });
+        console.log('✅ Firebase Admin SDK initialized from service account file.');
+        return firebaseApp;
+      }
+
+      if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+        firebaseApp = initializeApp({
+          credential: applicationDefault(),
+          projectId: env.FIREBASE_PROJECT_ID,
+        });
+        console.log('✅ Firebase Admin SDK initialized from Application Default Credentials.');
+        return firebaseApp;
+      }
+
+      // Default project initialization for development/staging
       firebaseApp = initializeApp({
-        credential: cert(env.FIREBASE_SERVICE_ACCOUNT_PATH),
         projectId: env.FIREBASE_PROJECT_ID,
       });
-      console.log('✅ Firebase Admin SDK initialized from service account file.');
+      console.log(`ℹ️ Firebase Admin SDK initialized with project ID: ${env.FIREBASE_PROJECT_ID}`);
       return firebaseApp;
+    } catch (error) {
+      firebaseInitPromise = null;
+      console.warn(
+        '⚠️ Firebase Admin SDK initialization warning:',
+        error instanceof Error ? error.message : error,
+      );
+      return null;
     }
+  })();
 
-    if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      firebaseApp = initializeApp({
-        credential: applicationDefault(),
-        projectId: env.FIREBASE_PROJECT_ID,
-      });
-      console.log('✅ Firebase Admin SDK initialized from Application Default Credentials.');
-      return firebaseApp;
-    }
-
-    // Default project initialization for development/staging
-    firebaseApp = initializeApp({
-      projectId: env.FIREBASE_PROJECT_ID,
-    });
-    console.log(`ℹ️ Firebase Admin SDK initialized with project ID: ${env.FIREBASE_PROJECT_ID}`);
-    return firebaseApp;
-  } catch (error) {
-    console.warn(
-      '⚠️ Firebase Admin SDK initialization warning:',
-      error instanceof Error ? error.message : error,
-    );
-    return null;
-  }
+  return firebaseInitPromise;
 }
 
 class FcmService {
-  constructor() {
-    initializeFirebaseAdmin();
-  }
-
   /**
    * Registers or updates an FCM token for a user.
    */
@@ -177,9 +183,10 @@ class FcmService {
         },
       };
 
-      const app = firebaseApp || initializeFirebaseAdmin();
+      const app = firebaseApp || (await initializeFirebaseAdmin());
       if (!app) return;
 
+      const { getMessaging } = await import('firebase-admin/messaging');
       const response = await getMessaging(app).sendEachForMulticast(message);
 
       // Clean up invalid or unregistered tokens
