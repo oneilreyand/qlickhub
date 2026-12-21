@@ -18,7 +18,7 @@ import type { TaskActivity } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { Alert } from '../../atoms/Alert';
-import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
+import { TaskStatusBadge, type TaskStatusInput } from '../../molecules/TaskStatusBadge';
 
 export const EMPTY_ACTIVITY_ILLUSTRATION_URL =
   'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png';
@@ -81,8 +81,51 @@ function getActivityIcon(action: string) {
   return <History className="h-3.5 w-3.5 text-stone-400" />;
 }
 
+interface ActivityChangeValue {
+  old?: string | null;
+  new?: string | null;
+}
+
+interface ActivityStatusChangeValue {
+  old?: TaskStatusInput | null;
+  new?: TaskStatusInput | null;
+}
+
+interface ActivityMetadata {
+  changes?: Record<string, ActivityChangeValue | undefined> & {
+    status?: ActivityStatusChangeValue;
+  };
+  decision?: string;
+  isOverride?: boolean;
+  oldStatus?: TaskStatusInput;
+  previousStatus?: TaskStatusInput;
+  newStatus?: TaskStatusInput;
+  status?: TaskStatusInput;
+  reviewNotes?: string;
+  roleMismatchOverride?: boolean;
+  assigneeRole?: string;
+  oldPriority?: string;
+  previousPriority?: string;
+  newPriority?: string;
+  priority?: string;
+  newAssigneeName?: string;
+  assigneeName?: string;
+  oldDueDate?: string;
+  newDueDate?: string;
+  dueDate?: string;
+  title?: string;
+  deliveryArea?: string;
+  targetFolderName?: string;
+  newFolderName?: string;
+  affectedCount?: number;
+  code?: string;
+  version?: number | string;
+  fileName?: string;
+  recordType?: string;
+}
+
 function renderHumanActivityDescription(act: TaskActivity) {
-  const meta = (act.metadataJson || {}) as Record<string, any>;
+  const meta = (act.metadataJson || {}) as ActivityMetadata;
   const action = act.action;
   const changes = meta.changes || {};
 

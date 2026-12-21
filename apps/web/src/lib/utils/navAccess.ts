@@ -23,7 +23,7 @@ export function managesAnyWorkspace(workspaces: WorkspaceRoleSource[]): boolean 
 }
 
 /** USER-TICKETS (ADR-049): tickets carry reporter data, so only these roles read them. */
-export const USER_TICKET_ROLES = ['owner', 'admin', 'qa', 'support'] as const;
+const USER_TICKET_ROLES = ['owner', 'admin', 'qa', 'support'] as const;
 
 export function canReadUserTickets(role: string): boolean {
   return (USER_TICKET_ROLES as readonly string[]).includes(role);

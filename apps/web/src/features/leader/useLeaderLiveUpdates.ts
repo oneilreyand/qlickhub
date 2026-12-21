@@ -5,8 +5,8 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/v1';
 /** `live` = stream open; `reconnecting` = retrying; `polling` = no stream, periodic refresh. */
 export type LeaderLiveStatus = 'connecting' | 'live' | 'reconnecting' | 'polling';
 
-export const LEADER_LIVE_DEBOUNCE_MS = 2000;
-export const LEADER_POLL_MS = 120_000;
+const LEADER_LIVE_DEBOUNCE_MS = 2000;
+const LEADER_POLL_MS = 120_000;
 
 /**
  * LEADER-PIPELINE-HUB P5: calls `onChange` when a Workspace the user leads changes. Uses one SSE

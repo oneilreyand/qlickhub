@@ -48,7 +48,7 @@ export function periodLabel(period: LeaderTeamReport['period']): string {
   return `${shortDay(period.from)} – ${withYear.format(new Date(`${period.to}T00:00:00`))}`;
 }
 
-export function weekRangeLabel(from: string, to: string): string {
+function weekRangeLabel(from: string, to: string): string {
   return `${shortDay(from)} – ${shortDay(to)}`;
 }
 

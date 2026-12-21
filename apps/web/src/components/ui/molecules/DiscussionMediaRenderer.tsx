@@ -148,7 +148,10 @@ export const DiscussionMediaRenderer: React.FC<DiscussionMediaRendererProps> = (
   const [linkMetaMap, setLinkMetaMap] = useState<
     Record<string, { title?: string; imageUrl?: string; authorName?: string; description?: string }>
   >(() => {
-    const initial: Record<string, any> = {};
+    const initial: Record<
+      string,
+      { title?: string; imageUrl?: string; authorName?: string; description?: string }
+    > = {};
     globalLinkMetaCache.forEach((val, key) => {
       initial[key] = val;
     });
@@ -173,7 +176,12 @@ export const DiscussionMediaRenderer: React.FC<DiscussionMediaRendererProps> = (
 
   // Seamlessly maximize the active video player container in-place (no 2nd video instance)
   const handleToggleFullscreen = (containerId: string) => {
-    const el = document.getElementById(containerId);
+    type VendorFullscreenElement = HTMLElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+      mozRequestFullScreen?: () => Promise<void> | void;
+      msRequestFullscreen?: () => Promise<void> | void;
+    };
+    const el = document.getElementById(containerId) as VendorFullscreenElement | null;
     if (!el) return;
 
     if (document.fullscreenElement) {
@@ -181,12 +189,12 @@ export const DiscussionMediaRenderer: React.FC<DiscussionMediaRendererProps> = (
     } else {
       if (el.requestFullscreen) {
         el.requestFullscreen().catch(() => {});
-      } else if ((el as any).webkitRequestFullscreen) {
-        (el as any).webkitRequestFullscreen();
-      } else if ((el as any).mozRequestFullScreen) {
-        (el as any).mozRequestFullScreen();
-      } else if ((el as any).msRequestFullscreen) {
-        (el as any).msRequestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.mozRequestFullScreen) {
+        el.mozRequestFullScreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
       }
     }
   };

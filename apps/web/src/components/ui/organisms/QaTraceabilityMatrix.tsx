@@ -315,7 +315,11 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
                           <Select
                             aria-label="Tipe Test Case"
                             value={newTcType}
-                            onChange={(e) => setNewTcType(e.target.value as any)}
+                            onChange={(e) =>
+                              setNewTcType(
+                                e.target.value as 'manual' | 'e2e' | 'unit' | 'integration',
+                              )
+                            }
                             className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs"
                           >
                             <option value="manual">Manual</option>

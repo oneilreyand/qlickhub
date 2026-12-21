@@ -19,6 +19,14 @@ export interface ApiOptions extends RequestInit {
   params?: Record<string, string>;
 }
 
+export interface ApiClientError extends Error {
+  status?: number;
+  code?: string;
+  errors?: unknown[];
+  missingFields?: string[];
+  rateLimit?: RateLimitInfo;
+}
+
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
 
 const getRequestKey = (url: string, config: RequestInit) => {
@@ -264,7 +272,7 @@ async function sendRequest<T>(
   if (!response.ok) {
     let errorMessage = `HTTP Error ${response.status}: ${response.statusText}`;
     let errorCode = '';
-    let validationErrors: any[] | undefined = undefined;
+    let validationErrors: unknown[] | undefined = undefined;
     let missingFields: string[] | undefined = undefined;
 
     try {
@@ -321,7 +329,7 @@ async function sendRequest<T>(
 
     const error = new Error(
       getHumanReadableApiErrorMessage(response.status, errorCode, errorMessage),
-    ) as any;
+    ) as ApiClientError;
     error.status = response.status;
     error.code = errorCode || undefined;
     if (validationErrors) {
@@ -342,7 +350,10 @@ async function sendRequest<T>(
   return response.json();
 }
 
-export async function apiClient<T = any>(endpoint: string, options: ApiOptions = {}): Promise<T> {
+export async function apiClient<T = unknown>(
+  endpoint: string,
+  options: ApiOptions = {},
+): Promise<T> {
   const { params, headers, ...customConfig } = options;
 
   let url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;

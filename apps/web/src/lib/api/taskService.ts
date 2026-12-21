@@ -305,7 +305,8 @@ export const taskService = {
   },
 
   getAttachmentDownloadUrl(workspaceId: string, taskId: string, attachmentId: string): string {
-    const base = (import.meta as any).env?.VITE_API_URL || '/v1';
+    const base =
+      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || '/v1';
     return `${base}/workspaces/${workspaceId}/tasks/${taskId}/attachments/${attachmentId}/download`;
   },
 

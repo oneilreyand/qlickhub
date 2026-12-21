@@ -7,7 +7,7 @@ import { Button } from '../components/ui/atoms/Button';
 import { Input } from '../components/ui/atoms/Input';
 import { RateLimitCountdown } from '../components/ui/molecules/RateLimitCountdown';
 import { AuthLayoutTemplate } from '../components/ui/templates/AuthLayoutTemplate';
-import type { RateLimitInfo } from '../lib/api/apiClient';
+import type { ApiClientError, RateLimitInfo } from '../lib/api/apiClient';
 import { useAppDispatch } from '../store/hooks';
 import { setSessionUser } from '../store/authSlice';
 import { clearOnboardingDismissed } from '../lib/storage/browserStorage';
@@ -62,11 +62,14 @@ export const LoginPage: React.FC = () => {
         ? `${requestedPath.pathname}${requestedPath.search || ''}`
         : '/work';
       navigate(destination, { replace: true });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      if (err?.rateLimit) setLoginRateLimit(err.rateLimit);
+      const apiErr = err as ApiClientError | null;
+      if (apiErr?.rateLimit) setLoginRateLimit(apiErr.rateLimit);
       setErrorMessage(
-        err?.message || 'Otentikasi gagal. Pastikan email dan kata sandi Anda benar.',
+        err instanceof Error
+          ? err.message
+          : 'Otentikasi gagal. Pastikan email dan kata sandi Anda benar.',
       );
     }
   };

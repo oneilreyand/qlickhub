@@ -55,8 +55,8 @@ export const OnboardingWorkspaceStep: React.FC<OnboardingWorkspaceStepProps> = (
       setName('');
       setDescription('');
       setShowCreateModal(false);
-    } catch (err: any) {
-      dispatch(enqueueSnackbar(err?.message || 'Gagal membuat workspace', 'error'));
+    } catch (err: unknown) {
+      dispatch(enqueueSnackbar(err instanceof Error ? err.message : 'Gagal membuat workspace', 'error'));
     } finally {
       setIsCreating(false);
     }

@@ -36,8 +36,8 @@ export const ActiveSessionsModal: React.FC<ActiveSessionsModalProps> = ({ isOpen
     try {
       const data = await authService.listSessions();
       setSessions(data);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Gagal memuat daftar sesi.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal memuat daftar sesi.');
     } finally {
       setIsLoading(false);
     }
@@ -59,8 +59,8 @@ export const ActiveSessionsModal: React.FC<ActiveSessionsModalProps> = ({ isOpen
         return;
       }
       setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Gagal membatalkan sesi.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal membatalkan sesi.');
     } finally {
       setRevokingId(null);
     }
@@ -71,8 +71,8 @@ export const ActiveSessionsModal: React.FC<ActiveSessionsModalProps> = ({ isOpen
     try {
       await authService.revokeOtherSessions();
       setSessions((prev) => prev.filter((s) => s.isCurrent));
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Gagal membatalkan sesi lain.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal membatalkan sesi lain.');
     } finally {
       setIsRevokingOther(false);
     }

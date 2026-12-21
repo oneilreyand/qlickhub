@@ -41,8 +41,8 @@ export const PrdMetricChartViewer: React.FC<PrdMetricChartViewerProps> = ({
       throw new Error('Konfigurasi chart harus berupa objek JSON yang valid.');
     }
     config = parsed as MetricChartConfig;
-  } catch (err: any) {
-    parseError = err?.message || 'Gagal mengurai format JSON grafik';
+  } catch (err: unknown) {
+    parseError = err instanceof Error ? err.message : 'Gagal mengurai format JSON grafik';
   }
 
   const renderContent = () => {

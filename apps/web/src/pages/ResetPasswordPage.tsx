@@ -81,9 +81,11 @@ export const ResetPasswordPage: React.FC = () => {
       setTimeout(() => {
         navigate('/login');
       }, 2500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setErrorMessage(
-        err?.message || 'Kata sandi gagal diatur ulang. Tautan mungkin sudah kedaluwarsa.',
+        err instanceof Error
+          ? err.message
+          : 'Kata sandi gagal diatur ulang. Tautan mungkin sudah kedaluwarsa.',
       );
     } finally {
       setIsLoading(false);

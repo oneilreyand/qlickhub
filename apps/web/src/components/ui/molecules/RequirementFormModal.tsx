@@ -87,8 +87,8 @@ export const RequirementFormModal: React.FC<RequirementFormModalProps> = ({
         status: initialData ? status : undefined,
       });
       onClose();
-    } catch (err: any) {
-      setValidationError(err?.message || 'Requirement gagal disimpan.');
+    } catch (err: unknown) {
+      setValidationError(err instanceof Error ? err.message : 'Requirement gagal disimpan.');
     }
   };
 

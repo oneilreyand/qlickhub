@@ -44,7 +44,7 @@ export const PUNCTUALITY_PILL_CLASS: Record<WorkPunctuality, string> = {
 };
 
 /** Bar colours per workspace, in the order workspaces are listed. */
-export const WORKSPACE_SERIES_CLASS = [
+const WORKSPACE_SERIES_CLASS = [
   'bg-[#141413] dark:bg-stone-200',
   'bg-[#B1E743]',
   'bg-slate-400 dark:bg-slate-500',

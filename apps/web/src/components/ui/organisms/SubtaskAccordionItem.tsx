@@ -18,6 +18,7 @@ import type {
   DeveloperSpecialty,
   Requirement,
   TaskEffort,
+  TaskRequirementLink,
 } from '@qlick/contracts';
 import { developerSupportsDeliveryArea, getTaskScheduleValidationIssue } from '@qlick/contracts';
 import {
@@ -394,7 +395,7 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
     setIsRequirementsLoading(true);
     setRequirementsError(null);
     try {
-      const promises: [Promise<any>, Promise<any>] = [
+      const promises: [Promise<TaskRequirementLink[]>, Promise<Requirement[]>] = [
         requirementService.listTaskRequirementLinks(workspaceId, subtask.id),
         eligibleRequirements && eligibleRequirements.length > 0
           ? Promise.resolve(eligibleRequirements)
@@ -404,7 +405,7 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
                 requirementService.listTaskRequirementLinks(workspaceId, subtask.parentTaskId),
               ]).then(([allReqs, parentLinks]) => {
                 const parentLinkedIds = new Set(
-                  (parentLinks || []).map((l: any) => l.requirementId),
+                  (parentLinks || []).map((l: TaskRequirementLink) => l.requirementId),
                 );
                 return (allReqs || []).filter(
                   (r: Requirement) => r.status === 'active' && parentLinkedIds.has(r.id),
@@ -414,7 +415,7 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
       ];
 
       const [subtaskLinks, eligible] = await Promise.all(promises);
-      const linkedIds = (subtaskLinks || []).map((l: any) => l.requirementId);
+      const linkedIds = (subtaskLinks || []).map((l: TaskRequirementLink) => l.requirementId);
       setInitialLinkedRequirementIds(linkedIds);
       setSelectedRequirementIds(linkedIds);
       setEligibleRequirementsList(eligible || []);
@@ -634,7 +635,7 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
   };
 
   const handleTabChange = (t: string) => {
-    setActiveTab(t as any);
+    setActiveTab(t as 'description' | 'discussion' | 'settings');
     if (t === 'discussion') {
       setHasUnreadComment(false);
       setUnreadCommentCount(0);
