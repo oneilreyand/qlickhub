@@ -7,16 +7,16 @@
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal    | Catatan                                   |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | --------------------------- | ----------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner / 2026-12-21          | "ok lanjutkan" (P3 dari rencana performa) |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner / 2026-12-21          | ADR: Tidak perlu — tanpa perubahan policy |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner / 2026-12-21          | UI identik, batch endpoint additive       |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner / 2026-12-21          | Jalur: Standar (WRA 6/16)                 |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner / 2026-12-21          | Endpoint batch & aturan AUTH-013          |
-| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai     | dalam window G3 | Owner / 2026-12-21          | Branch `perf/batch-delivery-trace`        |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft       | G5              | Menunggu CI / verifikasi E3 | Verifikasi lokal dijalankan               |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                           | Tier 1 (`AI-020`)                         |
+| Tahap             | Dokumen                                                                                | Status    | Gerbang         | Disetujui oleh / tanggal  | Catatan                                     |
+| ----------------- | -------------------------------------------------------------------------------------- | --------- | --------------- | ------------------------- | ------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui | G0              | Owner / 2026-12-21        | "ok lanjutkan" (P3 dari rencana performa)   |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui | G1              | Owner / 2026-12-21        | ADR: Tidak perlu — tanpa perubahan policy   |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui | G2              | Owner / 2026-12-21        | UI identik, batch endpoint additive         |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui | G3              | Owner / 2026-12-21        | Jalur: Standar (WRA 6/16)                   |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui | bagian G2       | Owner / 2026-12-21        | Endpoint batch & aturan AUTH-013            |
+| 4 Build           | [phases/PHASE-01.md](phases/PHASE-01.md)                                               | Selesai   | dalam window G3 | Owner / 2026-12-21        | PR #263 (`189fd9ba`) + PR #267 (`1f906464`) |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Draft     | G5              | Menunggu verifikasi akhir | CI hijau; E4 live: 1 batch request, 0 N+1   |
+| 6 Release & Close | [release.md](release.md)                                                               | Draft     | G6              | Menunggu keputusan PO     | Tier 1 (`AI-020`), sudah merged di `main`   |
 
 ## 1. Tujuan dan Pengguna
 
