@@ -399,13 +399,18 @@ describe('Batched Delivery Trace Summaries API Integration Tests (BATCH-DELIVERY
     );
     assert.equal(fiveFeaturesCapture.result.status, 200);
 
-    const selectCountOne = oneFeatureCapture.statements.filter((sql) =>
-      sql.trimStart().startsWith('SELECT'),
-    ).length;
-    const selectCountFive = fiveFeaturesCapture.statements.filter((sql) =>
-      sql.trimStart().startsWith('SELECT'),
-    ).length;
+    const countSelects = (statements: string[]) =>
+      statements
+        .map((sql) => sql.replace(/^Executing \([^)]*\):\s*/, '').trimStart())
+        .filter((sql) => sql.startsWith('SELECT')).length;
 
+    const selectCountOne = countSelects(oneFeatureCapture.statements);
+    const selectCountFive = countSelects(fiveFeaturesCapture.statements);
+
+    assert.ok(
+      selectCountOne > 0,
+      `Expected at least 1 SELECT statement for 1 Feature, got ${selectCountOne}`,
+    );
     assert.equal(
       selectCountFive,
       selectCountOne,
