@@ -28,6 +28,45 @@ Supporting documents link to the SSoT and never override it:
 
 When documents conflict, follow the precedence defined in [`AGENTS.md`](AGENTS.md).
 
+## Repository structure
+
+Qlick Hub uses an npm workspace monorepo separating the backend API, web frontend, and shared contracts:
+
+```text
+qlickhub/
+├── apps/
+│   ├── api/                 # Backend (Express + TypeScript + Sequelize + PostgreSQL)
+│   └── web/                 # Frontend (React + Vite + React Router + Redux Toolkit)
+├── packages/
+│   └── contracts/           # Shared Zod schemas & TypeScript contracts used by api & web
+├── api/index.mjs            # Vercel serverless entrypoint forwarding to apps/api
+├── docs/                    # SSoT architecture, workflow, UI design system, ADRs & feature specs
+├── quality/                 # Tier 2 path rules, quality manifests & doc baseline
+└── scripts/                 # CI governance & validation scripts (validate, sdlc, quality, tier)
+```
+
+### Backend (`apps/api/src/`)
+
+Standard module flow is **Routes → Controller → Service → Model** (backed by policy guards and shared utilities):
+
+- `app.ts` — Express application wiring, global middleware, and `/v1` + MCP route mounting.
+- `modules/<domain>/` — Domain feature modules (`*Routes.ts` → `*Controller.ts` → `*Service.ts`, optional `internal/` sub-services such as in `tasks/` and `workspaces/`, plus `__tests__/`).
+- `db/` — Sequelize setup (`sequelize.ts`), ORM models (`models/`), shared query helpers (`repositories/`), and PostgreSQL migrations (`migrations/`).
+- `policies/` — Role-based authorization guards (`shared.ts`, `*Policy.ts`).
+- `http/` — Request auth/rate-limit/origin middleware (`middleware/`), error logging (`errorLog.ts`), and RFC 9457 error formatting (`problemDetails.ts`).
+- `services/`, `jobs/`, `utils/`, `config/` — Cross-domain services (email, FCM, storage, realtime), background workers, date/validation utilities, and env config.
+
+### Frontend (`apps/web/src/`)
+
+Standard UI flow is **Router (`app/`) → Pages (`pages/`) → Atomic Components (`components/ui/`) + State/Actions (`store/`, `features/`) → API Client (`lib/api/`)**:
+
+- `app/App.tsx` — Top-level React Router configuration and route guards.
+- `pages/` — Route-level page components coordinating data loading, layout, and permissions.
+- `components/` — Reusable UI structured by Atomic Design (`components/ui/{atoms,molecules,organisms,templates}/`), plus `auth/` and `layout/`.
+- `store/` — Redux Toolkit slices, async thunks (actions), and store hooks.
+- `features/<domain>/` — Domain-specific mappers, hooks, and feature helpers.
+- `hooks/` & `lib/` — Custom React hooks (`hooks/`, `lib/hooks/`), backend API clients (`lib/api/*Service.ts`), utilities (`lib/utils/`), UI permission helpers, theme, i18n, and storage.
+
 ## Local development
 
 1. Install Node 24 with your version manager (`nvm use` reads `.nvmrc`).
