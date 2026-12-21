@@ -5,6 +5,7 @@ import { requireWorkspaceMember } from '../../policies/workspacePolicy.js';
 import {
   getTraceabilitySummary,
   getParentTaskDeliveryTrace,
+  listWorkspaceDeliveryTraceSummaries,
   listRequirementTestCases,
   createRequirementTestCase,
   updateTestCaseStatus,
@@ -19,6 +20,12 @@ traceabilityRoutes.get(
   '/workspaces/:workspaceId/traceability',
   requireWorkspaceMember(),
   getTraceabilitySummary,
+);
+
+traceabilityRoutes.get(
+  '/workspaces/:workspaceId/delivery-trace-summary',
+  requireWorkspaceMember(),
+  listWorkspaceDeliveryTraceSummaries,
 );
 
 traceabilityRoutes.get(

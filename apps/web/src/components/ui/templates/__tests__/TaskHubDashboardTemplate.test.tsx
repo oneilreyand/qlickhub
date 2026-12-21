@@ -41,6 +41,7 @@ const api = vi.hoisted(() => ({
   getFolderTree: vi.fn(),
   getMembers: vi.fn(),
   getParentTaskDeliveryTrace: vi.fn(),
+  listWorkspaceDeliveryTraceSummaries: vi.fn(),
 }));
 vi.mock('../../../../lib/api/taskService', () => ({
   taskService: { listTasks: (...a: unknown[]) => api.listTasks(...a) },
@@ -54,6 +55,8 @@ vi.mock('../../../../lib/api/workspaceService', () => ({
 vi.mock('../../../../lib/api/traceabilityService', () => ({
   traceabilityService: {
     getParentTaskDeliveryTrace: (...a: unknown[]) => api.getParentTaskDeliveryTrace(...a),
+    listWorkspaceDeliveryTraceSummaries: (...a: unknown[]) =>
+      api.listWorkspaceDeliveryTraceSummaries(...a),
   },
 }));
 vi.mock('../../../../lib/hooks/useReleaseReadinessMap', () => ({
@@ -107,6 +110,9 @@ describe('TaskHubDashboardTemplate — membuka Task dari Task Hub (TASKHUB-SUBTA
     api.getFolderTree.mockReset().mockResolvedValue([]);
     api.getMembers.mockReset().mockResolvedValue([]);
     api.getParentTaskDeliveryTrace.mockReset().mockResolvedValue(null);
+    api.listWorkspaceDeliveryTraceSummaries
+      .mockReset()
+      .mockResolvedValue({ workspaceId: 'ws-1', items: [] });
   });
 
   it('opens a subtask on the ClickUp-style subtask work page and keeps the Task Hub filters for Kembali', async () => {
@@ -139,5 +145,26 @@ describe('TaskHubDashboardTemplate — membuka Task dari Task Hub (TASKHUB-SUBTA
     expect(screen.getByTestId('return-to')).toHaveTextContent('/work?tab=tasks&view=kanban');
     expect(screen.getByTestId('return-to')).not.toHaveTextContent('taskId');
     expect(screen.queryByTestId('legacy-task-detail-drawer')).not.toBeInTheDocument();
+  });
+
+  it('loads delivery trace summaries in one batched request for multiple root Features', async () => {
+    api.listTasks.mockResolvedValue({
+      tasks: [
+        { ...featureFixture, id: '10000000-0000-4000-8000-000000000001', workspaceId: 'ws-1' },
+        { ...featureFixture, id: '10000000-0000-4000-8000-000000000002', workspaceId: 'ws-1' },
+      ],
+      total: 2,
+      page: 1,
+      limit: 100,
+    });
+
+    renderTaskHub('/work?tab=tasks');
+
+    await waitFor(() => expect(api.listWorkspaceDeliveryTraceSummaries).toHaveBeenCalledTimes(1));
+    expect(api.listWorkspaceDeliveryTraceSummaries).toHaveBeenCalledWith('ws-1', [
+      '10000000-0000-4000-8000-000000000001',
+      '10000000-0000-4000-8000-000000000002',
+    ]);
+    expect(api.getParentTaskDeliveryTrace).not.toHaveBeenCalled();
   });
 });
