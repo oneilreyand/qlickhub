@@ -51,8 +51,8 @@ export const EmptyWorkspaceOnboarding: React.FC = () => {
       setName('');
       setDescription('');
       setShowModal(false);
-    } catch (err: any) {
-      dispatch(enqueueSnackbar(err?.message || 'Workspace gagal dibuat.', 'error'));
+    } catch (err: unknown) {
+      dispatch(enqueueSnackbar(err instanceof Error ? err.message : 'Workspace gagal dibuat.', 'error'));
     } finally {
       setIsCreating(false);
     }

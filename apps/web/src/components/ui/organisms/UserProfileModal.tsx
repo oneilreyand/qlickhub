@@ -71,8 +71,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       dispatch(enqueueSnackbar('Profil berhasil diperbarui', 'success'));
       if (onProfileUpdated) onProfileUpdated(updated);
       onClose();
-    } catch (err: any) {
-      setProfileError(err?.message || 'Profil gagal diperbarui.');
+    } catch (err: unknown) {
+      setProfileError(err instanceof Error ? err.message : 'Profil gagal diperbarui.');
     } finally {
       setIsUpdatingProfile(false);
     }
@@ -99,9 +99,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       setNewPassword('');
       setConfirmPassword('');
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPasswordError(
-        err?.message || 'Kata sandi gagal diubah. Pastikan kata sandi saat ini sudah benar.',
+        err instanceof Error
+          ? err.message
+          : 'Kata sandi gagal diubah. Pastikan kata sandi saat ini sudah benar.',
       );
     } finally {
       setIsChangingPassword(false);

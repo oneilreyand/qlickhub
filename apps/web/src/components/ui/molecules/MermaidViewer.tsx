@@ -11,22 +11,32 @@ export interface MermaidViewerProps {
   onEdit?: () => void;
 }
 
-let mermaidPromise: Promise<any> | null = null;
+interface MermaidApi {
+  initialize?: (config: Record<string, unknown>) => void;
+  render: (id: string, code: string) => Promise<{ svg: string }>;
+}
 
-async function getMermaidInstance(): Promise<any> {
+interface MermaidWindow extends Window {
+  __qlick_mermaid?: MermaidApi;
+}
+
+let mermaidPromise: Promise<MermaidApi | null> | null = null;
+
+async function getMermaidInstance(): Promise<MermaidApi | null> {
   if (typeof window === 'undefined') return null;
-  if ((window as any).__qlick_mermaid) {
-    return (window as any).__qlick_mermaid;
+  const win = window as MermaidWindow;
+  if (win.__qlick_mermaid) {
+    return win.__qlick_mermaid;
   }
   if (!mermaidPromise) {
     mermaidPromise = (async () => {
       try {
         const importDynamic = new Function('modulePath', 'return import(modulePath)');
-        const mod = await importDynamic(
+        const mod = (await importDynamic(
           'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs',
-        );
-        const instance = mod.default || mod;
-        (window as any).__qlick_mermaid = instance;
+        )) as { default?: MermaidApi } & Partial<MermaidApi>;
+        const instance = (mod.default || mod) as MermaidApi;
+        win.__qlick_mermaid = instance;
         return instance;
       } catch (err) {
         mermaidPromise = null;
@@ -108,11 +118,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           setSvgHtml(svg);
           setError(null);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (!isCancelled) {
           statusRef.current?.('error', cleanCode);
           // Tangani error sintaks atau jaringan
-          setError(err?.message || 'Gagal merender diagram Mermaid');
+          setError(err instanceof Error ? err.message : 'Gagal merender diagram Mermaid');
           setSvgHtml(null);
         }
       } finally {

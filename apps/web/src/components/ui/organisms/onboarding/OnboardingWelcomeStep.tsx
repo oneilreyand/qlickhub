@@ -10,7 +10,7 @@ interface OnboardingWelcomeStepProps {
   role?: string;
 }
 
-export const getRoleMeta = (role: string = '') => {
+const getRoleMeta = (role: string = '') => {
   const normalizedRole = role.toLowerCase();
   switch (normalizedRole) {
     case 'owner':

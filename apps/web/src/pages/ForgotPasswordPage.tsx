@@ -23,8 +23,8 @@ export const ForgotPasswordPage: React.FC = () => {
     try {
       await authService.forgotPassword(email.trim());
       setIsSubmitted(true);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Gagal meminta tautan atur ulang. Coba lagi.');
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal meminta tautan atur ulang. Coba lagi.');
     } finally {
       setIsLoading(false);
     }

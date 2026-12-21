@@ -549,7 +549,18 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveRoleFilter(tab.id as any)}
+                  onClick={() =>
+                    setActiveRoleFilter(
+                      tab.id as
+                        | 'all'
+                        | 'po'
+                        | 'backend'
+                        | 'frontend'
+                        | 'mobile'
+                        | 'fullstack'
+                        | 'qa',
+                    )
+                  }
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
                     activeRoleFilter === tab.id
                       ? 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs'

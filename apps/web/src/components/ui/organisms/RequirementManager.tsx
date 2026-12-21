@@ -116,8 +116,8 @@ export const RequirementManager: React.FC<RequirementManagerProps> = ({
       ]);
       setRequirements(reqs || []);
       setTaskLinks(links || []);
-    } catch (err: any) {
-      setError(err?.message || 'Requirement gagal dimuat.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Requirement gagal dimuat.');
     } finally {
       setIsLoading(false);
     }
@@ -220,8 +220,8 @@ export const RequirementManager: React.FC<RequirementManagerProps> = ({
       const link = await requirementService.linkRequirement(workspaceId, taskId, reqId);
       setTaskLinks((prev) => [...prev, link]);
       onRequirementChanged?.();
-    } catch (err: any) {
-      setError(err?.message || 'Requirement gagal ditautkan.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Requirement gagal ditautkan.');
     } finally {
       setActionLoadingId(null);
     }
@@ -234,8 +234,8 @@ export const RequirementManager: React.FC<RequirementManagerProps> = ({
       await requirementService.unlinkRequirement(workspaceId, taskId, reqId);
       setTaskLinks((prev) => prev.filter((l) => l.requirementId !== reqId));
       onRequirementChanged?.();
-    } catch (err: any) {
-      setError(err?.message || 'Tautan Requirement gagal dilepas.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Tautan Requirement gagal dilepas.');
     } finally {
       setActionLoadingId(null);
     }
@@ -383,8 +383,8 @@ export const RequirementManager: React.FC<RequirementManagerProps> = ({
       setIsBulkCorrectionOpen(false);
       await loadData();
       onRequirementChanged?.();
-    } catch (err: any) {
-      setError(err?.message || 'Perbaikan massal gagal diterapkan.');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Perbaikan massal gagal diterapkan.');
     } finally {
       setIsBulkSaving(false);
     }

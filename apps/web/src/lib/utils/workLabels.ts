@@ -11,7 +11,7 @@ import { BUG_SEVERITY_LABELS, BUG_STATUS_LABELS } from './bugLabels';
  * One place for the Indonesian labels of work enums (UXP-4b READABLE-LABELS). Screens call
  * these helpers instead of printing enum values; an unknown value is humanized, never shown raw.
  */
-export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
+const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   todo: 'Belum Dikerjakan',
   in_progress: 'Sedang Dikerjakan',
   in_review: 'Dalam Review',
@@ -27,7 +27,7 @@ export const PRIORITY_LABELS: Record<TaskPriority, string> = {
   low: 'Rendah',
 };
 
-export const DELIVERY_AREA_LABELS: Record<DeliveryArea, string> = {
+const DELIVERY_AREA_LABELS: Record<DeliveryArea, string> = {
   frontend: 'Frontend',
   backend: 'Backend',
   mobile: 'Mobile',
@@ -52,7 +52,7 @@ export const deliveryAreaLabel = (area: DeliveryArea | string | null | undefined
   pick(DELIVERY_AREA_LABELS, area);
 export const bugSeverityLabel = (severity: BugSeverity | string | null | undefined) =>
   pick(BUG_SEVERITY_LABELS, severity);
-export const bugStatusLabel = (status: BugStatus | string | null | undefined) =>
+const bugStatusLabel = (status: BugStatus | string | null | undefined) =>
   pick(BUG_STATUS_LABELS, status);
 
 /** Status label for a work item whose subject may be a Bug or a Task/Feature. */

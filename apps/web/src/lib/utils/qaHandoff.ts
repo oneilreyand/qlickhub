@@ -32,7 +32,7 @@ function readLine(body: string, label: string) {
   return match ? match[1].trim().slice(0, 100) : '';
 }
 
-export function parseQaHandoffBuild(comment: Pick<TaskComment, 'body' | 'createdAt'>) {
+function parseQaHandoffBuild(comment: Pick<TaskComment, 'body' | 'createdAt'>) {
   const build = readLine(comment.body, BUILD_LABEL);
   const environment = readLine(comment.body, ENVIRONMENT_LABEL);
   if (!build && !environment) return null;

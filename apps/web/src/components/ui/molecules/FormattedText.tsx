@@ -52,7 +52,7 @@ export interface DetectedMedia {
   isVideo: boolean;
 }
 
-export function detectMediaInfo(rawUrl: string, altHint = ''): DetectedMedia {
+function detectMediaInfo(rawUrl: string, altHint = ''): DetectedMedia {
   const url = rawUrl.trim();
   const lowerAlt = altHint.toLowerCase();
   const isAltVideoHint =

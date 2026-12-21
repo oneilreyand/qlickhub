@@ -108,7 +108,7 @@ export const actionLabels: Record<string, string> = {
   claim_subtask: 'Ambil Subtask',
 };
 
-export const workStateCopy = {
+const workStateCopy = {
   actionable: { label: 'Siap ditindak', variant: 'passed' as const, action: 'Buka pekerjaan' },
   blocked: { label: 'Ada prasyarat', variant: 'review' as const, action: 'Lihat prasyarat' },
   read_only: { label: 'Informasi', variant: 'neutral' as const, action: 'Lihat konteks' },

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ShieldCheck } from 'lucide-react';
-import type { Requirement, Task } from '@qlick/contracts';
+import type { Requirement, Task, WorkspaceRole } from '@qlick/contracts';
 
 import { FeatureReadinessPanel } from '../FeatureReadinessPanel';
 import { RequirementFindingPanel } from '../RequirementFindingPanel';
@@ -33,7 +33,7 @@ export const TaskDetailSpecsTab: React.FC<TaskDetailSpecsTabProps> = ({
       <RequirementManager
         workspaceId={activeWorkspaceId || task.workspaceId}
         taskId={task.id}
-        userRole={(userRole || 'dev') as any}
+        userRole={(userRole || 'dev') as WorkspaceRole}
         onRequirementChanged={onRequirementChanged}
         onPlanSubtask={onPlanSubtask}
         initialState={requirementInitialState}

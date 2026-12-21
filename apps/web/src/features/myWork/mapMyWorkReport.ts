@@ -93,7 +93,7 @@ function rangeOf(from: string, to: string) {
 }
 
 /** MY-WORK-REPORT P4: overlaps across Workspaces. */
-export function mapCrossWorkspace(report: MyWorkReport): CrossWorkspaceLink[] {
+function mapCrossWorkspace(report: MyWorkReport): CrossWorkspaceLink[] {
   const itemById = new Map(report.items.map((item) => [item.taskId, item]));
   return report.crossWorkspace.map((link: MyCrossWorkspaceLink): CrossWorkspaceLink => {
     if (link.kind === 'schedule_conflict') {
