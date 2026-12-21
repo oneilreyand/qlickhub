@@ -1,5 +1,15 @@
-import type { TestResult, TestResultEvidenceLink, TestRun } from '@qlick/contracts';
-import type { TestResultEvidenceLinkModel, TestRunModel } from '../../db/models/index.js';
+import type {
+  TestResult,
+  TestResultEvidenceLink,
+  TestResultEvidenceManifest,
+  TestResultEvidenceManifestItem,
+  TestRun,
+} from '@qlick/contracts';
+import type {
+  TestResultEvidenceLinkModel,
+  TestResultEvidenceManifestModel,
+  TestRunModel,
+} from '../../db/models/index.js';
 import { iso } from '../../utils/dateUtils.js';
 
 /**
@@ -50,5 +60,29 @@ export function formatTestRun(run: TestRunModel, result: TestResult | null = nul
     completedAt: run.completedAt ? iso(run.completedAt) : null,
     result,
     createdAt: iso(run.createdAt),
+  };
+}
+
+/**
+ * Formats a persisted `TestResultEvidenceManifestModel` row into the shared contract shape.
+ * Shared across `testManagementService` and `bugs` to avoid duplicate mappers.
+ */
+export function formatEvidenceManifest(
+  manifest: TestResultEvidenceManifestModel,
+): TestResultEvidenceManifest {
+  return {
+    id: manifest.id,
+    workspaceId: manifest.workspaceId,
+    testResultId: manifest.testResultId,
+    sequence: manifest.sequence,
+    kind: manifest.kind,
+    reason: manifest.reason || null,
+    itemCount: manifest.itemCount,
+    imageCount: manifest.imageCount,
+    videoCount: manifest.videoCount,
+    readyCount: manifest.readyCount,
+    evidenceSnapshot: manifest.evidenceSnapshot as TestResultEvidenceManifestItem[],
+    sealedBy: manifest.sealedBy,
+    sealedAt: iso(manifest.sealedAt),
   };
 }
