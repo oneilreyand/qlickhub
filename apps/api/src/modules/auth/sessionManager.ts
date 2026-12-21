@@ -6,6 +6,7 @@
 import { Op, type Transaction, type WhereOptions } from 'sequelize';
 import { env } from '../../config/env.js';
 import { AuthSessionModel, type AuthSessionAttributes } from '../../db/models/authSession.js';
+import { UserModel } from '../../db/models/user.js';
 import { sequelize } from '../../db/sequelize.js';
 import { iso } from '../../utils/dateUtils.js';
 
@@ -71,6 +72,46 @@ export const sessionManager = {
     if (session.revokedAt) return { active: false, reason: 'DOUBLE_LOGIN' };
     if (session.expiresAt <= new Date()) return { active: false, reason: 'EXPIRED' };
     return { active: true, session };
+  },
+
+  /**
+   * Verify if a given sessionId for a user is still active, and load the safe user profile in the
+   * same query so request auth middleware avoids extra round trips on pool=1 serverless instances.
+   */
+  async isSessionActiveWithUser(
+    userId: string,
+    sessionId: string,
+  ): Promise<{
+    active: boolean;
+    reason?: 'DOUBLE_LOGIN' | 'LOGOUT' | 'EXPIRED';
+    session?: AuthSessionModel;
+    user?: UserModel;
+  }> {
+    const session = (await AuthSessionModel.findOne({
+      where: { id: sessionId, userId },
+      include: [
+        {
+          model: UserModel,
+          as: 'user',
+          attributes: [
+            'id',
+            'email',
+            'name',
+            'role',
+            'avatarUrl',
+            'onboardingCompletedAt',
+            'createdAt',
+            'updatedAt',
+          ],
+          required: false,
+        },
+      ],
+    })) as (AuthSessionModel & { user?: UserModel | null }) | null;
+    if (!session) return { active: false, reason: 'LOGOUT' };
+    if (session.revokedAt) return { active: false, reason: 'DOUBLE_LOGIN' };
+    if (session.expiresAt <= new Date()) return { active: false, reason: 'EXPIRED' };
+    if (!session.user) return { active: false, reason: 'LOGOUT' };
+    return { active: true, session, user: session.user };
   },
 
   /**

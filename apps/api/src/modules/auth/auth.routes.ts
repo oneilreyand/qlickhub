@@ -415,7 +415,7 @@ authRouter.get(
 );
 
 authRouter.get('/session', authenticate, async (req: AuthenticatedRequest, res: Response) => {
-  const user = await UserModel.findByPk(req.user!.userId);
+  const user = req.authUser;
   if (!user) {
     return res
       .status(401)
