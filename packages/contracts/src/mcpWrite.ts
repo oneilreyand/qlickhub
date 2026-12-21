@@ -96,7 +96,10 @@ import {
   RecordTestResultSchema,
   RemindPoResponseSchema,
   RemindPoSchema,
+  ReplaceTestCaseVersionAcceptanceCriteriaSchema,
   TestCaseSchema,
+  TestCaseVersionAcceptanceCriteriaResponseSchema,
+  TestCaseVersionAcceptanceCriterionMappingStatusSchema,
   TestResultEvidenceLinkSchema,
   TestRunSchema,
   UpdateTestCaseFieldsSchema,
@@ -968,6 +971,44 @@ export const MCP_P13B_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'update_requirement_test_case', isVisible: (c) => c.isPlanner || c.isQa },
 ];
 
+/** Wave 2 P14 (`REQ-14`, `K4`, `AI-021`): QA Test Management advanced write (QA-only). */
+const McpTestCaseVersionAcMappingSchema = z
+  .object({
+    acceptanceCriterionId: z.string().uuid(),
+    mappingStatus: TestCaseVersionAcceptanceCriterionMappingStatusSchema,
+    exclusionReason: z.string().trim().min(1).max(2000).nullable().optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.mappingStatus === 'mapped' && value.exclusionReason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Mapped criteria cannot have an exclusion reason.',
+      });
+    }
+    if (value.mappingStatus === 'excluded' && !value.exclusionReason) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Excluded criteria require a reason.' });
+    }
+  });
+
+export const McpUpdateTestCaseVersionAcInputSchema = ReplaceTestCaseVersionAcceptanceCriteriaSchema
+  .extend({
+    mappings: z.array(McpTestCaseVersionAcMappingSchema).min(1).max(100),
+  })
+  .strict();
+export type McpUpdateTestCaseVersionAcInput = z.infer<typeof McpUpdateTestCaseVersionAcInputSchema>;
+export const McpUpdateTestCaseVersionAcResultSchema = z.object({
+  acceptanceCriterionMappings: TestCaseVersionAcceptanceCriteriaResponseSchema,
+});
+export type McpUpdateTestCaseVersionAcResult = z.infer<
+  typeof McpUpdateTestCaseVersionAcResultSchema
+>;
+
+export const MCP_P14_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [{ name: 'update_test_case_version_ac', isVisible: (c) => c.isQa }];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
@@ -976,6 +1017,7 @@ export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P12_TOOL_VISIBILITY,
   ...MCP_P13A_TOOL_VISIBILITY,
   ...MCP_P13B_TOOL_VISIBILITY,
+  ...MCP_P14_TOOL_VISIBILITY,
 ] as const;
 
 /**

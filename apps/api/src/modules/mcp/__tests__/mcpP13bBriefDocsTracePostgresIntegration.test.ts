@@ -554,7 +554,7 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
     assert.equal(ownerMap.size, 90);
     assert.equal(poMap.size, 77);
     assert.equal(devMap.size, 51);
-    assert.equal(qaMap.size, 73);
+    assert.equal(qaMap.size, 78);
     assert.equal(supportMap.size, 3);
 
     for (const readName of P13B_READ_TOOLS) {
