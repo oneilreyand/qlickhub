@@ -19,14 +19,16 @@ View-model UI di `organisms/leaderHub/types.ts` dipetakan dari contract.
 
 `GET /v1/leader/pipeline` mengembalikan `teamLoad` (`LeaderTeamLoadSchema`): `weekFrom`/`weekTo`, `areas`
 (persen gabungan per spesialisasi), `members` (persen per anggota dari semua Workspace aktifnya,
-kapasitas mingguan, jumlah Subtask tanpa effort). Hanya angka; judul kerjaan dari Workspace lain tidak dikirim.
+kapasitas mingguan, jumlah Subtask tanpa effort, dan jumlah Subtask QA yang menunggu Developer). Aturan
+hitungnya sejak ROLE-WORKLOAD P1: [ADR-056](../../adr/ADR-056-ROLE-WORKLOAD.md). Hanya angka; judul kerjaan dari Workspace lain tidak dikirim.
 
 ### Beban kerja per minggu (P8)
 
 `GET /v1/leader/workload?weeks=4|8&workspaceIds=` (`LeaderWorkloadQuerySchema` → `LeaderWorkloadSchema`):
 `weeks` (minggu berjalan lalu ke depan), `areas` (minggu pertama, aturan sama dengan Ikhtisar), `members[]`
-dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja orang itu cuti, `unmeasuredCount`), `subtasks[]`
-untuk "Lihat kerjaan" (hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
+dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja yang tersisa cuti, `unmeasuredCount`,
+`waitingForDeveloperCount`), `subtasks[]` untuk "Lihat kerjaan" (terjadwal di rentang ditambah yang lewat
+tenggat dan belum selesai; hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
 serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Nilai `weeks` lain → 400.
 
 ### Papan hambatan (P9)
@@ -70,7 +72,7 @@ navigasi. "Akhir periode" = 00.00 hari setelah `to`, atau sekarang untuk periode
   dengan alasan pertama.
 - `openCriticalHighBugs[]`: bug kritis/tinggi yang terbuka di akhir periode (dibuat sebelumnya dan berstatus
   open/in_progress/reopened, atau baru diselesaikan setelahnya), kritis dulu.
-- `nextWeek`: beban per area (mesin ADR-044, sama dengan Ikhtisar) untuk minggu setelah periode, dan anggota yang
+- `nextWeek`: beban per area (aturan ADR-056, sama dengan Ikhtisar) untuk minggu setelah periode, dan anggota yang
   cuti sepanjang minggu itu.
 
 Kalimat empat bagian ("Yang berjalan baik", "Yang terhambat", "Kapasitas minggu depan", "Perlu keputusan") disusun

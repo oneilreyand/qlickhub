@@ -94,6 +94,7 @@ const summary: LeaderPipelineSummary = {
         percent: 130,
         weeklyCapacityPoints: 10,
         unmeasuredCount: 0,
+        waitingForDeveloperCount: 0,
       },
     ],
   },
@@ -144,6 +145,7 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     expect(await screen.findByText('Refund otomatis')).toBeInTheDocument();
     expect(service.getPipeline).toHaveBeenCalledWith([WS], 'previous');
     expect(screen.getByRole('heading', { name: 'Beban tim minggu lalu' })).toBeInTheDocument();
+    expect(screen.getByText(/^Rencana minggu itu: poin terjadwal/)).toBeInTheDocument();
     expect(screen.getByText('anggota minggu lalu')).toBeInTheDocument();
   });
 

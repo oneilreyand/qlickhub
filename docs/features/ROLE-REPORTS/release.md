@@ -11,7 +11,7 @@ Merge ke `main` otomatis men-deploy Production (Vercel).
 | Phase | PR                                                       | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu                              |
 | ----- | -------------------------------------------------------- | ---- | ------------------------------ | ------------ | ------------------------- | -------------------------------------------------- |
 | P1    | [#276](https://github.com/oneilreyand/qlickhub/pull/276) | 2    | Workflow, Policy Registry, ADR | `66b09369`   | ya                        | GitHub deployment 8759406967, 2026-12-22 20:25 WIB |
-| P2a   | `feat/role-reports-menu`                                 | 2    | Workflow, ADR                  | —            | ya                        | —                                                  |
+| P2a   | [#278](https://github.com/oneilreyand/qlickhub/pull/278) | 2    | Workflow, ADR                  | `5b3a2eca`   | ya                        | Merge 2026-12-22 23:03 WIB; deployment belum dicek |
 
 ## 2. Verifikasi di environment target
 

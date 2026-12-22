@@ -32,6 +32,7 @@ export interface LeaderHubSummaryViewProps {
   live?: { status: 'connecting' | 'live' | 'reconnecting' | 'polling'; updatedAt: Date | null };
   /** AC-2.2: the week shown for team load, e.g. "minggu lalu". */
   weekLabel?: string;
+  isPastWeek?: boolean;
 }
 
 const LIVE_TEXT = {
@@ -93,6 +94,7 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
   blockerPreviewLimit = 4,
   live,
   weekLabel,
+  isPastWeek,
 }) => {
   if (state.status === 'loading') return <LoadingSkeleton />;
 
@@ -157,6 +159,7 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
           areas={data.teamLoad.areas}
           overCapacity={data.teamLoad.overCapacity}
           weekLabel={weekLabel}
+          isPastWeek={isPastWeek}
         />
       </div>
     </div>

@@ -23,7 +23,7 @@ flowchart LR
 | Phase | Tujuan (hasil yang bisa dilihat user)                                          | AC                                                         | WRA  | Bergantung pada | Status                                     |
 | ----- | ------------------------------------------------------------------------------ | ---------------------------------------------------------- | ---- | --------------- | ------------------------------------------ |
 | P1    | Laporan Saya untuk Developer, QA, dan PO sesuai gambar, dengan ketepatan benar | AC-1.1–AC-1.4, AC-2.1–AC-2.4, AC-3.1–AC-3.3, AC-4.1–AC-4.3 | 8/16 | —               | Di Production 2026-12-22 (#276); UAT belum |
-| P2a   | Owner/Admin tidak melihat menu Laporan Saya bila hanya mengelola               | AC-5.2                                                     | 4/16 | P1              | Dibangun, belum di main                    |
+| P2a   | Owner/Admin tidak melihat menu Laporan Saya bila hanya mengelola               | AC-5.2                                                     | 4/16 | P1              | Di main 2026-12-22 (#278)                  |
 | P2b   | Leader Hub memakai aturan yang sama; "Perlu tindakanmu"                        | AC-5.1, AC-5.3                                             | 7/16 | P1              | Belum mulai                                |
 | P3    | Laporan Support                                                                | AC-6.1                                                     | 6/16 | P1, angka SLA   | Belum mulai                                |
 

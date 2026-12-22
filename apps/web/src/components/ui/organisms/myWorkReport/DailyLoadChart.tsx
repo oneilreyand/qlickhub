@@ -25,8 +25,8 @@ export const DailyLoadChart: React.FC<DailyLoadChartProps> = ({
   return (
     <div>
       <p className="text-[13px] text-stone-500 dark:text-stone-400">
-        Poin effort dibagi kapasitasmu, {load.capacityPointsPerWeek} poin per minggu. Garis
-        putus-putus = 100%.
+        Mulai hari ini: poin yang belum selesai dibagi kapasitasmu, {load.capacityPointsPerWeek}{' '}
+        poin per minggu. Hari sebelumnya menampilkan rencana. Garis putus-putus = 100%.
       </p>
 
       {load.days.length === 0 ? (
@@ -107,11 +107,14 @@ export const DailyLoadChart: React.FC<DailyLoadChartProps> = ({
         )}
       </div>
 
-      {load.unmeasuredNote && (
-        <p className="mt-3 rounded-xl border border-dashed border-stone-300 px-4 py-3 text-[13px] text-stone-700 dark:border-stone-700 dark:text-stone-300">
-          {load.unmeasuredNote}
+      {[load.unmeasuredNote, load.waitingNote].filter(Boolean).map((note) => (
+        <p
+          key={note}
+          className="mt-3 rounded-xl border border-dashed border-stone-300 px-4 py-3 text-[13px] text-stone-700 dark:border-stone-700 dark:text-stone-300"
+        >
+          {note}
         </p>
-      )}
+      ))}
     </div>
   );
 };

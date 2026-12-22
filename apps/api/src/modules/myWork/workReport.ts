@@ -15,12 +15,8 @@ import { UserTimeOffModel, WorkspaceHolidayModel } from '../../db/models/index.j
 import { getEffectiveWeeklyCapacities } from '../capacity/internal/personalCapacity.js';
 import { todayInTimeZone, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
 import { developerReadinessFor } from '../testManagement/developerReadiness.js';
-import {
-  classifyPunctuality,
-  computeDailyLoad,
-  eachDate,
-  withSubtaskRisk,
-} from './workReportRules.js';
+import { classifyPunctuality, withSubtaskRisk } from './workReportRules.js';
+import { computeDailyLoad, eachDate, isWaitingForDeveloper } from './loadRules.js';
 import { classifyTimeFairness, getEffortBaselines } from './fairness.js';
 import { relationLinks, scheduleConflicts } from './crossWorkspace.js';
 import { loadFeatureFacts } from './featureFacts.js';
@@ -139,6 +135,8 @@ export async function getMyWorkReport(
     },
   ];
 
+  // One person, one "today" for the load, like the first Workspace decides it in Leader Hub.
+  const today = todayInTimeZone(memberships[0]?.timezone ?? 'Asia/Jakarta', now);
   const base: MyWorkReport = {
     generatedAt: now.toISOString(),
     period: { from: query.from, to: query.to },
@@ -146,11 +144,13 @@ export async function getMyWorkReport(
     counts,
     items: [],
     load: {
+      today,
       weeklyCapacityPoints: capacity.points,
       capacitySource: capacity.source,
       dailyCapacityPoints: 0,
       days: [],
       unmeasuredTaskIds: [],
+      waitingForDeveloperTaskIds: [],
       timeOffDates: [],
       holidayDates: [],
     },
@@ -195,13 +195,8 @@ export async function getMyWorkReport(
       where: { workspaceId: { [Op.in]: memberships.map((ws) => ws.id) } },
       attributes: ['workspaceId', 'holidayDate'],
     }),
-    UserTimeOffModel.findAll({
-      where: {
-        userId: actorId,
-        startDate: { [Op.lte]: query.to },
-        endDate: { [Op.gte]: query.from },
-      },
-    }),
+    // Not limited to the period: leave outside it still decides where the work can go.
+    UserTimeOffModel.findAll({ where: { userId: actorId } }),
   ]);
 
   const calendars = new Map<string, WorkingDayCalendar>();
@@ -374,6 +369,7 @@ export async function getMyWorkReport(
     for (const date of eachDate(range.startDate, range.endDate)) timeOff.add(date);
   }
   const load = computeDailyLoad({
+    today,
     from: query.from,
     to: query.to,
     tasks: rows
@@ -386,6 +382,7 @@ export async function getMyWorkReport(
         startDate: toDateString(row.start_date),
         dueDate: toDateString(row.due_date),
         calendar: calendars.get(row.workspace_id)!,
+        waitingForDeveloper: kindOf(row) === 'qa' && isWaitingForDeveloper(readinessOf.get(row.id)),
       })),
     personCalendars: memberships.map((ws) => calendars.get(ws.id)!),
     timeOff,

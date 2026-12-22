@@ -134,13 +134,21 @@ export const MyWorkLoadDaySchema = z.object({
 });
 export type MyWorkLoadDay = z.infer<typeof MyWorkLoadDaySchema>;
 
+/**
+ * ROLE-WORKLOAD (ADR-056): days before `today` show the plan; from `today` on, only work that is
+ * still left (overdue work included).
+ */
 export const MyWorkLoadSchema = z.object({
+  /** The date that separates plan from work still left. */
+  today: z.string(),
   weeklyCapacityPoints: z.number().int(),
   capacitySource: CapacitySourceSchema,
   dailyCapacityPoints: z.number(),
   days: z.array(MyWorkLoadDaySchema),
   /** Scheduled Subtasks without effort: shown as "beban belum diukur", never counted as 0. */
   unmeasuredTaskIds: z.array(z.string().uuid()),
+  /** QA Subtasks left out of this week because Developers have not handed over yet. */
+  waitingForDeveloperTaskIds: z.array(z.string().uuid()),
   /** Time-off dates inside the period (not counted as working days). */
   timeOffDates: z.array(z.string()),
   /** Dates in `days` that are a holiday in every Workspace of the person that works that day. */

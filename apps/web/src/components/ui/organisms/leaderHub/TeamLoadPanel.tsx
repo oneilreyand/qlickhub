@@ -8,12 +8,15 @@ export interface TeamLoadPanelProps {
   overCapacity: LeaderOverCapacityMember[];
   /** e.g. "minggu ini", "minggu lalu" (AC-2.2). */
   weekLabel?: string;
+  /** ROLE-WORKLOAD: a week that is over shows its plan, not what was left of it. */
+  isPastWeek?: boolean;
 }
 
 export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({
   areas,
   overCapacity,
   weekLabel = 'minggu ini',
+  isPastWeek = false,
 }) => (
   <section
     aria-labelledby="leader-team-load-title"
@@ -23,7 +26,9 @@ export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({
       Beban tim {weekLabel}
     </h2>
     <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-      Poin effort aktif dibanding kapasitas, semua workspace.
+      {isPastWeek
+        ? 'Rencana minggu itu: poin terjadwal dibagi kapasitas, semua workspace.'
+        : 'Poin yang belum selesai dibagi kapasitas yang tersisa, semua workspace.'}
     </p>
 
     {areas.length === 0 ? (

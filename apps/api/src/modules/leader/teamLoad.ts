@@ -8,18 +8,25 @@ import {
 import { Op, QueryTypes } from 'sequelize';
 import { sequelize } from '../../db/sequelize.js';
 import { UserTimeOffModel, WorkspaceHolidayModel } from '../../db/models/index.js';
+import { addDaysToIsoDate as addDays } from '../../utils/dateUtils.js';
 import { getEffectiveWeeklyCapacities } from '../capacity/internal/personalCapacity.js';
-import { addDays, computeDailyLoad, eachDate } from '../myWork/workReportRules.js';
 import {
-  isoWeekday,
-  todayInTimeZone,
-  type WorkingDayCalendar,
-} from '../workspaces/internal/workingDays.js';
+  buildLoadLedger,
+  eachDate,
+  isUnfinished,
+  isWaitingForDeveloper,
+  loadInWindow,
+  toPercent,
+  workingWeek,
+  type LoadLedger,
+} from '../myWork/loadRules.js';
+import { developerReadinessFor } from '../testManagement/developerReadiness.js';
+import { todayInTimeZone, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
 
 /**
- * LEADER-PIPELINE-HUB P3 (ADR-044, FLOW-011): team load in effort points vs capacity for the
- * current week, replacing the "≥3 active Subtasks" rule. Each person's load uses the same engine
- * as Laporan Saya (all their active Workspaces), so the numbers match what they see themselves.
+ * LEADER-PIPELINE-HUB P3 (ADR-044, FLOW-011) with the ROLE-WORKLOAD rule (ADR-056): work still
+ * left against the capacity still left, per person across all their Workspaces. It is the engine
+ * of Laporan Saya, so the numbers match what each person sees themselves.
  * Only percentages leave this module — titles from Workspaces the leader does not lead never do
  * (AUTH-011).
  */
@@ -35,6 +42,8 @@ const AREA_ORDER: LeaderTeamAreaKey[] = [
   'lead',
 ];
 
+const MONDAY_TO_FRIDAY: WorkingDayCalendar = { workingDays: [1, 2, 3, 4, 5], holidays: new Set() };
+
 interface MemberRow {
   user_id: string;
   name: string;
@@ -43,10 +52,28 @@ interface MemberRow {
   specialty: string | null;
 }
 
-export function currentWeek(timeZone: string, now: Date): { from: string; to: string } {
-  const today = todayInTimeZone(timeZone, now);
-  const from = addDays(today, 1 - isoWeekday(today));
-  return { from, to: addDays(from, 6) };
+/** This working week for the leader: the coming one on a weekend or closing holiday (ADR-056). */
+export function currentWeek(
+  timeZone: string,
+  now: Date,
+  calendar: WorkingDayCalendar = MONDAY_TO_FRIDAY,
+): { from: string; to: string } {
+  return workingWeek(todayInTimeZone(timeZone, now), [calendar]);
+}
+
+/** Calendar of the first led Workspace (alphabetical), which decides "this week". */
+export async function leaderCalendar(
+  workspace: { id: string; workingDays: number[] } | undefined,
+): Promise<WorkingDayCalendar> {
+  if (!workspace) return MONDAY_TO_FRIDAY;
+  const holidays = await WorkspaceHolidayModel.findAll({
+    where: { workspaceId: workspace.id },
+    attributes: ['holidayDate'],
+  });
+  return {
+    workingDays: [...workspace.workingDays].map(Number),
+    holidays: new Set(holidays.map((row) => row.holidayDate)),
+  };
 }
 
 function areaOf(rows: MemberRow[]): LeaderTeamAreaKey {
@@ -59,13 +86,11 @@ function areaOf(rows: MemberRow[]): LeaderTeamAreaKey {
   return 'lead';
 }
 
-/** The current ISO week moved back or forward one week (Leader Hub "Minggu lalu/ini/depan"). */
+/** This working week moved back or forward (Leader Hub "Minggu lalu/ini/depan"). */
 export function shiftedWeek(
-  timeZone: string,
-  now: Date,
+  base: { from: string; to: string },
   week: 'previous' | 'current' | 'next',
 ): { from: string; to: string } {
-  const base = currentWeek(timeZone, now);
   const offset = week === 'previous' ? -7 : week === 'next' ? 7 : 0;
   return { from: addDays(base.from, offset), to: addDays(base.to, offset) };
 }
@@ -73,40 +98,44 @@ export function shiftedWeek(
 /** Team load plus the per-person details the weekly workload table needs (P8). */
 export interface LeaderTeamLoadDetail {
   load: LeaderTeamLoad;
-  /** People whose every working day in the week is time off ("Cuti"). */
+  /** People whose every working day left in the week is time off ("Cuti"). */
   onLeaveUserIds: Set<string>;
-  /** Scheduled Subtasks in the week without effort, per person. */
+  /** Unfinished Subtasks in the week without effort, per person. */
   unmeasuredTaskIds: Map<string, string[]>;
 }
 
-export async function getLeaderTeamLoad(
-  workspaceIds: string[],
-  timeZone: string,
-  now: Date,
-  /** Defaults to the current week; the timeline passes its own period. */
-  period?: { from: string; to: string },
-): Promise<LeaderTeamLoad> {
-  return (await getLeaderTeamLoadDetail(workspaceIds, timeZone, now, period)).load;
+interface TeamPerson {
+  userId: string;
+  name: string;
+  area: LeaderTeamAreaKey;
+  workspaceCount: number;
+  weeklyCapacityPoints: number;
+  ledger: LoadLedger;
 }
 
-export async function getLeaderTeamLoadDetail(
+interface TaskRow {
+  id: string;
+  workspace_id: string;
+  parent_task_id: string;
+  assignee_id: string;
+  delivery_area: string | null;
+  status: string;
+  effort: TaskEffort | null;
+  start_date: string;
+  due_date: string;
+}
+
+/**
+ * Everything the load needs, read once for `range`; any week inside it is then computed in memory.
+ * The number of queries does not depend on the number of people or weeks.
+ */
+export async function loadTeam(
   workspaceIds: string[],
   timeZone: string,
   now: Date,
-  period?: { from: string; to: string },
-): Promise<LeaderTeamLoadDetail> {
-  const week = period ?? currentWeek(timeZone, now);
-  const onLeaveUserIds = new Set<string>();
-  const unmeasuredTaskIds = new Map<string, string[]>();
-  const emptyLoad: LeaderTeamLoad = {
-    weekFrom: week.from,
-    weekTo: week.to,
-    areas: [],
-    members: [],
-  };
-  const empty: LeaderTeamLoadDetail = { load: emptyLoad, onLeaveUserIds, unmeasuredTaskIds };
-  if (!workspaceIds.length) return empty;
-
+  range: { from: string; to: string },
+): Promise<TeamPerson[]> {
+  if (!workspaceIds.length) return [];
   const memberRows = await sequelize.query<MemberRow>(
     `SELECT m.user_id, u.name, m.workspace_id, m.role, s.specialty
        FROM workspace_members m
@@ -122,7 +151,7 @@ export async function getLeaderTeamLoadDetail(
     byUser.set(row.user_id, list);
   }
   const userIds = [...byUser.keys()];
-  if (!userIds.length) return empty;
+  if (!userIds.length) return [];
 
   const [memberships, tasks, capacities, timeOffRows] = await Promise.all([
     sequelize.query<{
@@ -137,45 +166,42 @@ export async function getLeaderTeamLoadDetail(
         WHERE m.user_id IN (:userIds) AND m.deleted_at IS NULL AND (m.expires_at IS NULL OR m.expires_at > now())`,
       { type: QueryTypes.SELECT, replacements: { userIds } },
     ),
-    sequelize.query<{
-      id: string;
-      workspace_id: string;
-      assignee_id: string;
-      status: string;
-      effort: TaskEffort | null;
-      start_date: string;
-      due_date: string;
-    }>(
-      `SELECT t.id, t.workspace_id, t.assignee_id, t.status, t.effort,
-              t.start_date::text AS start_date, t.due_date::text AS due_date
+    // Unfinished work whatever its dates (overdue work counts now); the rest only for the plan of
+    // past days inside the range.
+    sequelize.query<TaskRow>(
+      `SELECT t.id, t.workspace_id, t.parent_task_id, t.assignee_id, t.delivery_area, t.status,
+              t.effort, t.start_date::text AS start_date, t.due_date::text AS due_date
          FROM tasks t
          JOIN tasks p ON p.id = t.parent_task_id AND p.deleted_at IS NULL
          JOIN workspaces w ON w.id = t.workspace_id AND w.archived_at IS NULL
          JOIN workspace_members m
            ON m.workspace_id = t.workspace_id AND m.user_id = t.assignee_id AND m.deleted_at IS NULL AND (m.expires_at IS NULL OR m.expires_at > now())
         WHERE t.deleted_at IS NULL
-          AND t.status <> 'canceled'
           AND t.assignee_id IN (:userIds)
-          AND t.start_date <= :to AND t.due_date >= :from`,
-      { type: QueryTypes.SELECT, replacements: { userIds, from: week.from, to: week.to } },
+          AND t.start_date IS NOT NULL AND t.due_date IS NOT NULL
+          AND (t.status IN ('todo', 'in_progress', 'changes_requested')
+               OR (t.status <> 'canceled' AND t.start_date <= :to AND t.due_date >= :from))`,
+      { type: QueryTypes.SELECT, replacements: { userIds, from: range.from, to: range.to } },
     ),
     getEffectiveWeeklyCapacities(userIds),
-    UserTimeOffModel.findAll({
-      where: {
-        userId: { [Op.in]: userIds },
-        startDate: { [Op.lte]: week.to },
-        endDate: { [Op.gte]: week.from },
-      },
-    }),
+    // Not limited to the range: leave outside it still decides where the work can go.
+    UserTimeOffModel.findAll({ where: { userId: { [Op.in]: userIds } } }),
   ]);
 
   const allWorkspaceIds = [...new Set(memberships.map((row) => row.workspace_id))];
-  const holidays = allWorkspaceIds.length
-    ? await WorkspaceHolidayModel.findAll({
-        where: { workspaceId: { [Op.in]: allWorkspaceIds } },
-        attributes: ['workspaceId', 'holidayDate'],
-      })
-    : [];
+  const openQa = tasks.filter((task) => task.delivery_area === 'qa' && isUnfinished(task.status));
+  const [holidays, readiness] = await Promise.all([
+    allWorkspaceIds.length
+      ? WorkspaceHolidayModel.findAll({
+          where: { workspaceId: { [Op.in]: allWorkspaceIds } },
+          attributes: ['workspaceId', 'holidayDate'],
+        })
+      : [],
+    developerReadinessFor(
+      [...new Set(openQa.map((task) => task.workspace_id))],
+      openQa.map((task) => ({ id: task.id, parentTaskId: task.parent_task_id })),
+    ),
+  ]);
   const calendars = new Map<string, WorkingDayCalendar>();
   for (const row of memberships) {
     if (calendars.has(row.workspace_id)) continue;
@@ -187,83 +213,112 @@ export async function getLeaderTeamLoadDetail(
     });
   }
 
+  const today = todayInTimeZone(timeZone, now);
+  return userIds.map((userId) => {
+    const rows = byUser.get(userId)!;
+    const workspaceIdsOfUser = memberships
+      .filter((row) => row.user_id === userId)
+      .map((row) => row.workspace_id);
+    const timeOff = new Set(
+      timeOffRows
+        .filter((row) => row.userId === userId)
+        .flatMap((row) => eachDate(row.startDate, row.endDate)),
+    );
+    const weeklyCapacityPoints = capacities.get(userId)!.points;
+    return {
+      userId,
+      name: rows[0].name,
+      area: areaOf(rows),
+      workspaceCount: workspaceIdsOfUser.length,
+      weeklyCapacityPoints,
+      ledger: buildLoadLedger({
+        today,
+        tasks: tasks
+          .filter((task) => task.assignee_id === userId)
+          .map((task) => ({
+            taskId: task.id,
+            workspaceId: task.workspace_id,
+            status: task.status,
+            effort: task.effort,
+            startDate: task.start_date,
+            dueDate: task.due_date,
+            calendar: calendars.get(task.workspace_id)!,
+            waitingForDeveloper: isWaitingForDeveloper(readiness.get(task.id)),
+          })),
+        personCalendars: workspaceIdsOfUser.map((id) => calendars.get(id)!),
+        timeOff,
+        weeklyCapacityPoints,
+      }),
+    };
+  });
+}
+
+/** Load of one period, from people already loaded for a range that contains it. */
+export function teamLoadIn(
+  people: TeamPerson[],
+  period: { from: string; to: string },
+): LeaderTeamLoadDetail {
+  const onLeaveUserIds = new Set<string>();
+  const unmeasuredTaskIds = new Map<string, string[]>();
   const members: LeaderTeamMemberLoad[] = [];
   const areaTotals = new Map<
     LeaderTeamAreaKey,
     { points: number; capacity: number; count: number }
   >();
-  for (const userId of userIds) {
-    const rows = byUser.get(userId)!;
-    const area = areaOf(rows);
-    const workspaceIdsOfUser = memberships
-      .filter((row) => row.user_id === userId)
-      .map((row) => row.workspace_id);
-    const timeOff = new Set<string>();
-    for (const range of timeOffRows.filter((row) => row.userId === userId)) {
-      for (const date of eachDate(range.startDate, range.endDate)) timeOff.add(date);
-    }
-    const capacity = capacities.get(userId)!;
-    const load = computeDailyLoad({
-      from: week.from,
-      to: week.to,
-      tasks: tasks
-        .filter((task) => task.assignee_id === userId)
-        .map((task) => ({
-          taskId: task.id,
-          workspaceId: task.workspace_id,
-          status: task.status,
-          effort: task.effort,
-          startDate: task.start_date,
-          dueDate: task.due_date,
-          calendar: calendars.get(task.workspace_id)!,
-        })),
-      personCalendars: workspaceIdsOfUser.map((id) => calendars.get(id)!),
-      timeOff,
-      weeklyCapacityPoints: capacity.points,
-      capacitySource: capacity.source,
-    });
-    const points = load.days.reduce(
-      (sum, day) => sum + (day.totalPercent / 100) * load.dailyCapacityPoints,
-      0,
-    );
-    const weekCapacity = load.dailyCapacityPoints * load.days.length;
-    if (load.days.length === 0 && load.timeOffDates.length > 0) onLeaveUserIds.add(userId);
-    if (load.unmeasuredTaskIds.length) unmeasuredTaskIds.set(userId, [...load.unmeasuredTaskIds]);
-    const percent = weekCapacity > 0 ? Math.round((points / weekCapacity) * 100) : 0;
+  for (const person of people) {
+    const { area, userId } = person;
+    const load = loadInWindow(person.ledger, period.from, period.to);
+    if (load.onLeave) onLeaveUserIds.add(userId);
+    if (load.unmeasuredTaskIds.length) unmeasuredTaskIds.set(userId, load.unmeasuredTaskIds);
     // Owners/Admins and Product Owners only appear when they carry work themselves; delivery
     // roles (FE/BE/Mobile/Fullstack/QA) always show so spare capacity stays visible (U4).
-    if ((area === 'lead' || area === 'po') && points === 0 && load.unmeasuredTaskIds.length === 0)
+    if (
+      (area === 'lead' || area === 'po') &&
+      load.points === 0 &&
+      load.unmeasuredTaskIds.length === 0 &&
+      load.waitingForDeveloperTaskIds.length === 0
+    )
       continue;
     members.push({
       userId,
-      name: rows[0].name,
+      name: person.name,
       area,
-      workspaceCount: workspaceIdsOfUser.length,
-      percent,
-      weeklyCapacityPoints: capacity.points,
+      workspaceCount: person.workspaceCount,
+      percent: load.percent,
+      weeklyCapacityPoints: person.weeklyCapacityPoints,
       unmeasuredCount: load.unmeasuredTaskIds.length,
+      waitingForDeveloperCount: load.waitingForDeveloperTaskIds.length,
     });
     const totals = areaTotals.get(area) ?? { points: 0, capacity: 0, count: 0 };
-    totals.points += points;
-    totals.capacity += weekCapacity;
+    totals.points += load.points;
+    totals.capacity += load.capacityPoints;
     totals.count += 1;
     areaTotals.set(area, totals);
   }
 
   members.sort((a, b) => b.percent - a.percent || a.name.localeCompare(b.name, 'id'));
   const load: LeaderTeamLoad = {
-    weekFrom: week.from,
-    weekTo: week.to,
+    weekFrom: period.from,
+    weekTo: period.to,
     areas: AREA_ORDER.filter((key) => areaTotals.has(key)).map((key) => {
       const totals = areaTotals.get(key)!;
       return {
         key,
         label: LEADER_TEAM_AREA_LABEL[key],
-        percent: totals.capacity > 0 ? Math.round((totals.points / totals.capacity) * 100) : 0,
+        percent: toPercent(totals.points, totals.capacity),
         memberCount: totals.count,
       };
     }),
     members,
   };
   return { load, onLeaveUserIds, unmeasuredTaskIds };
+}
+
+export async function getLeaderTeamLoad(
+  workspaceIds: string[],
+  timeZone: string,
+  now: Date,
+  period: { from: string; to: string },
+): Promise<LeaderTeamLoadDetail> {
+  return teamLoadIn(await loadTeam(workspaceIds, timeZone, now, period), period);
 }

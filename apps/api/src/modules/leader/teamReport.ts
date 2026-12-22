@@ -12,7 +12,7 @@ import { WorkspaceModel } from '../../db/models/index.js';
 import { addDays } from '../myWork/workReportRules.js';
 import { isoWeekday, todayInTimeZone } from '../workspaces/internal/workingDays.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
-import { getLeaderTeamLoadDetail } from './teamLoad.js';
+import { getLeaderTeamLoad } from './teamLoad.js';
 import { iso, isoDate } from '../../utils/dateUtils.js';
 
 /**
@@ -226,7 +226,7 @@ export async function getLeaderTeamReport(
         ORDER BY CASE b.severity WHEN 'critical' THEN 0 ELSE 1 END, b.created_at ASC`,
       { type: QueryTypes.SELECT, replacements: params },
     ),
-    getLeaderTeamLoadDetail(workspaceIds, timeZone, now, next),
+    getLeaderTeamLoad(workspaceIds, timeZone, now, next),
     period.isCurrent ? getLeaderPipelineSummary(actorId, workspaceIds, now) : Promise.resolve(null),
   ]);
 

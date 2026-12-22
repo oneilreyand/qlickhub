@@ -25,7 +25,7 @@ import {
 } from '../../db/models/index.js';
 import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
 import { computeFeaturePipeline, type PipelineSubtask } from './leaderPipelineRules.js';
-import { getLeaderTeamLoad, shiftedWeek } from './teamLoad.js';
+import { currentWeek, leaderCalendar, loadTeam, shiftedWeek, teamLoadIn } from './teamLoad.js';
 import { ADMIN_ROLES } from '../../policies/shared.js';
 import { DAY_MS } from '../../utils/dateUtils.js';
 
@@ -63,18 +63,17 @@ export async function getLeaderPipelineSummary(
   });
   const activeIds = workspaces.map((workspace) => workspace.id);
   const workspaceById = new Map(workspaces.map((workspace) => [workspace.id, workspace]));
-  // P3: week of the first Workspace (alphabetical) decides "this week" for the team load;
-  // AC-2.2 can move it one week back or forward.
+  // P3: the first Workspace (alphabetical) decides "this week" for the team load; AC-2.2 can move
+  // it one week back or forward. Health keeps using this week whatever week is shown.
   const timeZone = workspaces[0]?.timezone ?? 'Asia/Jakarta';
-  const teamLoad = await getLeaderTeamLoad(
-    activeIds,
-    timeZone,
-    now,
-    shiftedWeek(timeZone, now, week),
-  );
-  // AC-2.2: the chosen week only changes the team load shown; health keeps using this week.
-  const currentLoad =
-    week === 'current' ? teamLoad : await getLeaderTeamLoad(activeIds, timeZone, now);
+  const thisWeek = currentWeek(timeZone, now, await leaderCalendar(workspaces[0]));
+  const shownWeek = shiftedWeek(thisWeek, week);
+  const people = await loadTeam(activeIds, timeZone, now, {
+    from: shownWeek.from < thisWeek.from ? shownWeek.from : thisWeek.from,
+    to: shownWeek.to > thisWeek.to ? shownWeek.to : thisWeek.to,
+  });
+  const { load: teamLoad } = teamLoadIn(people, shownWeek);
+  const { load: currentLoad } = teamLoadIn(people, thisWeek);
   const overCapacity = new Map(
     currentLoad.members.filter((member) => member.percent > 100).map((m) => [m.userId, m]),
   );

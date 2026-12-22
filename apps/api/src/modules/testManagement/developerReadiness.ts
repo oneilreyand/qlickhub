@@ -14,8 +14,9 @@ const READY_STATUSES = new Set(['in_review', 'done']);
 
 type QaSubtaskRef = Pick<TaskModel, 'id' | 'parentTaskId'>;
 
+/** One Workspace, or several at once for team-wide reads. */
 export async function developerReadinessFor(
-  workspaceId: string,
+  workspaceId: string | string[],
   qaSubtasks: QaSubtaskRef[],
   transaction?: Transaction,
 ): Promise<Map<string, DeveloperReadiness>> {

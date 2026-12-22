@@ -19,6 +19,7 @@ const cells = (percents: number[], onLeave: number[] = [], unmeasured: number[] 
     percent,
     onLeave: onLeave.includes(index),
     unmeasuredCount: unmeasured[index] ?? 0,
+    waitingForDeveloperCount: 0,
   }));
 
 const data: LeaderWorkload = {
@@ -47,6 +48,7 @@ const data: LeaderWorkload = {
           startDate: '2026-11-30',
           dueDate: '2026-12-04',
           status: 'in_progress',
+          isOverdue: false,
         },
       ],
       otherWorkspaceSubtaskCount: 2,
@@ -115,6 +117,44 @@ describe('LeaderWorkloadView (LEADER-PIPELINE-HUB P8)', () => {
     expect(legend).toHaveTextContent('Ringan < 40%');
     expect(legend).toHaveTextContent('Seimbang 40–100%');
     expect(legend).toHaveTextContent('Melebihi > 100%');
+  });
+
+  it('ROLE-WORKLOAD: names what the percent leaves out and marks overdue work', () => {
+    const [rina, bayu] = data.members;
+    renderView({
+      state: {
+        status: 'ready',
+        data: {
+          ...data,
+          members: [
+            {
+              ...rina,
+              subtasks: [
+                rina.subtasks[0],
+                { ...rina.subtasks[0], id: FEATURE, title: 'API lama', isOverdue: true },
+              ],
+            },
+            {
+              ...bayu,
+              weeks: bayu.weeks.map((week, index) => ({
+                ...week,
+                waitingForDeveloperCount: index === 0 ? 1 : 0,
+              })),
+            },
+          ],
+        },
+      },
+    });
+    expect(
+      screen.getByLabelText(
+        'Bayu Pratama, minggu 30 Nov: 30% (Ringan), 2 subtask belum diukur, 1 subtask menunggu Developer',
+      ),
+    ).toHaveTextContent('30%*');
+    expect(screen.getByText('1 subtask QA menunggu Developer')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lihat kerjaan Rina Wijaya' }));
+    const overdue = within(screen.getByRole('dialog')).getAllByText('Lewat tenggat');
+    expect(overdue).toHaveLength(1);
+    expect(overdue[0].closest('li')).toHaveTextContent('API lama');
   });
 
   it('filters by specialty and asks for another week count', () => {

@@ -146,11 +146,16 @@ export const LeaderTeamMemberLoadSchema = z.object({
   area: LeaderTeamAreaKeySchema,
   /** Active Workspaces of this person (all of them, not only the ones the leader leads). */
   workspaceCount: z.number().int().min(0),
-  /** Week load across all their Workspaces: Σ points ÷ capacity for the week × 100. */
+  /**
+   * ROLE-WORKLOAD (ADR-056): points still left ÷ capacity still left in the week × 100, across all
+   * their Workspaces. A week that is over shows its plan.
+   */
   percent: z.number().int().min(0),
   weeklyCapacityPoints: z.number().int(),
-  /** Scheduled Subtasks this week without effort (not counted). */
+  /** Unfinished Subtasks this week without effort (not counted). */
   unmeasuredCount: z.number().int().min(0),
+  /** QA Subtasks this week that wait for Developers (not counted). */
+  waitingForDeveloperCount: z.number().int().min(0),
 });
 export type LeaderTeamMemberLoad = z.infer<typeof LeaderTeamMemberLoadSchema>;
 
@@ -301,10 +306,12 @@ export type LeaderWorkloadQuery = z.input<typeof LeaderWorkloadQuerySchema>;
 export const LeaderWorkloadCellSchema = z.object({
   weekFrom: z.string(),
   percent: z.number().int().min(0),
-  /** Every working day of this person in the week is time off. */
+  /** Every working day this person has left in the week is time off. */
   onLeave: z.boolean(),
-  /** Scheduled Subtasks in this week without effort (not counted in percent). */
+  /** Unfinished Subtasks in this week without effort (not counted in percent). */
   unmeasuredCount: z.number().int().min(0),
+  /** QA Subtasks in this week that wait for Developers (not counted in percent). */
+  waitingForDeveloperCount: z.number().int().min(0),
 });
 export type LeaderWorkloadCell = z.infer<typeof LeaderWorkloadCellSchema>;
 
@@ -319,6 +326,8 @@ export const LeaderWorkloadSubtaskSchema = z.object({
   startDate: z.string(),
   dueDate: z.string(),
   status: z.string(),
+  /** Unfinished, not with QA, and past its due date (ROLE-WORKLOAD AC-1.8). */
+  isOverdue: z.boolean(),
 });
 export type LeaderWorkloadSubtask = z.infer<typeof LeaderWorkloadSubtaskSchema>;
 
@@ -328,7 +337,10 @@ export const LeaderWorkloadMemberSchema = z.object({
   area: LeaderTeamAreaKeySchema,
   workspaceCount: z.number().int().min(0),
   weeks: z.array(LeaderWorkloadCellSchema),
-  /** "Lihat kerjaan": scheduled Subtasks in the range, only from Workspaces the leader leads. */
+  /**
+   * "Lihat kerjaan": Subtasks scheduled in the range plus unfinished ones already overdue, only
+   * from Workspaces the leader leads.
+   */
   subtasks: z.array(LeaderWorkloadSubtaskSchema),
   /** Subtasks in the range from Workspaces the leader does not lead (counted, never named). */
   otherWorkspaceSubtaskCount: z.number().int().min(0),

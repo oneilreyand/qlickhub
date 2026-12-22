@@ -195,10 +195,12 @@ class LeaderService {
     let totalConflicts = 0;
 
     const timelineMembers: LeaderTimelineMember[] = [];
-    const periodLoad = await getLeaderTeamLoad(targetWorkspaceIds, 'Asia/Jakarta', new Date(), {
-      from: startDateRange,
-      to: endDateRange,
-    });
+    const { load: periodLoad } = await getLeaderTeamLoad(
+      targetWorkspaceIds,
+      'Asia/Jakarta',
+      new Date(),
+      { from: startDateRange, to: endDateRange },
+    );
     const loadPercent = new Map(
       periodLoad.members.map((member) => [member.userId, member.percent]),
     );

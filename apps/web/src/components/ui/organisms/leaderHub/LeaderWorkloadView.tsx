@@ -20,8 +20,8 @@ import { AccessRestricted } from '../AccessRestricted';
 import { WORKLOAD_LEVEL_CLASS, WORKLOAD_LEVEL_LABEL, workloadLevel } from './labels';
 
 /**
- * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2, desain 06): weekly load per member in points vs
- * capacity (ADR-044). Advisory only — nothing here moves work.
+ * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2, desain 06): weekly load per member, points still left vs
+ * capacity still left (ROLE-WORKLOAD, ADR-056). Advisory only — nothing here moves work.
  */
 export type LeaderWorkloadState =
   | { status: 'loading' }
@@ -43,6 +43,14 @@ const weekFormatter = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'UTC',
 });
 const formatDate = (isoDate: string) => weekFormatter.format(new Date(`${isoDate}T00:00:00Z`));
+
+/** What the percent leaves out, so a low number is never read as "nothing to do". */
+const leftOutLabels = (cell: LeaderWorkloadMember['weeks'][number]) => [
+  ...(cell.unmeasuredCount ? [`${cell.unmeasuredCount} subtask belum diukur`] : []),
+  ...(cell.waitingForDeveloperCount
+    ? [`${cell.waitingForDeveloperCount} subtask menunggu Developer`]
+    : []),
+];
 
 const LoadingSkeleton: React.FC = () => (
   <div aria-busy="true" aria-live="polite" className="space-y-5">
@@ -111,13 +119,17 @@ const LoadCell: React.FC<{ cell: LeaderWorkloadMember['weeks'][number]; name: st
     );
   }
   const level = workloadLevel(cell.percent);
+  const leftOut = leftOutLabels(cell);
   return (
     <span
-      title={`${WORKLOAD_LEVEL_LABEL[level]}${cell.unmeasuredCount ? ` · ${cell.unmeasuredCount} subtask belum diukur` : ''}`}
-      aria-label={`${name}, minggu ${week}: ${cell.percent}% (${WORKLOAD_LEVEL_LABEL[level]})${cell.unmeasuredCount ? `, ${cell.unmeasuredCount} subtask belum diukur` : ''}`}
+      title={[WORKLOAD_LEVEL_LABEL[level], ...leftOut].join(' · ')}
+      aria-label={[
+        `${name}, minggu ${week}: ${cell.percent}% (${WORKLOAD_LEVEL_LABEL[level]})`,
+        ...leftOut,
+      ].join(', ')}
       className={`inline-flex min-w-[4.5rem] justify-center rounded-lg px-2 py-1 text-sm font-semibold tabular-nums ${WORKLOAD_LEVEL_CLASS[level]}`}
     >
-      {cell.percent}%{cell.unmeasuredCount > 0 && <span aria-hidden="true">*</span>}
+      {cell.percent}%{leftOut.length > 0 && <span aria-hidden="true">*</span>}
     </span>
   );
 };
@@ -129,7 +141,8 @@ const SubtaskList: React.FC<{
   <div className="space-y-3">
     {member.subtasks.length === 0 ? (
       <p className="text-sm text-stone-500 dark:text-stone-400">
-        Tidak ada kerjaan terjadwal di rentang minggu ini pada workspace yang kamu pimpin.
+        Tidak ada kerjaan terjadwal atau lewat tenggat di rentang ini pada workspace yang kamu
+        pimpin.
       </p>
     ) : (
       <ul className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -157,6 +170,11 @@ const SubtaskList: React.FC<{
               <span className="tabular-nums">
                 {formatDate(subtask.startDate)} – {formatDate(subtask.dueDate)}
               </span>
+              {subtask.isOverdue && (
+                <span className="rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                  Lewat tenggat
+                </span>
+              )}
               <span className="rounded-md bg-stone-100 px-1.5 py-0.5 font-semibold dark:bg-stone-800">
                 {subtask.effort ? TASK_EFFORT_LABEL[subtask.effort] : 'Tanpa effort'}
               </span>
@@ -226,6 +244,10 @@ export const LeaderWorkloadView: React.FC<LeaderWorkloadViewProps> = ({
   }
 
   const ready = state.data;
+  const waitingForDeveloper = ready.members.reduce(
+    (sum, member) => sum + (member.weeks[0]?.waitingForDeveloperCount ?? 0),
+    0,
+  );
 
   return (
     <div className="space-y-5">
@@ -244,7 +266,8 @@ export const LeaderWorkloadView: React.FC<LeaderWorkloadViewProps> = ({
               Beban anggota per minggu
             </h2>
             <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
-              Poin effort aktif dibanding kapasitas, semua workspace. Saran saja — tidak ada
+              Poin yang belum selesai dibagi kapasitas yang tersisa, semua workspace. Kerjaan yang
+              lewat tenggat ikut dihitung; yang sudah dikirim ke QA tidak. Saran saja, tidak ada
               pemindahan tugas otomatis.
             </p>
           </div>
@@ -364,13 +387,25 @@ export const LeaderWorkloadView: React.FC<LeaderWorkloadViewProps> = ({
               </li>
             ))}
           </ul>
-          {ready.unmeasuredSubtaskCount > 0 && (
-            <p>
-              <span className="font-semibold text-stone-900 dark:text-white">
-                {ready.unmeasuredSubtaskCount} subtask belum punya effort
-              </span>{' '}
-              — beban belum diukur (tanda *)
-            </p>
+          {(ready.unmeasuredSubtaskCount > 0 || waitingForDeveloper > 0) && (
+            <div className="space-y-1">
+              {ready.unmeasuredSubtaskCount > 0 && (
+                <p>
+                  <span className="font-semibold text-stone-900 dark:text-white">
+                    {ready.unmeasuredSubtaskCount} subtask belum punya effort
+                  </span>{' '}
+                  — beban belum diukur (tanda *)
+                </p>
+              )}
+              {waitingForDeveloper > 0 && (
+                <p>
+                  <span className="font-semibold text-stone-900 dark:text-white">
+                    {waitingForDeveloper} subtask QA menunggu Developer
+                  </span>{' '}
+                  — belum dihitung minggu ini (tanda *)
+                </p>
+              )}
+            </div>
           )}
         </div>
       </section>
