@@ -218,7 +218,8 @@ regresi, bukan pengganti inspeksi kontras dan browser pada kedua tema.
 | `IconButton`     | `atoms/IconButton.tsx`     | Tombol aksi ikon dengan ukuran minimum 44px dan `aria-label`.                                  |
 | `Badge`          | `atoms/Badge.tsx`          | Badge status atau hitungan numerik.                                                            |
 | `Input`          | `atoms/Input.tsx`          | Field input teks standar dengan state error dan helper text.                                   |
-| `Textarea`       | `atoms/Textarea.tsx`       | Field teks multi-baris.                                                                        |
+| `Textarea`       | `atoms/Textarea.tsx`       | Field teks multi-baris; `characterLimit` menampilkan `CharacterCount`.                         |
+| `CharacterCount` | `atoms/CharacterCount.tsx` | Jumlah terpakai/batas untuk field panjang; teks tidak dipotong.                                |
 | `Select`         | `atoms/Select.tsx`         | Pilihan dropdown tunggal.                                                                      |
 | `Checkbox`       | `atoms/Checkbox.tsx`       | Checkbox acceptance criteria dan pemilihan item massal.                                        |
 | `Avatar`         | `atoms/Avatar.tsx`         | Gambar profil pengguna atau inisial nama.                                                      |

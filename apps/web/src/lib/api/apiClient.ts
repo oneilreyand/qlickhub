@@ -4,6 +4,7 @@ import {
   SUBTASK_SCHEDULE_OUT_OF_RANGE_CODE,
 } from '@qlick/contracts';
 import { explainConflict } from './conflictMessages';
+import { explainLengthLimit } from './lengthLimitMessages';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/v1';
 export const RATE_LIMIT_EVENT = 'qlickhub:rate-limit';
@@ -207,6 +208,8 @@ export function getHumanReadableApiErrorMessage(
   }
 
   if (normalizedCode === 'BAD_REQUEST' || normalizedCode === 'VALIDATION_ERROR' || status === 400) {
+    const tooLong = serverMessage ? explainLengthLimit(serverMessage) : undefined;
+    if (tooLong) return tooLong;
     return 'Data yang diisi belum valid. Periksa kembali informasi yang diperlukan lalu coba lagi.';
   }
 

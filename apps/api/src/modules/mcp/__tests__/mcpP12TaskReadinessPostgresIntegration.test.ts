@@ -10,6 +10,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import {
   MCP_AGENT_FORBIDDEN_INPUT_FIELDS,
   MCP_P12_TOOL_VISIBILITY,
+  TASK_DESCRIPTION_MAX_LENGTH,
   type FeatureHandoffPage,
   type FeatureReadinessBaselineSnapshot,
   type FeatureReadinessState,
@@ -899,6 +900,16 @@ describe('MCP P12 Task, Links & Readiness Pack PostgreSQL integration (REQ-12, K
     assert.ok(!poMap.has('complete_qa_review'));
     assert.ok(!devMap.has('complete_qa_review'));
 
+    // TASK-DESCRIPTION-LIMIT: the advertised schema carries the shared limit, not a copy of it.
+    for (const taskTool of ['create_task', 'create_subtask', 'update_task']) {
+      const properties = poMap.get(taskTool)?.inputSchema.properties as Record<string, unknown>;
+      assert.match(
+        JSON.stringify(properties.description),
+        new RegExp(`"maxLength":${TASK_DESCRIPTION_MAX_LENGTH}\\b`),
+        `${taskTool} description limit`,
+      );
+    }
+
     assert.ok(qaMap.has('create_task'));
     assert.ok(qaMap.has('remind_po'));
     assert.ok(!devMap.has('create_task'));
@@ -1242,6 +1253,9 @@ describe('MCP P12 Task, Links & Readiness Pack PostgreSQL integration (REQ-12, K
       assert.match(archivedCreate.content[0]?.text ?? '', /^CONFLICT:/);
     });
 
+    const longDescription = `### Scope\n${'- langkah verifikasi — hasil\n'.repeat(220)}`.trim();
+    assert.ok(longDescription.length > 5_000);
+
     // 3. Dev moves own subtask to in_review via update_task, edits own comment, cannot remind_po
     await withMcpClient(devBeToken, async (devClient) => {
       const updated = parseToolJson<Task>(
@@ -1251,10 +1265,17 @@ describe('MCP P12 Task, Links & Readiness Pack PostgreSQL integration (REQ-12, K
             workspaceId: primaryWs.id,
             taskId: devBeSubtask.id,
             status: 'in_review',
+            description: longDescription,
           },
         })) as never,
       );
       assert.equal(updated.status, 'in_review');
+      assert.equal(updated.description, longDescription);
+      assert.equal(
+        (await TaskModel.findByPk(devBeSubtask.id))?.description,
+        longDescription,
+        'a description above the old 5.000 limit is persisted through MCP',
+      );
 
       const editedComment = parseToolJson<TaskComment>(
         (await devClient.callTool({

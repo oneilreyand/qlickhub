@@ -41,6 +41,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 ## Active work
 
+- [ ] **In progress** (Claude — 2026-12-22) — **TASK-DESCRIPTION-LIMIT: Deskripsi Feature/Subtask sampai 20.000 karakter di web, API, dan MCP, dengan penghitung di form dan pesan galat yang menyebut kolom serta batasnya.** G0–G3 disetujui Owner 2026-12-22. [Feature](docs/features/TASK-DESCRIPTION-LIMIT/README.md). Sisa: G5 (CI + review Owner), label `owner-approved`, merge, dan smoke Production. Policies: `CONTRACT-001`, `UI-001`, `UI-003`, `AI-020`.
+      Layer: PRD=Done, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-17; Antigravity KD-P2/KD-P3 — 2026-12-22) — **QA-KPI-DATA: Data kerja QA untuk KPI QA 2027 — risiko kritis TC, scope bug, label severity Critical/Major/Minor/Trivial, tindak lanjut bug produksi, tanggal PRD oleh QA (tahap 1) dan Rilis per produk dengan gate Q3 terhitung (tahap 2); field baru bisa diisi lewat MCP QA, agent tidak menulis angka KPI.** G0/G1 disetujui Owner 2026-12-17 (D1–D9 sesuai rekomendasi, 1 produk = 1 Workspace, satu PR per phase); KD-P0 merge #215. G2/G3 disetujui Owner 2026-12-17 (ADR-054 Accepted). KD-P1 merge #217 (`20261217000109`). KD-P2 merge #274 (`d53d80a0`, `20261221000110`). **KD-P3** (Rilis per produk, `gateOk` Q3 server, `productReleaseId` auto-link, UI `/releases` & detail, `list_releases` + `get_release` MCP, migrasi `20261222000111`) dibangun di `feat/qa-kpi-data-p3` menunggu PR Tier 2 (`owner-approved` + migrasi Production oleh Owner sebelum merge). Sisa setelah KD-P3: G5/G6 (E4 UAT Production). [Feature](docs/features/QA-KPI-DATA/README.md). Policies: `SDLC-001`, `QA-012`, `RELEASE-005`, `AI-021`, `AI-001`, `DATA-007`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 

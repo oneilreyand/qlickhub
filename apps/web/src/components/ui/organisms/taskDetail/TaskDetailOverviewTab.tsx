@@ -15,7 +15,7 @@ import {
   FileCode2,
 } from 'lucide-react';
 import type { Task, TaskStatus, TaskPriority, ProductBrief } from '@qlick/contracts';
-import { getTaskScheduleValidationIssue } from '@qlick/contracts';
+import { TASK_DESCRIPTION_MAX_LENGTH, getTaskScheduleValidationIssue } from '@qlick/contracts';
 import type { WorkspaceMemberItem } from '../../../../lib/api/workspaceService';
 
 import { Card } from '../../atoms/Card';
@@ -130,6 +130,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
     task.parentTaskId && task.featureScheduleConstraint?.status !== 'ignored'
       ? task.featureScheduleConstraint
       : undefined;
+  const isDescriptionTooLong = (description ?? '').trim().length > TASK_DESCRIPTION_MAX_LENGTH;
   const scheduleIssue = getTaskScheduleValidationIssue(startDate, dueDate);
   const scheduleIssueMessage = getIndonesianTaskScheduleMessage(scheduleIssue);
 
@@ -187,7 +188,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
       onApplyToPrd={handleApplyDiagram}
       documentMarkdown={description ?? ''}
       initialTarget={studioTarget}
-      maxLength={5000}
+      maxLength={TASK_DESCRIPTION_MAX_LENGTH}
       disabled={!canPlan || isSaving}
       documentLabel="Deskripsi"
     />
@@ -246,6 +247,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                 disabled={!canEditTask}
                 onOpenDiagramStudio={canPlan ? () => setIsStudioOpen(true) : undefined}
                 onEditDiagram={canPlan ? editDiagram : undefined}
+                characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
                 placeholder="Ringkasan, tujuan, dan kebutuhan utama Task..."
               />
             ) : (
@@ -257,6 +259,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                   value={description}
                   onChange={(event) => onDescriptionChange(event.target.value)}
                   disabled={!canEditTask}
+                  characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
                   className="resize-y py-2.5 text-sm leading-relaxed"
                 />
                 <Button
@@ -396,7 +399,12 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
               )}
             </div>
           )}
-          <div className="flex justify-end gap-2 border-t border-stone-100 pt-4 dark:border-stone-800">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-stone-100 pt-4 dark:border-stone-800">
+            {isDescriptionTooLong && canEditTask && (
+              <p className="mr-auto text-xs font-medium text-rose-600 dark:text-rose-400">
+                Ringkas Deskripsi untuk menyimpan.
+              </p>
+            )}
             <Button size="sm" variant="outline" onClick={onCancel} disabled={isSaving}>
               Batal
             </Button>
@@ -405,7 +413,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                 size="sm"
                 variant="primary"
                 isLoading={isSaving}
-                disabled={!isDirty}
+                disabled={!isDirty || isDescriptionTooLong}
                 onClick={onSave}
               >
                 Simpan
@@ -471,6 +479,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
             disabled={!canEditTask}
             onOpenDiagramStudio={canPlan ? () => setIsStudioOpen(true) : undefined}
             onEditDiagram={canPlan ? editDiagram : undefined}
+            characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
             placeholder="Ringkasan, tujuan, dan kebutuhan utama Task dalam bentuk paragraf, bullet, atau heading..."
           />
         </div>
