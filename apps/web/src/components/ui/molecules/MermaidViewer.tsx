@@ -102,6 +102,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         mermaid.initialize?.({
           startOnLoad: false,
           securityLevel: 'strict',
+          // Without this, a syntax error leaves Mermaid's own error drawing at the end of <body>,
+          // outside React, until the page reloads. The card below already explains the error.
+          suppressErrorRendering: true,
           theme: isDark ? 'dark' : 'neutral',
           themeVariables: {
             fontFamily: 'Inter, sans-serif',
