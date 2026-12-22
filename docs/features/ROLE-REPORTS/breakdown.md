@@ -14,16 +14,18 @@ Mengikuti template: satu PR per phase, setiap phase bisa diuji sendiri, WRA ≤ 
 
 ```mermaid
 flowchart LR
-    P1["P1: Laporan Saya per peran"] --> P2["P2: Leader Hub memakai aturan yang sama + menu Owner/Admin"]
+    P1["P1: Laporan Saya per peran"] --> P2A["P2a: Menu Owner/Admin"]
+    P1 --> P2B["P2b: Leader Hub memakai aturan yang sama + Perlu tindakanmu"]
     SLA["Angka SLA dari Owner"] --> P3["P3: Laporan Support"]
     P1 --> P3
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                                          | AC                                                         | WRA  | Bergantung pada | Status                  |
-| ----- | ------------------------------------------------------------------------------ | ---------------------------------------------------------- | ---- | --------------- | ----------------------- |
-| P1    | Laporan Saya untuk Developer, QA, dan PO sesuai gambar, dengan ketepatan benar | AC-1.1–AC-1.4, AC-2.1–AC-2.4, AC-3.1–AC-3.3, AC-4.1–AC-4.3 | 8/16 | —               | Dibangun, belum di main |
-| P2    | Leader Hub memakai aturan yang sama; "Perlu tindakanmu"; menu Owner/Admin      | AC-5.1, AC-5.2                                             | 7/16 | P1              | Belum mulai             |
-| P3    | Laporan Support                                                                | AC-6.1                                                     | 6/16 | P1, angka SLA   | Belum mulai             |
+| Phase | Tujuan (hasil yang bisa dilihat user)                                          | AC                                                         | WRA  | Bergantung pada | Status                                     |
+| ----- | ------------------------------------------------------------------------------ | ---------------------------------------------------------- | ---- | --------------- | ------------------------------------------ |
+| P1    | Laporan Saya untuk Developer, QA, dan PO sesuai gambar, dengan ketepatan benar | AC-1.1–AC-1.4, AC-2.1–AC-2.4, AC-3.1–AC-3.3, AC-4.1–AC-4.3 | 8/16 | —               | Di Production 2026-12-22 (#276); UAT belum |
+| P2a   | Owner/Admin tidak melihat menu Laporan Saya bila hanya mengelola               | AC-5.2                                                     | 4/16 | P1              | Dibangun, belum di main                    |
+| P2b   | Leader Hub memakai aturan yang sama; "Perlu tindakanmu"                        | AC-5.1, AC-5.3                                             | 7/16 | P1              | Belum mulai                                |
+| P3    | Laporan Support                                                                | AC-6.1                                                     | 6/16 | P1, angka SLA   | Belum mulai                                |
 
 ## 2. Task per phase
 
@@ -38,12 +40,21 @@ flowchart LR
 
 WRA Phase 1: requirement 1 · lapisan 2 · data 1 · authorization 1 · contract 1 · ketersinggungan 1 · validasi 1 · eksternal 0 = **8/16**
 
-### Phase 2 — Leader Hub dan menu Owner/Admin
+### Phase 2a — Menu Owner/Admin
 
-| Task ID | Layer | Pekerjaan                                                      | File/path perkiraan                   | AC     | Bukti selesai          | Assignee |
-| ------- | ----- | -------------------------------------------------------------- | ------------------------------------- | ------ | ---------------------- | -------- |
-| P2-BE-1 | BE    | Laporan tim, alur, dan kesehatan Feature memakai tanggal kirim | `modules/leader/`                     | AC-5.1 | Integration PostgreSQL | Claude   |
-| P2-FE-1 | FE    | "Perlu tindakanmu" di Ikhtisar; aturan menu Laporan Saya       | `organisms/leaderHub/`, `Sidebar.tsx` | AC-5.2 | Component + cek visual | Claude   |
+Dipisah dari Phase 2 pada 2026-12-22 setelah Owner bertanya di chat mengapa menunya masih tampil.
+
+| Task ID  | Layer | Pekerjaan                                                                   | File/path perkiraan                                                                        | AC     | Bukti selesai          | Assignee |
+| -------- | ----- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------ | ---------------------- | -------- |
+| P2a-BE-1 | BE    | Daftar Workspace menyebut apakah pemanggil punya Subtask yang belum selesai | `packages/contracts/src/workspace.ts`, `modules/workspaces/internal/workspaceLifecycle.ts` | AC-5.2 | Integration PostgreSQL | Claude   |
+| P2a-FE-1 | FE    | Aturan menu di Sidebar                                                      | `navAccess.ts`, `Sidebar.tsx`                                                              | AC-5.2 | Component + cek visual | Claude   |
+
+### Phase 2b — Leader Hub
+
+| Task ID  | Layer | Pekerjaan                                                      | File/path perkiraan    | AC     | Bukti selesai          | Assignee |
+| -------- | ----- | -------------------------------------------------------------- | ---------------------- | ------ | ---------------------- | -------- |
+| P2b-BE-1 | BE    | Laporan tim, alur, dan kesehatan Feature memakai tanggal kirim | `modules/leader/`      | AC-5.1 | Integration PostgreSQL | Claude   |
+| P2b-FE-1 | FE    | "Perlu tindakanmu" di Ikhtisar                                 | `organisms/leaderHub/` | AC-5.3 | Component + cek visual | Claude   |
 
 ### Phase 3 — Laporan Support
 
@@ -53,16 +64,16 @@ WRA Phase 1: requirement 1 · lapisan 2 · data 1 · authorization 1 · contract
 
 ## 3. Risiko lintas phase
 
-| Risiko                                                              | Phase | Mitigasi / rollback                                                                                              |
-| ------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
-| Laporan Saya dan Leader Hub berbeda angka telat di antara P1 dan P2 | P1    | Sampaikan ke Owner; P2 menyusul langsung                                                                         |
-| Penahan sign-off menyimpang dari gate QA bila gate berubah          | P1    | Test kesamaan `testProgress` dengan `evaluateQaCompletionGate`                                                   |
-| Laporan lambat untuk Workspace besar                                | P1    | Satu query per jenis data (antrean keputusan dan retest satu per Workspace), tanpa N+1; periode maksimal 92 hari |
+| Risiko                                                               | Phase | Mitigasi / rollback                                                                                              |
+| -------------------------------------------------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------- |
+| Laporan Saya dan Leader Hub berbeda angka telat di antara P1 dan P2b | P1    | Sampaikan ke Owner; P2b menyusul                                                                                 |
+| Penahan sign-off menyimpang dari gate QA bila gate berubah           | P1    | Test kesamaan `testProgress` dengan `evaluateQaCompletionGate`                                                   |
+| Laporan lambat untuk Workspace besar                                 | P1    | Satu query per jenis data (antrean keputusan dan retest satu per Workspace), tanpa N+1; periode maksimal 92 hari |
 
 ## 4. Stop condition yang sudah terlihat
 
 | Phase | Stop condition                                                          | Kapan akan diminta |
 | ----- | ----------------------------------------------------------------------- | ------------------ |
 | P1    | PR Tier 2 (Workflow, Policy Registry, ADR); merge men-deploy Production | Saat PR            |
-| P2    | Perubahan menu utama Owner/Admin                                        | Saat PR            |
+| P2a   | Perubahan menu utama Owner/Admin                                        | Saat PR            |
 | P3    | Angka SLA belum ada                                                     | Sebelum mulai      |

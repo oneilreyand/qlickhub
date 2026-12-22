@@ -17,6 +17,7 @@ function renderSidebar(
   role: Role,
   initialPath: string | { pathname: string; state?: unknown } = '/work',
   otherWorkspaceRoles: Role[] = [],
+  activeWorkspace: { hasOpenSubtasks?: boolean } = {},
 ) {
   const store = configureStore({
     reducer: {
@@ -51,6 +52,7 @@ function renderSidebar(
             createdAt: '2026-08-01',
             updatedAt: '2026-08-01',
             role,
+            ...activeWorkspace,
           },
           ...otherWorkspaceRoles.map((otherRole, index) => ({
             id: `ws-other-${index}`,
@@ -94,7 +96,7 @@ describe('Sidebar Role-based Visibility', () => {
     }));
     expect(groupMenus).toEqual([
       { label: 'nav-group-workspace', links: ['Task Hub', 'Tugas Saya', 'Rilis'] },
-      { label: 'nav-group-global', links: ['Leader Hub', 'Bug & Tiket', 'Laporan Saya'] },
+      { label: 'nav-group-global', links: ['Leader Hub', 'Bug & Tiket'] },
       {
         label: 'nav-group-manage',
         links: ['Tim & Akses', 'Pengaturan Workspace', 'Galeri KomponenDev'],
@@ -150,12 +152,29 @@ describe('Sidebar Role-based Visibility', () => {
     }
   });
 
-  it('gives every role Laporan Saya under Semua workspace (MY-WORK-REPORT P1)', () => {
-    renderSidebar('dev');
-
+  it.each(['po', 'dev', 'qa'] as const)('gives %s Laporan Saya under Semua workspace', (role) => {
+    renderSidebar(role);
     expect(screen.getByText('Semua workspace')).toBeInTheDocument();
-    expect(screen.getByText('Laporan Saya')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Laporan Saya' })).toBeInTheDocument();
   });
+
+  it.each(['owner', 'admin'] as const)(
+    'shows Laporan Saya to %s only when they also do the work (ROLE-REPORTS AC-5.2)',
+    (role) => {
+      const link = () => screen.queryByRole('link', { name: 'Laporan Saya' });
+      const plain = renderSidebar(role, '/work', ['owner', 'admin', 'support']);
+      expect(link()).toBeNull();
+      expect(screen.getByRole('link', { name: 'Leader Hub' })).toBeInTheDocument();
+      plain.unmount();
+
+      const withSubtask = renderSidebar(role, '/work', [], { hasOpenSubtasks: true });
+      expect(link()).toBeInTheDocument();
+      withSubtask.unmount();
+
+      renderSidebar(role, '/work', ['qa']);
+      expect(link()).toBeInTheDocument();
+    },
+  );
 
   it('aligns the brand divider with the 80px application header', () => {
     renderSidebar('owner');

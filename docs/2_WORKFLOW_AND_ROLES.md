@@ -299,6 +299,10 @@ Keputusan Owner/Admin/PO sama dengan antrean Tugas Saya. QA hanya melihat Featur
 Subtask QA, beserta hal pertama yang menahan sign-off menurut gate penyelesaian QA. Support belum punya
 bagian. Dasar keputusan: ADR-055.
 
+Menu Laporan Saya tampil untuk PO, Developer, dan QA. Owner/Admin memantau tim lewat Leader Hub, jadi menu
+itu tampil bagi mereka hanya bila mereka punya Subtask yang belum selesai atau menjadi PO, Developer, atau
+QA di Workspace aktif lain.
+
 Beban harian = jumlah
 (poin effort ÷ hari kerja Subtask) untuk Subtask yang dijadwalkan pada hari itu, dibagi kapasitas
 harian (kapasitas mingguan ÷ hari kerja orang itu); hari libur Workspace dan hari cuti tidak dihitung;

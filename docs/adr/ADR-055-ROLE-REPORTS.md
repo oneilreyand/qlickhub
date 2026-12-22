@@ -31,11 +31,14 @@ belum ada yang bisa diuji. PO hanya melihat Feature yang ia laporkan sendiri.
    penanya sendiri pelaksananya atau task belum punya pelaksana, para Planner.
 8. **Penahan sign-off** di laporan QA mengikuti gate penyelesaian QA dan tidak pernah memutuskan apa pun.
 9. Tidak ada skor, peringkat, atau perbandingan antar orang.
+10. **Menu Laporan Saya untuk Owner/Admin** hanya tampil bila mereka ikut mengerjakan: punya Subtask yang belum
+    selesai, atau menjadi PO, Developer, atau QA di Workspace aktif lain. Pantauan tim ada di Leader Hub.
+    Visibilitas menu bukan izin (`AUTH-001`); halamannya tetap bisa dibuka.
 
 ## Alternatives and consequences
 
 Menilai Developer dari kirim pertama ditolak karena pengiriman yang dikembalikan akan terlihat tepat waktu.
 Menghapus Telat dari QA sepenuhnya ditolak karena penundaan QA sendiri tidak akan terlihat. Halaman terpisah
 per peran ditolak karena aturan akan terduplikasi. Konsekuensi: angka Telat di Laporan Saya turun untuk
-kerjaan yang sudah dikirim, sehingga berbeda dengan Leader Hub sampai P2 menerapkan aturan yang sama; CSV
+kerjaan yang sudah dikirim, sehingga berbeda dengan Leader Hub sampai P2b menerapkan aturan yang sama; CSV
 bertambah kolom "Dikirim ke QA"; tidak ada migrasi.

@@ -47,6 +47,11 @@ export const WorkspaceWithRoleSchema = WorkspaceSchema.extend({
   role: WorkspaceRoleSchema.optional(),
   myRole: WorkspaceRoleSchema.optional(),
   joinedAt: z.string().optional(),
+  /**
+   * The reader has unfinished Subtasks here (workspace list only). Owner and Admin see the
+   * "Laporan Saya" menu only when they execute work themselves (ROLE-REPORTS P2).
+   */
+  hasOpenSubtasks: z.boolean().optional(),
 });
 
 export type WorkspaceWithRole = z.infer<typeof WorkspaceWithRoleSchema>;
