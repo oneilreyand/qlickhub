@@ -1,45 +1,18 @@
-import type {
-  MyCrossWorkspaceLink,
-  MyWorkItem,
-  MyWorkReport,
-  RelatedTask,
-  WorkRiskReason,
-} from '@qlick/contracts';
-import type {
-  AttentionItem,
-  CrossWorkspaceLink,
-  WorkRef,
-  MyWorkReportData,
-  WorkEffort,
-  WorkItemRow,
+import type { MyCrossWorkspaceLink, MyWorkItem, MyWorkReport, RelatedTask } from '@qlick/contracts';
+import {
+  PUNCTUALITY_SHORT_LABEL,
+  type CrossWorkspaceLink,
+  type DailyLoad,
+  type DailyLoadDay,
+  type MyWorkReportData,
+  type WorkEffort,
+  type WorkItemRow,
+  type WorkRef,
 } from '../../components/ui/organisms/myWorkReport';
+import { mapRoleSection, roleSummary } from './mapRoleSection';
+import { asDate, formatDayMonth, formatDayRange, weekdayLabel } from './reportFormat';
 
-/** MY-WORK-REPORT P1/P2: maps the API contract to the "Laporan Saya" view-model. */
-
-const STATUS_LABEL: Record<MyWorkItem['status'], string> = {
-  todo: 'To do',
-  in_progress: 'Dikerjakan',
-  in_review: 'Review',
-  changes_requested: 'Perlu perbaikan',
-  done: 'Selesai',
-  canceled: 'Dibatalkan',
-};
-
-const REASON_TEXT: Record<WorkRiskReason, string> = {
-  due_soon_not_started: 'Tenggat ≤2 hari kerja, belum dimulai',
-  time_mostly_used_not_started: '≥70% waktu terpakai, belum dimulai',
-  open_blocker: 'Ada hambatan terbuka',
-  completion_date_unknown: 'Tanggal selesai tidak tercatat',
-};
-
-const WEEKDAY = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-const dayMonth = new Intl.DateTimeFormat('id-ID', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
-const asDate = (iso: string) => new Date(`${iso}T00:00:00Z`);
-export const formatDayMonth = (iso: string) => dayMonth.format(asDate(iso));
+/** MY-WORK-REPORT / ROLE-REPORTS: maps the API contract to the "Laporan Saya" view-model. */
 
 const ratioText = (ratio: number | null) =>
   ratio === null ? '' : ` (${ratio.toLocaleString('id-ID', { maximumFractionDigits: 1 })}×)`;
@@ -68,17 +41,25 @@ const effortOf = (effort: MyWorkItem['effort']): WorkEffort | null =>
 
 function scheduleLabel(item: MyWorkItem): string | null {
   if (!item.dueDate) return null;
-  if (!item.startDate || item.startDate === item.dueDate) return formatDayMonth(item.dueDate);
-  return `${formatDayMonth(item.startDate)} – ${formatDayMonth(item.dueDate)}`;
+  return formatDayRange(item.startDate ?? item.dueDate, item.dueDate);
 }
 
-function attentionReason(item: MyWorkItem): string {
-  if (item.punctuality === 'late') {
-    return item.openBlockerCount > 0
-      ? `Lewat ${item.daysLate} hari · ada hambatan terbuka`
-      : `Lewat ${item.daysLate} hari dari tenggat`;
+/** "Telat 1 hari", "Menunggu QA, dikirim 18 Des", "Tepat waktu, dikirim 21 Des". */
+export function punctualityLabel(item: MyWorkItem): string {
+  const sent = item.submittedDate ? `dikirim ${formatDayMonth(item.submittedDate)}` : null;
+  const withSent = (label: string) => (sent ? `${label}, ${sent}` : label);
+  switch (item.punctuality) {
+    case 'late':
+      return `Telat ${item.daysLate} hari`;
+    case 'finished_late':
+      return `Selesai telat ${item.daysLate} hari`;
+    case 'waiting_on_others':
+      return item.waitingOn?.role === 'developer' ? 'Menunggu Developer' : withSent('Menunggu QA');
+    case 'on_time':
+      return withSent('Tepat waktu');
+    default:
+      return PUNCTUALITY_SHORT_LABEL[item.punctuality];
   }
-  return item.reasons.map((reason) => REASON_TEXT[reason]).join(' · ');
 }
 
 /** Redacted tasks show neither title nor Workspace (ADR-047, AUTH-011). */
@@ -86,10 +67,6 @@ function refOf(task: RelatedTask): WorkRef {
   return task.isRedacted
     ? { title: 'Kerjaan yang tidak bisa kamu buka', workspaceName: 'workspace lain' }
     : { title: task.title, workspaceName: task.workspaceName };
-}
-
-function rangeOf(from: string, to: string) {
-  return from === to ? formatDayMonth(from) : `${formatDayMonth(from)} – ${formatDayMonth(to)}`;
 }
 
 /** MY-WORK-REPORT P4: overlaps across Workspaces. */
@@ -100,7 +77,7 @@ function mapCrossWorkspace(report: MyWorkReport): CrossWorkspaceLink[] {
       return {
         kind: 'schedule_conflict',
         id: link.id,
-        dateLabel: rangeOf(link.from, link.to),
+        dateLabel: formatDayRange(link.from, link.to),
         peakPercent: link.peakPercent,
         items: link.taskIds.map((taskId) => {
           const item = itemById.get(taskId);
@@ -138,68 +115,80 @@ function mapCrossWorkspace(report: MyWorkReport): CrossWorkspaceLink[] {
   });
 }
 
-export function mapMyWorkReport(report: MyWorkReport): MyWorkReportData {
-  const titleOf = new Map(report.items.map((item) => [item.taskId, item.title]));
-  const overDays = report.load.days.filter((day) => day.totalPercent > 100);
-  const topCause = overDays[0]?.causeTaskIds[0];
-  const unmeasured = report.load.unmeasuredTaskIds.length;
+function mapDailyLoad(load: MyWorkReport['load']): DailyLoad {
+  const holidays = new Set(load.holidayDates);
+  const dayOf = (date: string, over: Partial<DailyLoadDay>): DailyLoadDay => ({
+    date,
+    weekdayLabel: weekdayLabel(date),
+    dayOfMonthLabel: String(asDate(date).getUTCDate()),
+    segments: [],
+    ...over,
+  });
+  const days = [
+    ...load.days.map((day) =>
+      dayOf(day.date, {
+        segments: day.segments,
+        offLabel: holidays.has(day.date) && day.totalPercent === 0 ? 'Libur' : undefined,
+      }),
+    ),
+    ...load.timeOffDates.map((date) => dayOf(date, { offLabel: 'Cuti' })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+  const overDays = load.days.filter((day) => day.totalPercent > 100);
+  const peak = Math.max(0, ...load.days.map((day) => day.totalPercent));
+  const [first] = overDays;
+  const unmeasured = load.unmeasuredTaskIds.length;
+  return {
+    capacityPointsPerWeek: load.weeklyCapacityPoints,
+    isOverloaded: overDays.length > 0,
+    summary: first
+      ? {
+          tone: 'late',
+          label:
+            overDays.length === 1
+              ? `${weekdayLabel(first.date)} ${formatDayMonth(first.date)} ${first.totalPercent}%`
+              : `${overDays.length} hari di atas 100%, puncak ${peak}%`,
+        }
+      : { tone: 'neutral', label: peak > 0 ? `Puncak ${peak}%` : 'Belum ada beban terjadwal' },
+    days,
+    unmeasuredNote: unmeasured
+      ? `${unmeasured} Subtask berjadwal belum punya effort, jadi bebannya belum diukur dan tidak dihitung di grafik.`
+      : undefined,
+  };
+}
 
-  const attention: AttentionItem[] = report.items
-    .filter(
-      (item): item is MyWorkItem & { punctuality: 'late' | 'at_risk' } =>
-        item.punctuality === 'late' || item.punctuality === 'at_risk',
-    )
-    .map((item) => ({
-      id: item.taskId,
-      title: item.title,
-      workspaceName: item.workspaceName,
-      dueLabel: item.dueDate ? formatDayMonth(item.dueDate) : '—',
-      effort: effortOf(item.effort),
-      punctuality: item.punctuality,
-      daysLate: item.daysLate ?? undefined,
-      reason: attentionReason(item),
-    }));
-
-  const items: WorkItemRow[] = report.items.map((item) => ({
+function mapItem(item: MyWorkItem): WorkItemRow {
+  const fairness = timeFairnessView(item.timeFairness);
+  return {
     id: item.taskId,
     title: item.title,
-    featureName: item.kind === 'feature' ? 'Feature (kamu pelapor)' : (item.featureName ?? '—'),
+    featureName: item.featureName ?? 'Feature',
     workspaceId: item.workspaceId,
     workspaceName: item.workspaceName,
     effort: effortOf(item.effort),
     scheduleLabel: scheduleLabel(item),
-    statusLabel: STATUS_LABEL[item.status],
+    role: item.role,
     punctuality: item.punctuality,
-    ...(() => {
-      const view = timeFairnessView(item.timeFairness);
-      return { timeFairnessLabel: view.label, timeFairness: view.level };
-    })(),
-  }));
+    punctualityLabel: punctualityLabel(item),
+    timeFairnessLabel: fairness.label,
+    timeFairness: fairness.level,
+  };
+}
 
+/** The reader's date when the report was made, only used for "hari ini", "besok", "kemarin". */
+function localDate(iso: string): string {
+  const at = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+export function mapMyWorkReport(report: MyWorkReport): MyWorkReportData {
+  const today = localDate(report.generatedAt);
   return {
+    roleSummary: roleSummary(report.roleSections),
     workspaces: report.workspaces,
-    counts: report.counts as MyWorkReportData['counts'],
-    dailyLoad: {
-      capacityPointsPerWeek: report.load.weeklyCapacityPoints,
-      days: report.load.days.map((day) => ({
-        date: day.date,
-        weekdayLabel: WEEKDAY[asDate(day.date).getUTCDay()],
-        dayOfMonthLabel: String(asDate(day.date).getUTCDate()),
-        segments: day.segments,
-      })),
-      conflictNote: overDays.length
-        ? `Melebihi kapasitas di ${overDays.length} hari${
-            topCause && titleOf.get(topCause)
-              ? `; penyumbang terbesar "${titleOf.get(topCause)}"`
-              : ''
-          }.`
-        : undefined,
-      unmeasuredNote: unmeasured
-        ? `${unmeasured} subtask berjadwal belum punya effort, jadi bebannya belum diukur dan tidak dihitung di grafik.`
-        : undefined,
-    },
-    attention,
+    sections: report.roleSections.map((section) => mapRoleSection(section, today)),
+    dailyLoad: mapDailyLoad(report.load),
     crossWorkspace: mapCrossWorkspace(report),
-    items,
+    items: report.items.map(mapItem),
   };
 }

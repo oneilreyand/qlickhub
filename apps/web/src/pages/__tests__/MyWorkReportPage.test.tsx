@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MyWorkReport } from '@qlick/contracts';
 import { MyWorkReportPage } from '../MyWorkReportPage';
 import uiReducer from '../../store/uiSlice';
+import workspaceReducer from '../../store/workspaceSlice';
 
 const service = vi.hoisted(() => ({ get: vi.fn(), downloadCsv: vi.fn() }));
 vi.mock('../../lib/api/myWorkReportService', () => ({ myWorkReportService: service }));
@@ -18,6 +19,7 @@ const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 const item = (n: number, over: Partial<MyWorkReport['items'][number]>) => ({
   taskId: id(n),
   kind: 'subtask' as const,
+  role: 'developer' as const,
   title: `Kerjaan ${n}`,
   featureId: id(9),
   featureName: 'Refund',
@@ -28,6 +30,8 @@ const item = (n: number, over: Partial<MyWorkReport['items'][number]>) => ({
   startDate: '2030-01-07',
   dueDate: '2030-01-08',
   completedDate: null,
+  submittedDate: null,
+  waitingOn: null,
   punctuality: 'on_track' as const,
   daysLate: null,
   reasons: [],
@@ -49,7 +53,15 @@ const report: MyWorkReport = {
     { id: WS_A, name: 'Payment' },
     { id: WS_B, name: 'Mobile' },
   ],
-  counts: { on_time: 0, finished_late: 0, late: 1, at_risk: 1, on_track: 1, unscheduled: 0 },
+  counts: {
+    on_time: 0,
+    finished_late: 0,
+    late: 1,
+    at_risk: 1,
+    waiting_on_others: 0,
+    on_track: 1,
+    unscheduled: 0,
+  },
   items: [
     item(1, { punctuality: 'late', daysLate: 3, dueDate: '2030-01-04', startDate: '2030-01-02' }),
     item(2, {
@@ -84,6 +96,7 @@ const report: MyWorkReport = {
     ],
     unmeasuredTaskIds: [id(5)],
     timeOffDates: [],
+    holidayDates: [],
   },
   crossWorkspace: [
     {
@@ -106,11 +119,50 @@ const report: MyWorkReport = {
       startsBeforeDependencyDone: true,
     },
   ],
+  roleSections: [
+    {
+      role: 'developer',
+      workspaces: [
+        { id: WS_A, name: 'Payment', role: 'dev' },
+        { id: WS_B, name: 'Mobile', role: 'dev' },
+      ],
+      cards: [{ key: 'late', value: 1, total: null }],
+      actions: [
+        {
+          code: 'continue_subtask',
+          id: id(2),
+          subjectType: 'subtask',
+          subjectId: id(2),
+          title: 'Kerjaan 2',
+          featureId: id(9),
+          featureName: 'Refund',
+          workspaceId: WS_B,
+          workspaceName: 'Mobile',
+          dueDate: '2030-01-08',
+          punctuality: 'at_risk',
+          daysLate: null,
+          since: null,
+          workingDaysSince: null,
+          severity: null,
+          personName: null,
+          note: null,
+          detail: null,
+          readiness: null,
+        },
+      ],
+      waiting: [],
+      completed: [],
+      featureProgress: [],
+      readyForRelease: [],
+      testProgress: [],
+      triageWaiting: null,
+    },
+  ],
 };
 
 function renderPage() {
-  const store = configureStore({ reducer: { ui: uiReducer } });
-  return render(
+  const store = configureStore({ reducer: { ui: uiReducer, workspace: workspaceReducer } });
+  const view = render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/my-report']}>
         <Routes>
@@ -120,37 +172,43 @@ function renderPage() {
       </MemoryRouter>
     </Provider>,
   );
+  return { ...view, store };
 }
 
-describe('MyWorkReportPage (MY-WORK-REPORT P1/P2)', () => {
+describe('MyWorkReportPage (MY-WORK-REPORT, ROLE-REPORTS)', () => {
   beforeEach(() => {
     service.get.mockReset();
     service.downloadCsv.mockReset();
   });
 
-  it('loads the report, shows categories, attention, load notes and the causes', async () => {
+  it('loads the report with the role, load notes, overlaps and the causes', async () => {
     service.get.mockResolvedValue(report);
     renderPage();
     await screen.findAllByText('Kerjaan 1');
     expect(service.get).toHaveBeenCalledWith(
       expect.objectContaining({ from: expect.any(String), to: expect.any(String) }),
     );
-    expect(screen.getByText(/Lewat 3 hari dari tenggat/)).toBeInTheDocument();
-    expect(screen.getByText(/Ada hambatan terbuka/)).toBeInTheDocument();
-    expect(screen.getByText(/1 subtask berjadwal belum punya effort/)).toBeInTheDocument();
+    expect(screen.getByText('Developer di Payment dan Mobile')).toBeInTheDocument();
+    expect(screen.getByText(/1 Subtask berjadwal belum punya effort/)).toBeInTheDocument();
     expect(screen.getByText('Terlalu ketat (0,4×)')).toBeInTheDocument();
     // P4: the other side of a relation the reader may not open is redacted.
     expect(screen.getByText(/Kerjaan yang tidak bisa kamu buka/)).toBeInTheDocument();
     expect(screen.getByText(/sebelum dependency selesai/)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Melebihi kapasitas di 1 hari; penyumbang terbesar "Kerjaan 3"/),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Sen 7 Jan 150%')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Lihat penyebab' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/150%/)).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Kerjaan 3' }));
     expect(await screen.findByText('Halaman subtask')).toBeInTheDocument();
+  });
+
+  it('switches to the Workspace of the row that is opened', async () => {
+    service.get.mockResolvedValue(report);
+    const { store } = renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Lanjutkan: Kerjaan 2' }));
+    expect(await screen.findByText('Halaman subtask')).toBeInTheDocument();
+    expect(store.getState().workspace.activeWorkspaceId).toBe(WS_B);
   });
 
   it('filters by Workspace through the backend and exports CSV with the same status filter', async () => {
@@ -186,7 +244,7 @@ describe('MyWorkReportPage (MY-WORK-REPORT P1/P2)', () => {
   });
 
   it('shows the permission state without Workspaces and an error with retry', async () => {
-    service.get.mockResolvedValueOnce({ ...report, workspaces: [], items: [] });
+    service.get.mockResolvedValueOnce({ ...report, workspaces: [], items: [], roleSections: [] });
     const { unmount } = renderPage();
     expect(await screen.findByText('Laporan tidak dapat dibuka')).toBeInTheDocument();
     unmount();

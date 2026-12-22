@@ -1,5 +1,6 @@
 import React from 'react';
 import type { CrossWorkspaceLink, WorkRef } from './types';
+import { ReportPanel } from './ReportPanel';
 
 const PILL = 'inline-flex items-center rounded-md px-2 py-0.5 text-xs font-semibold';
 
@@ -59,26 +60,19 @@ const LinkCard: React.FC<{ link: CrossWorkspaceLink }> = ({ link }) => {
   );
 };
 
-export const CrossWorkspaceLinks: React.FC<{ links: CrossWorkspaceLink[] }> = ({ links }) => (
-  <section aria-labelledby="my-report-cross-title" className="space-y-3">
-    <h2 id="my-report-cross-title" className="text-lg font-bold text-stone-900 dark:text-white">
-      Irisan lintas workspace
-    </h2>
-    {links.length === 0 ? (
-      <p className="rounded-2xl border border-stone-200/80 bg-white px-4 py-6 text-center text-sm text-stone-500 dark:border-stone-800/80 dark:bg-[#1C1A19] dark:text-stone-400">
-        Tidak ada jadwal bentrok, ketergantungan, atau kerjaan terkait antar workspace.
-      </p>
-    ) : (
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+/** Only shown when there is an overlap; an empty block would say nothing. */
+export const CrossWorkspaceLinks: React.FC<{ links: CrossWorkspaceLink[] }> = ({ links }) =>
+  links.length === 0 ? null : (
+    <ReportPanel title="Irisan lintas workspace" count={links.length}>
+      <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {links.map((link) => (
           <li
             key={link.id}
-            className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-xs dark:border-stone-800/80 dark:bg-[#1C1A19]"
+            className="rounded-xl border border-stone-200/80 p-4 dark:border-stone-800"
           >
             <LinkCard link={link} />
           </li>
         ))}
       </ul>
-    )}
-  </section>
-);
+    </ReportPanel>
+  );

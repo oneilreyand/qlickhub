@@ -6,6 +6,7 @@ export function dayTotalPercent(day: DailyLoadDay): number {
 
 export function dayAriaLabel(day: DailyLoadDay, workspaces: ReportWorkspace[]): string {
   const total = dayTotalPercent(day);
+  if (day.offLabel) return `${day.weekdayLabel} ${day.dayOfMonthLabel}: ${day.offLabel}`;
   const parts = day.segments
     .filter((segment) => segment.percent > 0)
     .map((segment) => {

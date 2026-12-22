@@ -195,19 +195,26 @@ test('H09 H10 /reports redirects to Laporan Saya which renders the backend work 
     const report = MyWorkReportSchema.parse((await response.json()).data);
     expect(report.workspaces.map((workspace) => workspace.id)).toContain(fixture.workspace.id);
     await expect(page.getByRole('heading', { name: 'Laporan Saya', level: 1 })).toBeVisible();
-    for (const label of [
-      'Selesai tepat waktu',
-      'Selesai telat',
-      'Telat',
-      'Berisiko',
-      'Sesuai jadwal',
-      'Tanpa jadwal',
-    ]) {
-      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
+    // ROLE-REPORTS: a Developer sees the four numbers, own turn, and who they wait for.
+    const [section] = report.roleSections;
+    expect(section.role).toBe('developer');
+    const summary = page.getByRole('list', { name: 'Ringkasan' });
+    for (const label of ['Telat', 'Berisiko', 'Menunggu orang lain', 'Tepat waktu']) {
+      await expect(summary.getByText(label, { exact: true })).toBeVisible();
     }
     await expect(
-      page.getByRole('heading', { name: `Semua kerjaan (${report.items.length})` }),
+      page.getByRole('heading', { name: `Giliran kamu ${section.actions.length}` }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: `Menunggu orang lain ${section.waiting.length}` }),
+    ).toBeVisible();
+    // Folded on a phone, open from 768px.
+    const allWork = page.getByRole('button', { name: `Semua kerjaan ${report.items.length}` });
+    await expect(allWork).toHaveAttribute('aria-expanded', String(width >= 768));
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({
       path: testInfo.outputPath(`my-report-${width}.png`),
       fullPage: true,

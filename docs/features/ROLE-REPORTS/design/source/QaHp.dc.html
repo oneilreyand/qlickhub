@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Laporan Saya HP — QA</title>
+    <script src="./support.js"></script>
+  </head>
+  <body>
+    <x-dc>
+      <helmet>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap"
+          rel="stylesheet"
+        />
+        <style>
+          body {
+            margin: 0;
+            font-family: Inter, system-ui, sans-serif;
+            background: #fbfcf7;
+            color: #22201f;
+          }
+          a {
+            color: #3f6212;
+          }
+          a:hover {
+            color: #1a2e05;
+          }
+          .nav a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: 12px;
+            color: #57534e;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+          }
+          .nav a:hover {
+            background: #f5f5f4;
+            color: #141413;
+          }
+          .nav a.on {
+            background: #b1e743;
+            color: #141413;
+            font-weight: 700;
+          }
+          .grp {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            padding: 16px 12px 6px;
+          }
+          .card {
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            border-radius: 16px;
+            box-sizing: border-box;
+          }
+          .chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+          }
+          .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 12px;
+            font:
+              600 14px Inter,
+              system-ui,
+              sans-serif;
+            cursor: pointer;
+            background: #ffffff;
+            border: 1px solid #e7e5e4;
+            color: #22201f;
+            text-decoration: none;
+            white-space: nowrap;
+            box-sizing: border-box;
+          }
+          .btn:hover {
+            background: #f5f5f4;
+            color: #141413;
+          }
+          .stat {
+            text-align: left;
+            padding: 18px;
+            cursor: pointer;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+          }
+          .stat:hover {
+            border-color: #a8a29e;
+          }
+          .h2 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #141413;
+          }
+          .t {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 14px;
+          }
+          .t th,
+          .t td {
+            text-align: left;
+            padding: 14px 12px;
+            border-top: 1px solid #f0efec;
+            vertical-align: middle;
+          }
+          .t thead th {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            padding: 8px 12px;
+            white-space: nowrap;
+          }
+          summary {
+            cursor: pointer;
+            list-style: none;
+          }
+          summary::-webkit-details-marker {
+            display: none;
+          }
+          details[open] .chev {
+            transform: rotate(180deg);
+          }
+        </style>
+      </helmet>
+      <div style="width: 390px; min-height: 2780px; background: #fbfcf7">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 56px;
+            padding: 0 16px;
+            background: #ffffff;
+            border-bottom: 1px solid #e7e5e4;
+          "
+        >
+          <button
+            type="button"
+            class="btn"
+            aria-label="Buka menu"
+            style="width: 44px; padding: 0; border: 0; margin-left: -10px"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 7h16M4 12h16M4 17h16"></path>
+            </svg>
+          </button>
+          <div
+            style="
+              width: 28px;
+              height: 28px;
+              border-radius: 8px;
+              background: #b1e743;
+              color: #141413;
+              display: grid;
+              place-items: center;
+              font-weight: 800;
+              font-size: 14px;
+            "
+          >
+            Q
+          </div>
+          <span style="font-size: 15px; font-weight: 800; color: #141413">qlickHub</span>
+        </div>
+        <main
+          style="
+            box-sizing: border-box;
+            padding: 20px 16px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+          "
+        >
+          <header style="display: flex; flex-direction: column; gap: 14px">
+            <div>
+              <h1
+                style="
+                  margin: 0;
+                  font-size: 24px;
+                  font-weight: 800;
+                  letter-spacing: -0.02em;
+                  color: #141413;
+                "
+              >
+                Laporan Saya
+              </h1>
+              <p style="margin: 4px 0 0; font-size: 14px; color: #64748b">
+                QA di Payment dan Mobile App
+              </p>
+            </div>
+            <div
+              style="
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+                gap: 8px;
+              "
+            >
+              <button type="button" class="btn" style="padding: 0 8px; font-size: 13px">
+                21 Des – 3 Jan ▾
+              </button>
+              <button type="button" class="btn" style="padding: 0 8px; font-size: 13px">
+                Semua ▾
+              </button>
+              <button type="button" class="btn" aria-label="Export CSV" style="padding: 0">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 4v11M7 11l5 5 5-5M4 20h16"></path>
+                </svg>
+              </button>
+            </div>
+          </header>
+          <section
+            aria-label="Ringkasan"
+            style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"
+          >
+            <button type="button" class="card stat">
+              <span class="chip" style="background: #fffbeb; color: #b45309">Perlu direview</span
+              ><span style="font-size: 32px; font-weight: 800; line-height: 1; color: #141413"
+                >2</span
+              ><span style="font-size: 13px; color: #64748b">Subtask Developer</span>
+            </button>
+            <button type="button" class="card stat">
+              <span class="chip" style="background: #fffbeb; color: #b45309">Perlu retest</span
+              ><span style="font-size: 32px; font-weight: 800; line-height: 1; color: #141413"
+                >1</span
+              ><span style="font-size: 13px; color: #64748b">Bug yang sudah diperbaiki</span>
+            </button>
+            <button type="button" class="card stat">
+              <span class="chip" style="background: #ecfdf5; color: #047857">Siap diuji</span
+              ><span style="font-size: 32px; font-weight: 800; line-height: 1; color: #141413"
+                >1</span
+              ><span style="font-size: 13px; color: #64748b">Semua Subtask Dev siap</span>
+            </button>
+            <button type="button" class="card stat">
+              <span class="chip" style="background: #fef2f2; color: #b91c1c">Telat</span
+              ><span style="font-size: 32px; font-weight: 800; line-height: 1; color: #141413"
+                >0</span
+              ><span style="font-size: 13px; color: #64748b">Di tanganmu, lewat tenggat</span>
+            </button>
+          </section>
+          <section
+            class="card"
+            aria-labelledby="giliran-h"
+            style="min-width: 0; padding: 20px 16px 8px"
+          >
+            <h2 id="giliran-h" class="h2">
+              Giliran kamu <span style="font-weight: 600; color: #64748b">4</span>
+            </h2>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                <span style="font-size: 15px; font-weight: 600; color: #141413"
+                  >Review: Auth dan hak akses</span
+                >
+                <span style="font-size: 13px; color: #64748b">Fondasi akun · Payment</span>
+                <span
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px 8px;
+                    font-size: 13px;
+                    color: #44403c;
+                  "
+                  ><span class="chip" style="background: #fffbeb; color: #b45309"
+                    >Menunggu 2 hari kerja</span
+                  >Dikirim Bayu 18 Des</span
+                >
+              </div>
+              <a
+                href="#"
+                class="btn"
+                style="background: #b1e743; border-color: #b1e743; color: #141413"
+                >Review</a
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                <span style="font-size: 15px; font-weight: 600; color: #141413"
+                  >Review: Form top-up</span
+                >
+                <span style="font-size: 13px; color: #64748b">Top-up instan · Payment</span>
+                <span
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px 8px;
+                    font-size: 13px;
+                    color: #44403c;
+                  "
+                  ><span class="chip" style="background: #f1f5f9; color: #334155"
+                    >Dikirim hari ini</span
+                  >Dari Sari</span
+                >
+              </div>
+              <a href="#" class="btn">Review</a>
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                <span style="font-size: 15px; font-weight: 600; color: #141413"
+                  >Retest: Notifikasi terkirim dua kali</span
+                >
+                <span style="font-size: 13px; color: #64748b">Notifikasi · Mobile App</span>
+                <span
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px 8px;
+                    font-size: 13px;
+                    color: #44403c;
+                  "
+                  ><span class="chip" style="background: #f1f5f9; color: #334155">Bug · Major</span
+                  >Perbaikan dikirim 21 Des</span
+                >
+              </div>
+              <a href="#" class="btn">Retest</a>
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                padding: 16px 0;
+              "
+            >
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 5px">
+                <span style="font-size: 15px; font-weight: 600; color: #141413"
+                  >Uji: Fondasi akun</span
+                >
+                <span style="font-size: 13px; color: #64748b">Fondasi akun · Payment</span>
+                <span
+                  style="
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    gap: 6px 8px;
+                    font-size: 13px;
+                    color: #44403c;
+                  "
+                  ><span class="chip" style="background: #ecfdf5; color: #047857">Siap diuji</span
+                  >Tenggat 24 Des</span
+                >
+              </div>
+              <a href="#" class="btn">Mulai uji</a>
+            </div>
+            <p
+              style="
+                margin: 0;
+                padding: 12px 0;
+                border-top: 1px solid #f0efec;
+                font-size: 13px;
+                color: #64748b;
+              "
+            >
+              Tidak ada temuan yang menunggu triase QA di workspace.
+            </p>
+          </section>
+          <section
+            class="card"
+            aria-labelledby="tunggu-h"
+            style="min-width: 0; padding: 20px 16px 8px"
+          >
+            <h2 id="tunggu-h" class="h2">
+              Menunggu orang lain <span style="font-weight: 600; color: #64748b">4</span>
+            </h2>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <a
+                href="#"
+                style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                >Uji: Refund otomatis</a
+              >
+              <span style="font-size: 13px; color: #64748b">Payment</span>
+              <span
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 6px 8px;
+                  font-size: 13px;
+                  color: #44403c;
+                "
+                ><span class="chip" style="background: #eef2ff; color: #3730a3"
+                  >Menunggu Developer</span
+                >1 dari 3 Subtask siap</span
+              >
+              <span style="font-size: 13px; color: #44403c"
+                >Tenggat 21 Des lewat, tetapi tidak dihitung telat</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <a
+                href="#"
+                style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                >Saldo tidak berubah setelah refund</a
+              >
+              <span style="font-size: 13px; color: #64748b">Bug laporanmu · Refund otomatis</span>
+              <span
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 6px 8px;
+                  font-size: 13px;
+                  color: #44403c;
+                "
+                ><span class="chip" style="background: #fef2f2; color: #b91c1c">Bug · Critical</span
+                >5 hari di Developer</span
+              >
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <a
+                href="#"
+                style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                >Nominal refund tidak tampil</a
+              >
+              <span style="font-size: 13px; color: #64748b">Bug laporanmu · Refund otomatis</span>
+              <span
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 6px 8px;
+                  font-size: 13px;
+                  color: #44403c;
+                "
+                ><span class="chip" style="background: #f1f5f9; color: #334155">Bug · Major</span>1
+                hari di Developer</span
+              >
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px; padding: 16px 0">
+              <a
+                href="#"
+                style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                >Teks tombol terpotong</a
+              >
+              <span style="font-size: 13px; color: #64748b">Bug laporanmu · Riwayat v2</span>
+              <span
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  gap: 6px 8px;
+                  font-size: 13px;
+                  color: #44403c;
+                "
+                ><span class="chip" style="background: #f1f5f9; color: #334155">Bug · Trivial</span
+                >5 hari di Developer</span
+              >
+            </div>
+          </section>
+          <section
+            class="card"
+            aria-labelledby="progres-h"
+            style="min-width: 0; padding: 20px 16px 8px"
+          >
+            <h2 id="progres-h" class="h2">
+              Progres uji per Feature <span style="font-weight: 600; color: #64748b">5</span>
+            </h2>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px 10px;
+                "
+              >
+                <a
+                  href="#"
+                  style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                  >Fondasi akun</a
+                ><span class="chip" style="background: #fffbeb; color: #b45309"
+                  >Siklus uji belum dimulai</span
+                >
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"
+              >
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Dev siap</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">3 dari 3</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Test Case</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">0 dari 12</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 0%; height: 6px; background: #0b1c30"
+                      ></span></span
+                  ></span>
+                </div>
+              </div>
+              <span style="font-size: 13px; color: #44403c">5 AC belum diuji</span>
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px 10px;
+                "
+              >
+                <a
+                  href="#"
+                  style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                  >Refund otomatis</a
+                ><span class="chip" style="background: #eef2ff; color: #3730a3"
+                  >Menunggu 2 Subtask Dev</span
+                >
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"
+              >
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Dev siap</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">1 dari 3</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 33%; height: 6px; background: #0b1c30"
+                      ></span></span
+                  ></span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Test Case</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">4 dari 18</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 22%; height: 6px; background: #0b1c30"
+                      ></span></span
+                  ></span>
+                </div>
+              </div>
+              <span style="font-size: 13px; color: #44403c">2 gagal, 6 AC belum diuji</span>
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px 10px;
+                "
+              >
+                <a
+                  href="#"
+                  style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                  >Notifikasi</a
+                ><span class="chip" style="background: #fffbeb; color: #b45309"
+                  >1 bug belum diretest</span
+                >
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"
+              >
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Dev siap</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">3 dari 3</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Test Case</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">10 dari 10</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+              </div>
+              <span style="font-size: 13px; color: #44403c">Semua AC sudah diuji</span>
+            </div>
+            <div
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 16px 0;
+                border-bottom: 1px solid #f0efec;
+              "
+            >
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px 10px;
+                "
+              >
+                <a
+                  href="#"
+                  style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                  >Top-up instan</a
+                ><span class="chip" style="background: #eef2ff; color: #3730a3"
+                  >Brief belum disetujui PO</span
+                >
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"
+              >
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Dev siap</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">3 dari 3</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Test Case</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">0 dari 8</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 0%; height: 6px; background: #0b1c30"
+                      ></span></span
+                  ></span>
+                </div>
+              </div>
+              <span style="font-size: 13px; color: #44403c">4 AC belum diuji</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 16px 0">
+              <div
+                style="
+                  display: flex;
+                  flex-wrap: wrap;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px 10px;
+                "
+              >
+                <a
+                  href="#"
+                  style="font-size: 15px; font-weight: 600; color: #141413; text-decoration: none"
+                  >Pembayaran QRIS</a
+                ><span class="chip" style="background: #ecfdf5; color: #047857"
+                  >Sign-off 21 Des</span
+                >
+              </div>
+              <div
+                style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px"
+              >
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Dev siap</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">4 dari 4</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+                  <span style="color: #64748b">Test Case</span
+                  ><span style="display: flex; flex-direction: column; gap: 6px"
+                    ><span style="white-space: nowrap; color: #22201f">15 dari 15</span
+                    ><span
+                      aria-hidden="true"
+                      style="
+                        display: block;
+                        width: 100%;
+                        height: 6px;
+                        border-radius: 999px;
+                        background: #eeedea;
+                        overflow: hidden;
+                      "
+                      ><span
+                        style="display: block; width: 100%; height: 6px; background: #047857"
+                      ></span></span
+                  ></span>
+                </div>
+              </div>
+              <span style="font-size: 13px; color: #44403c">Semua AC sudah diuji</span>
+            </div>
+          </section>
+          <section
+            class="card"
+            aria-labelledby="selesai-h"
+            style="
+              padding: 16px 16px;
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 12px 20px;
+            "
+          >
+            <h2 id="selesai-h" class="h2">Selesai di periode ini</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px">
+              <button type="button" class="btn">14 hasil uji</button>
+              <button type="button" class="btn">3 review</button>
+              <button type="button" class="btn">2 retest</button>
+              <button type="button" class="btn">1 sign-off</button>
+            </div>
+          </section>
+          <details class="card" style="padding: 0 16px">
+            <summary
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                min-height: 60px;
+              "
+            >
+              <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px"
+                ><span class="h2">Beban kerja harian</span
+                ><span style="font-size: 13px; color: #64748b">Puncak 80%</span></span
+              >
+              <svg
+                class="chev"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#57534E"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 9l6 6 6-6"></path>
+              </svg>
+            </summary>
+            <div style="padding: 0 0 16px; font-size: 14px; color: #44403c">
+              Puncak 80% pada Sel 22 Des. Tidak ada hari yang melebihi kapasitas.
+            </div>
+          </details>
+        </main>
+      </div>
+    </x-dc>
+    <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2780}}'>
+      class Component extends DCLogic {
+      renderVals() { return {}; }
+      }
+    </script>
+  </body>
+</html>

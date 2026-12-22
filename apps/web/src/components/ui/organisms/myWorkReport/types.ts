@@ -1,23 +1,114 @@
-/**
- * View-model types for the "Laporan Saya" slice (MY-WORK-REPORT-SLICING).
- *
- * These describe what the presentational components render. They are not a shared API
- * contract yet: when the report API lands, its zod contract in `@qlick/contracts` becomes the
- * source of truth and a mapper converts it into these shapes.
- */
+import type { ReportCardKey, ReportRole, WorkPunctuality } from '@qlick/contracts';
 
-/** Punctuality bucket of one work item against its due date. */
-export type WorkPunctuality =
-  | 'on_time' // selesai sebelum tenggat
-  | 'finished_late' // selesai lewat tenggat
-  | 'late' // lewat tenggat, belum selesai
-  | 'at_risk' // mepet tenggat atau ada hambatan
-  | 'on_track' // berjalan normal
-  | 'unscheduled'; // belum ada tanggal
+/**
+ * View-model types for "Laporan Saya" (MY-WORK-REPORT, ROLE-REPORTS). The API contract in
+ * `@qlick/contracts` is the source of truth; `features/myWork` maps it into these shapes. Every
+ * number and list is computed by the backend.
+ */
+export type { ReportRole, WorkPunctuality };
+
+/** Meaning of a coloured label. The text always says the same thing; colour only supports it. */
+export type ReportTone = 'late' | 'risk' | 'waiting' | 'good' | 'neutral' | 'missing';
+
+export interface ReportPill {
+  label: string;
+  tone: ReportTone;
+}
+
+/** Where a row leads. The page of a task or Bug reads the active Workspace, so it is switched. */
+export interface ReportTarget {
+  path: string;
+  workspaceId: string;
+}
+
+/** Part of the page a summary card points to. */
+export type ReportBlock = 'actions' | 'side' | 'progress' | 'items';
+
+export interface ReportSummaryCard {
+  key: ReportCardKey;
+  pill: ReportPill;
+  value: number;
+  /** Denominator, e.g. "5 dari 6". */
+  total: number | null;
+  hint: string;
+  block: ReportBlock;
+  /** Filter set on the full list when the card points to it. */
+  punctuality?: WorkPunctuality;
+}
+
+export interface ReportEntryView {
+  id: string;
+  title: string;
+  /** e.g. "Refund otomatis · Payment". */
+  context: string;
+  pill: ReportPill;
+  text: string | null;
+  /** Text a person wrote, e.g. the QA review notes. */
+  quote: { label: string; text: string } | null;
+  /** Result the reader should know, e.g. "Dikirim 18 Des, sebelum tenggat 20 Des". */
+  outcome: { text: string; tone: 'good' | 'late' | 'neutral' } | null;
+  /** Present when it is the reader's turn. */
+  actionLabel: string | null;
+  target: ReportTarget;
+}
+
+export interface CountOf {
+  done: number;
+  total: number;
+}
+
+export interface TestProgressRow {
+  id: string;
+  title: string;
+  workspaceName: string;
+  developerReady: CountOf;
+  testCases: CountOf;
+  failed: number;
+  untestedCriteria: number;
+  hold: ReportPill;
+  target: ReportTarget;
+}
+
+export interface FeatureProgressRow {
+  id: string;
+  title: string;
+  workspaceName: string;
+  dueLabel: string | null;
+  duePill: ReportPill | null;
+  developer: CountOf;
+  qa: CountOf;
+  holderLabel: string;
+  attention: string;
+  target: ReportTarget;
+}
+
+export interface CompletedGroupView {
+  key: string;
+  count: number;
+  /** e.g. "Subtask" or "hasil uji"; shown after the number. */
+  noun: string;
+  items: { id: string; title: string; meta: string; target: ReportTarget }[];
+}
+
+export interface RoleSectionViewData {
+  role: ReportRole;
+  tabLabel: string;
+  cards: ReportSummaryCard[];
+  actions: ReportEntryView[];
+  actionsNote: string | null;
+  /** "Menunggu orang lain", or "Siap masuk rilis" for a Planner. */
+  side: {
+    title: string;
+    emptyText: string;
+    entries: ReportEntryView[];
+    links: { label: string; target: ReportTarget }[];
+  };
+  testProgress: TestProgressRow[] | null;
+  featureProgress: FeatureProgressRow[] | null;
+  completed: CompletedGroupView[];
+}
 
 export type WorkEffort = 'XS' | 'S' | 'M' | 'L' | 'XL';
-
-export type PunctualityCounts = Record<WorkPunctuality, number>;
 
 export interface ReportWorkspace {
   id: string;
@@ -36,27 +127,18 @@ export interface DailyLoadDay {
   weekdayLabel: string;
   dayOfMonthLabel: string;
   segments: DailyLoadSegment[];
+  /** "Libur" or "Cuti": a day without capacity, shown instead of 0%. */
+  offLabel?: string;
 }
 
 export interface DailyLoad {
   capacityPointsPerWeek: number;
+  /** Shown while the section is folded, e.g. "Rab 23 Des 120%". */
+  summary: ReportPill;
+  isOverloaded: boolean;
   days: DailyLoadDay[];
-  /** One sentence on why the over-capacity days happen; omitted when there are none. */
-  conflictNote?: string;
   /** Scheduled work without effort ("beban belum diukur", AC-2.2); omitted when none. */
   unmeasuredNote?: string;
-}
-
-export interface AttentionItem {
-  id: string;
-  title: string;
-  workspaceName: string;
-  dueLabel: string;
-  effort: WorkEffort | null;
-  punctuality: Extract<WorkPunctuality, 'late' | 'at_risk'>;
-  /** Days past due when `punctuality` is `late`. */
-  daysLate?: number;
-  reason: string;
 }
 
 export interface WorkRef {
@@ -84,18 +166,21 @@ export interface WorkItemRow {
   effort: WorkEffort | null;
   /** e.g. "27 – 28 Okt"; null when not scheduled. */
   scheduleLabel: string | null;
-  statusLabel: string;
+  role: ReportRole;
   punctuality: WorkPunctuality;
+  /** e.g. "Telat 1 hari", "Menunggu QA, dikirim 18 Des". */
+  punctualityLabel: string;
   /** e.g. "Terlalu ketat (0,4×)", "Wajar", "Data belum cukup". */
   timeFairnessLabel: string;
   timeFairness: 'tight' | 'fair' | 'loose' | 'unknown';
 }
 
 export interface MyWorkReportData {
+  /** e.g. "Developer di Payment dan Mobile App". */
+  roleSummary: string;
   workspaces: ReportWorkspace[];
-  counts: PunctualityCounts;
+  sections: RoleSectionViewData[];
   dailyLoad: DailyLoad;
-  attention: AttentionItem[];
   crossWorkspace: CrossWorkspaceLink[];
   items: WorkItemRow[];
 }

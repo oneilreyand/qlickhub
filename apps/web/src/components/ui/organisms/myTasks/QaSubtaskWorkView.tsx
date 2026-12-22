@@ -81,6 +81,7 @@ export interface QaSubtaskWorkViewProps {
   /** Tahap Siapkan: Developer belum selesai, jadi Lulus/Gagal dinonaktifkan (AC-3.15). */
   preparing?: { ready: number; total: number; scope?: 'requirement' | 'feature' } | null;
   onBack: () => void;
+  backLabel?: string;
   onOpenFeature: () => void;
   onOpenActivity: () => void;
   onOpenRun: (testCaseId: string, hasil?: 'passed' | 'failed') => void;
@@ -152,6 +153,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   readinessNotice = null,
   preparing = null,
   onBack,
+  backLabel = 'Tugas Saya',
   onOpenFeature,
   onOpenActivity,
   onOpenRun,
@@ -303,7 +305,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
           className="px-2 text-sm font-medium text-stone-700 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white"
         >
           <span aria-hidden="true">‹</span>
-          Tugas Saya
+          {backLabel}
         </Button>
         <Button variant="outline" size="sm" onClick={onOpenActivity}>
           Aktivitas

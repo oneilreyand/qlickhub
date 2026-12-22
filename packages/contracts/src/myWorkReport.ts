@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CapacitySourceSchema } from './capacity.js';
+import { WorkspaceRoleSchema } from './workspace.js';
 import { TaskEffortSchema, TaskStatusSchema } from './task.js';
+import { BugSeveritySchema } from './bug.js';
 import { IsoDateSchema } from './workCalendar.js';
 import { RelatedTaskSchema, TaskRelationTypeSchema } from './taskRelation.js';
 
@@ -14,6 +16,8 @@ export const WORK_PUNCTUALITIES = [
   'finished_late',
   'late',
   'at_risk',
+  /** ROLE-REPORTS (ADR-055): handed over, or not testable yet; someone else has to act first. */
+  'waiting_on_others',
   'on_track',
   'unscheduled',
 ] as const;
@@ -28,6 +32,16 @@ export const WorkRiskReasonSchema = z.enum([
   'time_mostly_used_not_started',
   'open_blocker',
   'completion_date_unknown',
+  /** Developer work finished without a recorded hand-off to QA; judged by completion instead. */
+  'submitted_date_unknown',
+  /** Handed to QA after the due date; `daysLate` stops counting at the hand-off. */
+  'submitted_late',
+  /** QA work finished late because the last Developer Subtask was handed over after the due date. */
+  'developer_ready_after_due',
+  /** Feature only: an open Subtask is late, blocked, or close to its due date and not started. */
+  'subtask_at_risk',
+  /** Feature only: a critical or high Bug is still open. */
+  'severe_bug',
 ]);
 export type WorkRiskReason = z.infer<typeof WorkRiskReasonSchema>;
 
@@ -71,9 +85,23 @@ export const EffortBaselineSchema = z.object({
 });
 export type EffortBaseline = z.infer<typeof EffortBaselineSchema>;
 
+/** Kind of work (ROLE-REPORTS): Developer Subtask, QA Subtask, or a Feature being planned. */
+export const ReportRoleSchema = z.enum(['developer', 'qa', 'planner']);
+export type ReportRole = z.infer<typeof ReportRoleSchema>;
+
+/** Who has to act first when an item is `waiting_on_others`. */
+export const WorkWaitingOnSchema = z.object({
+  role: z.enum(['qa', 'developer']),
+  /** Developer Subtasks handed to QA, only when waiting on Developers. */
+  ready: z.number().int().min(0).nullable(),
+  total: z.number().int().min(0).nullable(),
+});
+export type WorkWaitingOn = z.infer<typeof WorkWaitingOnSchema>;
+
 export const MyWorkItemSchema = z.object({
   taskId: z.string().uuid(),
   kind: z.enum(['subtask', 'feature']),
+  role: ReportRoleSchema,
   title: z.string(),
   featureId: z.string().uuid().nullable(),
   featureName: z.string().nullable(),
@@ -85,6 +113,9 @@ export const MyWorkItemSchema = z.object({
   dueDate: z.string().nullable(),
   /** Completion date in the Workspace time zone. */
   completedDate: z.string().nullable(),
+  /** Last hand-off to QA (`in_review`) of Developer work, in the Workspace time zone. */
+  submittedDate: z.string().nullable(),
+  waitingOn: WorkWaitingOnSchema.nullable(),
   punctuality: WorkPunctualitySchema,
   /** Calendar days past due (late or finished late). */
   daysLate: z.number().int().nullable(),
@@ -112,6 +143,8 @@ export const MyWorkLoadSchema = z.object({
   unmeasuredTaskIds: z.array(z.string().uuid()),
   /** Time-off dates inside the period (not counted as working days). */
   timeOffDates: z.array(z.string()),
+  /** Dates in `days` that are a holiday in every Workspace of the person that works that day. */
+  holidayDates: z.array(z.string()),
 });
 export type MyWorkLoad = z.infer<typeof MyWorkLoadSchema>;
 
@@ -147,6 +180,228 @@ export const MyCrossWorkspaceLinkSchema = z.discriminatedUnion('kind', [
 ]);
 export type MyCrossWorkspaceLink = z.infer<typeof MyCrossWorkspaceLinkSchema>;
 
+/**
+ * ROLE-REPORTS (ADR-055): what each kind of work needs from the report. A person gets one section
+ * per kind of work they do: their Workspace role, plus Subtasks a Planner executes themself.
+ * `actions` and `waiting` describe the situation now; `completed` and the progress rows follow the
+ * chosen period. Nothing here ranks or scores people.
+ */
+export const ReportActionCodeSchema = z.enum([
+  'fix_review',
+  'start_subtask',
+  'continue_subtask',
+  'fix_bug',
+  'answer_question',
+  'resolve_blocker',
+  'review_subtask',
+  'retest_bug',
+  'test_subtask',
+  'record_sign_off',
+  'decide_release',
+  'approve_brief',
+  'complete_requirement',
+  'schedule_feature',
+]);
+export type ReportActionCode = z.infer<typeof ReportActionCodeSchema>;
+
+export const ReportWaitingCodeSchema = z.enum([
+  'qa_review',
+  'qa_retest',
+  'answer',
+  'blocker',
+  'developer_ready',
+  'developer_fix',
+  'brief_approval',
+]);
+export type ReportWaitingCode = z.infer<typeof ReportWaitingCodeSchema>;
+
+const ReportEntryBase = {
+  id: z.string(),
+  /** The page to open; for a QA review this is the reader's own QA Subtask. */
+  subjectType: z.enum(['feature', 'subtask', 'bug']),
+  subjectId: z.string().uuid(),
+  title: z.string(),
+  featureId: z.string().uuid().nullable(),
+  featureName: z.string().nullable(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  dueDate: z.string().nullable(),
+  punctuality: WorkPunctualitySchema.nullable(),
+  daysLate: z.number().int().nullable(),
+  /** Date it started waiting (hand-off, question, blocker, assignment), Workspace time zone. */
+  since: z.string().nullable(),
+  /** Working days passed after `since`, in the Workspace calendar. */
+  workingDaysSince: z.number().int().min(0).nullable(),
+  severity: BugSeveritySchema.nullable(),
+  /** The person on the other side: who handed it over, or who has to act. */
+  personName: z.string().nullable(),
+  /** Quoted text written by a person: review notes, a question, a blocker. */
+  note: z.string().nullable(),
+  /** Reason computed by the backend. */
+  detail: z.string().nullable(),
+  readiness: z
+    .object({ ready: z.number().int().min(0), total: z.number().int().min(0) })
+    .nullable(),
+};
+
+export const ReportActionSchema = z.object({ code: ReportActionCodeSchema, ...ReportEntryBase });
+export type ReportAction = z.infer<typeof ReportActionSchema>;
+export const ReportWaitingSchema = z.object({ code: ReportWaitingCodeSchema, ...ReportEntryBase });
+export type ReportWaiting = z.infer<typeof ReportWaitingSchema>;
+
+export const ReportCardKeySchema = z.enum([
+  'late',
+  'at_risk',
+  'waiting',
+  'on_time',
+  'to_review',
+  'to_retest',
+  'ready_to_test',
+  'needs_action',
+  'features_late',
+  'features_at_risk',
+  'ready_for_release',
+]);
+export type ReportCardKey = z.infer<typeof ReportCardKeySchema>;
+
+export const ReportCompletedKeySchema = z.enum([
+  'subtasks',
+  'bug_fixes',
+  'test_results',
+  'reviews',
+  'retests',
+  'sign_offs',
+  'features',
+  'release_decisions',
+  'answers',
+]);
+export type ReportCompletedKey = z.infer<typeof ReportCompletedKeySchema>;
+
+/** Newest entries listed per completed kind; `count` is always the full number. */
+export const REPORT_COMPLETED_LIMIT = 50;
+
+export const ReportCompletedSchema = z.object({
+  key: ReportCompletedKeySchema,
+  count: z.number().int().min(0),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      subjectType: z.enum(['feature', 'subtask', 'bug']),
+      subjectId: z.string().uuid(),
+      title: z.string(),
+      workspaceId: z.string().uuid(),
+      workspaceName: z.string(),
+      date: z.string(),
+    }),
+  ),
+});
+export type ReportCompleted = z.infer<typeof ReportCompletedSchema>;
+
+const CountOfSchema = z.object({
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+});
+
+export const FeatureAttentionCodeSchema = z.enum([
+  'open_blocker',
+  'severe_bug',
+  'release_decision',
+  'unanswered_question',
+  'brief_not_approved',
+  'requirement_incomplete',
+  'subtask_late',
+  'subtask_not_started',
+  'bug_waiting_retest',
+  'not_broken_down',
+]);
+export type FeatureAttentionCode = z.infer<typeof FeatureAttentionCodeSchema>;
+
+/** One active Feature as a Planner needs to see it. */
+export const ReportFeatureProgressSchema = z.object({
+  featureId: z.string().uuid(),
+  title: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  dueDate: z.string().nullable(),
+  punctuality: WorkPunctualitySchema,
+  daysLate: z.number().int().nullable(),
+  developer: CountOfSchema,
+  qa: CountOfSchema,
+  /** Whose turn it is. */
+  holder: ReportRoleSchema,
+  attention: z.array(
+    z.object({ code: FeatureAttentionCodeSchema, count: z.number().int().min(1) }),
+  ),
+});
+export type ReportFeatureProgress = z.infer<typeof ReportFeatureProgressSchema>;
+
+export const SignOffHoldCodeSchema = z.enum([
+  'waiting_developer',
+  'brief_not_approved',
+  'cycle_not_started',
+  'bugs_unverified',
+  'tests_failed',
+  'tests_remaining',
+  'criteria_untested',
+  'evidence_missing',
+  'ready_to_sign_off',
+  'signed_off',
+]);
+export type SignOffHoldCode = z.infer<typeof SignOffHoldCodeSchema>;
+
+/** Test progress of one Feature for the QA member who holds its QA Subtask. */
+export const ReportTestProgressSchema = z.object({
+  featureId: z.string().uuid(),
+  qaSubtaskId: z.string().uuid(),
+  title: z.string(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  dueDate: z.string().nullable(),
+  developerReady: CountOfSchema,
+  testCases: CountOfSchema,
+  failed: z.number().int().min(0),
+  untestedCriteria: z.number().int().min(0),
+  hold: z.object({ code: SignOffHoldCodeSchema, count: z.number().int().min(0) }),
+  signedOffDate: z.string().nullable(),
+});
+export type ReportTestProgress = z.infer<typeof ReportTestProgressSchema>;
+
+export const ReportRoleSectionSchema = z.object({
+  role: ReportRoleSchema,
+  /** With the reader's own role in each Workspace. */
+  workspaces: z.array(
+    z.object({ id: z.string().uuid(), name: z.string(), role: WorkspaceRoleSchema }),
+  ),
+  cards: z.array(
+    z.object({
+      key: ReportCardKeySchema,
+      value: z.number().int().min(0),
+      /** Denominator, e.g. 5 of 6 finished on time. */
+      total: z.number().int().min(0).nullable(),
+    }),
+  ),
+  actions: z.array(ReportActionSchema),
+  waiting: z.array(ReportWaitingSchema),
+  completed: z.array(ReportCompletedSchema),
+  /** Planner only. */
+  featureProgress: z.array(ReportFeatureProgressSchema),
+  /** Planner only: approved for release but not part of any product Release yet. */
+  readyForRelease: z.array(
+    z.object({
+      featureId: z.string().uuid(),
+      title: z.string(),
+      workspaceId: z.string().uuid(),
+      workspaceName: z.string(),
+      approvedDate: z.string(),
+    }),
+  ),
+  /** QA only. */
+  testProgress: z.array(ReportTestProgressSchema),
+  /** QA only: findings waiting for triage in the Workspaces where the reader is QA. */
+  triageWaiting: z.number().int().min(0).nullable(),
+});
+export type ReportRoleSection = z.infer<typeof ReportRoleSectionSchema>;
+
 export const MyWorkReportSchema = z.object({
   generatedAt: z.string(),
   period: z.object({ from: z.string(), to: z.string() }),
@@ -155,6 +410,7 @@ export const MyWorkReportSchema = z.object({
   items: z.array(MyWorkItemSchema),
   load: MyWorkLoadSchema,
   crossWorkspace: z.array(MyCrossWorkspaceLinkSchema),
+  roleSections: z.array(ReportRoleSectionSchema),
 });
 export type MyWorkReport = z.infer<typeof MyWorkReportSchema>;
 

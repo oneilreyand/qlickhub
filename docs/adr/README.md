@@ -63,3 +63,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-052](ADR-052-MCP-AGENT-CONFIRMATION-AND-AI-001.md)                       | MCP agent confirmation & AI-001 / K3 = a boundaries (Accepted)         |
 | [ADR-053](ADR-053-OWNER-ONLY-ADMIN-ROLE.md)                                   | Only the Workspace Owner grants, changes or removes Admin (Accepted)   |
 | [ADR-054](ADR-054-QA-KPI-DATA-AND-PRODUCT-RELEASES.md)                        | QA KPI work data, product Releases (Accepted)                          |
+| [ADR-055](ADR-055-ROLE-REPORTS.md)                                            | Role reports: hand-off punctuality, waiting on others (Accepted)       |
