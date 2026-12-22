@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TaskBlockerCategorySchema, TaskBlockerSchema } from './blocker.js';
 import {
+  BugEscapeCauseSchema,
   BugEvidenceLinkSchema,
   BugResolutionEventSchema,
   BugRetestAttemptSchema,
@@ -12,8 +13,10 @@ import {
   CreateBugRetestAttemptSchema,
   CreateBugRetestRunSchema,
   CreateBugSchema,
+  ESCAPE_CAUSES_REQUIRING_TEST_CASE,
   ReopenBugSchema,
 } from './bug.js';
+import { FeaturePrdQaMilestoneResponseSchema } from './prdQa.js';
 import {
   TaskCommentHandoffKindSchema,
   TaskCommentSchema,
@@ -1164,6 +1167,89 @@ export const MCP_P16_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'link_ticket_bug', isVisible: (c) => c.canLinkTicketBugs },
 ];
 
+/**
+ * QA-KPI-DATA KD-P2 (`AC-7.1`, `AC-7.2`, `ADR-054`, `AI-021`):
+ * - `update_bug_kpi_fields` updates QA work fields (`scope`, `severity`, production follow-up).
+ * - `mark_prd_received` / `mark_prd_reviewed` carry zero date parameters (server stamps now).
+ * - Corrections (`PUT .../prd-qa/correction`) are NEVER exposed via MCP.
+ */
+export const McpUpdateBugKpiFieldsInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    bugId: z.string().uuid('bugId must be a valid UUID.'),
+    scope: BugScopeSchema.optional(),
+    severity: BugSeveritySchema.optional(),
+    escapeCause: BugEscapeCauseSchema.optional(),
+    escapeCauseNote: z.string().trim().max(5000).nullable().optional(),
+    followUpTestCaseId: z.string().uuid('followUpTestCaseId must be a valid UUID.').nullable().optional(),
+    affectedUserCount: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const hasAnyField =
+      value.scope !== undefined ||
+      value.severity !== undefined ||
+      value.escapeCause !== undefined ||
+      value.escapeCauseNote !== undefined ||
+      value.followUpTestCaseId !== undefined ||
+      value.affectedUserCount !== undefined;
+    if (!hasAnyField) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'At least one Bug KPI work field must be provided.',
+      });
+    }
+    const hasFollowUpField =
+      value.escapeCauseNote !== undefined ||
+      value.followUpTestCaseId !== undefined ||
+      value.affectedUserCount !== undefined;
+    if (hasFollowUpField && value.escapeCause === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'escapeCause is required when updating production Bug follow-up fields.',
+        path: ['escapeCause'],
+      });
+    }
+    if (value.escapeCause === 'other' && !value.escapeCauseNote?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'escapeCauseNote is required when escapeCause is "other".',
+        path: ['escapeCauseNote'],
+      });
+    }
+    if (
+      value.escapeCause &&
+      ESCAPE_CAUSES_REQUIRING_TEST_CASE.includes(value.escapeCause) &&
+      !value.followUpTestCaseId
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'followUpTestCaseId is required for no_test_case or test_case_inaccurate.',
+        path: ['followUpTestCaseId'],
+      });
+    }
+  });
+export type McpUpdateBugKpiFieldsInput = z.infer<typeof McpUpdateBugKpiFieldsInputSchema>;
+export const McpUpdateBugKpiFieldsResultSchema = BugWithContextSchema;
+
+export const McpMarkPrdMilestoneInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    featureTaskId: z.string().uuid('featureTaskId must be a valid UUID.'),
+  })
+  .strict();
+export type McpMarkPrdMilestoneInput = z.infer<typeof McpMarkPrdMilestoneInputSchema>;
+export const McpMarkPrdMilestoneResultSchema = FeaturePrdQaMilestoneResponseSchema;
+
+export const MCP_KPI_DATA_P2_TOOL_VISIBILITY: ReadonlyArray<{
+  name: string;
+  isVisible: (caps: McpRoleCapabilities) => boolean;
+}> = [
+  { name: 'update_bug_kpi_fields', isVisible: (c) => c.isQa || c.isLeader },
+  { name: 'mark_prd_received', isVisible: (c) => c.isQa },
+  { name: 'mark_prd_reviewed', isVisible: (c) => c.isQa },
+];
+
 export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P8A_TOOL_VISIBILITY,
   ...MCP_P8B_TOOL_VISIBILITY,
@@ -1175,6 +1261,7 @@ export const MCP_WRITE_TOOL_VISIBILITY = [
   ...MCP_P14_TOOL_VISIBILITY,
   ...MCP_P15_TOOL_VISIBILITY,
   ...MCP_P16_TOOL_VISIBILITY,
+  ...MCP_KPI_DATA_P2_TOOL_VISIBILITY,
 ] as const;
 
 /**

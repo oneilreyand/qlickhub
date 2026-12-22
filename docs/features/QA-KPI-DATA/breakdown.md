@@ -22,7 +22,7 @@ flowchart LR
 | ----- | -------------------------------------------------------------- | ------------------------------ | ---- | ----------------------- | --------------- |
 | KD-P0 | Dokumen Feature, ADR-054, policy                               | —                              | 3/16 | G0/G1                   | Merge #215      |
 | KD-P1 | TC bertanda risiko kritis; bug punya scope; label severity KPI | AC-1.x, AC-2.x, AC-3.1, AC-7.x | 7/16 | G2/G3, ADR-054 Accepted | Kandidat teruji |
-| KD-P2 | Bug produksi bisa ditindaklanjuti; tanggal PRD tercatat        | AC-4.x, AC-5.x, AC-7.x         | 7/16 | KD-P1                   | Belum mulai     |
+| KD-P2 | Bug produksi bisa ditindaklanjuti; tanggal PRD tercatat        | AC-4.x, AC-5.x, AC-7.x         | 7/16 | KD-P1                   | E2 + E3 lulus (PR Tier 2) |
 | KD-P3 | Rilis per produk dengan Go/No-Go dan gate Q3                   | AC-6.x, AC-7.x                 | 8/16 | KD-P2                   | Belum mulai     |
 
 ## 2. Task per phase

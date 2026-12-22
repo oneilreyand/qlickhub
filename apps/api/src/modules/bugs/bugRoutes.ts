@@ -14,6 +14,7 @@ import {
   getBugRetestHistory,
   reopenBug,
   triageBug,
+  updateBugProductionFollowUp,
   getBugTriageOptions,
   listMyBugs,
 } from './bugController.js';
@@ -36,6 +37,12 @@ bugRoutes.patch(
   '/workspaces/:workspaceId/bugs/:bugId',
   requireWorkspaceMember(['owner', 'admin', 'qa', 'dev']),
   updateBug,
+);
+// QA-KPI-DATA KD-P2 (AC-4.1, AC-4.2): escape follow-up fields for production/user_ticket Bugs.
+bugRoutes.put(
+  '/workspaces/:workspaceId/bugs/:bugId/production-follow-up',
+  requireWorkspaceMember(['owner', 'admin', 'qa']),
+  updateBugProductionFollowUp,
 );
 bugRoutes.post(
   '/workspaces/:workspaceId/bugs/:bugId/resolution-events',

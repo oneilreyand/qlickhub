@@ -33,6 +33,64 @@ export const BUG_SEVERITY_KPI_LABELS: Record<BugSeverity, string> = {
 export const BugScopeSchema = z.enum(['in_scope', 'out_of_scope']);
 export type BugScope = z.infer<typeof BugScopeSchema>;
 
+/**
+ * Why a production / user-ticket Bug escaped QA (QA-KPI-DATA KD-P2, QA-012, ADR-054).
+ * Always `null` for `qa_test` and `dev_finding` Bugs.
+ */
+export const BugEscapeCauseSchema = z.enum([
+  'no_test_case',
+  'test_case_not_executed',
+  'test_case_inaccurate',
+  'data_environment_difference',
+  'outside_qa_scope',
+  'other',
+]);
+export type BugEscapeCause = z.infer<typeof BugEscapeCauseSchema>;
+
+export const BUG_ESCAPE_CAUSE_LABELS: Record<BugEscapeCause, string> = {
+  no_test_case: 'Tidak ada Test Case',
+  test_case_not_executed: 'Test Case belum dijalankan',
+  test_case_inaccurate: 'Test Case kurang akurat',
+  data_environment_difference: 'Perbedaan data / environment',
+  outside_qa_scope: 'Di luar scope QA',
+  other: 'Lainnya',
+};
+
+export const ESCAPE_CAUSES_REQUIRING_TEST_CASE: readonly BugEscapeCause[] = [
+  'no_test_case',
+  'test_case_inaccurate',
+];
+
+export const UpdateBugProductionFollowUpSchema = z
+  .object({
+    escapeCause: BugEscapeCauseSchema,
+    escapeCauseNote: z.string().trim().max(5000).nullable().optional(),
+    followUpTestCaseId: z.string().uuid().nullable().optional(),
+    affectedUserCount: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.escapeCause === 'other' && !value.escapeCauseNote?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Catatan penyebab lolos wajib diisi saat memilih "Lainnya".',
+        path: ['escapeCauseNote'],
+      });
+    }
+    if (
+      ESCAPE_CAUSES_REQUIRING_TEST_CASE.includes(value.escapeCause) &&
+      !value.followUpTestCaseId
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message:
+          'Test Case tindak lanjut wajib dipilih untuk penyebab tidak ada TC atau TC kurang akurat.',
+        path: ['followUpTestCaseId'],
+      });
+    }
+  });
+export type UpdateBugProductionFollowUpInput = z.infer<typeof UpdateBugProductionFollowUpSchema>;
+
 export const BugStatusSchema = z.enum([
   'needs_triage',
   'open',
@@ -218,6 +276,11 @@ export const BugSchema = z.object({
   source: BugSourceSchema.default('qa_test'),
   /** QA-012: `null` only for `dev_finding` Bugs before triage and Bugs created before KD-P1. */
   scope: BugScopeSchema.nullable().default(null),
+  /** QA-KPI-DATA KD-P2: follow-up data for `production` / `user_ticket` Bugs (null otherwise). */
+  escapeCause: BugEscapeCauseSchema.nullable().default(null),
+  escapeCauseNote: z.string().nullable().default(null),
+  followUpTestCaseId: z.string().uuid().nullable().default(null),
+  affectedUserCount: z.number().int().min(0).nullable().default(null),
   /** Approved, not cancelled release decision on the same Feature (production Bugs only). */
   releaseId: z.string().uuid().nullable().default(null),
   triageOutcome: BugTriageOutcomeSchema.nullable().default(null),

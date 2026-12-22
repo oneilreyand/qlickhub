@@ -33,6 +33,7 @@ import {
   McpMarkAcceptanceCheckInputSchema,
   McpMarkAllNotificationsReadInputSchema,
   McpMarkNotificationReadInputSchema,
+  McpMarkPrdMilestoneInputSchema,
   McpMoveFolderInputSchema,
   McpMoveTaskInputSchema,
   McpOpenBlockerInputSchema,
@@ -52,6 +53,7 @@ import {
   McpTriageReadinessFindingInputSchema,
   McpUpdateAcceptanceCriterionInputSchema,
   McpUpdateBugInputSchema,
+  McpUpdateBugKpiFieldsInputSchema,
   McpUpdateCommentInputSchema,
   McpUpdateFeatureSpecSectionInputSchema,
   McpUpdateFolderInputSchema,
@@ -73,6 +75,7 @@ import {
   type BugRetestRun,
   type BugWithContext,
   type FeatureReadinessReview,
+  type FeaturePrdQaMilestoneResponse,
   type FeatureSpec,
   type FeatureSpecQuestion,
   type Folder,
@@ -113,6 +116,7 @@ import { featureReadinessService } from '../featureReadiness/featureReadinessSer
 import { requirementFindingService } from '../featureReadiness/requirementFindingService.js';
 import { featureSpecAiService } from '../featureSpecs/featureSpecAiService.js';
 import { featureSpecService } from '../featureSpecs/featureSpecService.js';
+import { prdQaService } from '../featureSpecs/prdQaService.js';
 import { folderService } from '../folders/folderService.js';
 import { notificationService } from '../notifications/notificationService.js';
 import { qaDocumentService } from '../qaDocuments/qaDocumentService.js';
@@ -1299,4 +1303,73 @@ export async function addTicketNoteMcp(
     { kind: input.kind, body: input.body },
     { auditMetadata: buildMcpAuditMetadata(options) },
   );
+}
+
+export async function updateBugKpiFieldsMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<BugWithContext> {
+  const input = parseOrBadRequest(McpUpdateBugKpiFieldsInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowedRoles: ['owner', 'admin', 'qa'],
+  });
+  const auditMetadata = buildMcpAuditMetadata(options);
+  let latest: BugWithContext | undefined;
+
+  if (input.scope !== undefined || input.severity !== undefined) {
+    latest = await bugService.updateBug(
+      actorId,
+      {
+        workspaceId: input.workspaceId,
+        bugId: input.bugId,
+        ...(input.scope !== undefined ? { scope: input.scope } : {}),
+        ...(input.severity !== undefined ? { severity: input.severity } : {}),
+      },
+      { auditMetadata },
+    );
+  }
+  if (input.escapeCause !== undefined) {
+    latest = await bugService.updateProductionFollowUp(
+      actorId,
+      input.workspaceId,
+      input.bugId,
+      {
+        escapeCause: input.escapeCause,
+        escapeCauseNote: input.escapeCauseNote,
+        followUpTestCaseId: input.followUpTestCaseId,
+        affectedUserCount: input.affectedUserCount,
+      },
+      { auditMetadata },
+    );
+  }
+  return latest!;
+}
+
+export async function markPrdReceivedMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<FeaturePrdQaMilestoneResponse> {
+  const input = parseOrBadRequest(McpMarkPrdMilestoneInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowedRoles: ['qa'],
+  });
+  return prdQaService.markReceived(input.workspaceId, input.featureTaskId, actorId, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
+}
+
+export async function markPrdReviewedMcp(
+  actorId: string,
+  rawInput: unknown,
+  options?: McpMutationOptions,
+): Promise<FeaturePrdQaMilestoneResponse> {
+  const input = parseOrBadRequest(McpMarkPrdMilestoneInputSchema, rawInput);
+  await assertWorkspaceActive(input.workspaceId, actorId, {
+    allowedRoles: ['qa'],
+  });
+  return prdQaService.markReviewed(input.workspaceId, input.featureTaskId, actorId, {
+    auditMetadata: buildMcpAuditMetadata(options),
+  });
 }

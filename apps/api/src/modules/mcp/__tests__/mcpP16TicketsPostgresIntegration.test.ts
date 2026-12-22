@@ -466,7 +466,7 @@ describe('MCP P16 USER-TICKETS integration (OAuth + K4 + ADR-049 + ADR-052 + AI-
     await sequelize.close();
   });
 
-  test('K4 role-filtered tools/list: Owner 115 / PO 89 / Dev 63 / QA 97 / support 8, annotations, & AI-021', async () => {
+  test('K4 role-filtered tools/list: Owner 116 / PO 89 / Dev 63 / QA 100 / support 8, annotations, & AI-021', async () => {
     const inspectTools = (token: string) =>
       withMcpClient(token, async (client) => {
         const listed = await client.listTools();
@@ -481,10 +481,10 @@ describe('MCP P16 USER-TICKETS integration (OAuth + K4 + ADR-049 + ADR-052 + AI-
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 115);
+    assert.equal(ownerMap.size, 116);
     assert.equal(poMap.size, 89);
     assert.equal(devMap.size, 63);
-    assert.equal(qaMap.size, 97);
+    assert.equal(qaMap.size, 100);
     assert.deepEqual(
       [...supportMap.keys()].sort(),
       [

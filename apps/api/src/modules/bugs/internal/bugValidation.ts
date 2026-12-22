@@ -1,11 +1,12 @@
 import type { Transaction } from 'sequelize';
-import type { BugSource, CreateBugInput } from '@qlick/contracts';
+import { ESCAPE_CAUSES_REQUIRING_TEST_CASE, type BugEscapeCause, type BugSource, type CreateBugInput } from '@qlick/contracts';
 import {
   ReleaseDecisionCancellationModel,
   ReleaseDecisionModel,
   RequirementModel,
   TaskModel,
   TaskRequirementModel,
+  TestCaseModel,
   TestCaseRequirementModel,
   TestResultModel,
   TestRunModel,
@@ -184,4 +185,70 @@ export async function assertValidBugTrace(
     }
   }
   return featureTask;
+}
+
+/**
+ * QA-KPI-DATA KD-P2 (`AC-4.2`): verifies that a follow-up Test Case exists in the Workspace and
+ * covers at least one Requirement scoped to the Bug's Feature.
+ */
+export async function assertFollowUpTestCaseOnFeature(
+  workspaceId: string,
+  featureTaskId: string,
+  testCaseId: string,
+  transaction: Transaction,
+): Promise<void> {
+  const testCase = await TestCaseModel.findOne({
+    where: { id: testCaseId, workspaceId },
+    attributes: ['id'],
+    transaction,
+  });
+  if (!testCase) {
+    throw new Error('BAD_REQUEST: Follow-up Test Case not found in this workspace.');
+  }
+  const scopedReqIds = await listFeatureScopedRequirementIds(workspaceId, featureTaskId, transaction);
+  if (scopedReqIds.length === 0) {
+    throw new Error('BAD_REQUEST: Follow-up Test Case must belong to the same Feature.');
+  }
+  const link = await TestCaseRequirementModel.findOne({
+    where: { workspaceId, testCaseId, requirementId: scopedReqIds },
+    attributes: ['testCaseId'],
+    transaction,
+  });
+  if (!link) {
+    throw new Error('BAD_REQUEST: Follow-up Test Case must belong to the same Feature.');
+  }
+}
+
+/**
+ * QA-KPI-DATA KD-P2 (`AC-4.3`): blocks marking a `production` or `user_ticket` Bug `verified`
+ * until escape-cause follow-up data is complete. `rejected` and non-production Bugs pass through.
+ */
+export function assertProductionBugFollowUpComplete(bug: {
+  source: BugSource;
+  escapeCause?: BugEscapeCause | null;
+  escapeCauseNote?: string | null;
+  followUpTestCaseId?: string | null;
+}): void {
+  if (bug.source !== 'production' && bug.source !== 'user_ticket') {
+    return;
+  }
+  const missing: string[] = [];
+  if (!bug.escapeCause) {
+    missing.push('escapeCause (penyebab lolos)');
+  } else {
+    if (
+      ESCAPE_CAUSES_REQUIRING_TEST_CASE.includes(bug.escapeCause) &&
+      !bug.followUpTestCaseId
+    ) {
+      missing.push('followUpTestCaseId (Test Case tindak lanjut)');
+    }
+    if (bug.escapeCause === 'other' && !bug.escapeCauseNote?.trim()) {
+      missing.push('escapeCauseNote (catatan penyebab lolos)');
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(
+      `CONFLICT: Lengkapi tindak lanjut bug produksi sebelum verifikasi: ${missing.join(', ')}.`,
+    );
+  }
 }

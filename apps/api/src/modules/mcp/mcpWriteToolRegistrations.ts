@@ -4,6 +4,7 @@ import {
   AcceptanceCriterionStatusSchema,
   BUG_SEVERITY_KPI_LABELS,
   BugEnvironmentSchema,
+  BugEscapeCauseSchema,
   BugScopeSchema,
   BugSeveritySchema,
   BugSourceSchema,
@@ -76,6 +77,8 @@ import {
   markAcceptanceCheckMcp,
   markAllNotificationsReadMcp,
   markNotificationReadMcp,
+  markPrdReceivedMcp,
+  markPrdReviewedMcp,
   moveFolderMcp,
   moveTaskMcp,
   openBlockerMcp,
@@ -94,6 +97,7 @@ import {
   triageBugMcp,
   triageReadinessFindingMcp,
   updateAcceptanceCriterionMcp,
+  updateBugKpiFieldsMcp,
   updateBugMcp,
   updateCommentMcp,
   updateFeatureSpecSectionMcp,
@@ -2300,6 +2304,86 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: addTicketNoteMcp,
+  },
+  {
+    name: 'update_bug_kpi_fields',
+    title: 'Update Bug KPI Work Fields',
+    description:
+      'Update QA work data on a Bug (scope, severity, and escape-cause follow-up for production/user_ticket Bugs; Owner, Admin, or QA only). Never writes KPI figures or gates (AI-021). Require explicit user confirmation before calling.',
+    annotations: WRITE_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        bugId: UUID_PROP('Bug id'),
+        scope: {
+          type: 'string',
+          enum: [...BugScopeSchema.options],
+          description: 'Optional release scope classification (QA-012)',
+        },
+        severity: {
+          type: 'string',
+          enum: [...BugSeveritySchema.options],
+          description: `Optional severity (${BUG_SEVERITY_KPI_LABELS.critical}/${BUG_SEVERITY_KPI_LABELS.high}/${BUG_SEVERITY_KPI_LABELS.medium}/${BUG_SEVERITY_KPI_LABELS.low})`,
+        },
+        escapeCause: {
+          type: 'string',
+          enum: [...BugEscapeCauseSchema.options],
+          description:
+            'Escape cause for production/user_ticket Bugs (required when supplying follow-up fields)',
+        },
+        escapeCauseNote: {
+          anyOf: [{ type: 'string', maxLength: 5000 }, { type: 'null' }],
+          description: 'Optional note (required when escapeCause is other)',
+        },
+        followUpTestCaseId: {
+          anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }],
+          description:
+            'Follow-up Test Case id on the same Feature (required for no_test_case or test_case_inaccurate)',
+        },
+        affectedUserCount: {
+          anyOf: [{ type: 'integer', minimum: 0, maximum: 1000000000 }, { type: 'null' }],
+          description: 'Estimated count of affected end users (integer >= 0)',
+        },
+      },
+      required: ['workspaceId', 'bugId'],
+      additionalProperties: false,
+    },
+    run: updateBugKpiFieldsMcp,
+  },
+  {
+    name: 'mark_prd_received',
+    title: 'Mark PRD Received by QA',
+    description:
+      'Record the server timestamp when QA receives a Feature PRD for review (QA role with AUTH-013 Feature read access only; no date input accepted per AI-021). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        featureTaskId: UUID_PROP('Root Feature task id'),
+      },
+      required: ['workspaceId', 'featureTaskId'],
+      additionalProperties: false,
+    },
+    run: markPrdReceivedMcp,
+  },
+  {
+    name: 'mark_prd_reviewed',
+    title: 'Mark PRD Reviewed by QA',
+    description:
+      'Record the server timestamp when QA finishes reviewing a Feature PRD after it was marked received (QA role with AUTH-013 Feature read access only; no date input accepted per AI-021). Require explicit user confirmation before calling.',
+    annotations: WRITE_NON_IDEMPOTENT,
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Active Workspace id'),
+        featureTaskId: UUID_PROP('Root Feature task id'),
+      },
+      required: ['workspaceId', 'featureTaskId'],
+      additionalProperties: false,
+    },
+    run: markPrdReviewedMcp,
   },
 ];
 

@@ -6,6 +6,7 @@ import type {
   CreateBugInput,
   ListBugsQuery,
   UpdateBugInput,
+  UpdateBugProductionFollowUpInput,
   BugTriageOptions,
   TriageBugInput,
   ListMyBugsQuery,
@@ -151,5 +152,17 @@ export const bugService = {
       { method: 'POST', body: JSON.stringify(input) },
     );
     return response.evidenceLink;
+  },
+
+  async updateProductionFollowUp(
+    workspaceId: string,
+    bugId: string,
+    input: UpdateBugProductionFollowUpInput,
+  ): Promise<BugWithContext> {
+    const response = await apiClient<{ bug: BugWithContext }>(
+      `/workspaces/${workspaceId}/bugs/${bugId}/production-follow-up`,
+      { method: 'PUT', body: JSON.stringify(input) },
+    );
+    return response.bug;
   },
 };

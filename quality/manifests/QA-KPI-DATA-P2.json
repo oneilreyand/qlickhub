@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "id": "QA-KPI-DATA-P2",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/db/migrations/20261221000110-add-qa-kpi-production-followup-and-prd-milestones.cjs",
+    "apps/api/src/db/models/bug.ts",
+    "apps/api/src/db/models/featurePrdQaMilestone.ts",
+    "apps/api/src/db/models/index.ts",
+    "apps/api/src/modules/bugs/__tests__/qaKpiDataP2ApiIntegration.test.ts",
+    "apps/api/src/modules/bugs/bugController.ts",
+    "apps/api/src/modules/bugs/bugRoutes.ts",
+    "apps/api/src/modules/bugs/bugService.ts",
+    "apps/api/src/modules/bugs/internal/bugFormatters.ts",
+    "apps/api/src/modules/bugs/internal/bugMutations.ts",
+    "apps/api/src/modules/bugs/internal/bugRetest.ts",
+    "apps/api/src/modules/bugs/internal/bugValidation.ts",
+    "apps/api/src/modules/featureSpecs/featureSpecRoutes.ts",
+    "apps/api/src/modules/featureSpecs/prdQaController.ts",
+    "apps/api/src/modules/featureSpecs/prdQaService.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP11BugReadWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13aSpecsReqPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13bBriefDocsTracePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP14QaAdvancedPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP15LeaderPersonalPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP16TicketsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpWriteService.ts",
+    "apps/api/src/modules/mcp/mcpWriteToolRegistrations.ts",
+    "apps/web/src/components/ui/organisms/ProductionBugFollowUpPanel.tsx",
+    "apps/web/src/components/ui/organisms/TaskDetailDrawer.tsx",
+    "apps/web/src/components/ui/organisms/__tests__/BugExperiencePanel.test.tsx",
+    "apps/web/src/components/ui/organisms/__tests__/ProductionBugFollowUpPanel.test.tsx",
+    "apps/web/src/components/ui/organisms/__tests__/TaskDetailDrawer.test.tsx",
+    "apps/web/src/components/ui/organisms/taskDetail/FeaturePrdQaCard.tsx",
+    "apps/web/src/components/ui/organisms/taskDetail/__tests__/FeaturePrdQaCard.test.tsx",
+    "apps/web/src/components/ui/organisms/taskDetail/index.ts",
+    "apps/web/src/lib/api/bugService.ts",
+    "apps/web/src/lib/api/prdQaService.ts",
+    "apps/web/src/pages/BugWorkPage.tsx",
+    "docs/features/QA-KPI-DATA/README.md",
+    "docs/features/QA-KPI-DATA/breakdown.md",
+    "docs/features/QA-KPI-DATA/phases/PHASE-02.md",
+    "docs/features/QA-KPI-DATA/testing.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QA_KPI_DATA_P2_2026-12-21.md",
+    "docsys.config.json",
+    "packages/contracts/src/bug.ts",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpWrite.test.ts",
+    "packages/contracts/src/mcpWrite.ts",
+    "packages/contracts/src/prdQa.ts",
+    "quality/manifests/QA-KPI-DATA-P2.json"
+  ],
+  "scopes": ["dataAccess", "performance", "ui"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P2_2026-12-21.md",
+        "apps/api/src/modules/bugs/__tests__/qaKpiDataP2ApiIntegration.test.ts"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P2_2026-12-21.md",
+        "apps/api/src/db/migrations/20261221000110-add-qa-kpi-production-followup-and-prd-milestones.cjs"
+      ]
+    },
+    "ui": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P2_2026-12-21.md",
+        "apps/web/src/components/ui/organisms/__tests__/ProductionBugFollowUpPanel.test.tsx",
+        "apps/web/src/components/ui/organisms/taskDetail/__tests__/FeaturePrdQaCard.test.tsx"
+      ]
+    }
+  }
+}
