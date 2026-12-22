@@ -146,3 +146,9 @@ Ambang hari per tahap: `LEADER_STAGE_HELD_THRESHOLD_DAYS` di contract.
 
 Terdampak: modul `leader`, `tasks` (ping), `realtime` (konsumsi), `LeaderHubPage`. Tidak terdampak:
 tab Aktivitas periode (LEADER-SDLC-HUB), alur status task.
+
+### Pemilihan Workspace
+
+| Endpoint                    | Operasi                                                  | Definisi route                                                              |
+| --------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `GET /v1/leader/workspaces` | Daftar Workspace yang tersedia bagi pengguna Leader Hub. | [leaderRoutes.ts](../../../apps/api/src/modules/leader/leaderRoutes.ts#L14) |

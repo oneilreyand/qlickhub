@@ -19,3 +19,15 @@ Semua operasi UI pada Phase 1 menggunakan kontrak dan endpoint existing di `pack
 
 - **Frontend (`apps/web/`):** Perubahan presentasi, komposisi Split-View, dan interaksi inline di halaman Feature Detail.
 - **Backend & Database (`apps/api/`, `database/`):** Tidak diubah pada Phase 1; validasi jadwal `FLOW-004`/`DOMAIN-005` dan otorisasi `FLOW-002` tetap dijalankan di server.
+
+### Folder dan perpindahan task
+
+| Endpoint                                                     | Operasi                               | Definisi route                                                               |
+| ------------------------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------- |
+| `DELETE /v1/workspaces/:workspaceId/folders/:folderId`       | Arsipkan folder melalui alias DELETE. | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L30) |
+| `GET /v1/workspaces/:workspaceId/folders/tree`               | Baca pohon folder Workspace.          | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L20) |
+| `PATCH /v1/workspaces/:workspaceId/folders/:folderId`        | Perbarui folder.                      | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L26) |
+| `PATCH /v1/workspaces/:workspaceId/folders/:folderId/move`   | Pindahkan folder melalui alias PATCH. | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L28) |
+| `POST /v1/workspaces/:workspaceId/folders/:folderId/archive` | Arsipkan folder.                      | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L29) |
+| `PUT /v1/workspaces/:workspaceId/folders/:folderId/move`     | Pindahkan folder.                     | [folderRoutes.ts](../../../apps/api/src/modules/folders/folderRoutes.ts#L27) |
+| `PUT /v1/workspaces/:workspaceId/tasks/:taskId/move`         | Pindahkan task.                       | [taskRoutes.ts](../../../apps/api/src/modules/tasks/taskRoutes.ts#L150)      |

@@ -35,3 +35,15 @@ Kode error trigger PostgreSQL `P0001` dipetakan ke 409 (`apps/api/src/http/probl
 - Backend + DB + contract saja. UI drawer QA (Prompt A dan C) ada di Feature terpisah.
 - Tidak mengubah QA sign-off, PO release decision, atau gate `readinessGateEvaluator`.
 - Web masih memakai field lama; field baru opsional sehingga web lama tetap kompatibel.
+
+### Dokumen QA
+
+| Endpoint                                                                 | Operasi                                   | Definisi route                                                                           |
+| ------------------------------------------------------------------------ | ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DELETE /v1/workspaces/:workspaceId/tasks/:taskId/documents/:documentId` | Lepas tautan dokumen dari task.           | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L74) |
+| `GET /v1/workspaces/:workspaceId/documents`                              | Daftar dokumen QA di Workspace.           | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L23) |
+| `GET /v1/workspaces/:workspaceId/documents/:documentId`                  | Baca detail dokumen QA.                   | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L29) |
+| `GET /v1/workspaces/:workspaceId/tasks/:taskId/documents`                | Daftar dokumen QA yang terhubung ke task. | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L61) |
+| `POST /v1/workspaces/:workspaceId/documents`                             | Buat dokumen QA di Workspace.             | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L35) |
+| `POST /v1/workspaces/:workspaceId/documents/:documentId/versions`        | Tambah versi dokumen QA.                  | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L41) |
+| `POST /v1/workspaces/:workspaceId/tasks/:taskId/documents`               | Hubungkan dokumen QA ke task.             | [qaDocumentRoutes.ts](../../../apps/api/src/modules/qaDocuments/qaDocumentRoutes.ts#L68) |

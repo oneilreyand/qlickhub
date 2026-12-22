@@ -95,3 +95,13 @@ stabil di bawahnya.
 
 Product Brief scope/reference → Feature Task → Requirement → Acceptance Criteria → Task/Subtask →
 Test Case/Test Result → Bug/retest → QA Sign-off → Release Decision.
+
+### Requirement tingkat Workspace dan task
+
+| Endpoint                                                                       | Operasi                                                                                   | Definisi route                                                                           |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DELETE /v1/workspaces/:workspaceId/tasks/:taskId/requirements/:requirementId` | Lepas tautan Requirement dari task; Requirement-nya tidak dihapus.                        | [requirementRoutes.ts](../../apps/api/src/modules/requirements/requirementRoutes.ts#L87) |
+| `GET /v1/workspaces/:workspaceId/requirements`                                 | Daftar Requirement Workspace.                                                             | [requirementRoutes.ts](../../apps/api/src/modules/requirements/requirementRoutes.ts#L25) |
+| `GET /v1/workspaces/:workspaceId/tasks/:taskId/requirements`                   | Daftar Requirement untuk task.                                                            | [requirementRoutes.ts](../../apps/api/src/modules/requirements/requirementRoutes.ts#L68) |
+| `POST /v1/workspaces/:workspaceId/requirements`                                | Buat Requirement tingkat Workspace.                                                       | [requirementRoutes.ts](../../apps/api/src/modules/requirements/requirementRoutes.ts#L37) |
+| `POST /v1/workspaces/:workspaceId/tasks/:taskId/requirements`                  | Tautkan Requirement ke task; bila hanya judul yang dikirim, Requirement baru dibuat dulu. | [requirementRoutes.ts](../../apps/api/src/modules/requirements/requirementRoutes.ts#L75) |

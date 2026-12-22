@@ -23,3 +23,11 @@ Undangan dengan akses sementara (P7): `POST /v1/workspaces/:workspaceId/members`
 
 Terdampak: modul `workspaces`, middleware keanggotaan, cron, halaman baru `/members`, sidebar,
 Pengaturan Workspace. Tidak terdampak: aturan role per endpoint lain, auth/login.
+
+### Administrasi Workspace
+
+| Endpoint                                                                     | Operasi                                     | Definisi route                                                                         |
+| ---------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `DELETE /v1/workspaces/:workspaceId/task-creation-permissions/:targetUserId` | Cabut izin pembuatan task anggota.          | [workspaceRoutes.ts](../../../apps/api/src/modules/workspaces/workspaceRoutes.ts#L130) |
+| `GET /v1/workspaces/:workspaceId/task-creation-permissions`                  | Baca izin pembuatan task di Workspace.      | [workspaceRoutes.ts](../../../apps/api/src/modules/workspaces/workspaceRoutes.ts#L120) |
+| `POST /v1/workspaces/:workspaceId/task-creation-permissions`                 | Berikan izin pembuatan task kepada anggota. | [workspaceRoutes.ts](../../../apps/api/src/modules/workspaces/workspaceRoutes.ts#L125) |
