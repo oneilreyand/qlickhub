@@ -27,6 +27,7 @@ import { TaskAttachmentsPanel } from '../components/ui/organisms/taskDetail/Task
 import { ReportBugSection } from '../components/ui/organisms/bugs/ReportBugSection';
 import { addCommentToThread, replaceCommentInThread } from '../lib/utils/commentTree';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
+import { getBackLabel } from '../lib/utils/sectionLabel';
 
 /**
  * Halaman kerja subtask (ADR-035): menggantikan drawer subtask lewat tautan langsung.
@@ -459,6 +460,7 @@ export const SubtaskWorkPage: React.FC = () => {
         onToggleCriterion={(criterionId, checked) => void toggleCriterion(criterionId, checked)}
         isUpdatingStatus={isUpdatingStatus}
         onBack={() => navigate(returnTo, { state: returnState })}
+        backLabel={getBackLabel(returnTo, 'Tugas Saya')}
         onOpenFeature={() => {
           if (parentTask)
             navigate(`/work/features/${parentTask.id}`, {

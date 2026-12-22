@@ -25,6 +25,7 @@ import {
 } from '../lib/utils/taskRoutes';
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
+import { getBackLabel } from '../lib/utils/sectionLabel';
 import { selectCurrentUserId } from '../store/authSlice';
 import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -457,6 +458,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         }
         preparing={preparing}
         onBack={() => navigate(returnTo, { state: returnState })}
+        backLabel={getBackLabel(returnTo, 'Tugas Saya')}
         onOpenFeature={() => {
           if (parentTask) {
             navigate(`/work/features/${parentTask.id}`, {

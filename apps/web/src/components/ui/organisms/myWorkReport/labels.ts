@@ -1,10 +1,11 @@
-import type { WorkPunctuality } from './types';
+import type { ReportTone, WorkPunctuality } from './types';
 
 export const PUNCTUALITY_ORDER: WorkPunctuality[] = [
   'on_time',
   'finished_late',
   'late',
   'at_risk',
+  'waiting_on_others',
   'on_track',
   'unscheduled',
 ];
@@ -14,6 +15,7 @@ export const PUNCTUALITY_LABEL: Record<WorkPunctuality, string> = {
   finished_late: 'Selesai telat',
   late: 'Telat',
   at_risk: 'Berisiko',
+  waiting_on_others: 'Menunggu orang lain',
   on_track: 'Sesuai jadwal',
   unscheduled: 'Tanpa jadwal',
 };
@@ -24,22 +26,23 @@ export const PUNCTUALITY_SHORT_LABEL: Record<WorkPunctuality, string> = {
   on_time: 'Tepat waktu',
 };
 
-export const PUNCTUALITY_CAPTION: Record<WorkPunctuality, string> = {
-  on_time: 'Selesai sebelum tenggat',
-  finished_late: 'Selesai lewat tenggat',
-  late: 'Lewat tenggat, belum selesai',
-  at_risk: 'Mepet tenggat atau ada hambatan',
-  on_track: 'Berjalan normal',
-  unscheduled: 'Belum ada tanggal',
+export const PUNCTUALITY_TONE: Record<WorkPunctuality, ReportTone> = {
+  on_time: 'good',
+  finished_late: 'late',
+  late: 'late',
+  at_risk: 'risk',
+  waiting_on_others: 'waiting',
+  on_track: 'neutral',
+  unscheduled: 'missing',
 };
 
-export const PUNCTUALITY_PILL_CLASS: Record<WorkPunctuality, string> = {
-  on_time: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
-  finished_late: 'bg-orange-50 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300',
+export const REPORT_TONE_CLASS: Record<ReportTone, string> = {
   late: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
-  at_risk: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
-  on_track: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
-  unscheduled:
+  risk: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+  waiting: 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300',
+  good: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+  neutral: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+  missing:
     'border border-dashed border-stone-400 text-stone-600 dark:border-stone-600 dark:text-stone-300',
 };
 

@@ -5,7 +5,7 @@ export interface ProgressBarProps {
   max?: number;
   label?: string;
   showPercentage?: boolean;
-  variant?: 'brand' | 'primary' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'neutral';
+  variant?: 'brand' | 'primary' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'neutral' | 'ink';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
 }
@@ -35,6 +35,7 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
     amber: 'bg-amber-400 dark:bg-amber-400',
     rose: 'bg-rose-500 dark:bg-rose-400',
     neutral: 'bg-stone-400 dark:bg-stone-600',
+    ink: 'bg-[#141413] dark:bg-stone-200',
   };
 
   return (
@@ -45,7 +46,9 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
           {showPercentage && <span className="font-mono">{percentage}%</span>}
         </div>
       )}
-      <div className={`w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800 ${sizeStyles[size]}`}>
+      <div
+        className={`w-full overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800 ${sizeStyles[size]}`}
+      >
         <div
           className={`h-full rounded-full transition-all duration-500 ease-out ${variantStyles[variant] || variantStyles.brand}`}
           style={{ width: `${percentage}%` }}

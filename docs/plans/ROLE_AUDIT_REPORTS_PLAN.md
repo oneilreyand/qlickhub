@@ -1,6 +1,6 @@
 # ROLE-AUDIT-REPORTS — Laporan per Role
 
-**Status:** Draft rencana; implementasi belum dimulai  
+**Status:** Digantikan oleh [ROLE-REPORTS](../features/ROLE-REPORTS/README.md) (2026-12-22); disimpan sebagai riwayat  
 **Disusun ulang:** Codex, 2026-10-06 (Asia/Jakarta)  
 **Baseline inspeksi:** `1473c023c2fe016629a6fe615fe87a0c53347c3f` (`main`)  
 **Draft task:** `ROLE-AUDIT-REPORTS` (belum dibuat atau ditambahkan ke TODO)

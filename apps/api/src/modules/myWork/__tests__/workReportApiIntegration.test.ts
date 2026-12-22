@@ -211,7 +211,7 @@ describe('My work report HTTP / PostgreSQL Integration (MY-WORK-REPORT P1/P2)', 
 
   const period = 'from=2030-01-07&to=2030-01-11';
 
-  test('AC-1.1 / AC-1.3: only own work in active, non-archived Workspaces, in six categories', async () => {
+  test('AC-1.1 / AC-1.3: only own work in active, non-archived Workspaces, by category', async () => {
     const report = await get('dev', period);
     assert.strictEqual(report.status, 200, JSON.stringify(report.body));
     const data = report.body.data;
@@ -270,9 +270,10 @@ describe('My work report HTTP / PostgreSQL Integration (MY-WORK-REPORT P1/P2)', 
       .replace(/^\uFEFF/, '')
       .trim()
       .split('\r\n');
+    // ROLE-REPORTS (ADR-055): Developer work is judged by its hand-off, so the CSV shows that date.
     assert.strictEqual(
       lines[0],
-      'Judul,Jenis,Feature,Workspace,Status,Effort,Mulai,Tenggat,Selesai,Ketepatan',
+      'Judul,Jenis,Feature,Workspace,Status,Effort,Mulai,Tenggat,Dikirim ke QA,Selesai,Ketepatan',
     );
     assert.strictEqual(lines.length - 1, onlyB.items.length);
 

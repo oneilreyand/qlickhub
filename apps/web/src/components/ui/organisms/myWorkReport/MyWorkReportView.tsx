@@ -4,13 +4,10 @@ import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { EmptyState } from '../../molecules/EmptyState';
+import { Tabs } from '../../molecules/Tabs';
 import { AccessRestricted } from '../AccessRestricted';
-import { PunctualitySummaryGrid } from './PunctualitySummaryGrid';
-import { DailyLoadChart } from './DailyLoadChart';
-import { AttentionList } from './AttentionList';
-import { CrossWorkspaceLinks } from './CrossWorkspaceLinks';
-import { WorkItemsTable } from './WorkItemsTable';
-import type { MyWorkReportData, WorkPunctuality } from './types';
+import { RoleSectionView } from './RoleSectionView';
+import type { MyWorkReportData, ReportRole, ReportTarget, WorkPunctuality } from './types';
 
 export type MyWorkReportState =
   | { status: 'loading' }
@@ -21,35 +18,38 @@ export type MyWorkReportState =
 export interface MyWorkReportViewProps {
   state: MyWorkReportState;
   onRetry?: () => void;
-  onOpenItem?: (id: string) => void;
-  onSeeConflictCause?: () => void;
-  statusFilter?: 'all' | WorkPunctuality;
-  onStatusFilterChange?: (value: 'all' | WorkPunctuality) => void;
+  onOpen: (target: ReportTarget) => void;
+  onOpenItem: (id: string) => void;
+  onSeeConflictCause: () => void;
+  /** Section shown for a person with more than one kind of work; the first one by default. */
+  activeRole: ReportRole | null;
+  onRoleChange: (role: ReportRole) => void;
+  statusFilter: 'all' | WorkPunctuality;
+  onStatusFilterChange: (value: 'all' | WorkPunctuality) => void;
 }
 
 const LoadingSkeleton: React.FC = () => (
   <div aria-busy="true" aria-live="polite" className="space-y-5">
     <span className="sr-only">Memuat Laporan Saya…</span>
-    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-      {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} variant="rectangular" className="h-[120px]" />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <Skeleton key={index} variant="rectangular" className="h-[126px]" />
       ))}
     </div>
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <Skeleton variant="rectangular" className="h-96" />
       <Skeleton variant="rectangular" className="h-96" />
     </div>
-    <Skeleton variant="rectangular" className="h-72" />
+    <Skeleton variant="rectangular" className="h-20" />
   </div>
 );
 
 export const MyWorkReportView: React.FC<MyWorkReportViewProps> = ({
   state,
   onRetry,
-  onOpenItem,
-  onSeeConflictCause,
-  statusFilter,
-  onStatusFilterChange,
+  activeRole,
+  onRoleChange,
+  ...handlers
 }) => {
   if (state.status === 'loading') return <LoadingSkeleton />;
 
@@ -83,36 +83,34 @@ export const MyWorkReportView: React.FC<MyWorkReportViewProps> = ({
   }
 
   const { data } = state;
-  // Empty only when nothing exists in the period; a status filter with no rows keeps the summary.
-  const total = Object.values(data.counts).reduce((sum, count) => sum + count, 0);
-  if (total === 0 && data.items.length === 0) {
+  const section = data.sections.find((row) => row.role === activeRole) ?? data.sections[0];
+  if (!section) {
     return (
       <EmptyState
         icon={<FileBarChart2 className="h-6 w-6" />}
-        title="Belum ada kerjaan di periode ini"
-        description="Laporan muncul setelah ada subtask yang ditugaskan ke kamu pada periode dan workspace yang dipilih."
+        title="Belum ada laporan untuk peran Support"
+        description="Tiket yang kamu tangani ada di halaman Bug & Tiket."
       />
     );
   }
 
+  const view = <RoleSectionView key={section.role} data={data} section={section} {...handlers} />;
+  if (data.sections.length === 1) return view;
   return (
     <div className="space-y-5">
-      <PunctualitySummaryGrid counts={data.counts} />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <DailyLoadChart
-          load={data.dailyLoad}
-          workspaces={data.workspaces}
-          onSeeConflictCause={onSeeConflictCause}
-        />
-        <AttentionList items={data.attention} onOpenItem={onOpenItem} />
-      </div>
-      <CrossWorkspaceLinks links={data.crossWorkspace} />
-      <WorkItemsTable
-        items={data.items}
-        onOpenItem={onOpenItem}
-        statusFilter={statusFilter}
-        onStatusFilterChange={onStatusFilterChange}
+      <Tabs
+        ariaLabel="Laporan per peran"
+        tabs={data.sections.map((row) => ({
+          id: row.role,
+          label: row.tabLabel,
+          count: row.actions.length,
+        }))}
+        activeTabId={section.role}
+        onChange={(id) => onRoleChange(id as ReportRole)}
       />
+      <div role="tabpanel" id={`tabpanel-${section.role}`} aria-labelledby={`tab-${section.role}`}>
+        {view}
+      </div>
     </div>
   );
 };

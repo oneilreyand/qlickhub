@@ -276,12 +276,30 @@ libur tidak dihitung sebagai hari kerja saat menghitung beban. Dasar keputusan: 
 ### Laporan Saya
 
 Setiap orang melihat kerjaannya sendiri lintas Workspace aktif yang tidak diarsipkan: Subtask yang
-ditugaskan kepadanya, ditambah Feature yang ia laporkan di Workspace tempat ia Owner/Admin/PO. Kerjaan
-yang dibatalkan tidak dihitung. Setiap kerjaan masuk tepat satu kategori, dihitung di backend dengan
-kalender Workspace kerjaan itu: Selesai tepat waktu (tanggal selesai ≤ tenggat), Selesai telat, Telat
+ditugaskan kepadanya, ditambah semua Feature di Workspace tempat ia Owner/Admin/PO (kecuali wadah
+"Perbaikan production"). Kerjaan yang dibatalkan tidak dihitung. Setiap kerjaan masuk tepat satu kategori,
+dihitung di backend dengan kalender Workspace kerjaan itu: Selesai tepat waktu, Selesai telat, Telat
 (belum selesai dan tenggat sudah lewat), Berisiko (belum telat dan: sisa ≤2 hari kerja dengan status
-To do, ≥70% hari kerja terpakai dengan status To do, atau ada hambatan terbuka), Sesuai jadwal, dan
-Tanpa jadwal (termasuk kerjaan selesai yang tanggal selesainya tidak tercatat). Beban harian = jumlah
+To do, ≥70% hari kerja terpakai dengan status To do, atau ada hambatan terbuka), Menunggu orang lain,
+Sesuai jadwal, dan Tanpa jadwal (termasuk kerjaan selesai yang tanggal selesainya tidak tercatat).
+
+- **Developer** dinilai dari kirim terakhir ke QA (perpindahan terakhir ke `in_review`), bukan dari
+  tanggal QA menyetujui. Selama direview, Subtask itu Menunggu orang lain. Tanpa catatan kirim, dinilai
+  dari tanggal selesai dan alasannya ditampilkan.
+- **QA** Menunggu orang lain selama Subtask Developer yang ia uji belum semua dikirim, kecuali ada
+  hambatan terbuka. Setelah semua dikirim, tenggatnya berlaku lagi.
+- **Feature** juga Berisiko bila ada Subtask telat, terhambat, atau belum dimulai menjelang tenggat, atau
+  ada bug critical/high terbuka.
+
+Laporan menampilkan satu bagian per jenis kerjaan: Developer, QA, dan Feature untuk Owner/Admin/PO; orang
+dengan dua jenis kerjaan mendapat dua bagian. Setiap kerjaan terbuka ada di tepat satu daftar: Giliran
+kamu atau Menunggu orang lain. Pertanyaan yang belum dijawab adalah giliran orang yang disebut; tanpa
+sebutan, pelaksana task; bila penanya sendiri pelaksananya atau task belum punya pelaksana, Owner/Admin/PO.
+Keputusan Owner/Admin/PO sama dengan antrean Tugas Saya. QA hanya melihat Feature tempat ia memegang
+Subtask QA, beserta hal pertama yang menahan sign-off menurut gate penyelesaian QA. Support belum punya
+bagian. Dasar keputusan: ADR-055.
+
+Beban harian = jumlah
 (poin effort ÷ hari kerja Subtask) untuk Subtask yang dijadwalkan pada hari itu, dibagi kapasitas
 harian (kapasitas mingguan ÷ hari kerja orang itu); hari libur Workspace dan hari cuti tidak dihitung;
 di atas 100% berarti melebihi kapasitas, beserta kerjaan penyebabnya. Subtask berjadwal tanpa effort
@@ -290,7 +308,7 @@ kerja yang direncanakan dibanding median hari kerja nyata Subtask dengan effort 
 yang sama (90 hari terakhir, minimal 5 Subtask selesai yang tercatat mulai dikerjakan); di bawah 0,7×
 Terlalu ketat, di atas 1,5× Longgar, selain itu Wajar, atau Data belum cukup. Median hanya angka
 gabungan dan tidak menyebut siapa yang mengerjakan. Laporan tidak pernah membandingkan orang.
-Dasar keputusan: ADR-044.
+Dasar keputusan: ADR-044 dan ADR-055.
 
 ### Hambatan pada Task
 

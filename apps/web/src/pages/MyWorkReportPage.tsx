@@ -5,27 +5,34 @@ import {
   MyWorkReportHeader,
   MyWorkReportView,
   type MyWorkReportState,
+  type ReportRole,
+  type ReportTarget,
   type WorkPunctuality,
 } from '../components/ui/organisms/myWorkReport';
 import { Button } from '../components/ui/atoms/Button';
 import { Modal } from '../components/ui/molecules/Modal';
-import { mapMyWorkReport, formatDayMonth } from '../features/myWork/mapMyWorkReport';
+import { mapMyWorkReport } from '../features/myWork/mapMyWorkReport';
+import { formatDayMonth } from '../features/myWork/reportFormat';
 import { buildReportPeriods } from '../features/myWork/reportPeriods';
+import { useIsPhone } from '../lib/hooks/useMediaQuery';
 import { myWorkReportService } from '../lib/api/myWorkReportService';
 import { useAppDispatch } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { setActiveWorkspaceId } from '../store/workspaceSlice';
 
 /**
- * MY-WORK-REPORT P1/P2: "Laporan Saya" — the signed-in person's own work across their active
- * Workspaces. Everything shown is computed by the backend.
+ * MY-WORK-REPORT / ROLE-REPORTS: "Laporan Saya" — what the signed-in person has to act on, per
+ * role, across their active Workspaces. Everything shown is computed by the backend.
  */
 export const MyWorkReportPage: React.FC = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const isPhone = useIsPhone();
   const periods = useMemo(() => buildReportPeriods(), []);
   const [periodValue, setPeriodValue] = useState(periods[0].value);
   const [workspaceValue, setWorkspaceValue] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | WorkPunctuality>('all');
+  const [activeRole, setActiveRole] = useState<ReportRole | null>(null);
   const [report, setReport] = useState<MyWorkReport | null>(null);
   const [state, setState] = useState<MyWorkReportState>({ status: 'loading' });
   const [isExporting, setIsExporting] = useState(false);
@@ -91,18 +98,30 @@ export const MyWorkReportPage: React.FC = () => {
     }
   };
 
+  /** Task, Bug and Rilis pages read the active Workspace, so it follows the opened row. */
+  const open = (target: ReportTarget) => {
+    dispatch(setActiveWorkspaceId(target.workspaceId));
+    navigate(target.path, { state: { returnTo: '/my-report' } });
+  };
   const openItem = (id: string) => {
     const item = report?.items.find((row) => row.taskId === id);
-    navigate(item?.kind === 'feature' ? `/work/features/${id}` : `/work/subtasks/${id}`);
+    if (!item) return;
+    const page = item.kind === 'feature' ? 'features' : 'subtasks';
+    open({ path: `/work/${page}/${id}`, workspaceId: item.workspaceId });
+  };
+  const changeRole = (role: ReportRole) => {
+    setActiveRole(role);
+    // The filter belongs to the list of the section that is left; Export CSV must not keep it.
+    setStatusFilter('all');
   };
 
   const titleOf = new Map(report?.items.map((item) => [item.taskId, item]) ?? []);
   const overDays = report?.load.days.filter((day) => day.totalPercent > 100) ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5">
       <MyWorkReportHeader
-        workspaceNames={report?.workspaces.map((ws) => ws.name) ?? []}
+        subtitle={state.status === 'ready' ? state.data.roleSummary : ''}
         periodOptions={periods.map((option) => ({
           value: option.value,
           label: `${formatDayMonth(option.from)} – ${formatDayMonth(option.to)}`,
@@ -110,7 +129,7 @@ export const MyWorkReportPage: React.FC = () => {
         periodValue={periodValue}
         onPeriodChange={setPeriodValue}
         workspaceOptions={[
-          { value: 'all', label: 'Semua workspace' },
+          { value: 'all', label: isPhone ? 'Semua' : 'Semua workspace' },
           ...(report?.workspaces.map((ws) => ({ value: ws.id, label: ws.name })) ?? []),
         ]}
         workspaceValue={workspaceValue}
@@ -122,8 +141,11 @@ export const MyWorkReportPage: React.FC = () => {
       <MyWorkReportView
         state={state}
         onRetry={() => void load()}
+        onOpen={open}
         onOpenItem={openItem}
         onSeeConflictCause={() => setShowCauses(true)}
+        activeRole={activeRole}
+        onRoleChange={changeRole}
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
       />

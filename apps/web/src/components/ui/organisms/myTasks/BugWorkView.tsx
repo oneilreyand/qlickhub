@@ -64,6 +64,7 @@ export interface BugWorkViewProps {
   isBusy: boolean;
   error?: string | null;
   onBack: () => void;
+  backLabel?: string;
   onOpenFeature: () => void;
   onStart: () => void;
   onResolve: (values: BugResolveValues) => Promise<void>;
@@ -95,6 +96,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
   isBusy,
   error,
   onBack,
+  backLabel = 'Tugas Saya',
   onOpenFeature,
   onStart,
   onResolve,
@@ -171,7 +173,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
       eyebrow={`PERBAIKAN BUG · ${BUG_SEVERITY_LABELS[bug.severity].toUpperCase()}`}
       meta={meta}
       onClose={onBack}
-      backLabel="Tugas Saya"
+      backLabel={backLabel}
       headerActions={
         <Button variant="outline" size="sm" onClick={onOpenFeature}>
           Buka Feature

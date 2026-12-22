@@ -180,7 +180,7 @@ async function availableToClaimBucket(
   };
 }
 
-async function plannerBuckets(
+export async function plannerBuckets(
   workspaceId: string,
   transaction: Transaction,
 ): Promise<WorkQueueBucket[]> {
