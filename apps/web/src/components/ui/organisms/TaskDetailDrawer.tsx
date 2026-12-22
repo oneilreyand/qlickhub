@@ -31,7 +31,7 @@ import type {
   TaskRequirementLink,
   UpdateTaskInput,
 } from '@qlick/contracts';
-import { getTaskScheduleValidationIssue } from '@qlick/contracts';
+import { TASK_DESCRIPTION_MAX_LENGTH, getTaskScheduleValidationIssue } from '@qlick/contracts';
 import { getIndonesianTaskScheduleMessage } from '../../../lib/i18n/indonesianCopy';
 
 import { Drawer, type DrawerProps } from '../molecules/Drawer';
@@ -1772,7 +1772,13 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                   Batal
                 </Button>
                 {canEditTask && (
-                  <Button variant="primary" size="sm" isLoading={isSaving} onClick={handleSave}>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    isLoading={isSaving}
+                    disabled={description.trim().length > TASK_DESCRIPTION_MAX_LENGTH}
+                    onClick={handleSave}
+                  >
                     Simpan Perubahan
                   </Button>
                 )}

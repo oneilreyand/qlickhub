@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TASK_DESCRIPTION_MAX_LENGTH } from '@qlick/contracts';
 import { Edit2, Check, X, FileText, Image as ImageIcon, Video as VideoIcon } from 'lucide-react';
 import { Button } from '../atoms/Button';
 import { FormattedText } from './FormattedText';
@@ -177,6 +178,7 @@ export const SubtaskDescriptionEditor: React.FC<SubtaskDescriptionEditorProps> =
             onChange={(e) => setValue(e.target.value)}
             rows={4}
             placeholder="Describe what needs to be implemented or tested in this subtask (supports Markdown, checklist, and code blocks)..."
+            characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
             className="text-xs font-mono"
             autoFocus
           />
@@ -197,6 +199,7 @@ export const SubtaskDescriptionEditor: React.FC<SubtaskDescriptionEditorProps> =
               variant="primary"
               onClick={handleSave}
               isLoading={isSaving}
+              disabled={value.trim().length > TASK_DESCRIPTION_MAX_LENGTH}
               className="h-7 text-xs px-2.5"
             >
               <Check className="h-3.5 w-3.5 mr-1" />

@@ -82,6 +82,7 @@ import {
   McpUpdateTestCaseInputSchema,
   McpUpdateTestCaseVersionAcInputSchema,
   McpUpdateTicketStatusInputSchema,
+  TASK_DESCRIPTION_MAX_LENGTH,
   findAgentForbiddenInputFields,
 } from './index.js';
 
@@ -552,6 +553,26 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       }),
     );
     assert.throws(() => McpUpdateTaskInputSchema.parse({ workspaceId: UUID_1, taskId: UUID_2 }));
+
+    // The MCP tools follow the same description limit as the REST API.
+    const atLimit = 'a'.repeat(TASK_DESCRIPTION_MAX_LENGTH);
+    for (const parse of [
+      (description: string) =>
+        McpCreateTaskInputSchema.safeParse({ workspaceId: UUID_1, title: 'Feature', description }),
+      (description: string) =>
+        McpCreateSubtaskInputSchema.safeParse({
+          workspaceId: UUID_1,
+          parentTaskId: UUID_2,
+          deliveryArea: 'qa',
+          title: 'Subtask',
+          description,
+        }),
+      (description: string) =>
+        McpUpdateTaskInputSchema.safeParse({ workspaceId: UUID_1, taskId: UUID_2, description }),
+    ]) {
+      assert.equal(parse(atLimit).success, true);
+      assert.equal(parse(`${atLimit}a`).success, false);
+    }
     assert.throws(() =>
       McpAddTaskLinkInputSchema.parse({
         workspaceId: UUID_1,

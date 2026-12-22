@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { TaskSchema, type Task } from '@qlick/contracts';
+import { TASK_DESCRIPTION_MAX_LENGTH, TaskSchema, type Task } from '@qlick/contracts';
 
 import { TaskDetailOverviewTab } from '../TaskDetailOverviewTab';
 
@@ -275,6 +275,58 @@ describe('TaskDetailOverviewTab', () => {
     expect(screen.getByLabelText('Prioritas')).toBeDisabled();
     expect(screen.getByLabelText('Tanggal Mulai')).toBeDisabled();
   });
+  test.each([
+    { length: TASK_DESCRIPTION_MAX_LENGTH, blocked: false },
+    { length: TASK_DESCRIPTION_MAX_LENGTH + 1, blocked: true },
+  ])('page editor with $length characters: save blocked = $blocked', ({ length, blocked }) => {
+    const onSave = vi.fn();
+    render(
+      <TaskDetailOverviewTab
+        task={baseTask}
+        description={'a'.repeat(length)}
+        onDescriptionChange={onDescriptionChangeMock}
+        status="todo"
+        onStatusChange={onStatusChangeMock}
+        priority="high"
+        onPriorityChange={onPriorityChangeMock}
+        folderId={null}
+        onFolderIdChange={onFolderIdChangeMock}
+        startDate="2026-09-01"
+        onStartDateChange={onStartDateChangeMock}
+        dueDate="2026-09-10"
+        onDueDateChange={onDueDateChangeMock}
+        flatFolders={[]}
+        canEditTask={true}
+        canEditStatus={true}
+        canPlan={true}
+        canEditPlanning={true}
+        isAssignedExecutor={false}
+        productBrief={null}
+        subtasks={[]}
+        members={[]}
+        onSelectTab={onSelectTabMock}
+        simple
+        title={baseTask.title}
+        onSave={onSave}
+        isDirty
+      />,
+    );
+    const save = screen.getByRole('button', { name: 'Simpan' });
+    if (blocked) {
+      expect(save).toBeDisabled();
+      expect(screen.getByText('Ringkas Deskripsi untuk menyimpan.')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Teks melebihi batas 20.000 karakter.');
+      expect(screen.getByLabelText('Deskripsi')).toHaveAttribute('aria-invalid', 'true');
+    } else {
+      fireEvent.click(save);
+      expect(onSave).toHaveBeenCalledOnce();
+      expect(screen.getByText('20.000 / 20.000 karakter')).toBeInTheDocument();
+    }
+    // The formatted editor carries the same limit.
+    fireEvent.click(screen.getByRole('button', { name: 'Format lanjutan' }));
+    expect(screen.queryAllByRole('alert')).toHaveLength(blocked ? 1 : 0);
+  });
+
   test.each([false, true])('shows server parent bounds for child in simple=%s layout', (simple) => {
     // Contract-valid child factory for rendering only; backend evidence is in F1 PostgreSQL tests.
     const child = TaskSchema.parse({

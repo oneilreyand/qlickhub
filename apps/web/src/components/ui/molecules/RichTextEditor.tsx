@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { FormattedText } from './FormattedText';
 import { Modal } from './Modal';
+import { CharacterCount } from '../atoms/CharacterCount';
 import { Input } from '../atoms/Input';
 
 export interface RichTextEditorProps {
@@ -46,6 +47,8 @@ export interface RichTextEditorProps {
   fillHeight?: boolean;
   onOpenDiagramStudio?: () => void;
   onEditDiagram?: (diagram: PrdDiagramMatch) => void;
+  /** Shows a counter and marks the field invalid past this length; text is never cut. */
+  characterLimit?: number;
 }
 
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
@@ -65,6 +68,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   fillHeight = false,
   onOpenDiagramStudio,
   onEditDiagram,
+  characterLimit,
 }) => {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>(defaultTab);
@@ -339,6 +343,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
   const charCount = value.length;
+  const limitedLength = value.trim().length;
+  const isTooLong = characterLimit !== undefined && limitedLength > characterLimit;
+  const countId = characterLimit !== undefined && id ? `${id}-count` : undefined;
 
   return (
     <div className={`w-full space-y-1.5 ${fillHeight ? 'flex h-full flex-col' : ''} ${className}`}>
@@ -368,7 +375,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           isFullscreen
             ? 'fixed inset-x-4 bottom-4 top-24 sm:inset-x-10 sm:bottom-10 sm:top-28 z-50 flex flex-col shadow-2xl border-stone-300 dark:border-stone-700'
             : `${fillHeight ? 'flex min-h-0 flex-1 flex-col' : ''} ${
-                error
+                error || isTooLong
                   ? 'border-rose-500 ring-1 ring-rose-500/20'
                   : 'border-stone-200 focus-within:border-stone-400 focus-within:ring-2 focus-within:ring-stone-400/10 dark:border-stone-800 dark:focus-within:border-stone-700'
               }`
@@ -648,6 +655,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             id={id}
             ref={textareaRef}
             aria-label={ariaLabel}
+            aria-invalid={isTooLong || undefined}
+            aria-describedby={countId}
             value={value}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -695,9 +704,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               : 'Tips: Sisipkan Tabel, Grafik Metrik, Diagram Mermaid, Gambar, atau Video dari toolbar'}
           </span>
           <span className="font-mono">
-            {wordCount} {wordCount === 1 ? 'word' : 'words'} · {charCount} chars
+            {wordCount} {wordCount === 1 ? 'word' : 'words'}
+            {characterLimit === undefined ? ` · ${charCount} chars` : ''}
           </span>
         </div>
+        {characterLimit !== undefined && (
+          <CharacterCount
+            id={countId}
+            length={limitedLength}
+            limit={characterLimit}
+            className="border-t border-stone-100 px-3 py-1 dark:border-stone-800/60 shrink-0"
+          />
+        )}
       </div>
 
       {/* Insert Image Link Modal */}

@@ -26,6 +26,7 @@ import {
   TaskEffortSchema,
   TaskLinkTypeSchema,
   TaskPrioritySchema,
+  TASK_DESCRIPTION_MAX_LENGTH,
   TaskRelationTypeSchema,
   TaskStatusSchema,
   TestCaseDefinitionStatusSchema,
@@ -946,7 +947,7 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
         title: { type: 'string', minLength: 1, maxLength: 200, description: 'Feature title' },
         description: {
           type: 'string',
-          maxLength: 5000,
+          maxLength: TASK_DESCRIPTION_MAX_LENGTH,
           description: 'Optional Feature description',
         },
         status: {
@@ -991,7 +992,7 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
         title: { type: 'string', minLength: 1, maxLength: 200, description: 'Subtask title' },
         description: {
           type: 'string',
-          maxLength: 5000,
+          maxLength: TASK_DESCRIPTION_MAX_LENGTH,
           description: 'Optional Subtask description',
         },
         status: {
@@ -1052,7 +1053,7 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
           description: 'Subtask effort size (xs, s, m, l, xl)',
         },
         title: { type: 'string', minLength: 1, maxLength: 200, description: 'Updated title' },
-        description: NULLABLE_STRING_PROP(5000, 'Updated description'),
+        description: NULLABLE_STRING_PROP(TASK_DESCRIPTION_MAX_LENGTH, 'Updated description'),
         status: {
           type: 'string',
           enum: [...TaskStatusSchema.options],

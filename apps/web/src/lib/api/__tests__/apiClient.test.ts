@@ -86,6 +86,36 @@ describe('apiClient error metadata', () => {
     ).toMatch(/masih memiliki Requirement, dokumen, atau lampiran terkait/i);
   });
 
+  it('names the field and the limit when text is too long', () => {
+    expect(
+      getHumanReadableApiErrorMessage(
+        400,
+        'BAD_REQUEST',
+        'description: String must contain at most 20000 character(s)',
+      ),
+    ).toBe('Deskripsi terlalu panjang. Maksimal 20.000 karakter; ringkas isinya lalu simpan lagi.');
+    expect(
+      getHumanReadableApiErrorMessage(
+        400,
+        'BAD_REQUEST',
+        'priority: Invalid enum value; title: String must contain at most 200 character(s)',
+      ),
+    ).toBe('Judul terlalu panjang. Maksimal 200 karakter; ringkas isinya lalu simpan lagi.');
+    // An unknown field is never shown by its technical name.
+    expect(
+      getHumanReadableApiErrorMessage(
+        400,
+        'BAD_REQUEST',
+        'metadata.note: String must contain at most 50 character(s)',
+      ),
+    ).toBe(
+      'Salah satu isian terlalu panjang. Maksimal 50 karakter; ringkas isinya lalu simpan lagi.',
+    );
+    expect(getHumanReadableApiErrorMessage(400, 'BAD_REQUEST', 'title: Required')).toBe(
+      'Data yang diisi belum valid. Periksa kembali informasi yang diperlukan lalu coba lagi.',
+    );
+  });
+
   it('does not expose server detail for service failures', () => {
     expect(getHumanReadableApiErrorMessage(500, 'INTERNAL_ERROR', 'database password leaked')).toBe(
       'Terjadi gangguan pada layanan. Coba lagi beberapa saat.',
