@@ -64,3 +64,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-053](ADR-053-OWNER-ONLY-ADMIN-ROLE.md)                                   | Only the Workspace Owner grants, changes or removes Admin (Accepted)   |
 | [ADR-054](ADR-054-QA-KPI-DATA-AND-PRODUCT-RELEASES.md)                        | QA KPI work data, product Releases (Accepted)                          |
 | [ADR-055](ADR-055-ROLE-REPORTS.md)                                            | Role reports: hand-off punctuality, waiting on others (Accepted)       |
+| [ADR-056](ADR-056-ROLE-WORKLOAD.md)                                           | Role workload: work still left ÷ capacity still left (Accepted)        |

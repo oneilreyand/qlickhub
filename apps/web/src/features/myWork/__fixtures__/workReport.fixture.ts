@@ -151,6 +151,7 @@ const base: MyWorkReport = {
   },
   items: [],
   load: {
+    today: '2026-12-22',
     weeklyCapacityPoints: 15,
     capacitySource: 'workspace_default',
     dailyCapacityPoints: 3,
@@ -162,6 +163,7 @@ const base: MyWorkReport = {
       day('2026-12-25', 0, 0),
     ],
     unmeasuredTaskIds: [],
+    waitingForDeveloperTaskIds: [],
     timeOffDates: [],
     holidayDates: ['2026-12-25'],
   },

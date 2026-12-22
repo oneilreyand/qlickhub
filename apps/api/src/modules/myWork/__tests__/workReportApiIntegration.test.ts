@@ -286,16 +286,17 @@ describe('My work report HTTP / PostgreSQL Integration (MY-WORK-REPORT P1/P2)', 
 
   test('AC-2.1 / AC-2.2: daily load with hand-worked numbers; unmeasured work is listed, not zero', async () => {
     const { load } = (await get('dev', period)).body.data;
-    // Capacity 10/week ÷ 5 = 2/day. Mon: A 1.5 + XS 0.2 + doneOnTime S 2/3 → 118%. Tue: + B 2.5
-    // → 4.87 → 243%. Wed: B 2.5 + S 0.67 + XS 0.2 → 168%. Thu/Fri: XS 0.2 → 10%.
+    // Capacity 10/week ÷ 5 = 2/day. The period is ahead of today, so finished work is left out
+    // (ROLE-WORKLOAD). Mon: A 1.5 + XS 0.2 → 85%. Tue: + B 2.5 → 210%. Wed: B 2.5 + XS 0.2 → 135%.
+    // Thu/Fri: XS 0.2 → 10%.
     assert.strictEqual(load.weeklyCapacityPoints, 10);
     assert.strictEqual(load.capacitySource, 'override');
     assert.deepStrictEqual(
       load.days.map((d: { date: string; totalPercent: number }) => [d.date, d.totalPercent]),
       [
-        ['2030-01-07', 118],
-        ['2030-01-08', 243],
-        ['2030-01-09', 168],
+        ['2030-01-07', 85],
+        ['2030-01-08', 210],
+        ['2030-01-09', 135],
         ['2030-01-10', 10],
         ['2030-01-11', 10],
       ],

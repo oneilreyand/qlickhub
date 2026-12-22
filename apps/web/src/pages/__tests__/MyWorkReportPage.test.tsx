@@ -82,6 +82,7 @@ const report: MyWorkReport = {
     }),
   ],
   load: {
+    today: '2030-01-07',
     weeklyCapacityPoints: 10,
     capacitySource: 'override',
     dailyCapacityPoints: 2,
@@ -95,6 +96,7 @@ const report: MyWorkReport = {
       { date: '2030-01-08', segments: [], totalPercent: 0, causeTaskIds: [] },
     ],
     unmeasuredTaskIds: [id(5)],
+    waitingForDeveloperTaskIds: [id(6)],
     timeOffDates: [],
     holidayDates: [],
   },
@@ -190,6 +192,9 @@ describe('MyWorkReportPage (MY-WORK-REPORT, ROLE-REPORTS)', () => {
     );
     expect(screen.getByText('Developer di Payment dan Mobile')).toBeInTheDocument();
     expect(screen.getByText(/1 Subtask berjadwal belum punya effort/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 Subtask QA menunggu Developer, jadi belum dihitung/),
+    ).toBeInTheDocument();
     expect(screen.getByText('Terlalu ketat (0,4×)')).toBeInTheDocument();
     // P4: the other side of a relation the reader may not open is redacted.
     expect(screen.getByText(/Kerjaan yang tidak bisa kamu buka/)).toBeInTheDocument();

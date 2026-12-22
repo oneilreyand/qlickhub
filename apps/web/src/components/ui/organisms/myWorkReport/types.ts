@@ -139,6 +139,8 @@ export interface DailyLoad {
   days: DailyLoadDay[];
   /** Scheduled work without effort ("beban belum diukur", AC-2.2); omitted when none. */
   unmeasuredNote?: string;
+  /** QA work left out of this week because Developers have not handed over; omitted when none. */
+  waitingNote?: string;
 }
 
 export interface WorkRef {

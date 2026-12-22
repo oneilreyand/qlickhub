@@ -137,6 +137,7 @@ function mapDailyLoad(load: MyWorkReport['load']): DailyLoad {
   const peak = Math.max(0, ...load.days.map((day) => day.totalPercent));
   const [first] = overDays;
   const unmeasured = load.unmeasuredTaskIds.length;
+  const waiting = load.waitingForDeveloperTaskIds.length;
   return {
     capacityPointsPerWeek: load.weeklyCapacityPoints,
     isOverloaded: overDays.length > 0,
@@ -152,6 +153,9 @@ function mapDailyLoad(load: MyWorkReport['load']): DailyLoad {
     days,
     unmeasuredNote: unmeasured
       ? `${unmeasured} Subtask berjadwal belum punya effort, jadi bebannya belum diukur dan tidak dihitung di grafik.`
+      : undefined,
+    waitingNote: waiting
+      ? `${waiting} Subtask QA menunggu Developer, jadi belum dihitung minggu ini.`
       : undefined,
   };
 }

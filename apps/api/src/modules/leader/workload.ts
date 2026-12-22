@@ -9,11 +9,13 @@ import type {
 import { sequelize } from '../../db/sequelize.js';
 import { WorkspaceModel } from '../../db/models/index.js';
 import { addDays } from '../myWork/workReportRules.js';
-import { currentWeek, getLeaderTeamLoadDetail, type LeaderTeamLoadDetail } from './teamLoad.js';
+import { isUnfinished } from '../myWork/loadRules.js';
+import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
+import { currentWeek, leaderCalendar, loadTeam, teamLoadIn } from './teamLoad.js';
 
 /**
  * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2): weekly load per member for the "Beban kerja" tab.
- * Each week reuses the ADR-044 engine of the Ikhtisar panel, so a week here equals the same week
+ * Each week reuses the engine of the Ikhtisar panel (ADR-056), so a week here equals the same week
  * there. Subtask titles leave this module only for Workspaces the leader leads (AUTH-011).
  */
 export async function getLeaderWorkload(
@@ -24,24 +26,23 @@ export async function getLeaderWorkload(
   const workspaces = ledWorkspaceIds.length
     ? await WorkspaceModel.findAll({
         where: { id: { [Op.in]: ledWorkspaceIds }, archivedAt: null },
-        attributes: ['id', 'name', 'timezone'],
+        attributes: ['id', 'name', 'timezone', 'workingDays'],
         order: [['name', 'ASC']],
       })
     : [];
   const workspaceIds = workspaces.map((workspace) => workspace.id);
   // Same rule as the Ikhtisar panel: the first Workspace (alphabetical) decides "this week".
   const timeZone = workspaces[0]?.timezone ?? 'Asia/Jakarta';
-  const first = currentWeek(timeZone, now);
+  const first = currentWeek(timeZone, now, await leaderCalendar(workspaces[0]));
   const weeks = Array.from({ length: weekCount }, (_, index) => ({
     from: addDays(first.from, index * 7),
     to: addDays(first.to, index * 7),
   }));
 
-  // Sequential on purpose: each week runs four queries in parallel already.
-  const details: LeaderTeamLoadDetail[] = [];
-  for (const week of weeks) {
-    details.push(await getLeaderTeamLoadDetail(workspaceIds, timeZone, now, week));
-  }
+  const rangeFrom = weeks[0].from;
+  const rangeTo = weeks[weeks.length - 1].to;
+  const team = await loadTeam(workspaceIds, timeZone, now, { from: rangeFrom, to: rangeTo });
+  const details = weeks.map((week) => teamLoadIn(team, week));
 
   const people = new Map<
     string,
@@ -66,13 +67,12 @@ export async function getLeaderWorkload(
   }
 
   const userIds = [...people.keys()];
-  const rangeFrom = weeks[0]?.from ?? first.from;
-  const rangeTo = weeks[weeks.length - 1]?.to ?? first.to;
   const { subtasksByUser, otherCountByUser } = await loadSubtasks(
     userIds,
     workspaceIds,
     rangeFrom,
     rangeTo,
+    todayInTimeZone(timeZone, now),
   );
 
   const members: LeaderWorkloadMember[] = [...people.values()].map((person) => ({
@@ -84,6 +84,7 @@ export async function getLeaderWorkload(
         percent: load?.percent ?? 0,
         onLeave: detail.onLeaveUserIds.has(person.userId),
         unmeasuredCount: load?.unmeasuredCount ?? 0,
+        waitingForDeveloperCount: load?.waitingForDeveloperCount ?? 0,
       };
     }),
     subtasks: subtasksByUser.get(person.userId) ?? [],
@@ -122,6 +123,7 @@ async function loadSubtasks(
   ledWorkspaceIds: string[],
   from: string,
   to: string,
+  today: string,
 ): Promise<{
   subtasksByUser: Map<string, LeaderWorkloadSubtask[]>;
   otherCountByUser: Map<string, number>;
@@ -130,7 +132,7 @@ async function loadSubtasks(
   const otherCountByUser = new Map<string, number>();
   if (!userIds.length) return { subtasksByUser, otherCountByUser };
 
-  // Same task set as the load engine: scheduled, not canceled, parent alive, assignee still a member.
+  // Same task set as the load: scheduled in the range, plus unfinished work already overdue.
   const rows = await sequelize.query<SubtaskRow & { led: boolean }>(
     `SELECT t.id, t.title, p.id AS feature_id, p.title AS feature_title,
             w.id AS workspace_id, w.name AS workspace_name, t.assignee_id, t.effort,
@@ -145,7 +147,8 @@ async function loadSubtasks(
       WHERE t.deleted_at IS NULL
         AND t.status <> 'canceled'
         AND t.assignee_id IN (:userIds)
-        AND t.start_date <= :to AND t.due_date >= :from
+        AND t.start_date <= :to
+        AND (t.due_date >= :from OR t.status IN ('todo', 'in_progress', 'changes_requested'))
       ORDER BY t.start_date, t.due_date, t.title`,
     {
       type: QueryTypes.SELECT,
@@ -177,6 +180,7 @@ async function loadSubtasks(
       startDate: row.start_date,
       dueDate: row.due_date,
       status: row.status,
+      isOverdue: isUnfinished(row.status) && row.due_date < today,
     });
     subtasksByUser.set(row.assignee_id, list);
   }

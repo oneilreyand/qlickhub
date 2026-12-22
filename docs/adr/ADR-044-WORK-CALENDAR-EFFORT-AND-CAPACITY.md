@@ -25,7 +25,7 @@ jelas. Rencana: [WORK_VISIBILITY_PROGRAM_PLAN](../plans/WORK_VISIBILITY_PROGRAM_
 3. **Satu kapasitas per orang lintas Workspace.** Kapasitas = poin per minggu. Nilai efektif: override
    milik user bila ada, selain itu default terkecil dari Workspace aktif user (konservatif). Cuti
    disimpan sebagai rentang tanggal tanpa alasan, sehingga tidak memuat data pribadi.
-4. **Beban harian** = Σ (poin effort ÷ hari kerja task) untuk task aktif yang mencakup hari itu, dibagi
+4. _(Diganti [ADR-056](ADR-056-ROLE-WORKLOAD.md), 2026-12-22.)_ **Beban harian** = Σ (poin effort ÷ hari kerja task) untuk task aktif yang mencakup hari itu, dibagi
    kapasitas harian (kapasitas mingguan ÷ jumlah hari kerja). Hari cuti dan hari libur Workspace task
    tidak dihitung. >100% = melebihi kapasitas.
 5. **Kewajaran waktu dinilai per task, bukan per orang.** Pembanding adalah median hari kerja aktual

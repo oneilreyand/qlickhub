@@ -1,33 +1,14 @@
-import {
-  TASK_EFFORT_POINTS,
-  type MyWorkLoad,
-  type MyWorkLoadDay,
-  type TaskEffort,
-  type WorkPunctuality,
-  type WorkRiskReason,
-  type WorkWaitingOn,
-} from '@qlick/contracts';
-import {
-  countWorkingDays,
-  isoWeekday,
-  isWorkingDay,
-  type WorkingDayCalendar,
-} from '../workspaces/internal/workingDays.js';
+import type { WorkPunctuality, WorkRiskReason, WorkWaitingOn } from '@qlick/contracts';
+import { countWorkingDays, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
 
 import { addDaysToIsoDate, DAY_MS } from '../../utils/dateUtils.js';
 
 /**
- * MY-WORK-REPORT P1/P2 (ADR-044): pure punctuality and daily-load rules on already-loaded rows,
- * so they can be unit-tested with numbers worked out by hand.
+ * MY-WORK-REPORT P1 (ADR-044, ADR-055): pure punctuality rules on already-loaded rows, so they can
+ * be unit-tested with numbers worked out by hand. The load rule lives in `loadRules.ts`.
  */
 
 export { addDaysToIsoDate as addDays };
-
-export function eachDate(from: string, to: string): string[] {
-  const dates: string[] = [];
-  for (let date = from; date <= to; date = addDaysToIsoDate(date, 1)) dates.push(date);
-  return dates;
-}
 
 function calendarDaysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
@@ -160,103 +141,4 @@ export function workingDaysAfter(
   calendar: WorkingDayCalendar,
 ): number {
   return since >= today ? 0 : countWorkingDays(addDaysToIsoDate(since, 1), today, calendar);
-}
-
-export interface LoadTask {
-  taskId: string;
-  workspaceId: string;
-  status: string;
-  effort: TaskEffort | null;
-  startDate: string | null;
-  dueDate: string | null;
-  calendar: WorkingDayCalendar;
-}
-
-export interface LoadInput {
-  from: string;
-  to: string;
-  tasks: LoadTask[];
-  /** Calendars of the person's Workspaces: a day counts when any of them works that day. */
-  personCalendars: WorkingDayCalendar[];
-  timeOff: ReadonlySet<string>;
-  weeklyCapacityPoints: number;
-  capacitySource: MyWorkLoad['capacitySource'];
-}
-
-/**
- * Daily load (ADR-044 butir 4): Σ(points ÷ working days of the task) for every non-canceled
- * Subtask scheduled over that day, ÷ daily capacity (weekly capacity ÷ the person's working days
- * per week). Time-off days and each task's Workspace holidays are not working days.
- */
-export function computeDailyLoad(input: LoadInput): MyWorkLoad {
-  const personWorkdays = new Set<number>();
-  for (const calendar of input.personCalendars) {
-    for (const day of calendar.workingDays) personWorkdays.add(day);
-  }
-  if (personWorkdays.size === 0) [1, 2, 3, 4, 5].forEach((day) => personWorkdays.add(day));
-  const dailyCapacity = input.weeklyCapacityPoints / personWorkdays.size;
-
-  const unmeasured: string[] = [];
-  const shares = new Map<string, { taskId: string; workspaceId: string; points: number }[]>();
-  for (const task of input.tasks) {
-    if (task.status === 'canceled' || !task.startDate || !task.dueDate) continue;
-    if (task.dueDate < input.from || task.startDate > input.to) continue;
-    if (!task.effort) {
-      unmeasured.push(task.taskId);
-      continue;
-    }
-    const days = eachDate(task.startDate, task.dueDate).filter(
-      (date) => isWorkingDay(date, task.calendar) && !input.timeOff.has(date),
-    );
-    if (days.length === 0) continue;
-    const perDay = TASK_EFFORT_POINTS[task.effort] / days.length;
-    for (const date of days) {
-      if (date < input.from || date > input.to) continue;
-      const list = shares.get(date) ?? [];
-      list.push({ taskId: task.taskId, workspaceId: task.workspaceId, points: perDay });
-      shares.set(date, list);
-    }
-  }
-
-  const days: MyWorkLoadDay[] = [];
-  const timeOffDates: string[] = [];
-  const holidayDates: string[] = [];
-  for (const date of eachDate(input.from, input.to)) {
-    if (!personWorkdays.has(isoWeekday(date))) continue;
-    if (input.timeOff.has(date)) {
-      timeOffDates.push(date);
-      continue;
-    }
-    const working = input.personCalendars.filter((c) => c.workingDays.includes(isoWeekday(date)));
-    if (working.length && working.every((c) => c.holidays.has(date))) holidayDates.push(date);
-    const list = shares.get(date) ?? [];
-    const byWorkspace = new Map<string, number>();
-    for (const share of list) {
-      byWorkspace.set(share.workspaceId, (byWorkspace.get(share.workspaceId) ?? 0) + share.points);
-    }
-    const totalPoints = list.reduce((sum, share) => sum + share.points, 0);
-    const totalPercent = Math.round((totalPoints / dailyCapacity) * 100);
-    days.push({
-      date,
-      segments: [...byWorkspace].map(([workspaceId, points]) => ({
-        workspaceId,
-        percent: Math.round((points / dailyCapacity) * 100),
-      })),
-      totalPercent,
-      causeTaskIds:
-        totalPercent > 100
-          ? [...list].sort((a, b) => b.points - a.points).map((share) => share.taskId)
-          : [],
-    });
-  }
-
-  return {
-    weeklyCapacityPoints: input.weeklyCapacityPoints,
-    capacitySource: input.capacitySource,
-    dailyCapacityPoints: Math.round(dailyCapacity * 100) / 100,
-    days,
-    unmeasuredTaskIds: unmeasured,
-    timeOffDates,
-    holidayDates,
-  };
 }

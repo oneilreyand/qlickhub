@@ -52,19 +52,13 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     return WorkspaceMemberModel.create({ workspaceId: workspace.id, userId: users[key].id, role });
   }
 
-  const subtask = (
-    parent: TaskModel,
-    title: string,
-    assignee: string,
-    effort: 'm' | 'l' | 'xl',
-    status: 'todo' | 'in_progress' = 'in_progress',
-  ) =>
+  const subtask = (parent: TaskModel, title: string, assignee: string, effort: 'm' | 'l' | 'xl') =>
     TaskModel.create({
       workspaceId: parent.workspaceId,
       parentTaskId: parent.id,
       deliveryArea: 'backend',
       title,
-      status,
+      status: 'in_progress',
       priority: 'medium',
       reporterId: users.owner.id,
       assigneeId: users[assignee].id,
@@ -129,7 +123,8 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     });
     await subtask(featureA, `API A ${stamp}`, 'dev', 'xl');
     await subtask(featureB, hiddenTitle, 'dev', 'l');
-    await subtask(featureA, `QA A ${stamp}`, 'qa', 'm', 'todo');
+    // In progress: the percent of a started Subtask is the same on every day of its week.
+    await subtask(featureA, `QA A ${stamp}`, 'qa', 'm');
   });
 
   after(async () => {
@@ -145,6 +140,7 @@ describe('Leader team load HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB P3
     const { data } = JSON.parse(text);
     assert.deepStrictEqual([data.teamLoad.weekFrom, data.teamLoad.weekTo], [week.from, week.to]);
 
+    // Work and capacity still left shrink together, so the percent holds on any day of the week.
     // dev: capacity 10 → 2/day. XL 8 ÷ 5 = 1.6 (A) + L 5 ÷ 5 = 1 (B, not led) = 2.6/day → 130%.
     // qa: default 15 → 3/day. M 3 ÷ 5 = 0.6/day → 20%.
     const byName = new Map(

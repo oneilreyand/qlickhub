@@ -1,10 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
-import {
-  LeaderHubSummaryView,
-  type LeaderHubSummaryState,
-} from './index';
+import { LeaderHubSummaryView, type LeaderHubSummaryState } from './index';
 import { leaderService } from '../../../../lib/api/leaderService';
 import { useAppDispatch } from '../../../../store/hooks';
 import { enqueueSnackbar } from '../../../../store/uiSlice';
@@ -120,6 +117,7 @@ export const LeaderSummaryTab: React.FC<{
       blockerPreviewLimit={showAllBlockers ? Number.MAX_SAFE_INTEGER : PREVIEW}
       live={{ status: liveStatus, updatedAt }}
       weekLabel={WEEK_LABEL[week]}
+      isPastWeek={week === 'previous'}
     />
   );
 };
