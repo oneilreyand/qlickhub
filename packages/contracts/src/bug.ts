@@ -283,6 +283,8 @@ export const BugSchema = z.object({
   affectedUserCount: z.number().int().min(0).nullable().default(null),
   /** Approved, not cancelled release decision on the same Feature (production Bugs only). */
   releaseId: z.string().uuid().nullable().default(null),
+  /** QA-KPI-DATA KD-P3 (RELEASE-005): product-level Release (production Bugs only). */
+  productReleaseId: z.string().uuid().nullable().default(null),
   triageOutcome: BugTriageOutcomeSchema.nullable().default(null),
   duplicateOfBugId: z.string().uuid().nullable().default(null),
   triageNote: z.string().nullable().default(null),
@@ -404,6 +406,8 @@ export const CreateBugSchema = z.object({
   /** QA-012: required unless `source = dev_finding` (decided at triage). */
   scope: BugScopeSchema.optional(),
   releaseId: z.string().uuid().nullable().optional(),
+  /** QA-KPI-DATA KD-P3: optional for `production` Bugs (auto-linked if Feature is in 1 released Release). */
+  productReleaseId: z.string().uuid().nullable().optional(),
 });
 export type CreateBugInput = z.infer<typeof CreateBugSchema>;
 

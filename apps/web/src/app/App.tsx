@@ -60,6 +60,15 @@ const BugHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('bug-hub', () => import('../pages/BugHubPage')))
     .BugHubPage,
 }));
+const ReleasesPage = lazy(async () => ({
+  default: (await loadRouteModuleWithRecovery('releases', () => import('../pages/ReleasesPage')))
+    .ReleasesPage,
+}));
+const ReleaseDetailPage = lazy(async () => ({
+  default: (
+    await loadRouteModuleWithRecovery('release-detail', () => import('../pages/ReleaseDetailPage'))
+  ).ReleaseDetailPage,
+}));
 const LeaderHubPage = lazy(async () => ({
   default: (await loadRouteModuleWithRecovery('leader-hub', () => import('../pages/LeaderHubPage')))
     .LeaderHubPage,
@@ -309,6 +318,42 @@ export const App: React.FC = () => {
                 <Suspense fallback={protectedPageFallback}>
                   <AppLayout>
                     <BugHubPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/releases"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <ReleasesPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/releases/:releaseId"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <ReleaseDetailPage />
+                  </AppLayout>
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/workspaces/:workspaceId/releases/:releaseId"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={protectedPageFallback}>
+                  <AppLayout>
+                    <ReleaseDetailPage />
                   </AppLayout>
                 </Suspense>
               </ProtectedRoute>

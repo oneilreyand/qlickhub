@@ -93,7 +93,7 @@ describe('Sidebar Role-based Visibility', () => {
       links: Array.from(group.querySelectorAll('a')).map((link) => link.textContent?.trim()),
     }));
     expect(groupMenus).toEqual([
-      { label: 'nav-group-workspace', links: ['Task Hub', 'Tugas Saya'] },
+      { label: 'nav-group-workspace', links: ['Task Hub', 'Tugas Saya', 'Rilis'] },
       { label: 'nav-group-global', links: ['Leader Hub', 'Bug & Tiket', 'Laporan Saya'] },
       {
         label: 'nav-group-manage',

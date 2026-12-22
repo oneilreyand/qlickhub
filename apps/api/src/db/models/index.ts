@@ -71,4 +71,6 @@ export * from './userCapacity.js';
 export * from './userTimeOff.js';
 export * from './taskRelation.js';
 export * from './memberRoleTemplate.js';
+export * from './release.js';
+export * from './releaseFeature.js';
 import './associations.js';

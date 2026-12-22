@@ -113,6 +113,7 @@ export function formatBug(bug: BugModel): Bug {
     followUpTestCaseId: bug.followUpTestCaseId || null,
     affectedUserCount: bug.affectedUserCount ?? null,
     releaseId: bug.releaseId || null,
+    productReleaseId: bug.productReleaseId || null,
     triageOutcome: bug.triageOutcome || null,
     duplicateOfBugId: bug.duplicateOfBugId || null,
     triageNote: bug.triageNote || null,

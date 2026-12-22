@@ -33,6 +33,7 @@ import { normalizeEvidenceUrl } from '../../testManagement/evidenceNormalizer.js
 import { requireActiveMember } from '../../../db/repositories/workspaceMemberRepository.js';
 import { assertTaskAccessForActor } from '../../tasks/internal/taskAccess.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
+import { resolveProductionBugProductReleaseId } from '../../releases/releaseService.js';
 import { activityForTransition, formatBugEvidenceLink } from './bugFormatters.js';
 import { getBug } from './bugQueries.js';
 import {
@@ -86,6 +87,14 @@ export async function createBugRecord(
     await assertDeveloperAssignee(input.workspaceId, assigneeId, transaction);
   }
 
+  const productReleaseId = await resolveProductionBugProductReleaseId(
+    input.workspaceId,
+    input.featureTaskId,
+    source,
+    input.productReleaseId,
+    transaction,
+  );
+
   const created = await BugModel.create(
     {
       workspaceId: input.workspaceId,
@@ -100,6 +109,7 @@ export async function createBugRecord(
       source,
       scope: needsTriage ? null : input.scope || null,
       releaseId: input.releaseId || null,
+      productReleaseId,
       reproductionDetails: input.reproductionDetails,
       createdBy: actorId,
     },
@@ -123,6 +133,7 @@ export async function createBugRecord(
           ...(!needsTriage && input.scope ? { scope: input.scope } : {}),
           environment: input.environment || 'staging',
           ...(input.releaseId ? { releaseId: input.releaseId } : {}),
+          ...(productReleaseId ? { productReleaseId } : {}),
           ...(options?.auditMetadata ?? {}),
         },
       },

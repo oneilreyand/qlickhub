@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 116 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16+KD-P2 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 118 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16+KD-P2+KD-P3 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -415,6 +415,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'get_product_brief',
           'get_qa_assurance_rollout',
           'get_qa_document',
+          'get_release',
           'get_requirement',
           'get_requirements_with_ac',
           'get_subtask',
@@ -437,6 +438,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'list_notifications',
           'list_qa_documents',
           'list_readiness_findings',
+          'list_releases',
           'list_requirement_test_cases',
           'list_requirements',
           'list_spec_questions',
@@ -560,6 +562,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'get_product_brief',
         'get_qa_assurance_rollout',
         'get_qa_document',
+        'get_release',
         'get_requirement',
         'get_requirements_with_ac',
         'get_subtask',
@@ -578,6 +581,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
         'list_notifications',
         'list_qa_documents',
         'list_readiness_findings',
+        'list_releases',
         'list_requirement_test_cases',
         'list_requirements',
         'list_spec_questions',

@@ -14,6 +14,7 @@ export * from './testManagement.js';
 export * from './qrisSandbox.js';
 export * from './bug.js';
 export * from './releaseDecision.js';
+export * from './release.js';
 export * from './featureReadiness.js';
 export * from './featureSpec.js';
 export * from './featureSpecQuestions.js';

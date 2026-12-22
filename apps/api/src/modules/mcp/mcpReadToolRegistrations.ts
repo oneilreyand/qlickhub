@@ -13,6 +13,8 @@ import {
   LEADER_WORKLOAD_WEEK_COUNTS,
   LeaderMetricsTimeframeSchema,
   NotificationTypeSchema,
+  ReleaseEnvironmentSchema,
+  ReleaseStatusSchema,
   TaskDatePresetSchema,
   TaskPrioritySchema,
   TaskStatusSchema,
@@ -49,6 +51,7 @@ import {
   getQaAssuranceRolloutMcp,
   getQaDocumentMcp,
   getQaWorkflowSummaryMcp,
+  getReleaseMcp,
   getRequirementMcp,
   getRequirementsWithAcMcp,
   getSubtaskMcp,
@@ -72,6 +75,7 @@ import {
   listQaDocumentsMcp,
   listQaTestCyclesMcp,
   listReadinessFindingsMcp,
+  listReleasesMcp,
   listRequirementTestCasesMcp,
   listRequirementsMcp,
   listSpecQuestionsMcp,
@@ -806,6 +810,47 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
       additionalProperties: false,
     },
     run: listNotificationsMcp,
+  },
+  {
+    name: 'list_releases',
+    title: 'List Product Releases',
+    description:
+      'List product-level Releases in a Workspace with server-computed Q3 gate (gateOk), Feature count, and production Bug counts. Read-only (AI-021): never accepts KPI or gate inputs.',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        status: {
+          type: 'string',
+          enum: [...ReleaseStatusSchema.options],
+          description: 'Optional Release status filter',
+        },
+        environment: {
+          type: 'string',
+          enum: [...ReleaseEnvironmentSchema.options],
+          description: 'Optional target environment filter',
+        },
+      },
+      required: ['workspaceId'],
+      additionalProperties: false,
+    },
+    run: listReleasesMcp,
+  },
+  {
+    name: 'get_release',
+    title: 'Get Product Release Detail',
+    description:
+      'Return one product-level Release with included Features, QA Go/No-Go, PO approval, actual release timestamp, server-computed Q3 gate (gateOk), and production Bugs within 30 days (filtered by AUTH-013). Read-only (AI-021).',
+    schema: {
+      type: 'object',
+      properties: {
+        workspaceId: UUID_PROP('Target Workspace id'),
+        releaseId: UUID_PROP('Release id'),
+      },
+      required: ['workspaceId', 'releaseId'],
+      additionalProperties: false,
+    },
+    run: getReleaseMcp,
   },
 ];
 

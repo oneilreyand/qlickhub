@@ -10,6 +10,8 @@ import { QaSignOffModel } from '../qaSignOff.js';
 import { QaSignOffCancellationModel } from '../qaSignOffCancellation.js';
 import { ReleaseDecisionModel } from '../releaseDecision.js';
 import { ReleaseDecisionCancellationModel } from '../releaseDecisionCancellation.js';
+import { ReleaseModel } from '../release.js';
+import { ReleaseFeatureModel } from '../releaseFeature.js';
 import { FeatureReadinessReviewModel } from '../featureReadinessReview.js';
 import { FeatureReadinessBaselineModel } from '../featureReadinessBaseline.js';
 import { FeatureReadinessBaselineRequirementModel } from '../featureReadinessBaselineRequirement.js';
@@ -471,6 +473,53 @@ export function setupReleaseAssociations() {
   ReleaseDecisionCancellationModel.belongsTo(UserModel, {
     foreignKey: 'cancelledBy',
     as: 'canceller',
+    onDelete: 'RESTRICT',
+  });
+
+  // QA-KPI-DATA KD-P3 (RELEASE-005): product-level Releases & Feature membership.
+  WorkspaceModel.hasMany(ReleaseModel, {
+    foreignKey: 'workspaceId',
+    as: 'productReleases',
+    onDelete: 'CASCADE',
+  });
+  ReleaseModel.belongsTo(WorkspaceModel, {
+    foreignKey: 'workspaceId',
+    as: 'workspace',
+    onDelete: 'CASCADE',
+  });
+  ReleaseModel.belongsTo(UserModel, {
+    foreignKey: 'qaCoordinatorId',
+    as: 'qaCoordinator',
+    onDelete: 'RESTRICT',
+  });
+  ReleaseModel.belongsTo(UserModel, {
+    foreignKey: 'poApprovedBy',
+    as: 'poApprover',
+    onDelete: 'RESTRICT',
+  });
+  ReleaseModel.belongsTo(UserModel, {
+    foreignKey: 'createdBy',
+    as: 'creator',
+    onDelete: 'RESTRICT',
+  });
+  ReleaseModel.hasMany(ReleaseFeatureModel, {
+    foreignKey: 'releaseId',
+    as: 'releaseFeatures',
+    onDelete: 'CASCADE',
+  });
+  ReleaseFeatureModel.belongsTo(ReleaseModel, {
+    foreignKey: 'releaseId',
+    as: 'release',
+    onDelete: 'CASCADE',
+  });
+  ReleaseFeatureModel.belongsTo(TaskModel, {
+    foreignKey: 'featureTaskId',
+    as: 'featureTask',
+    onDelete: 'RESTRICT',
+  });
+  TaskModel.hasMany(ReleaseFeatureModel, {
+    foreignKey: 'featureTaskId',
+    as: 'releaseMemberships',
     onDelete: 'RESTRICT',
   });
 }
