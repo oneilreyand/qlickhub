@@ -50,6 +50,7 @@ const bugFixture = (status: BugStatus = 'open'): BugWithContext => ({
   status,
   source: 'qa_test',
   releaseId: null,
+  productReleaseId: null,
   triageOutcome: null,
   duplicateOfBugId: null,
   triageNote: null,

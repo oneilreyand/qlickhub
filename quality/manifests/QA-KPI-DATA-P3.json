@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "id": "QA-KPI-DATA-P3",
+  "changedFiles": [
+    "TODO.md",
+    "apps/api/src/app.ts",
+    "apps/api/src/db/migrations/20261222000111-create-product-releases.cjs",
+    "apps/api/src/db/models/associations/releaseAssociations.ts",
+    "apps/api/src/db/models/bug.ts",
+    "apps/api/src/db/models/index.ts",
+    "apps/api/src/db/models/release.ts",
+    "apps/api/src/db/models/releaseFeature.ts",
+    "apps/api/src/modules/bugs/__tests__/qaKpiDataP3ApiIntegration.test.ts",
+    "apps/api/src/modules/bugs/internal/bugFormatters.ts",
+    "apps/api/src/modules/bugs/internal/bugMutations.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP11BugReadWritePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP12TaskReadinessPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13aSpecsReqPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP13bBriefDocsTracePostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP14QaAdvancedPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP15LeaderPersonalPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP16TicketsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/__tests__/mcpP1bToolsPostgresIntegration.test.ts",
+    "apps/api/src/modules/mcp/mcpReadService.ts",
+    "apps/api/src/modules/mcp/mcpReadToolRegistrations.ts",
+    "apps/api/src/modules/releases/releaseController.ts",
+    "apps/api/src/modules/releases/releaseRoutes.ts",
+    "apps/api/src/modules/releases/releaseService.ts",
+    "apps/web/src/app/App.tsx",
+    "apps/web/src/components/layout/Sidebar.tsx",
+    "apps/web/src/components/layout/__tests__/Sidebar.test.tsx",
+    "apps/web/src/components/ui/organisms/__tests__/BugExperiencePanel.test.tsx",
+    "apps/web/src/components/ui/organisms/__tests__/ProductionBugFollowUpPanel.test.tsx",
+    "apps/web/src/components/ui/organisms/releases/ReleaseDecisionPanel.tsx",
+    "apps/web/src/components/ui/organisms/releases/ReleaseDetail.tsx",
+    "apps/web/src/components/ui/organisms/releases/ReleaseForm.tsx",
+    "apps/web/src/components/ui/organisms/releases/__tests__/ReleaseDetail.test.tsx",
+    "apps/web/src/components/ui/organisms/releases/index.ts",
+    "apps/web/src/lib/api/releaseService.ts",
+    "apps/web/src/pages/ReleaseDetailPage.tsx",
+    "apps/web/src/pages/ReleasesPage.tsx",
+    "docs/features/QA-KPI-DATA/README.md",
+    "docs/features/QA-KPI-DATA/breakdown.md",
+    "docs/features/QA-KPI-DATA/contracts.md",
+    "docs/features/QA-KPI-DATA/phases/PHASE-03.md",
+    "docs/features/QA-KPI-DATA/testing.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/contracts.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/setup.md",
+    "docs/features/QLICKHUB-PRODUCT-MCP/testing.md",
+    "docs/reports/QA_KPI_DATA_P3_2026-12-22.md",
+    "docsys.config.json",
+    "packages/contracts/package.json",
+    "packages/contracts/src/bug.ts",
+    "packages/contracts/src/index.ts",
+    "packages/contracts/src/mcpRead.ts",
+    "packages/contracts/src/release.test.ts",
+    "packages/contracts/src/release.ts",
+    "quality/manifests/QA-KPI-DATA-P3.json"
+  ],
+  "scopes": ["dataAccess", "performance", "ui"],
+  "evidence": {
+    "dataAccess": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P3_2026-12-22.md",
+        "apps/api/src/modules/bugs/__tests__/qaKpiDataP3ApiIntegration.test.ts"
+      ]
+    },
+    "performance": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P3_2026-12-22.md",
+        "apps/api/src/db/migrations/20261222000111-create-product-releases.cjs"
+      ]
+    },
+    "ui": {
+      "status": "collected",
+      "artifacts": [
+        "docs/reports/QA_KPI_DATA_P3_2026-12-22.md",
+        "apps/web/src/components/ui/organisms/releases/__tests__/ReleaseDetail.test.tsx",
+        "apps/web/src/components/layout/__tests__/Sidebar.test.tsx"
+      ]
+    }
+  }
+}

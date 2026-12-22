@@ -1,7 +1,7 @@
 # Qlick Hub MCP — Panduan Koneksi Production (`v1`–`v3` Semua Role & `K8` Prompts)
 
 **Status:** Aktif untuk pilot & UAT Production (`https://qlickhub.vercel.app/mcp`; `P1a`–`P8b` live di `main` `a8449844`, `MCP Prompts` `K8` pada `P9`)
-**Last reviewed:** 2026-12-17
+**Last reviewed:** 2026-12-22
 
 Semua anggota tim terhubung ke Qlick Hub dari client MCP pilihannya menggunakan akun Qlick Hub
 masing-masing lewat OAuth 2.1 (`PKCE S256` + CIMD / DCR). Hak akses setiap tool dan prompt selalu
@@ -74,14 +74,14 @@ tetapi belum diverifikasi end-to-end terhadap Qlick Hub sehingga tidak diklaim t
 
 Hasil uji nyata di client mana pun dicatat di [testing.md](testing.md) dan [release.md](release.md).
 
-## Katalog Tool (`v1`–`v3` + Wave 2 `P11`–`P16` + `KD-P2`) & MCP Prompts (`K8`) Per Role
+## Katalog Tool (`v1`–`v3` + Wave 2 `P11`–`P16` + `KD-P2` + `KD-P3`) & MCP Prompts (`K8`) Per Role
 
 | Role Workspace Aktif       | Total Tool (`Read + Write`)   | MCP Prompts (`K8`, terfilter `K4`)    | Panduan SSoT Peran                                             |
 | -------------------------- | ----------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| **Owner / Admin**          | `116` (`61` read, `55` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
-| **PO**                     | `89` (`48` read, `41` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
-| **Developer**              | `63` (`43` read, `20` write)  | `developer_subtask`                   | [Developer](roles/developer.md)                                |
-| **QA**                     | `100` (`55` read, `45` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
+| **Owner / Admin**          | `118` (`63` read, `55` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
+| **PO**                     | `91` (`50` read, `41` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
+| **Developer**              | `65` (`45` read, `20` write)  | `developer_subtask`                   | [Developer](roles/developer.md)                                |
+| **QA**                     | `102` (`57` read, `45` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
 | **`support`-only**         | `8` (`5` read, `3` write)     | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
 | **Arsip saja**             | `3` read dasar (write `0`)    | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
 

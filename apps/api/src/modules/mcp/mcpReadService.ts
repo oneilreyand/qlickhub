@@ -26,6 +26,7 @@ import {
   McpGetQaAssuranceRolloutInputSchema,
   McpGetQaDocumentInputSchema,
   McpGetQaWorkflowSummaryInputSchema,
+  McpGetReleaseInputSchema,
   McpGetRequirementInputSchema,
   McpGetRequirementsWithAcInputSchema,
   McpGetSubtaskInputSchema,
@@ -49,6 +50,7 @@ import {
   McpListQaDocumentsInputSchema,
   McpListQaTestCyclesInputSchema,
   McpListReadinessFindingsInputSchema,
+  McpListReleasesInputSchema,
   McpListRequirementTestCasesInputSchema,
   McpListRequirementsInputSchema,
   McpListSpecQuestionsInputSchema,
@@ -80,6 +82,7 @@ import {
   type LeaderTimelineResponse,
   type LeaderWorkload,
   type ListNotificationsResponse,
+  type ListReleasesResponse,
   type McpGetDeveloperReadinessResult,
   type McpGetQaDocumentResult,
   type McpGetRequirementsWithAcResult,
@@ -107,6 +110,7 @@ import {
   type ProductBriefResponse,
   type QaAssuranceRolloutSettings,
   type QaWorkflowSummary,
+  type ReleaseDetail,
   type RequirementDetailResponse,
   type RequirementFindingState,
   type SubtaskAcceptanceChecksResponse,
@@ -156,6 +160,7 @@ import { taskService } from '../tasks/taskService.js';
 import { developerReadinessForOne } from '../testManagement/developerReadiness.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
 import { ticketService } from '../tickets/ticketService.js';
+import { releaseService } from '../releases/releaseService.js';
 import { traceabilityService } from '../traceability/traceabilityService.js';
 import { featureHandoffService } from '../workQueue/featureHandoffService.js';
 import { getWorkCalendar } from '../workspaces/internal/workCalendar.js';
@@ -1000,4 +1005,23 @@ export async function listTicketsMcp(
 export async function getTicketMcp(actorId: string, rawInput: unknown): Promise<TicketDetail> {
   const input = parseOrBadRequest(McpGetTicketInputSchema, rawInput);
   return ticketService.getTicket(actorId, input.workspaceId, input.number);
+}
+
+export async function listReleasesMcp(
+  actorId: string,
+  rawInput: unknown,
+): Promise<ListReleasesResponse> {
+  const input = parseOrBadRequest(McpListReleasesInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'releases');
+  return releaseService.listReleases(input.workspaceId, actorId, {
+    ...(input.status ? { status: input.status } : {}),
+    ...(input.environment ? { environment: input.environment } : {}),
+  });
+}
+
+export async function getReleaseMcp(actorId: string, rawInput: unknown): Promise<ReleaseDetail> {
+  const input = parseOrBadRequest(McpGetReleaseInputSchema, rawInput);
+  await assertNonSupportWorkspaceMember(input.workspaceId, actorId, 'releases');
+  const { release } = await releaseService.getRelease(input.workspaceId, actorId, input.releaseId);
+  return release;
 }

@@ -55,6 +55,11 @@ import {
   QaDocumentVersionSchema,
 } from './qaDocument.js';
 import {
+  ListReleasesQuerySchema,
+  ListReleasesResponseSchema,
+  ReleaseDetailSchema,
+} from './release.js';
+import {
   AcceptanceCriterionSchema,
   RequirementDetailResponseSchema,
   RequirementSchema,
@@ -806,3 +811,22 @@ export const McpGetTicketInputSchema = z
   .strict();
 export type McpGetTicketInput = z.infer<typeof McpGetTicketInputSchema>;
 export const McpGetTicketResultSchema = TicketDetailSchema;
+
+// ---------------------------------------------------------------------------
+// QA-KPI-DATA KD-P3 (RELEASE-005, AI-021): read-only product Releases
+// ---------------------------------------------------------------------------
+
+export const McpListReleasesInputSchema = ListReleasesQuerySchema.extend({
+  workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+}).strict();
+export type McpListReleasesInput = z.infer<typeof McpListReleasesInputSchema>;
+export const McpListReleasesResultSchema = ListReleasesResponseSchema;
+
+export const McpGetReleaseInputSchema = z
+  .object({
+    workspaceId: z.string().uuid('workspaceId must be a valid UUID.'),
+    releaseId: z.string().uuid('releaseId must be a valid UUID.'),
+  })
+  .strict();
+export type McpGetReleaseInput = z.infer<typeof McpGetReleaseInputSchema>;
+export const McpGetReleaseResultSchema = ReleaseDetailSchema;

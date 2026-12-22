@@ -25,6 +25,7 @@ export interface BugAttributes {
   followUpTestCaseId?: string | null;
   affectedUserCount?: number | null;
   releaseId?: string | null;
+  productReleaseId?: string | null;
   triageOutcome?: BugTriageOutcome | null;
   duplicateOfBugId?: string | null;
   triageNote?: string | null;
@@ -55,6 +56,7 @@ type BugCreationAttributes = Optional<
   | 'followUpTestCaseId'
   | 'affectedUserCount'
   | 'releaseId'
+  | 'productReleaseId'
   | 'triageOutcome'
   | 'duplicateOfBugId'
   | 'triageNote'
@@ -82,6 +84,7 @@ export class BugModel extends Model<BugAttributes, BugCreationAttributes> implem
   declare followUpTestCaseId: string | null;
   declare affectedUserCount: number | null;
   declare releaseId: string | null;
+  declare productReleaseId: string | null;
   declare triageOutcome: BugTriageOutcome | null;
   declare duplicateOfBugId: string | null;
   declare triageNote: string | null;
@@ -131,6 +134,7 @@ BugModel.init(
       field: 'affected_user_count',
     },
     releaseId: { type: DataTypes.UUID, allowNull: true, field: 'release_id' },
+    productReleaseId: { type: DataTypes.UUID, allowNull: true, field: 'product_release_id' },
     triageOutcome: { type: DataTypes.STRING(32), allowNull: true, field: 'triage_outcome' },
     duplicateOfBugId: { type: DataTypes.UUID, allowNull: true, field: 'duplicate_of_bug_id' },
     triageNote: { type: DataTypes.TEXT, allowNull: true, field: 'triage_note' },

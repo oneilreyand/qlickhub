@@ -15,6 +15,7 @@ import { testManagementRoutes } from './modules/testManagement/testManagementRou
 import { bugRoutes } from './modules/bugs/bugRoutes.js';
 import { ticketRoutes } from './modules/tickets/ticketRoutes.js';
 import { releaseDecisionRoutes } from './modules/releaseDecisions/releaseDecisionRoutes.js';
+import { releaseRoutes } from './modules/releases/releaseRoutes.js';
 import { notificationRoutes } from './modules/notifications/notificationRoutes.js';
 import { cronRoutes } from './modules/cron/cronRoutes.js';
 import { attachmentRoutes } from './modules/attachments/attachmentRoutes.js';
@@ -116,6 +117,7 @@ export const createApp = () => {
   app.use('/v1', bugRoutes);
 
   app.use('/v1', releaseDecisionRoutes);
+  app.use('/v1', releaseRoutes);
   app.use('/v1', notificationRoutes);
   app.use('/v1', realtimeRoutes);
   app.use('/v1', metaRoutes);

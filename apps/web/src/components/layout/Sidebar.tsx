@@ -14,6 +14,7 @@ import {
   Crown,
   MessageSquareWarning,
   Bug,
+  Rocket,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import { useAppDispatch } from '../../store/hooks';
@@ -66,6 +67,7 @@ const navItems: NavItem[] = [
   { name: 'Beranda', path: '/work?tab=overview', icon: LayoutDashboard, group: 'workspace' },
   { name: 'Task Hub', path: '/work?tab=tasks', icon: Layers, group: 'workspace' },
   { name: 'Tugas Saya', path: '/my-tasks', icon: CheckSquare, group: 'workspace' },
+  { name: 'Rilis', path: '/releases', icon: Rocket, group: 'workspace' },
   { name: 'Leader Hub', path: '/leader-hub', icon: Crown, group: 'global' },
   { name: 'Bug & Tiket', path: '/bugs', icon: Bug, group: 'global' },
   { name: 'Laporan Saya', path: '/my-report', icon: UserRoundCheck, group: 'global' },
@@ -175,6 +177,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         return isUnder('/my-tasks') || workPageOrigin === 'my-tasks';
       case '/bugs':
         return isUnder('/bugs') || isUnder('/tickets');
+      case '/releases':
+        return (
+          isUnder('/releases') ||
+          /^\/workspaces\/[^/]+\/releases(\/|$)/.test(location.pathname)
+        );
       default:
         return isUnder(item.path);
     }

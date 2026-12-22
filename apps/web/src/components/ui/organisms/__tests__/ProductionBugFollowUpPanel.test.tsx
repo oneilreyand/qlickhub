@@ -22,6 +22,7 @@ function makeBug(overrides: Partial<BugWithContext> = {}): BugWithContext {
     followUpTestCaseId: null,
     affectedUserCount: null,
     releaseId: null,
+    productReleaseId: null,
     triageOutcome: null,
     duplicateOfBugId: null,
     triageNote: null,

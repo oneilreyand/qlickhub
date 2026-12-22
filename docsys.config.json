@@ -202,7 +202,9 @@
         "QaSignOffCancellationModel",
         "QaSignOffModel",
         "ReleaseDecisionCancellationModel",
-        "ReleaseDecisionModel"
+        "ReleaseDecisionModel",
+        "ReleaseFeatureModel",
+        "ReleaseModel"
       ],
       "Notifikasi": ["NotificationModel", "NotificationOutboxModel"],
       "Eksekusi QA": [

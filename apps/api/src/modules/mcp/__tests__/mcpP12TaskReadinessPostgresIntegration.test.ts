@@ -871,10 +871,10 @@ describe('MCP P12 Task, Links & Readiness Pack PostgreSQL integration (REQ-12, K
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 116);
-    assert.equal(poMap.size, 89);
-    assert.equal(devMap.size, 63);
-    assert.equal(qaMap.size, 100);
+    assert.equal(ownerMap.size, 118);
+    assert.equal(poMap.size, 91);
+    assert.equal(devMap.size, 65);
+    assert.equal(qaMap.size, 102);
     assert.equal(supportMap.size, 8);
 
     for (const readName of P12_READ_TOOLS) {

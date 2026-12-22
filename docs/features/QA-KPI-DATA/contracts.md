@@ -53,7 +53,7 @@ escapeCauseNote?, followUpTestCaseId?, affectedUserCount? }`. Retest yang membua
   `POST /v1/workspaces/:workspaceId/features/:featureTaskId/prd-qa/reviewed` (baru, tanpa body tanggal);
   `PUT /v1/workspaces/:workspaceId/features/:featureTaskId/prd-qa/correction` (baru, Owner/Admin:
   `{ field, value, reason }`); `GET /v1/workspaces/:workspaceId/features/:featureTaskId/prd-qa` (baru).
-- `GET|POST /v1/workspaces/:workspaceId/releases`, `GET|PATCH /v1/workspaces/:workspaceId/releases/:releaseId`,
+- `GET|POST /v1/workspaces/:workspaceId/releases`, `GET /v1/workspaces/:workspaceId/releases/eligible-features`, `GET|PATCH /v1/workspaces/:workspaceId/releases/:releaseId`,
   `POST /v1/workspaces/:workspaceId/releases/:releaseId/features`,
   `DELETE /v1/workspaces/:workspaceId/releases/:releaseId/features/:featureTaskId`,
   `POST /v1/workspaces/:workspaceId/releases/:releaseId/qa-decision`,
