@@ -25,6 +25,7 @@ import {
   isManagerRole,
   managesAnyWorkspace,
   normalizeRole,
+  showsMyReport,
 } from '../../lib/utils/navAccess';
 import { patchTaskHubQueryState } from '../../lib/utils/taskHubQueryState';
 import { FolderTree } from '../ui/organisms/FolderTree';
@@ -122,6 +123,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   const managesAny = isManagerRole(userRole) || managesAnyWorkspace(workspaces);
   // Owner/Admin start from Leader Hub; Beranda would repeat its overview (UX-OWNER-NAV).
   const showBeranda = !isManagerRole(userRole);
+  // Before the Workspaces are loaded only the account role is known.
+  const showMyReport = workspaces.length ? showsMyReport(workspaces) : !isManagerRole(userRole);
   const isTaskHub =
     location.pathname === '/work' && new URLSearchParams(location.search).get('tab') === 'tasks';
   // Halaman Feature dan tautan langsung Task adalah bagian dari Task Hub: Sidebar tetap
@@ -143,6 +146,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               case '/leader-hub':
               case '/members':
                 return managesAny;
+              case '/my-report':
+                return showMyReport;
               case '/user-flows':
                 return featureVisibility.userFlowGuide;
               case '/workspaces/settings':
@@ -179,8 +184,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         return isUnder('/bugs') || isUnder('/tickets');
       case '/releases':
         return (
-          isUnder('/releases') ||
-          /^\/workspaces\/[^/]+\/releases(\/|$)/.test(location.pathname)
+          isUnder('/releases') || /^\/workspaces\/[^/]+\/releases(\/|$)/.test(location.pathname)
         );
       default:
         return isUnder(item.path);

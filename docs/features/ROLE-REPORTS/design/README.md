@@ -14,7 +14,7 @@ Semua nama, angka, dan tanggal di gambar adalah contoh.
 | `02-qa.webp`, `02-qa-phone.webp`               | `Qa`, `QaHp`    | Ada          | Ada    |
 | `03-po.webp`, `03-po-phone.webp`               | `Po`, `PoHp`    | Ada          | Ada    |
 
-Gambar Leader Hub (P2) diekspor saat P2 dimulai. Varian Dark tidak digambar; pemetaannya mengikuti ADR-034.
+Gambar Leader Hub (P2b) diekspor saat P2b dimulai. Varian Dark tidak digambar; pemetaannya mengikuti ADR-034.
 
 ## Beda antara gambar dan aplikasi
 

@@ -22,6 +22,25 @@ export function managesAnyWorkspace(workspaces: WorkspaceRoleSource[]): boolean 
   return workspaces.some((workspace) => isManagerRole(normalizeRole(workspace)));
 }
 
+interface WorkSource extends WorkspaceRoleSource {
+  archivedAt?: string | null;
+  hasOpenSubtasks?: boolean;
+}
+
+/**
+ * Laporan Saya is about work a person does or plans as PO. Owner and Admin follow their teams in
+ * Leader Hub, so they see the menu only when they have an unfinished Subtask or are PO, Developer or
+ * QA in another active Workspace (ROLE-REPORTS P2, ADR-055). The page itself stays reachable.
+ */
+export function showsMyReport(workspaces: WorkSource[]): boolean {
+  return workspaces.some(
+    (workspace) =>
+      !workspace.archivedAt &&
+      (['po', 'dev', 'qa'].includes(normalizeRole(workspace)) ||
+        workspace.hasOpenSubtasks === true),
+  );
+}
+
 /** USER-TICKETS (ADR-049): tickets carry reporter data, so only these roles read them. */
 const USER_TICKET_ROLES = ['owner', 'admin', 'qa', 'support'] as const;
 

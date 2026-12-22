@@ -8,14 +8,19 @@
 
 Merge ke `main` otomatis men-deploy Production (Vercel).
 
-| Phase | PR                  | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu |
-| ----- | ------------------- | ---- | ------------------------------ | ------------ | ------------------------- | --------------------- |
-| P1    | `feat/role-reports` | 2    | Workflow, Policy Registry, ADR | —            | ya                        | —                     |
+| Phase | PR                                                       | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu                              |
+| ----- | -------------------------------------------------------- | ---- | ------------------------------ | ------------ | ------------------------- | -------------------------------------------------- |
+| P1    | [#276](https://github.com/oneilreyand/qlickhub/pull/276) | 2    | Workflow, Policy Registry, ADR | `66b09369`   | ya                        | GitHub deployment 8759406967, 2026-12-22 20:25 WIB |
+| P2a   | `feat/role-reports-menu`                                 | 2    | Workflow, ADR                  | —            | ya                        | —                                                  |
 
 ## 2. Verifikasi di environment target
 
 Setelah deploy: buka Laporan Saya dengan akun Developer, QA, dan PO; bandingkan "Giliran kamu" dengan Tugas
 Saya; pastikan Subtask yang sedang direview tidak tertulis Telat. Hanya membaca, tanpa mengubah data.
+
+**P1, 2026-12-22 20:26 WIB (E5, hanya data):** laporan akun Developer dibaca dari Production lewat MCP. Subtask
+bertenggat 20 Des yang dikirim 18 Des sekarang "Menunggu orang lain"; sebelum rilis tertulis Telat 2 hari.
+Halaman di browser, akun QA, dan akun PO belum diperiksa di Production.
 
 ## 3. QA sign-off dan keputusan rilis
 

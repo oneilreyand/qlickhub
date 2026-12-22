@@ -48,6 +48,6 @@ Opsi A. Aturan ketepatan tetap satu, dan orang yang punya dua peran mendapat tab
 | K6  | QA hanya melihat Feature tempat ia memegang Subtask QA                                                                   | Dibangun                                                                                                                         |
 | K7  | Susunan halaman per peran mengikuti [gambar](design/README.md)                                                           | Dibangun                                                                                                                         |
 | K8  | QA selesai telat karena Developer telat tetap "Selesai telat", dengan alasan                                             | Dibangun di data (`developer_ready_after_due`); belum tampil di layar karena gambar QA tidak memuat daftar kerjaan selesai telat |
-| K9  | Owner/Admin: menu Laporan Saya hanya bila punya Subtask sendiri atau peran lain; "Perlu tindakanmu" pindah ke Leader Hub | P2                                                                                                                               |
+| K9  | Owner/Admin: menu Laporan Saya hanya bila punya Subtask sendiri atau peran lain; "Perlu tindakanmu" pindah ke Leader Hub | Menu: dibangun di P2a. "Perlu tindakanmu": P2b; sementara itu keputusannya ada di Tugas Saya                                     |
 
 **Ditolak:** Opsi B (aturan terduplikasi) dan Opsi 0 (angka tetap salah alamat).

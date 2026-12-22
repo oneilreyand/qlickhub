@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { sequelize } from '../../../db/sequelize.js';
 import {
   AcceptanceCriterionModel,
@@ -130,7 +131,23 @@ export async function createWorkspace(userId: string, input: CreateWorkspaceInpu
   });
 }
 
+/** Workspaces where the person still has a Subtask to finish. */
+async function workspacesWithOpenSubtasks(userId: string): Promise<Set<string>> {
+  const rows = await TaskModel.findAll({
+    attributes: ['workspaceId'],
+    where: {
+      assigneeId: userId,
+      parentTaskId: { [Op.ne]: null },
+      status: { [Op.notIn]: ['done', 'canceled'] },
+    },
+    group: ['workspaceId'],
+    raw: true,
+  });
+  return new Set(rows.map((row) => row.workspaceId));
+}
+
 export async function getUserWorkspaces(userId: string) {
+  const openSubtasks = await workspacesWithOpenSubtasks(userId);
   const memberships = await WorkspaceMemberModel.findAll({
     where: { userId },
     include: [
@@ -165,6 +182,7 @@ export async function getUserWorkspaces(userId: string) {
         createdAt: ws.createdAt,
         updatedAt: ws.updatedAt,
         archivedAt: ws.archivedAt ? ws.archivedAt.toISOString() : null,
+        hasOpenSubtasks: openSubtasks.has(ws.id),
       };
     })
     .filter((ws): ws is NonNullable<typeof ws> => ws !== null);

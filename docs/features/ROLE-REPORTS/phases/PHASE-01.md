@@ -34,13 +34,13 @@ Hasil dan angka ada di [testing.md](../testing.md) §2.
 
 ## 4. Deviasi dari rencana
 
-| Deviasi                                                        | Alasan                                                                                | Masih dalam scope? | Persetujuan baru?                     |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------ | ------------------------------------- |
-| Kartu review tambahan di Tugas Saya QA (K5) tidak dibuat       | QA mereview dari Subtask QA miliknya; kartu yang ada sudah membuka halaman itu        | Ya                 | Tidak                                 |
-| Lingkup Planner menjadi semua Feature di Workspace-nya         | Kartu, tabel, dan CSV harus menghitung hal yang sama                                  | Ya                 | Dikonfirmasi Owner lewat PR (ADR-055) |
-| Harapan header CSV di `workReportApiIntegration` diubah        | Kolom "Dikirim ke QA" ditambahkan karena ketepatan Developer dinilai dari tanggal itu | Ya                 | Tidak                                 |
-| Daftar menggantikan tabel sampai 1179 px                       | Dengan Sidebar, tabel enam kolom terpotong di 768–1100 px                             | Ya                 | Tidak                                 |
-| Laporan Saya dan Leader Hub bisa berbeda angka Telat sampai P2 | P2 dipisah agar PR ini bisa diuji sendiri                                             | Ya                 | Tidak                                 |
+| Deviasi                                                         | Alasan                                                                                | Masih dalam scope? | Persetujuan baru?                     |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------ | ------------------------------------- |
+| Kartu review tambahan di Tugas Saya QA (K5) tidak dibuat        | QA mereview dari Subtask QA miliknya; kartu yang ada sudah membuka halaman itu        | Ya                 | Tidak                                 |
+| Lingkup Planner menjadi semua Feature di Workspace-nya          | Kartu, tabel, dan CSV harus menghitung hal yang sama                                  | Ya                 | Dikonfirmasi Owner lewat PR (ADR-055) |
+| Harapan header CSV di `workReportApiIntegration` diubah         | Kolom "Dikirim ke QA" ditambahkan karena ketepatan Developer dinilai dari tanggal itu | Ya                 | Tidak                                 |
+| Daftar menggantikan tabel sampai 1179 px                        | Dengan Sidebar, tabel enam kolom terpotong di 768–1100 px                             | Ya                 | Tidak                                 |
+| Laporan Saya dan Leader Hub bisa berbeda angka Telat sampai P2b | P2b dipisah agar PR ini bisa diuji sendiri                                            | Ya                 | Tidak                                 |
 
 ## 5. Hasil
 

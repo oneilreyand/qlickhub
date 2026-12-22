@@ -20,6 +20,8 @@ Tanpa tabel, kolom, atau migrasi baru. Yang dibaca:
   yang ditunggu, yang selesai, serta progres uji (QA) atau progres Feature dan siap rilis (Planner).
 - `load.holidayDates`: hari libur di semua Workspace orang itu.
 - CSV: kolom "Dikirim ke QA" di antara Tenggat dan Selesai.
+- `GET /v1/workspaces` (P2a): `hasOpenSubtasks` milik pemanggil per Workspace, dipakai menu Owner/Admin.
+  Tool MCP `list_my_workspaces` tidak berubah.
 - Tool MCP `get_my_work_report` mengembalikan kontrak yang sama tanpa perubahan pendaftaran tool.
 
 ## Boundary notes
@@ -29,4 +31,4 @@ Tanpa tabel, kolom, atau migrasi baru. Yang dibaca:
 - Keputusan Planner memakai bucket Tugas Saya (`plannerBuckets`), jadi kedua halaman selalu sama.
 - Penahan sign-off menghitung ulang gate QA dengan query kumpulan tanpa kunci; gate yang memutuskan tetap
   `evaluateQaCompletionGate`, dan test menjaga keduanya sama.
-- Tidak terdampak: Leader Hub (P2), Tugas Saya, gate QA, gate rilis, izin.
+- Tidak terdampak: Leader Hub (P2b), Tugas Saya, gate QA, gate rilis, izin.
