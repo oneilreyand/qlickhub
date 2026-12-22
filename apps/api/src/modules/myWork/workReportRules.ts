@@ -5,6 +5,7 @@ import {
   type TaskEffort,
   type WorkPunctuality,
   type WorkRiskReason,
+  type WorkWaitingOn,
 } from '@qlick/contracts';
 import {
   countWorkingDays,
@@ -42,31 +43,67 @@ export interface PunctualityInput {
   /** Today in the task's Workspace time zone. */
   today: string;
   calendar: WorkingDayCalendar;
+  /**
+   * ROLE-REPORTS (ADR-055). `developer`: judged by the last hand-off to QA. `qa`: waits while the
+   * Developer Subtasks it tests are not handed over. `feature` (default): judged by completion.
+   */
+  kind?: 'developer' | 'qa' | 'feature';
+  /** Developer work: last hand-off to QA, Workspace time zone. */
+  submittedDate?: string | null;
+  /** QA work: Developer Subtasks handed over out of those it tests. */
+  developerReadiness?: { ready: number; total: number } | null;
+  /** Finished QA work: date of the last Developer hand-off in the Feature. */
+  developerReadyDate?: string | null;
 }
 
-export function classifyPunctuality(input: PunctualityInput): {
+export interface PunctualityResult {
   punctuality: WorkPunctuality;
   daysLate: number | null;
   reasons: WorkRiskReason[];
-} {
-  const { status, startDate, dueDate, completedDate, today, calendar } = input;
-  if (status === 'done') {
-    if (!dueDate) return { punctuality: 'unscheduled', daysLate: null, reasons: [] };
-    // Legacy rows without a completion date are not reconstructed (DATA-005).
-    if (!completedDate) {
-      return { punctuality: 'unscheduled', daysLate: null, reasons: ['completion_date_unknown'] };
-    }
-    return completedDate <= dueDate
-      ? { punctuality: 'on_time', daysLate: null, reasons: [] }
-      : {
-          punctuality: 'finished_late',
-          daysLate: calendarDaysBetween(dueDate, completedDate),
-          reasons: [],
-        };
+  waitingOn: WorkWaitingOn | null;
+}
+
+const result = (
+  punctuality: WorkPunctuality,
+  over: Partial<Omit<PunctualityResult, 'punctuality'>> = {},
+): PunctualityResult => ({ punctuality, daysLate: null, reasons: [], waitingOn: null, ...over });
+
+function classifyFinished(input: PunctualityInput): PunctualityResult {
+  const { dueDate, completedDate } = input;
+  if (!dueDate) return result('unscheduled');
+  const submitted = input.kind === 'developer' ? (input.submittedDate ?? null) : null;
+  const finished = submitted ?? completedDate;
+  // Legacy rows without a completion date are not reconstructed (DATA-005).
+  if (!finished) return result('unscheduled', { reasons: ['completion_date_unknown'] });
+  const reasons: WorkRiskReason[] =
+    input.kind === 'developer' && !submitted ? ['submitted_date_unknown'] : [];
+  if (finished <= dueDate) return result('on_time', { reasons });
+  if (input.kind === 'qa' && input.developerReadyDate && input.developerReadyDate > dueDate) {
+    reasons.push('developer_ready_after_due');
   }
-  if (!dueDate) return { punctuality: 'unscheduled', daysLate: null, reasons: [] };
+  return result('finished_late', { daysLate: calendarDaysBetween(dueDate, finished), reasons });
+}
+
+/** Developer work in review is with QA: the clock stops at the hand-off (ADR-055). */
+function classifyInReview(input: PunctualityInput): PunctualityResult {
+  const waitingOn: WorkWaitingOn = { role: 'qa', ready: null, total: null };
+  if (!input.submittedDate) {
+    return result('waiting_on_others', { waitingOn, reasons: ['submitted_date_unknown'] });
+  }
+  return input.dueDate && input.submittedDate > input.dueDate
+    ? result('waiting_on_others', {
+        waitingOn,
+        reasons: ['submitted_late'],
+        daysLate: calendarDaysBetween(input.dueDate, input.submittedDate),
+      })
+    : result('waiting_on_others', { waitingOn });
+}
+
+function classifyOpen(input: PunctualityInput): PunctualityResult {
+  const { status, startDate, dueDate, today, calendar } = input;
+  if (!dueDate) return result('unscheduled');
   if (dueDate < today) {
-    return { punctuality: 'late', daysLate: calendarDaysBetween(dueDate, today), reasons: [] };
+    return result('late', { daysLate: calendarDaysBetween(dueDate, today) });
   }
   const reasons: WorkRiskReason[] = [];
   if (status === 'todo') {
@@ -79,9 +116,50 @@ export function classifyPunctuality(input: PunctualityInput): {
     }
   }
   if (input.openBlockerCount > 0) reasons.push('open_blocker');
-  return reasons.length
-    ? { punctuality: 'at_risk', daysLate: null, reasons }
-    : { punctuality: 'on_track', daysLate: null, reasons: [] };
+  return reasons.length ? result('at_risk', { reasons }) : result('on_track');
+}
+
+export function classifyPunctuality(input: PunctualityInput): PunctualityResult {
+  if (input.status === 'done') return classifyFinished(input);
+  if (input.kind === 'developer' && input.status === 'in_review') return classifyInReview(input);
+  const open = classifyOpen(input);
+  const readiness = input.kind === 'qa' ? input.developerReadiness : null;
+  // QA cannot test work that has not been handed over. An open blocker still needs attention, and
+  // a QA Subtask that is on schedule stays on schedule (Test Cases can be prepared meanwhile).
+  if (
+    readiness &&
+    readiness.total > 0 &&
+    readiness.ready < readiness.total &&
+    (open.punctuality === 'late' || open.punctuality === 'at_risk') &&
+    input.openBlockerCount === 0
+  ) {
+    return result('waiting_on_others', { waitingOn: { role: 'developer', ...readiness } });
+  }
+  return open;
+}
+
+/**
+ * A Feature is also at risk when one of its open Subtasks is, or when a critical/high Bug is open
+ * (ADR-055). A late Feature stays late: the Planner owns its due date.
+ */
+export function withSubtaskRisk(
+  feature: PunctualityResult,
+  facts: { riskySubtasks: number; severeBugs: number },
+): PunctualityResult {
+  if (feature.punctuality !== 'on_track' && feature.punctuality !== 'at_risk') return feature;
+  const reasons = [...feature.reasons];
+  if (facts.riskySubtasks > 0) reasons.push('subtask_at_risk');
+  if (facts.severeBugs > 0) reasons.push('severe_bug');
+  return reasons.length ? result('at_risk', { reasons }) : feature;
+}
+
+/** Working days that passed after `since`, up to and including `today`. */
+export function workingDaysAfter(
+  since: string,
+  today: string,
+  calendar: WorkingDayCalendar,
+): number {
+  return since >= today ? 0 : countWorkingDays(addDaysToIsoDate(since, 1), today, calendar);
 }
 
 export interface LoadTask {
@@ -142,12 +220,15 @@ export function computeDailyLoad(input: LoadInput): MyWorkLoad {
 
   const days: MyWorkLoadDay[] = [];
   const timeOffDates: string[] = [];
+  const holidayDates: string[] = [];
   for (const date of eachDate(input.from, input.to)) {
     if (!personWorkdays.has(isoWeekday(date))) continue;
     if (input.timeOff.has(date)) {
       timeOffDates.push(date);
       continue;
     }
+    const working = input.personCalendars.filter((c) => c.workingDays.includes(isoWeekday(date)));
+    if (working.length && working.every((c) => c.holidays.has(date))) holidayDates.push(date);
     const list = shares.get(date) ?? [];
     const byWorkspace = new Map<string, number>();
     for (const share of list) {
@@ -176,5 +257,6 @@ export function computeDailyLoad(input: LoadInput): MyWorkLoad {
     days,
     unmeasuredTaskIds: unmeasured,
     timeOffDates,
+    holidayDates,
   };
 }

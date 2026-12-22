@@ -8,6 +8,7 @@ import { TaskDetailDrawer } from '../components/ui/organisms/TaskDetailDrawer';
 import { useReleaseReadinessMap } from '../lib/hooks/useReleaseReadinessMap';
 import { useTaskWithParent } from '../lib/hooks/useTaskWithParent';
 import { firstTabForStage, isFeatureStageParam, stageForTab } from '../lib/utils/featureStages';
+import { getBackLabel } from '../lib/utils/sectionLabel';
 import { fetchFolderTree } from '../store/folderSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { selectCurrentUserId } from '../store/authSlice';
@@ -157,7 +158,7 @@ export const FeatureDetailPage: React.FC = () => {
     <TaskDetailDrawer
       key={task.id}
       layout="page"
-      backLabel="Task Hub"
+      backLabel={getBackLabel(returnTo, 'Task Hub')}
       initialTab={initialTab}
       onTabChange={handleTabChange}
       task={task}

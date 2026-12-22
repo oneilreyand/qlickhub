@@ -4,18 +4,35 @@ import {
   MyWorkReportHeader,
   MyWorkReportView,
   type MyWorkReportState,
+  type ReportRole,
+  type WorkPunctuality,
 } from '../../components/ui/organisms/myWorkReport';
 import {
-  myWorkReportEmptyFixture,
-  myWorkReportFixture,
-} from '../../components/ui/organisms/myWorkReport/__fixtures__/myWorkReport.fixture';
+  developerReportFixture,
+  emptyReportFixture,
+  FIXTURE_WS,
+  multiRoleReportFixture,
+  plannerReportFixture,
+  qaReportFixture,
+} from '../../features/myWork/__fixtures__/workReport.fixture';
+import { mapMyWorkReport } from '../../features/myWork/mapMyWorkReport';
 
-type DemoState = 'ready' | 'loading' | 'empty' | 'error' | 'denied';
+const REPORTS = {
+  developer: developerReportFixture,
+  qa: qaReportFixture,
+  po: plannerReportFixture,
+  multi: multiRoleReportFixture,
+  empty: emptyReportFixture,
+};
+type DemoState = keyof typeof REPORTS | 'loading' | 'error' | 'denied';
 
-const DEMO_STATES = [
-  { id: 'ready', label: 'Ada data' },
-  { id: 'loading', label: 'Memuat' },
+const DEMO_STATES: { id: DemoState; label: string }[] = [
+  { id: 'developer', label: 'Developer' },
+  { id: 'qa', label: 'QA' },
+  { id: 'po', label: 'PO' },
+  { id: 'multi', label: 'PO + Developer' },
   { id: 'empty', label: 'Kosong' },
+  { id: 'loading', label: 'Memuat' },
   { id: 'error', label: 'Gagal' },
   { id: 'denied', label: 'Akses ditolak' },
 ];
@@ -23,18 +40,15 @@ const DEMO_STATES = [
 function toViewState(demo: DemoState): MyWorkReportState {
   switch (demo) {
     case 'loading':
-      return { status: 'loading' };
-    case 'empty':
-      return { status: 'ready', data: myWorkReportEmptyFixture };
+    case 'denied':
+      return { status: demo };
     case 'error':
       return {
         status: 'error',
         message: 'Server tidak merespons. Data terakhir tidak ditampilkan agar tidak menyesatkan.',
       };
-    case 'denied':
-      return { status: 'denied' };
     default:
-      return { status: 'ready', data: myWorkReportFixture };
+      return { status: 'ready', data: mapMyWorkReport(REPORTS[demo]) };
   }
 }
 
@@ -43,10 +57,13 @@ function toViewState(demo: DemoState): MyWorkReportState {
  * local note and never call the API.
  */
 export const MyWorkReportGalleryDemo: React.FC = () => {
-  const [demoState, setDemoState] = useState<DemoState>('ready');
-  const [period, setPeriod] = useState('2026-10-27_2026-11-07');
+  const [demoState, setDemoState] = useState<DemoState>('developer');
+  const [period, setPeriod] = useState('2026-12-21_2027-01-03');
   const [workspace, setWorkspace] = useState('all');
+  const [role, setRole] = useState<ReportRole | null>(null);
+  const [filter, setFilter] = useState<'all' | WorkPunctuality>('all');
   const [lastAction, setLastAction] = useState<string | null>(null);
+  const state = toViewState(demoState);
   const note = (text: string) => setLastAction(`${text} — demo, tidak mengirim apa pun.`);
 
   return (
@@ -66,26 +83,31 @@ export const MyWorkReportGalleryDemo: React.FC = () => {
 
       <div className="space-y-5 rounded-2xl bg-[#FAFAF7] p-4 sm:p-6 dark:bg-[#141413]">
         <MyWorkReportHeader
-          workspaceNames={myWorkReportFixture.workspaces.map((ws) => ws.name)}
+          subtitle={state.status === 'ready' ? state.data.roleSummary : ''}
           periodOptions={[
-            { value: '2026-10-27_2026-11-07', label: '27 Okt – 7 Nov' },
-            { value: '2026-11-10_2026-11-21', label: '10 – 21 Nov' },
+            { value: '2026-12-21_2027-01-03', label: '21 Des – 3 Jan' },
+            { value: '2026-12-07_2026-12-20', label: '7 – 20 Des' },
           ]}
           periodValue={period}
           onPeriodChange={setPeriod}
           workspaceOptions={[
             { value: 'all', label: 'Semua workspace' },
-            ...myWorkReportFixture.workspaces.map((ws) => ({ value: ws.id, label: ws.name })),
+            ...Object.values(FIXTURE_WS).map((ws) => ({ value: ws.id, label: ws.name })),
           ]}
           workspaceValue={workspace}
           onWorkspaceChange={setWorkspace}
           onExportCsv={() => note('Export CSV')}
         />
         <MyWorkReportView
-          state={toViewState(demoState)}
-          onRetry={() => setDemoState('ready')}
+          state={state}
+          onRetry={() => setDemoState('developer')}
+          onOpen={(target) => note(`Buka ${target.path}`)}
           onOpenItem={(id) => note(`Buka kerjaan ${id}`)}
-          onSeeConflictCause={() => note('Lihat penyebab bentrok')}
+          onSeeConflictCause={() => note('Lihat penyebab beban berlebih')}
+          activeRole={role}
+          onRoleChange={setRole}
+          statusFilter={filter}
+          onStatusFilterChange={setFilter}
         />
       </div>
       {lastAction && (

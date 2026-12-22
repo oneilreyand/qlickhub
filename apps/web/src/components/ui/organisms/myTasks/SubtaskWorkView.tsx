@@ -102,6 +102,7 @@ export interface SubtaskWorkViewProps {
   onToggleCriterion?: (criterionId: string, checked: boolean) => void;
   isUpdatingStatus: boolean;
   onBack: () => void;
+  backLabel?: string;
   onOpenFeature: () => void;
   onStart: () => void;
   /** `message` is an optional handoff note for QA, saved as a `ready_for_qa` comment (P4a). */
@@ -150,6 +151,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   onToggleCriterion,
   isUpdatingStatus,
   onBack,
+  backLabel = 'Tugas Saya',
   onOpenFeature,
   onStart,
   onSendToQa,
@@ -493,7 +495,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   return (
     <TaskDetailPageFrame
       title={subtask.title}
-      backLabel="Tugas Saya"
+      backLabel={backLabel}
       onClose={onBack}
       propertiesBar={
         <SubtaskHeaderBar

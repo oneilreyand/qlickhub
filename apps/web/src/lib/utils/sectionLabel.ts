@@ -27,6 +27,11 @@ export function getWorkPageOrigin(
   return typeof returnTo === 'string' && returnTo.startsWith('/my-tasks') ? 'my-tasks' : 'task-hub';
 }
 
+/** Label tombol kembali pada halaman kerja: Laporan Saya bila dibuka dari sana (ROLE-REPORTS). */
+export function getBackLabel(returnTo: string, fallback: string): string {
+  return returnTo.startsWith('/my-report') ? 'Laporan Saya' : fallback;
+}
+
 /** Current section name shown in the slim header; mirrors the Sidebar destinations. */
 export function getSectionLabel(pathname: string, workTab: string, state?: unknown): string {
   if (pathname === '/work') return workTab === 'tasks' ? 'Task Hub' : 'Beranda';
