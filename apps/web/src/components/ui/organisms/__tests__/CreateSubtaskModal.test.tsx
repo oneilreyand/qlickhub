@@ -7,7 +7,7 @@ import { CreateSubtaskModal } from '../CreateSubtaskModal';
 import taskReducer from '../../../../store/taskSlice';
 import workspaceReducer from '../../../../store/workspaceSlice';
 import uiReducer from '../../../../store/uiSlice';
-import { TaskSchema, type Task } from '@qlick/contracts';
+import { TASK_DESCRIPTION_MAX_LENGTH, TaskSchema, type Task } from '@qlick/contracts';
 
 const createSubtaskMock = vi.fn();
 const listRequirementsMock = vi.fn();
@@ -163,6 +163,16 @@ describe('CreateSubtaskModal UI Component', () => {
     expect(screen.getByRole('button', { name: /QA Testing/ })).toBeInTheDocument();
     expect(screen.getByLabelText('Pelaksana')).toBeInTheDocument();
     expect(screen.getByText('Buat Subtask')).toBeInTheDocument();
+
+    // TASK-DESCRIPTION-LIMIT: too long text blocks submit instead of failing on the server.
+    const description = screen.getByLabelText('Deskripsi Teknis (Opsional)');
+    fireEvent.change(description, {
+      target: { value: 'a'.repeat(TASK_DESCRIPTION_MAX_LENGTH + 1) },
+    });
+    expect(screen.getByText('Teks melebihi batas 20.000 karakter.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buat Subtask' })).toBeDisabled();
+    fireEvent.change(description, { target: { value: 'Cukup singkat' } });
+    expect(screen.getByRole('button', { name: 'Buat Subtask' })).toBeEnabled();
 
     // MY-WORK-REPORT P3: the effort hint shows the Workspace median, or that data is too thin.
     fireEvent.click(screen.getByRole('button', { name: 'Effort M, 3 poin' }));

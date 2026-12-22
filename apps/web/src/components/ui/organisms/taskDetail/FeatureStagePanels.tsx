@@ -1,6 +1,7 @@
 import { FeatureScheduleConstraintBadge } from '../../molecules/FeatureScheduleConstraint';
 import React from 'react';
 import { Check, ChevronDown, Circle, FileText, Hand, LayoutList, Table2 } from 'lucide-react';
+import { TASK_DESCRIPTION_MAX_LENGTH } from '@qlick/contracts';
 import type { ParentTaskDeliveryTrace, ProductBrief, Requirement, Task } from '@qlick/contracts';
 import { Button } from '../../atoms/Button';
 import { FormattedText } from '../../molecules/FormattedText';
@@ -118,6 +119,7 @@ export const FeaturePlanSummary: React.FC<FeaturePlanSummaryProps> = ({
                 onChange={setDraft}
                 defaultTab="write"
                 minRows={6}
+                characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
                 placeholder="Tulis konteks ide, sisipkan tabel metrik, grafik JSON, atau diagram alur Mermaid..."
               />
               <div className="flex justify-end gap-2">
@@ -133,6 +135,7 @@ export const FeaturePlanSummary: React.FC<FeaturePlanSummaryProps> = ({
                   size="sm"
                   variant="primary"
                   isLoading={isSaving}
+                  disabled={draft.trim().length > TASK_DESCRIPTION_MAX_LENGTH}
                   onClick={() => void saveIdea()}
                 >
                   Simpan

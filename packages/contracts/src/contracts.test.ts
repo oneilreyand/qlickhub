@@ -35,6 +35,7 @@ import {
   TaskStatusSchema,
   TaskPrioritySchema,
   CreateTaskSchema,
+  TASK_DESCRIPTION_MAX_LENGTH,
   UpdateTaskSchema,
   MoveTaskSchema,
   CompleteTaskSchema,
@@ -482,6 +483,21 @@ describe('Contracts Validation Suite', () => {
       assert.strictEqual(task.title, 'Setup E2E Test Suite');
       assert.strictEqual(task.status, 'todo');
       assert.strictEqual(task.priority, 'high');
+    });
+
+    test('accepts a description up to the shared limit and rejects one character more', () => {
+      const atLimit = 'a'.repeat(TASK_DESCRIPTION_MAX_LENGTH);
+      assert.strictEqual(TASK_DESCRIPTION_MAX_LENGTH, 20_000);
+      for (const parse of [
+        (description: string) =>
+          CreateTaskSchema.safeParse({ workspaceId: validUuid, title: 'Feature', description }),
+        (description: string) => UpdateTaskSchema.safeParse({ description }),
+      ]) {
+        assert.strictEqual(parse(atLimit).success, true);
+        const rejected = parse(`${atLimit}a`);
+        assert.strictEqual(rejected.success, false);
+        assert.deepStrictEqual(rejected.error?.issues[0]?.path, ['description']);
+      }
     });
 
     test('rejects task creation with startDate > dueDate', () => {

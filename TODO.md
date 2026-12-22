@@ -41,6 +41,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 ## Active work
 
+- [ ] **In progress** (Claude — 2026-12-22) — **TASK-DESCRIPTION-LIMIT: Deskripsi Feature/Subtask sampai 20.000 karakter di web, API, dan MCP, dengan penghitung di form dan pesan galat yang menyebut kolom serta batasnya.** G0–G3 disetujui Owner 2026-12-22. [Feature](docs/features/TASK-DESCRIPTION-LIMIT/README.md). Sisa: G5 (CI + review Owner), label `owner-approved`, merge, dan smoke Production. Policies: `CONTRACT-001`, `UI-001`, `UI-003`, `AI-020`.
+      Layer: PRD=Done, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-22) — **ROLE-REPORTS: Laporan Saya per peran (Developer, QA, PO) dengan ketepatan yang tidak menyalahkan orang yang menunggu.** G0–G3 disetujui Owner 2026-12-22 ([ADR-055](docs/adr/ADR-055-ROLE-REPORTS.md)). P1 selesai dibangun di `feat/role-reports` dan menunggu PR Tier 2 serta merge Owner; tanpa migrasi. Berikutnya: P2 Leader Hub memakai aturan yang sama, "Perlu tindakanmu", dan aturan menu Owner/Admin; P3 laporan Support menunggu angka SLA. Sisa P1: UAT dengan akun QA dan PO. [Feature](docs/features/ROLE-REPORTS/README.md). Policies: `FLOW-013`, `AUTH-011`, `AUTH-013`, `QA-004`, `DATA-005`, `CONTRACT-001`, `UI-001`, `TEST-001`, `SDLC-001`, `SDLC-002`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 

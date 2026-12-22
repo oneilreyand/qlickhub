@@ -212,6 +212,13 @@ export const TaskSchema: z.ZodType<Task> = TaskSchemaBase.extend({
 });
 
 /**
+ * Longest Feature / Subtask description, shared by the API, the MCP tools, and the web forms. The
+ * column is TEXT, so this is a product limit rather than a storage limit; it leaves room for a
+ * Mermaid diagram next to the written scope.
+ */
+export const TASK_DESCRIPTION_MAX_LENGTH = 20_000;
+
+/**
  * Input schema for creating a task.
  */
 export const CreateTaskSchema = z
@@ -222,7 +229,7 @@ export const CreateTaskSchema = z
     deliveryArea: DeliveryAreaSchema.nullable().optional(),
     effort: TaskEffortSchema.nullable().optional(),
     title: z.string().trim().min(1, 'Task title is required').max(200),
-    description: z.string().max(5000).optional(),
+    description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).optional(),
     status: TaskStatusSchema.optional().default('todo'),
     priority: TaskPrioritySchema.optional().default('medium'),
     assigneeId: z.string().uuid().nullable().optional(),
@@ -302,7 +309,7 @@ export const UpdateTaskFieldsSchema = z.object({
   deliveryArea: DeliveryAreaSchema.nullable().optional(),
   effort: TaskEffortSchema.nullable().optional(),
   title: z.string().trim().min(1, 'Task title is required').max(200).optional(),
-  description: z.string().max(5000).nullable().optional(),
+  description: z.string().max(TASK_DESCRIPTION_MAX_LENGTH).nullable().optional(),
   status: TaskStatusSchema.optional(),
   priority: TaskPrioritySchema.optional(),
   assigneeId: z.string().uuid().nullable().optional(),

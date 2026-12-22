@@ -9,6 +9,7 @@ import {
   type TaskPriority,
   type TaskEffort,
   SUBTASK_EFFORT_REQUIRED_MESSAGE,
+  TASK_DESCRIPTION_MAX_LENGTH,
   developerSupportsDeliveryArea,
 } from '@qlick/contracts';
 import { Modal } from '../molecules/Modal';
@@ -377,6 +378,7 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Konteks teknis, checklist, atau instruksi untuk pelaksana (mendukung Markdown)..."
             rows={3}
+            characterLimit={TASK_DESCRIPTION_MAX_LENGTH}
             className="text-xs"
           />
         </div>
@@ -576,6 +578,7 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
             size="sm"
             type="submit"
             isLoading={isSubmitting}
+            disabled={description.trim().length > TASK_DESCRIPTION_MAX_LENGTH}
             className="w-full sm:w-auto"
           >
             Buat Subtask
