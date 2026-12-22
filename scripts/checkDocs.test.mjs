@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 import {
@@ -11,8 +14,34 @@ import {
   validateFeatureNavigation,
   validateAdrIndex,
   validateDesignFolder,
+  validateLocalLinks,
   designImageMaxBytes,
 } from './checkDocs.mjs';
+
+test('validateLocalLinks checks the backlog, Quick Cards, and reports', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'qlickhub-doc-links-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const documents = {
+    'AGENTS.md': '[Backlog](TODO.md)',
+    'TODO.md': '[Missing plan](docs/plans/missing.md)',
+    'docs/plans/quick/example.md':
+      '[Existing report](../../reports/evidence.md#evidence)\n[Missing spec](apps/web/e2e/example.ts)',
+    'docs/reports/evidence.md': '# Evidence\n[Missing attachment](missing.png)',
+  };
+
+  for (const [file, content] of Object.entries(documents)) {
+    const target = path.join(root, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content);
+  }
+
+  const expected = [
+    'TODO.md has a broken local link: docs/plans/missing.md',
+    `${path.normalize('docs/plans/quick/example.md')} has a broken local link: apps/web/e2e/example.ts`,
+    `${path.normalize('docs/reports/evidence.md')} has a broken local link: missing.png`,
+  ];
+  assert.deepEqual(validateLocalLinks(root).sort(), expected.sort());
+});
 
 test('extractPolicyIds reads only registry table identifiers', () => {
   const markdown = `

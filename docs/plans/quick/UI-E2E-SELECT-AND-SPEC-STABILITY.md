@@ -10,7 +10,7 @@ Status yang diizinkan: Draft, Menunggu persetujuan, Disetujui, Selesai, Blocked.
 
 - Gejala:
   1. Pada `#task-status-filter` di Production pasca-PR #234 (`5c0941a0`), teks `<select>` masih sedikit menempel di bagian atas kotak `44px` karena hanya memakai `min-h-[44px]` tanpa padding vertikal eksplisit.
-  2. Pada CI `main` run `50089002832` (`aee159e5`), job `e2e` gagal `1/116` pada [browser-coverage-folders-reports.spec.ts:218](apps/web/e2e/specs/browser-coverage-folders-reports.spec.ts) (`H05 K07` `response.json: No resource with given identifier found`) karena `waitForResponse` dipasang sebelum `login(admin)` yang langsung memicu navigasi `/leader-hub` lalu tertimpa `page.goto('/leader-hub')`, serta `clearCookies()` di 4 spec dijalankan sebelum navigasi `about:blank`.
+  2. Pada CI `main` run `50089002832` (`aee159e5`), job `e2e` gagal `1/116` pada [browser-coverage-folders-reports.spec.ts:218](../../../apps/web/e2e/specs/browser-coverage-folders-reports.spec.ts) (`H05 K07` `response.json: No resource with given identifier found`) karena `waitForResponse` dipasang sebelum `login(admin)` yang langsung memicu navigasi `/leader-hub` lalu tertimpa `page.goto('/leader-hub')`, serta `clearCookies()` di 4 spec dijalankan sebelum navigasi `about:blank`.
   3. Hasil Read-Only UAT Production `FEAT-PO-CLICKUP-FLOW` (`2026-12-17`) belum dicatat ke `docs/reports/` dan `testing.md` / `release.md`.
 - Bukti: Observasi visual Production (`5c0941a0`) & log kegagalan GitHub Actions `50089002832`.
 - Penyebab: `<select>` tanpa `py-[13px]`, urutan `waitForResponse` vs `login()` redirect di E2E, serta belum dibuatnya laporan UAT.

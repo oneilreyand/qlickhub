@@ -30,3 +30,26 @@ Contract baru: `packages/contracts/src/workCalendar.ts`, `blocker.ts`; tambahan 
 Terdampak: model/migrasi, modul `workspaces`, `tasks`, `capacity`, `notifications`, `ai` (Apply);
 Web: Pengaturan Workspace, form Subtask, detail Subtask, profil. Tidak terdampak: alur status task,
 gate QA/rilis, perhitungan bentrok `FLOW-007` (diganti di LEADER-PIPELINE-HUB, bukan di sini).
+
+### Notifikasi
+
+| Endpoint                                          | Operasi                                                 | Definisi route                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `DELETE /v1/notifications/:id`                    | Hapus satu notifikasi pengguna aktif.                   | [notificationRoutes.ts](../../../apps/api/src/modules/notifications/notificationRoutes.ts#L66) |
+| `GET /v1/workspaces/:workspaceId/realtime-stream` | Buka stream SSE untuk diskusi dan notifikasi Workspace. | [realtimeRoutes.ts](../../../apps/api/src/modules/realtime/realtimeRoutes.ts#L12)              |
+| `PATCH /v1/notifications/:id/read`                | Tandai satu notifikasi sudah dibaca.                    | [notificationRoutes.ts](../../../apps/api/src/modules/notifications/notificationRoutes.ts#L59) |
+| `POST /v1/notifications/read-all`                 | Tandai semua notifikasi pengguna sudah dibaca.          | [notificationRoutes.ts](../../../apps/api/src/modules/notifications/notificationRoutes.ts#L38) |
+
+### Status dan penyelesaian task
+
+| Endpoint                                                  | Operasi                  | Definisi route                                                          |
+| --------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------- |
+| `PATCH /v1/workspaces/:workspaceId/tasks/:taskId/status`  | Ubah status task.        | [taskRoutes.ts](../../../apps/api/src/modules/tasks/taskRoutes.ts#L145) |
+| `POST /v1/workspaces/:workspaceId/tasks/:taskId/complete` | Catat penyelesaian task. | [taskRoutes.ts](../../../apps/api/src/modules/tasks/taskRoutes.ts#L153) |
+
+### Siklus hidup Workspace
+
+| Endpoint                                   | Operasi                             | Definisi route                                                                        |
+| ------------------------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------- |
+| `POST /v1/workspaces/:workspaceId/archive` | Arsipkan Workspace.                 | [workspaceRoutes.ts](../../../apps/api/src/modules/workspaces/workspaceRoutes.ts#L48) |
+| `POST /v1/workspaces/:workspaceId/restore` | Pulihkan Workspace yang diarsipkan. | [workspaceRoutes.ts](../../../apps/api/src/modules/workspaces/workspaceRoutes.ts#L49) |

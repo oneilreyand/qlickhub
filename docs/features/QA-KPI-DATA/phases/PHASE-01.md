@@ -1,6 +1,6 @@
 # QA-KPI-DATA — Tahap 4: Build Phase 01 — Risiko kritis, scope, severity
 
-**Status:** Kandidat teruji — PR menunggu `owner-approved` dan merge Owner
+**Status:** Masuk `main` lewat PR #217 (`f2a06baa`). [Pemeriksaan Production 2026-12-19](../../../reports/QLICKHUB_MCP_P13B_BRIEF_DOCS_TRACE_2026-12-19.md) mencatat migrasi `20261217000109` sudah diterapkan.
 **Breakdown:** [../breakdown.md](../breakdown.md)
 **AC phase ini:** AC-1.1–AC-1.2, AC-2.1–AC-2.3, AC-3.1, AC-7.1–AC-7.2
 **Applicable Policy IDs:** AI-009, AI-013, AI-014, QA-012, RELEASE-005, AI-021

@@ -7,7 +7,7 @@ Status yang diizinkan: Draft, Menunggu persetujuan, Disetujui, Selesai, Blocked.
 
 ## Problem
 
-Temuan E4 Production 2026-12-16 ([laporan](../../reports/PRODUCTION_SMOKE_E4_QA_DESK_RELEASE_DEADLOCK_2026-12-16.md)):
+Temuan yang dicatat dari E4 Production 2026-12-16. Laporan sumber belum ditemukan di repositori.
 
 1. QA-DESK-SIMPLIFY REQ-5 ("QA dapat … mengedit test case") tidak punya jalur di web: halaman kerja
    QA dan halaman run tanpa aksi ubah; `updateTestCase` di web hanya dipakai untuk aktivasi. API

@@ -81,3 +81,11 @@ aplikasi tidak menjalankan down migration otomatis.
 Requirement QRIS → Test Case aktif → Test Cycle kandidat sandbox → Test Run → transaksi sandbox
 persisten → Test Result/evidence → Bug/retest bila benar-benar ditemukan → laporan audit →
 keputusan PO.
+
+### Endpoint Sandbox QRIS
+
+| Endpoint                                                                                       | Operasi                                 | Definisi route                                                                          |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `GET /v1/workspaces/:workspaceId/qa-sandbox/qris/transactions/:transactionId`                  | Baca transaksi simulasi.                | [qrisSandboxRoutes.ts](../../apps/api/src/modules/qrisSandbox/qrisSandboxRoutes.ts#L18) |
+| `POST /v1/workspaces/:workspaceId/qa-sandbox/qris/transactions`                                | Buat transaksi simulasi.                | [qrisSandboxRoutes.ts](../../apps/api/src/modules/qrisSandbox/qrisSandboxRoutes.ts#L13) |
+| `POST /v1/workspaces/:workspaceId/qa-sandbox/qris/transactions/:transactionId/simulate-status` | Simulasikan perubahan status transaksi. | [qrisSandboxRoutes.ts](../../apps/api/src/modules/qrisSandbox/qrisSandboxRoutes.ts#L23) |

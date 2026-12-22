@@ -17,3 +17,13 @@ Phase 2 menambah nilai enum gate `unverified_bugs`.
 
 Terdampak: service release decision, panel persetujuan QA. Tidak terdampak: gate bukti QA, alur QA
 selesai, baseline.
+
+### Readiness dan histori rilis
+
+| Endpoint                                                                                                     | Operasi                                               | Definisi route                                                                                          |
+| ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `GET /v1/workspaces/:workspaceId/features/:featureTaskId/release-records`                                    | Baca histori QA Sign-off dan keputusan rilis Feature. | [releaseDecisionRoutes.ts](../../../apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts#L25) |
+| `GET /v1/workspaces/:workspaceId/release-readiness`                                                          | Baca readiness rilis Workspace.                       | [releaseDecisionRoutes.ts](../../../apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts#L19) |
+| `POST /v1/workspaces/:workspaceId/features/:featureTaskId/qa-sign-offs/:qaSignOffId/cancellation`            | Batalkan QA Sign-off Feature.                         | [releaseDecisionRoutes.ts](../../../apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts#L36) |
+| `POST /v1/workspaces/:workspaceId/features/:featureTaskId/release-decisions`                                 | Catat keputusan rilis Feature.                        | [releaseDecisionRoutes.ts](../../../apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts#L41) |
+| `POST /v1/workspaces/:workspaceId/features/:featureTaskId/release-decisions/:releaseDecisionId/cancellation` | Batalkan keputusan rilis Feature.                     | [releaseDecisionRoutes.ts](../../../apps/api/src/modules/releaseDecisions/releaseDecisionRoutes.ts#L46) |

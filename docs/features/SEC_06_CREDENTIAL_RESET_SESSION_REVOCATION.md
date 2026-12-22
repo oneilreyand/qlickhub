@@ -82,3 +82,19 @@ state change. Production remains unchanged until separately authorized.
 
 `SEC-06-R1..R5` → `SEC-06-CREDENTIAL-RESET-SESSION-REVOCATION` in `TODO.md` → shared contracts,
 auth routes/session manager, Workspace settings UI → PostgreSQL and frontend tests → SEC-06 report.
+
+### Autentikasi dan sesi
+
+| Endpoint                              | Operasi                                       | Definisi route                                                        |
+| ------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| `DELETE /v1/auth/sessions-other`      | Cabut sesi lain milik pengguna aktif.         | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L505) |
+| `DELETE /v1/auth/sessions/:sessionId` | Cabut satu sesi milik pengguna aktif.         | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L517) |
+| `GET /v1/auth/session`                | Baca sesi aktif dan profil pengguna.          | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L417) |
+| `GET /v1/auth/sessions`               | Daftar sesi aktif milik pengguna.             | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L499) |
+| `PATCH /v1/auth/profile`              | Perbarui profil pengguna aktif.               | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L271) |
+| `POST /v1/auth/forgot-password`       | Minta tautan reset kata sandi.                | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L110) |
+| `POST /v1/auth/login`                 | Autentikasi dan mulai sesi.                   | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L64)  |
+| `POST /v1/auth/logout`                | Akhiri sesi aktif.                            | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L531) |
+| `POST /v1/auth/onboarding/complete`   | Catat onboarding selesai.                     | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L428) |
+| `POST /v1/auth/onboarding/reset`      | Reset status onboarding pengguna aktif.       | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L452) |
+| `POST /v1/auth/refresh`               | Perbarui sesi menggunakan refresh credential. | [auth.routes.ts](../../apps/api/src/modules/auth/auth.routes.ts#L475) |

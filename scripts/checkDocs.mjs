@@ -418,18 +418,12 @@ function validateDesignFolders(errors) {
   }
 }
 
-function validateLocalLinks(errors) {
+export function validateLocalLinks(root = repositoryRoot) {
+  const errors = [];
   const filesToCheck = [
-    path.join(repositoryRoot, 'AGENTS.md'),
-    ...collectMarkdownFiles(path.join(repositoryRoot, 'docs')).filter((file) => {
-      const relativeFile = path.relative(repositoryRoot, file);
-      return (
-        /^docs\/[0-5]_/.test(relativeFile) ||
-        relativeFile === 'docs/POLICY_REGISTRY.md' ||
-        relativeFile === 'docs/DEPLOYMENT_AND_ENVIRONMENTS.md' ||
-        relativeFile.startsWith('docs/features/')
-      );
-    }),
+    path.join(root, 'AGENTS.md'),
+    path.join(root, 'TODO.md'),
+    ...collectMarkdownFiles(path.join(root, 'docs')),
   ];
 
   for (const sourceFile of filesToCheck) {
@@ -437,12 +431,11 @@ function validateLocalLinks(errors) {
     for (const rawTarget of extractMarkdownLinks(content)) {
       const target = resolveLocalLink(sourceFile, rawTarget);
       if (target && !fs.existsSync(target)) {
-        errors.push(
-          `${path.relative(repositoryRoot, sourceFile)} has a broken local link: ${rawTarget}`,
-        );
+        errors.push(`${path.relative(root, sourceFile)} has a broken local link: ${rawTarget}`);
       }
     }
   }
+  return errors;
 }
 
 export function runDocumentationChecks() {
@@ -455,7 +448,7 @@ export function runDocumentationChecks() {
   validateFeatureNavigationDocuments(errors);
   validateAdrDocuments(errors);
   validateDesignFolders(errors);
-  validateLocalLinks(errors);
+  errors.push(...validateLocalLinks());
   return errors;
 }
 
