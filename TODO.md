@@ -46,6 +46,9 @@ Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINI
 - [ ] **In progress** (Claude — 2026-12-23) — **SINGLE-TEST-CASE-SOURCE: Test Case hanya bersumber dari Test Case QA; jalur tulis lama di API dan MCP dihapus, dan sisa datanya menjadi draf QA.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/SINGLE-TEST-CASE-SOURCE/README.md). P1 di Production sejak 2026-12-23 (#283). P2 (draf bisa memilih AC, aktivasi wajib punya AC; [ADR-057](docs/adr/ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md)) di Production sejak 2026-12-23 (#285, #286). Sisa: uji TC-0009 di Production; impor hanya untuk QA dan notifikasi QA (REMAINING-WORK 1.1, 1.3). Policies: `QA-001`, `QA-002`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 
+- [ ] **Todo** (Claude — 2026-12-24) — **BUG-VERIFY-WITH-EVIDENCE: QA bisa memverifikasi bug yang tidak berasal dari hasil uji (temuan Developer, production, tiket) dengan bukti tersegel, sehingga rilis dan tiket tidak tertahan.** Rencana dan [ADR-059](docs/adr/ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md) menunggu merge Owner (G0–G3). P1 server dan migrasi, P2 halaman bug dan antrean QA, P3 MCP. [Feature](docs/features/BUG-VERIFY-WITH-EVIDENCE/README.md). Policies: `QA-003`, `QA-007`, `QA-008`, `QA-011`, `QA-012`, `AUTH-009`, `DATA-007`, `SDLC-001`, `SDLC-002`.
+      Layer: PRD=In progress, BE=Todo, FE=Todo.
+
 - [ ] **In progress** (Claude — 2026-12-22) — **TASK-DESCRIPTION-LIMIT: Deskripsi Feature/Subtask sampai 20.000 karakter di web, API, dan MCP, dengan penghitung di form dan pesan galat yang menyebut kolom serta batasnya.** G0–G3 disetujui Owner 2026-12-22. [Feature](docs/features/TASK-DESCRIPTION-LIMIT/README.md). Di `main` sejak 2026-12-22 (#277). Sisa: smoke Production dan G5/G6. Policies: `CONTRACT-001`, `UI-001`, `UI-003`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 
