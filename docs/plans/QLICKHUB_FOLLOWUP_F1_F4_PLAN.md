@@ -1,6 +1,6 @@
 # Rencana Lanjutan — Jadwal Subtask, Referensi & Media, Perubahan Brief, Alur Rilis (F1–F4)
 
-**Status:** Proposal — F1 siap dikerjakan; F2–F4 menunggu keputusan Owner K1–K7
+**Status:** F1 dan F2 di `main`. F3 dan F4 diputuskan dan dijadwalkan di [REMAINING-WORK](REMAINING_WORK_PHASES_PLAN.md) fase 2 dan 6; F4 dikerjakan per Rilis, bukan per Feature
 **Tanggal:** 2026-11-07
 **Owner:** reyand (Owner)
 **Pelaksana:** Codex
@@ -157,15 +157,15 @@ F4 butuh ADR baru dan dipecah tiga fase: (a) jenis siklus dan environment, (b) c
 
 ## Keputusan Owner
 
-| ID  | Untuk | Pertanyaan                                                                | Rekomendasi                                           | Keputusan                                                |
-| --- | ----- | ------------------------------------------------------------------------- | ----------------------------------------------------- | -------------------------------------------------------- |
-| K1  | F1    | Tanggal Feature dipersempit: tolak saja, atau tawarkan menggeser subtask? | Tolak dulu; tawaran geser menyusul                    | Tolak; Owner ok, 2026-11-07 (G0–G3 F1)                   |
-| K2  | F2    | Siapa boleh menambah tautan dan gambar?                                   | Owner/Admin/PO                                        | Owner/Admin/PO; instruksi Owner 2026-11-09 (draft G0–G3) |
-| K3  | F3    | Persetujuan ulang Brief: PO yang sama, atau harus Owner/Admin?            | PO yang sama                                          | Belum                                                    |
-| K4  | F3    | Feature yang sudah dirilis: Brief dikunci, tambahan jadi Feature baru?    | Ya                                                    | Belum                                                    |
-| K5  | F4    | UAT staging dijalankan siapa?                                             | QA untuk regresi, PO untuk penerimaan bisnis          | Belum                                                    |
-| K6  | F4    | Catat deploy oleh siapa?                                                  | Developer atau Owner/Admin; webhook pipeline menyusul | Belum                                                    |
-| K7  | F4    | Tahap UAT, deploy, smoke wajib atau per Workspace?                        | Per Workspace, default aktif                          | Belum                                                    |
+| ID  | Untuk | Pertanyaan                                                                | Rekomendasi                                           | Keputusan                                                                                       |
+| --- | ----- | ------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| K1  | F1    | Tanggal Feature dipersempit: tolak saja, atau tawarkan menggeser subtask? | Tolak dulu; tawaran geser menyusul                    | Tolak; Owner ok, 2026-11-07 (G0–G3 F1)                                                          |
+| K2  | F2    | Siapa boleh menambah tautan dan gambar?                                   | Owner/Admin/PO                                        | Owner/Admin/PO; instruksi Owner 2026-11-09 (draft G0–G3)                                        |
+| K3  | F3    | Persetujuan ulang Brief: PO yang sama, atau harus Owner/Admin?            | PO yang sama                                          | PO yang sama; Owner ok, 2026-12-23                                                              |
+| K4  | F3    | Feature yang sudah dirilis: Brief dikunci, tambahan jadi Feature baru?    | Ya                                                    | Ya; Owner ok, 2026-12-23                                                                        |
+| K5  | F4    | UAT staging dijalankan siapa?                                             | QA untuk regresi, PO untuk penerimaan bisnis          | Sesuai rekomendasi; Owner, 2026-12-19 (DELIVERY-FLOW K10)                                       |
+| K6  | F4    | Catat deploy oleh siapa?                                                  | Developer atau Owner/Admin; webhook pipeline menyusul | Sesuai rekomendasi; Owner, 2026-12-19 (DELIVERY-FLOW K11)                                       |
+| K7  | F4    | Tahap UAT, deploy, smoke wajib atau per Workspace?                        | Per Workspace, default aktif                          | Per Workspace, default aktif; Owner, 2026-12-19 (DELIVERY-FLOW K12). Dikonfirmasi ulang di RW-1 |
 
 Pelaksana tidak memulai F2–F4 sebelum keputusan yang relevan terisi di tabel ini oleh Owner.
 

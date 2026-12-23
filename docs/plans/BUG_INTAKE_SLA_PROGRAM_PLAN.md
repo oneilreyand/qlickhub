@@ -133,7 +133,7 @@ status "Menunggu info user".
 | D5  | Feature penampung "Perbaikan production" per workspace | Ya, dibuat otomatis saat tiket pertama dijadikan bug tanpa Feature cocok                                                                                    |
 | D6  | Definisi "selesai" untuk SLA                           | Perbaikan terverifikasi di production, atau tiket ditutup dengan alasan                                                                                     |
 | D7  | Data pelapor yang disimpan                             | Nama + kanal + ID pelanggan; kontak hanya terlihat oleh support/QA/Owner/Admin (U3)                                                                         |
-| D8  | Angka SLA                                              | Mengikuti aturan Owner (U1)                                                                                                                                 |
+| D8  | Angka SLA                                              | Diatur di Pengaturan Workspace; nilai awal di REMAINING-WORK §6 (Owner, 2026-12-23)                                                                         |
 
 Perubahan policy yang perlu ADR sebelum implementasi (`DOC-002`): role `support` dan batas akses data
 pelapor; Developer membuat bug + status `needs_triage`; model tiket + SLA; token integrasi. Akses baca
@@ -166,7 +166,9 @@ tiket dan bug wajib mengikuti `AUTH-013` (ADR-043).
 
 **Keputusan Owner 2026-12-01:** G0 dan G1 disetujui; D1–D7 memakai rekomendasi §6; D8 (angka SLA) menunggu U1. U1–U3 masih ditunggu dari Owner. Fakta §1 dicek ulang terhadap `main` saat Tahap 2 dimulai.
 
-1. Owner mengirim angka SLA yang berlaku (U1) dan nama sistem asal integrasi (U2).
+**Keputusan Owner 2026-12-23:** SLA diatur per Workspace di setting, jadi U1 tidak lagi menahan TICKET-SLA. Aturan tetap dan nilai awal ada di [REMAINING-WORK §6](REMAINING_WORK_PHASES_PLAN.md).
+
+1. Owner mengirim nama sistem asal integrasi (U2).
 2. Owner memutuskan D1–D8 (boleh "pakai semua rekomendasi").
 3. Setelah G0/G1: buat folder Feature, ADR, lalu PRD BUG-SOURCES dan USER-TICKETS lebih dulu.
 
