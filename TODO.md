@@ -41,6 +41,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 ## Active work
 
+- [ ] **In progress** (Claude — 2026-12-23) — **SESSION-CHECK-RESILIENCE: gangguan jaringan atau server tidak lagi mengeluarkan pengguna, dan sesi yang berakhir menyebut alasannya.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/SESSION-CHECK-RESILIENCE/README.md). Sisa: label `owner-approved`, merge, dan smoke Production. Policies: `AUTH-001`, `AUTH-005`, `AI-020`.
+      Layer: PRD=Done, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-23) — **SINGLE-TEST-CASE-SOURCE: Test Case hanya bersumber dari Test Case QA; jalur tulis lama di API dan MCP dihapus, dan sisa datanya menjadi draf QA.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/SINGLE-TEST-CASE-SOURCE/README.md). Sisa: migrasi 112 di Production oleh Owner sebelum merge, label `owner-approved`, merge, dan smoke Production. Policies: `QA-001`, `QA-002`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 

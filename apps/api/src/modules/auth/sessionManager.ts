@@ -12,6 +12,9 @@ import { iso } from '../../utils/dateUtils.js';
 
 export const MAX_CONCURRENT_SESSIONS = 5;
 
+/** How long a session or its cookie is used before a request extends it (sliding session). */
+export const SESSION_RENEW_AFTER_MS = Math.min(5, env.JWT_ACCESS_TTL_MINUTES / 2) * 60 * 1000;
+
 export const sessionManager = {
   /**
    * Create a new session for a user.

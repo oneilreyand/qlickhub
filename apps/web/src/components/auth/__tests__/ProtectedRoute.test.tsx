@@ -1,8 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ProtectedRoute } from '../ProtectedRoute';
 import authReducer from '../../../store/authSlice';
 import { authService, User } from '../../../lib/api/authService';
@@ -60,8 +60,10 @@ describe('ProtectedRoute Security Guard', () => {
     window.localStorage.setItem('user_email', 'fake.admin@company.com');
     window.localStorage.setItem('user_id', 'fake-uuid-0000');
 
-    // Backend session check fails (e.g. 401 unauthenticated)
-    (authService.getSession as any).mockRejectedValueOnce(new Error('Session invalid'));
+    // The API refuses the session. Trouble reaching the API is a separate case below.
+    vi.mocked(authService.getSession).mockRejectedValueOnce(
+      Object.assign(new Error('Session invalid'), { status: 401, code: 'UNAUTHORIZED' }),
+    );
 
     const store = createTestStore();
     render(
@@ -135,5 +137,66 @@ describe('ProtectedRoute Security Guard', () => {
     expect(window.localStorage.getItem('user_name')).toBeNull();
     expect(window.localStorage.getItem('user_role')).toBeNull();
     expect(window.localStorage.getItem('user_onboarding_completed_at')).toBeNull();
+  });
+
+  describe('session check (SESSION-CHECK-RESILIENCE)', () => {
+    const LoginAt = () => {
+      const { search, state } = useLocation();
+      return <div>{`login${search} from ${(state as { from: Location }).from.pathname}`}</div>;
+    };
+    const renderWork = () => {
+      const store = createTestStore();
+      render(
+        <Provider store={store}>
+          <MemoryRouter initialEntries={['/work']}>
+            <Routes>
+              <Route
+                path="/work"
+                element={
+                  <ProtectedRoute>
+                    <div>Confidential Protected Workhub</div>
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/login" element={<LoginAt />} />
+            </Routes>
+          </MemoryRouter>
+        </Provider>,
+      );
+    };
+    const user = { id: 'u1', email: 'a@b.test', name: 'A', role: 'dev' } as User;
+
+    it.each([
+      ['the network fails', new TypeError('Failed to fetch'), /Sambungan ke server terganggu/],
+      [
+        'the server has trouble',
+        Object.assign(new Error('Terjadi gangguan pada layanan.'), { status: 500 }),
+        /Terjadi gangguan pada layanan/,
+      ],
+    ])('stays on the page with a retry when %s', async (_case, failure, text) => {
+      vi.mocked(authService.getSession).mockRejectedValueOnce(failure);
+      renderWork();
+      expect(await screen.findByText('Sesi belum bisa diperiksa')).toBeInTheDocument();
+      expect(screen.getByText(text)).toBeInTheDocument();
+      // Protected content stays hidden: the session was never confirmed.
+      expect(screen.queryByText('Confidential Protected Workhub')).not.toBeInTheDocument();
+      expect(screen.queryByText(/^login/)).not.toBeInTheDocument();
+
+      vi.mocked(authService.getSession).mockResolvedValueOnce(user);
+      fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi' }));
+      expect(await screen.findByText('Confidential Protected Workhub')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['SESSION_EXPIRED', 'login?reason=session_expired from /work'],
+      ['SESSION_OVERRIDDEN', 'login?reason=session_overridden from /work'],
+      ['UNAUTHORIZED', 'login from /work'],
+    ])('sends %s to the login page with the matching reason', async (code, expected) => {
+      vi.mocked(authService.getSession).mockRejectedValueOnce(
+        Object.assign(new Error('401'), { status: 401, code }),
+      );
+      renderWork();
+      expect(await screen.findByText(expected)).toBeInTheDocument();
+    });
   });
 });

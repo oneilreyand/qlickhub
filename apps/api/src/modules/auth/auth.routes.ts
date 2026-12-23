@@ -3,7 +3,7 @@ import { Op } from 'sequelize';
 import bcrypt from 'bcryptjs';
 import { ZodError } from 'zod';
 import { accessTokenCookieName, signToken } from './jwt.js';
-import { sessionManager } from './sessionManager.js';
+import { SESSION_RENEW_AFTER_MS, sessionManager } from './sessionManager.js';
 import {
   LoginRequestSchema,
   ForgotPasswordRequestSchema,
@@ -34,6 +34,11 @@ const accessCookieOptions: CookieOptions = {
   secure: env.NODE_ENV === 'production',
   sameSite: env.COOKIE_SAME_SITE,
   path: '/',
+};
+
+const setAccessCookie = (res: Response, user: UserModel, sessionId: string) => {
+  const token = signToken({ userId: user.id, email: user.email, role: user.role, sessionId });
+  res.cookie(accessTokenCookieName, token, accessCookieOptions);
 };
 
 const sendCredentialRouteError = (res: Response, error: unknown) => {
@@ -90,14 +95,7 @@ authRouter.post('/login', loginRateLimiter, async (req: Request, res: Response) 
     const ipAddress = req.ip;
     const sessionId = await sessionManager.createSession(dbUser.id, userAgent, ipAddress);
 
-    const token = signToken({
-      userId: dbUser.id,
-      email: dbUser.email,
-      role: dbUser.role,
-      sessionId,
-    });
-
-    res.cookie(accessTokenCookieName, token, accessCookieOptions);
+    setAccessCookie(res, dbUser, sessionId);
     return res.status(200).json({ data: { user: toAuthenticatedUser(dbUser) } });
   } catch {
     return res.status(400).json({
@@ -421,6 +419,18 @@ authRouter.get('/session', authenticate, async (req: AuthenticatedRequest, res: 
       .status(401)
       .json({ error: { code: 'UNAUTHORIZED', message: 'Your session is no longer valid.' } });
   }
+
+  // Opening a page is activity too. Without this, someone who keeps reloading is signed out when
+  // the first cookie ends, because the web only renews it after ten minutes on one page.
+  const issuedAtMs = (req.user!.iat ?? 0) * 1000;
+  if (!req.headers.authorization && Date.now() - issuedAtMs > SESSION_RENEW_AFTER_MS) {
+    try {
+      await sessionManager.touchSession(req.user!.sessionId!, user.id);
+      setAccessCookie(res, user, req.user!.sessionId!);
+    } catch {
+      // The current cookie still works; the next page opening tries again.
+    }
+  }
   return res.status(200).json({ data: { user: toAuthenticatedUser(user) } });
 });
 
@@ -479,14 +489,7 @@ authRouter.post('/refresh', authenticate, async (req: AuthenticatedRequest, res:
   }
 
   const newExpiresAt = await sessionManager.touchSession(req.user!.sessionId!, req.user!.userId);
-  const token = signToken({
-    userId: user.id,
-    email: user.email,
-    role: user.role,
-    sessionId: req.user!.sessionId,
-  });
-
-  res.cookie(accessTokenCookieName, token, accessCookieOptions);
+  setAccessCookie(res, user, req.user!.sessionId!);
   return res.status(200).json({
     data: {
       user: toAuthenticatedUser(user),

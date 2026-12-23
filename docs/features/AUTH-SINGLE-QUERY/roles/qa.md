@@ -8,4 +8,4 @@ Sesi aktif, revoked, kedaluwarsa, user terhapus, dan token dengan role lama.
 
 ## Actions and handoff
 
-Pastikan seluruh skenario tetap mengembalikan `401` sesuai kode error kanonis (`SESSION_OVERRIDDEN` / `UNAUTHORIZED`) dan tidak ada kolom kredensial yang bocor.
+Pastikan seluruh skenario tetap mengembalikan `401` sesuai kode error kanonis (`SESSION_OVERRIDDEN` / `SESSION_EXPIRED` / `UNAUTHORIZED`) dan tidak ada kolom kredensial yang bocor.
