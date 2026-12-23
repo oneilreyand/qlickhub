@@ -26,5 +26,8 @@ untuk semua role dari agent pilihan, rilis bertahap v1–v3; perluasan semua rol
 provider, host, ADR/SSoT Apply dan write agent, serta breakdown implementasi masih menunggu keputusan.
 [Rencana spike OAuth dan hosting](QLICKHUB_MCP_OAUTH_HOSTING_SPIKE_PLAN.md) menunggu persetujuan Owner.
 
+Aktif: [Semua kerjaan yang belum beres, per fase](REMAINING_WORK_PHASES_PLAN.md) — urutan kerja dan
+keputusan yang masih terbuka (2026-12-23).
+
 Aktif: [Rencana lanjutan F1–F4](QLICKHUB_FOLLOWUP_F1_F4_PLAN.md) — jadwal subtask, referensi & media,
 perubahan Brief, dan alur rilis (2026-11-07).
