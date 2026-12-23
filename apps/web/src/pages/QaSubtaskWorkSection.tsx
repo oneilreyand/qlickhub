@@ -65,6 +65,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
   const activeWorkspaceId = useAppSelector((state) => state.workspace.activeWorkspaceId);
 
   const [executions, setExecutions] = useState<TaskTestCaseExecution[]>([]);
+  const [hasLoadedCases, setHasLoadedCases] = useState(false);
   const [cycles, setCycles] = useState<QaTestCycle[]>([]);
   const [acCodesByCase, setAcCodesByCase] = useState<Record<string, string[]>>({});
   const [handoff, setHandoff] = useState<QaHandoff | null>(null);
@@ -278,6 +279,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         ]);
         if (!isCurrent) return;
         setExecutions(workspace.executions);
+        setHasLoadedCases(true);
         setCycles(cycleList);
 
         // Without the trace the AC codes are unknown, which is not the same as "no AC".
@@ -448,6 +450,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         trace={trace}
         executions={executions}
         acCodesByCase={acCodesByCase}
+        testCasesState={hasLoadedCases ? 'ready' : loadError ? 'error' : 'loading'}
         cycle={activeCycle}
         cycleCount={cycles.length}
         assigneeName={subtaskView.assigneeId ? memberName(subtaskView.assigneeId) : undefined}

@@ -11,6 +11,7 @@ import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { Checkbox } from '../../atoms/Checkbox';
 import { ProgressBar } from '../../atoms/ProgressBar';
+import { Skeleton } from '../../atoms/Skeleton';
 import {
   ClickUpPropertiesGrid,
   type ClickUpPropertyItem,
@@ -65,9 +66,10 @@ export interface QaSubtaskWorkViewProps {
   parentTask: Task | null;
   trace: ParentTaskDeliveryTrace | null;
   executions: TaskTestCaseExecution[];
-  /** Kode AC (mis. "AC-1.1") per id Test Case, dari versi aktif. */
   /** Kode AC tiap Test Case. Tidak ada kuncinya = belum termuat; daftar kosong = belum ada AC. */
   acCodesByCase: Record<string, string[]>;
+  /** `loading`/`error`: daftar belum diketahui, jadi jangan tertulis "Belum ada Test Case". */
+  testCasesState?: 'loading' | 'error' | 'ready';
   cycle: QaTestCycle | null;
   cycleCount: number;
   assigneeName?: string;
@@ -144,6 +146,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   trace,
   executions,
   acCodesByCase,
+  testCasesState = 'ready',
   cycle,
   cycleCount,
   assigneeName,
@@ -463,7 +466,18 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
               </Button>
             </div>
           )}
-          {groups.map((group) => {
+          {testCasesState === 'loading' && (
+            <div
+              role="status"
+              aria-label="Memuat Test Case"
+              className={`${cardClass} space-y-3 p-5`}
+            >
+              <Skeleton className="h-5 w-48 rounded-lg" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          )}
+          {(testCasesState === 'ready' ? groups : []).map((group) => {
             const tested = group.items.filter((item) => item.execution.latestRun?.result).length;
             return (
               <section

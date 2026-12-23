@@ -662,6 +662,24 @@ export async function updateTestCase(
       Boolean(qaActivationSubtask),
     );
 
+    // ADR-057: once a revision is active its AC mapping is frozen, so an unmapped Test Case could
+    // never count as coverage. Applies to every role that may activate.
+    if (input.status === 'active' && previousStatus !== 'active') {
+      const mappedCriteria = await TestCaseVersionAcceptanceCriterionModel.count({
+        where: {
+          workspaceId: input.workspaceId,
+          testCaseVersionId: latestVersion.id,
+          mappingStatus: 'mapped',
+        },
+        transaction,
+      });
+      if (mappedCriteria === 0) {
+        throw new Error(
+          'UNPROCESSABLE_ENTITY: Pilih minimal satu Acceptance Criterion yang diuji sebelum mengaktifkan Test Case.',
+        );
+      }
+    }
+
     await testCase.update(updates, { transaction });
 
     let activityAction:

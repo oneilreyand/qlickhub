@@ -7,16 +7,16 @@
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                               |
-| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner, 2026-12-23 (chat) | Audit akses Test Case                 |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner, 2026-12-23 (chat) | Opsi A; ADR: — (policy tidak berubah) |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner, 2026-12-23 (chat) |                                       |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui            | G3              | Owner, 2026-12-23 (chat) | Jalur: Standar (WRA 8/16)             |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui            | bagian G2       | Owner, 2026-12-23 (chat) |                                       |
-| 4 Build           | [phases/](phases/)                                                                     | Selesai              | dalam window G3 | Owner, 2026-12-23 (chat) | P1 kandidat teruji                    |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Menunggu persetujuan | G5              | —                        | Verifier: CI + review Owner pada PR   |
-| 6 Release & Close | [release.md](release.md)                                                               | Draft                | G6              | —                        | Tier 2; migrasi 112 sebelum merge     |
+| Tahap             | Dokumen                                                                                | Status               | Gerbang         | Disetujui oleh / tanggal | Catatan                             |
+| ----------------- | -------------------------------------------------------------------------------------- | -------------------- | --------------- | ------------------------ | ----------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui            | G0              | Owner, 2026-12-23 (chat) | Audit akses Test Case               |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui            | G1              | Owner, 2026-12-23 (chat) | Opsi A; ADR P2 di solution.md       |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui            | G2              | Owner, 2026-12-23 (chat) |                                     |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui            | G3              | Owner, 2026-12-23 (chat) | Jalur: Standar (WRA 8/16)           |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui            | bagian G2       | Owner, 2026-12-23 (chat) |                                     |
+| 4 Build           | [phases/](phases/)                                                                     | Selesai              | dalam window G3 | Owner, 2026-12-23 (chat) | P1 rilis; P2 kandidat teruji        |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Menunggu persetujuan | G5              | —                        | Verifier: CI + review Owner pada PR |
+| 6 Release & Close | [release.md](release.md)                                                               | Draft                | G6              | —                        | Tier 2; migrasi 112 sebelum merge   |
 
 Status tahap: `Belum mulai`, `Draft`, `Menunggu persetujuan`, `Disetujui`, `Blocked`, `Selesai`.
 (Ini terpisah dari **Status** kartu di atas, yang tetap `Draft` / `Active` / `Superseded` / `Archived`.)

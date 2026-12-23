@@ -15,6 +15,11 @@
 `testCaseLinkBasis` tetap bernilai `legacy_requirement` supaya kontrak tidak berubah; artinya tautan
 dihitung per Requirement, bukan per Acceptance Criterion.
 
+## Phase 2
+
+`PATCH /v1/workspaces/:workspaceId/test-cases/:testCaseId` dengan `status: active` menjawab 422 bila revisi
+terbaru belum memetakan AC. Bentuk permintaan dan respons tidak berubah.
+
 ## Migrasi
 
 `20261223000112-move-late-requirement-test-cases-to-drafts` memindahkan setiap baris yang belum

@@ -8,4 +8,5 @@
 - Sampai deploy selesai, jangan memakai tool lama; baris yang masuk setelah migrasi tidak ikut dipindahkan.
 - Verifikasi setelah rilis: 16 draf untuk REQ-042, REQ-043, REQ-044 terlihat QA beserta Given/When/Then; `get_workspace_traceability` menghitung Test Case QA; klien MCP disambungkan ulang.
 - Rollback: revert commit; data tidak perlu diubah.
-- Belum dirilis.
+- **Phase 1:** merge 2026-12-23 17:00 WIB (#283, `0acb9faa`); migrasi 112 terpasang (96 migrasi). Dibaca di Production: 16 draf (TC-0003 sampai TC-0018) tampil di Subtask QA, dan traceability menghitung Test Case QA saja.
+- **Phase 2:** belum dirilis; tanpa migrasi. Setelah rilis, ulangi uji TC-0009 dengan akun QA: pilih AC, lengkapi, aktifkan.

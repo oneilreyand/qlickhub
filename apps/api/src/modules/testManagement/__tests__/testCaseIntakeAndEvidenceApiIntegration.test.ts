@@ -22,6 +22,7 @@ import {
   UserModel,
   WorkspaceMemberModel,
   WorkspaceModel,
+  AcceptanceCriterionModel,
 } from '../../../db/models/index.js';
 import { accessTokenCookieName, signToken } from '../../auth/jwt.js';
 import { sessionManager } from '../../auth/sessionManager.js';
@@ -75,6 +76,36 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
     const token = signToken({ userId: user.id, email: user.email, role: user.role, sessionId });
     return `${accessTokenCookieName}=${token}`;
   }
+
+  /** ADR-057: a Test Case needs at least one mapped Acceptance Criterion before it can be active. */
+  const mapCriterion = async (testCaseId: string, requirementId: string) => {
+    const sequence = (await AcceptanceCriterionModel.count({ where: { requirementId } })) + 1;
+    const criterion = await AcceptanceCriterionModel.create({
+      workspaceId: workspaceA.id,
+      requirementId,
+      sequence,
+      code: `AC-${sequence}`,
+      text: `Given fixture ${sequence} When it runs Then it passes`,
+      status: 'active',
+      createdBy: po.id,
+    } as never);
+    const version = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspaceA.id, testCaseId },
+      order: [['revision', 'DESC']],
+    });
+    assert.ok(version);
+    const res = await fetch(
+      `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${testCaseId}/versions/${version.id}/acceptance-criteria`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
+        body: JSON.stringify({
+          mappings: [{ acceptanceCriterionId: criterion.id, mappingStatus: 'mapped' }],
+        }),
+      },
+    );
+    assert.strictEqual(res.status, 200, await res.text());
+  };
 
   before(async () => {
     await sequelize.authenticate();
@@ -336,6 +367,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
     });
 
     test('PO progresses its draft through review before publishing it', async () => {
+      await mapCriterion(createdCaseId, requirementA1.id);
       const reviewRes = await fetch(
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${createdCaseId}`,
         {
@@ -366,6 +398,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         },
       );
       assert.strictEqual(editRes.status, 200);
+      await mapCriterion(qaDraftCaseId, requirementA1.id);
       const res = await fetch(
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${qaDraftCaseId}`,
         {
@@ -394,6 +427,29 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       assert.strictEqual(createRes.status, 201);
       const created = (await createRes.json()) as any;
 
+      const unmappedRes = await fetch(
+        `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${created.testCase.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
+          body: JSON.stringify({ status: 'active' }),
+        },
+      );
+      assert.strictEqual(unmappedRes.status, 422);
+      assert.match(await unmappedRes.text(), /minimal satu Acceptance Criterion/);
+      const unmappedCase = await TestCaseModel.findByPk(created.testCase.id);
+      assert.strictEqual(unmappedCase?.status, 'draft');
+      const poUnmappedRes = await fetch(
+        `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${created.testCase.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          body: JSON.stringify({ status: 'active' }),
+        },
+      );
+      assert.strictEqual(poUnmappedRes.status, 422);
+
+      await mapCriterion(created.testCase.id, requirementA1.id);
       const activateRes = await fetch(
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${created.testCase.id}`,
         {
@@ -1609,6 +1665,18 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         });
         assert.strictEqual(versionBefore, null);
 
+        // Saving the definition heals the missing revision, so the AC can be mapped (ADR-057).
+        const healRes = await fetch(
+          `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${unversionedDraftCase.id}`,
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
+            body: JSON.stringify({ requirementIds: [req.id] }),
+          },
+        );
+        assert.strictEqual(healRes.status, 200, await healRes.text());
+        await mapCriterion(unversionedDraftCase.id, req.id);
+
         const res = await fetch(
           `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${unversionedDraftCase.id}`,
           {
@@ -1630,13 +1698,13 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         const getBody = (await getRes.json()) as any;
         assert.strictEqual(getBody.testCase.status, 'active');
 
-        // Verify the legacy snapshot was backfilled, then activation sealed a new active revision.
+        // Legacy snapshot backfilled (1), definition saved (2), activation sealed a new revision (3).
         const versionAfter = await TestCaseVersionModel.findOne({
           where: { workspaceId: workspaceA.id, testCaseId: unversionedDraftCase.id },
           order: [['revision', 'DESC']],
         });
         assert.ok(versionAfter);
-        assert.strictEqual(versionAfter.revision, 2);
+        assert.strictEqual(versionAfter.revision, 3);
         assert.strictEqual(versionAfter.lifecycleStatus, 'active');
         assert.strictEqual(versionAfter.origin, 'native_revision');
         assert.ok(versionAfter.supersedesVersionId);

@@ -231,6 +231,12 @@ describe('QaSubtaskWorkView (desain 08)', () => {
     expect(screen.getByText('Belum aktif. AC yang diuji belum dipilih.')).toBeInTheDocument();
   });
 
+  it('does not say the list is empty while Test Cases are loading', () => {
+    setup({ executions: [], testCasesState: 'loading' });
+    expect(screen.getByRole('status', { name: 'Memuat Test Case' })).toBeInTheDocument();
+    expect(screen.queryByText(/Belum ada Test Case/)).not.toBeInTheDocument();
+  });
+
   it('does not offer Aktifkan to viewers who may not activate', () => {
     setup({
       executions: [execution('tc-3', 'Draf', '2026-10-01T03:00:00Z', null, 'draft')],

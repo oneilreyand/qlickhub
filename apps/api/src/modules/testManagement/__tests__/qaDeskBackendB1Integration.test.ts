@@ -1035,6 +1035,24 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     });
     assert.strictEqual(createRes.status, 201);
     const tcId = ((await createRes.json()) as { testCase: { id: string } }).testCase.id;
+    // ADR-057: activation needs a mapped Acceptance Criterion.
+    const criterion = await AcceptanceCriterionModel.create({
+      workspaceId: workspace.id,
+      requirementId: req.id,
+      sequence: 1,
+      text: 'The author scenario passes.',
+      createdBy: po.id,
+    });
+    const draftVersion = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspace.id, testCaseId: tcId },
+    });
+    await TestCaseVersionAcceptanceCriterionModel.create({
+      workspaceId: workspace.id,
+      testCaseVersionId: draftVersion!.id,
+      acceptanceCriterionId: criterion.id,
+      mappingStatus: 'mapped',
+      mappedBy: qa2.id,
+    });
     const activateRes = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases/${tcId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: poCookie },
