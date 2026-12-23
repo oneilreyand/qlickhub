@@ -1,7 +1,9 @@
 import {
   type BugEnvironment,
+  LEADER_LOAD_SAFE_LIMIT,
   LEADER_PIPELINE_STAGE_LABELS,
   LEADER_TEAM_AREA_LABEL,
+  leaderLoadRole,
   type LeaderTeamReport,
 } from '@qlick/contracts';
 
@@ -25,7 +27,6 @@ export const TEAM_REPORT_SECTION_TITLES: Record<keyof TeamReportSections, string
 
 export const EMPTY_SECTION_LINE = 'Tidak ada catatan dari data periode ini.';
 const ON_TIME_GOOD_PERCENT = 80;
-const HIGH_LOAD_PERCENT = 90;
 const MAX_BUG_LINES = 5;
 /** Waiting this many working days for review is worth a line of its own. */
 const REVIEW_WAIT_DAYS = 2;
@@ -125,22 +126,22 @@ export function buildTeamReportSections(report: LeaderTeamReport): TeamReportSec
   }
 
   const { areas, onLeave } = report.nextWeek;
+  // Same limits as "Beban kerja" (ADR-056), so the report and that tab cannot disagree.
+  const safeLimit = (area: (typeof areas)[number]) =>
+    LEADER_LOAD_SAFE_LIMIT[leaderLoadRole(area.key)];
+  const listAreas = (items: typeof areas) =>
+    items.map((area) => `${area.label} ${area.percent}% (batas ${safeLimit(area)}%)`).join(', ');
   const high = areas
-    .filter((area) => area.percent >= HIGH_LOAD_PERCENT)
+    .filter((area) => area.percent > safeLimit(area))
     .sort((a, b) => b.percent - a.percent);
   const over = high.filter((area) => area.percent > 100);
   if (high.length) {
-    const list = high.map((area) => `${area.label} di ${area.percent}%`).join(', ');
     const overText = over.length
-      ? ` — ${over.map((area) => area.label).join(', ')} melebihi kapasitas`
+      ? ` ${over.map((area) => area.label).join(', ')} melebihi kapasitas.`
       : '';
-    capacity.push(`Tim ${list}${overText}.`);
+    capacity.push(`Di atas batas aman: ${listAreas(high)}.${overText}`);
   } else if (areas.length) {
-    capacity.push(
-      `Semua area di bawah ${HIGH_LOAD_PERCENT}%: ${areas
-        .map((area) => `${area.label} ${area.percent}%`)
-        .join(', ')}.`,
-    );
+    capacity.push(`Semua area dalam batas aman: ${listAreas(areas)}.`);
   }
   const range = weekRangeLabel(report.nextWeek.from, report.nextWeek.to);
   for (const person of onLeave) {
