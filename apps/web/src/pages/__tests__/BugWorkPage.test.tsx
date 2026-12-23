@@ -24,6 +24,7 @@ const bugMocks = vi.hoisted(() => ({
 const tmMocks = vi.hoisted(() => ({
   listQaTestCycles: vi.fn(),
   createQaTestCycle: vi.fn(),
+  listTestCases: vi.fn(),
 }));
 vi.mock('../../lib/api/testManagementService', () => ({ testManagementService: tmMocks }));
 vi.mock('../../lib/api/bugService', () => ({ bugService: bugMocks }));
@@ -101,6 +102,7 @@ describe('BugWorkPage', () => {
     bugMocks.getRetestHistory.mockResolvedValue({ cycles: [] });
     bugMocks.updateBug.mockResolvedValue({});
     tmMocks.listQaTestCycles.mockResolvedValue([]);
+    tmMocks.listTestCases.mockResolvedValue([]);
     bugMocks.listBugActivity.mockResolvedValue([]);
   });
 
@@ -122,7 +124,9 @@ describe('BugWorkPage', () => {
     bugMocks.getBug.mockResolvedValue({
       ...bug,
       status: 'resolved',
-      originatingTestResult: { testRun: { build: 'b1', environment: 'staging' } },
+      originatingTestResult: {
+        testRun: { build: 'b1', environment: 'staging', qaSubtaskId: 'qs1', qaAssigneeId: 'qa-1' },
+      },
     });
     bugMocks.getRetestHistory.mockResolvedValue({
       cycles: [
@@ -214,8 +218,34 @@ describe('BugWorkPage', () => {
     expect(await screen.findByText(/Alasan: Total salah lagi/)).toBeInTheDocument();
   });
 
+  it('does not offer a retest, nor replace the active Test Cycle, for a Bug without a Test Result', async () => {
+    bugMocks.getBug.mockResolvedValue({
+      ...bug,
+      status: 'resolved',
+      source: 'production',
+      originatingTestResult: null,
+    });
+    renderPage('qa', 'qa-1');
+    expect(await screen.findByText(/tidak berasal dari hasil uji/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mulai retest' })).not.toBeInTheDocument();
+    expect(tmMocks.createQaTestCycle).not.toHaveBeenCalled();
+    expect(bugMocks.createRetestRun).not.toHaveBeenCalled();
+  });
+
+  it('does not explain the missing Test Result before the Bug waits for a retest', async () => {
+    renderPage('qa', 'qa-1');
+    expect(await screen.findByText('Total checkout salah')).toBeInTheDocument();
+    expect(screen.queryByText(/tidak berasal dari hasil uji/)).not.toBeInTheDocument();
+  });
+
   it('opens the retest run page for QA', async () => {
-    bugMocks.getBug.mockResolvedValue({ ...bug, status: 'resolved' });
+    bugMocks.getBug.mockResolvedValue({
+      ...bug,
+      status: 'resolved',
+      originatingTestResult: {
+        testRun: { build: 'b1', environment: 'staging', qaSubtaskId: 'qs1', qaAssigneeId: 'qa-1' },
+      },
+    });
     bugMocks.createRetestRun.mockResolvedValue({
       qaSubtaskId: 'qs1',
       reused: false,

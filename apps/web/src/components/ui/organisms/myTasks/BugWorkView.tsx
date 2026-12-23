@@ -57,6 +57,8 @@ export interface BugWorkViewProps {
   canFix: boolean;
   /** QA: boleh memulai retest saat Bug menunggu retest. */
   canRetest: boolean;
+  /** Mengapa Bug berstatus Menunggu retest belum bisa di-retest dari halaman ini. */
+  retestUnavailableReason?: string | null;
   /** QA/Owner/Admin: boleh membuka kembali Bug yang sudah Terverifikasi. */
   canReopen?: boolean;
   /** Alasan QA saat membuka kembali Bug yang sudah terverifikasi (untuk Developer). */
@@ -91,6 +93,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
   reporterName,
   canFix,
   canRetest,
+  retestUnavailableReason,
   canReopen = false,
   reopenReason,
   isBusy,
@@ -245,6 +248,11 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
               ? `QA membuka kembali Bug ini setelah terverifikasi. Alasan: ${reopenReason}`
               : 'Bug dibuka kembali setelah retest QA gagal. Lihat riwayat di bawah sebelum memperbaiki.'}
           </Alert>
+        </div>
+      )}
+      {bug.status === 'resolved' && retestUnavailableReason && (
+        <div className="mb-4">
+          <Alert tone="warning">{retestUnavailableReason}</Alert>
         </div>
       )}
       {error && (

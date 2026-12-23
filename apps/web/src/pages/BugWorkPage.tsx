@@ -27,6 +27,9 @@ import { enqueueSnackbar } from '../store/uiSlice';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
 import { getBackLabel } from '../lib/utils/sectionLabel';
 
+const RETEST_NEEDS_TEST_RESULT =
+  'Bug ini tidak berasal dari hasil uji, jadi belum bisa di-retest. Statusnya tetap Menunggu retest.';
+
 function toFailure(error: unknown): { status?: number; message: string } {
   const status =
     typeof error === 'object' && error !== null && 'status' in error
@@ -222,6 +225,10 @@ export const BugWorkPage: React.FC = () => {
    * dari siklus QA sebelumnya (subtask, build, dan lingkungan yang sama) agar QA tidak buntu.
    */
   const ensureRetestCycle = async (workspaceId: string, targetBug: BugWithContext) => {
+    // Membuat siklus menandai siklus aktif digantikan. API selalu menolak retest tanpa run uji asal,
+    // jadi berhenti di sini sebelum hasil lulus QA ikut hilang dari siklus aktif.
+    const originQaSubtaskId = targetBug.originatingTestResult?.testRun.qaSubtaskId;
+    if (!originQaSubtaskId) throw new Error(RETEST_NEEDS_TEST_RESULT);
     const latestCycle = history?.cycles?.[history.cycles.length - 1];
     const candidate = latestCycle?.resolutionEvent.candidateFingerprint;
     if (!candidate) return;
@@ -229,11 +236,8 @@ export const BugWorkPage: React.FC = () => {
       workspaceId,
       targetBug.featureTaskId,
     );
-    const originQaSubtaskId = targetBug.originatingTestResult?.testRun.qaSubtaskId;
     const mine = cycles.filter(
-      (cycle) =>
-        cycle.ownerQaId === currentUserId &&
-        (!originQaSubtaskId || cycle.qaSubtaskId === originQaSubtaskId),
+      (cycle) => cycle.ownerQaId === currentUserId && cycle.qaSubtaskId === originQaSubtaskId,
     );
     if (
       mine.some(
@@ -352,8 +356,11 @@ export const BugWorkPage: React.FC = () => {
     Boolean(bug.assigneeId && currentUserId && bug.assigneeId === currentUserId);
   // Only the QA assigned to the originating QA subtask may retest (same rule as the API).
   const originQaAssigneeId = bug.originatingTestResult?.testRun.qaAssigneeId;
+  const hasRetestOrigin = Boolean(bug.originatingTestResult?.testRun.qaSubtaskId);
   const canRetest =
-    userRole === 'qa' && (!originQaAssigneeId || originQaAssigneeId === currentUserId);
+    userRole === 'qa' &&
+    hasRetestOrigin &&
+    (!originQaAssigneeId || originQaAssigneeId === currentUserId);
   const canReopen = ['qa', 'owner', 'admin'].includes(userRole);
   const canSetScope =
     ['qa', 'owner', 'admin'].includes(userRole) &&
@@ -396,6 +403,7 @@ export const BugWorkPage: React.FC = () => {
         reporterName={bug.createdBy ? memberName(bug.createdBy) : undefined}
         canFix={canFix}
         canRetest={canRetest}
+        retestUnavailableReason={hasRetestOrigin ? null : RETEST_NEEDS_TEST_RESULT}
         canReopen={canReopen}
         reopenReason={reopenReason}
         isBusy={isBusy}
