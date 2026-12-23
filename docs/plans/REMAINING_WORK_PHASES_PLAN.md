@@ -140,7 +140,7 @@ Lanjutan [BUG-INTAKE-SLA](BUG_INTAKE_SLA_PROGRAM_PLAN.md) (SL-P1–P3, RP-P1), d
 
 ## 8. Fase 5 — Serah-terima Developer ke QA terukur
 
-Belum ada satu pun bagian ini di kode.
+Yang sudah ada hanya umur review tertua per QA di Beban kerja (#284). Sisanya belum ada di kode.
 
 | ID  | Isi                                                                                                                                   | Selesai bila                                                              |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
