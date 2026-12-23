@@ -24,17 +24,6 @@ export const RequirementTestCaseSchema = z.object({
 
 export type RequirementTestCase = z.infer<typeof RequirementTestCaseSchema>;
 
-export const CreateRequirementTestCaseSchema = z.object({
-  workspaceId: z.string().uuid(),
-  requirementId: z.string().uuid(),
-  title: z.string().min(1).max(255).trim(),
-  testType: TestCaseTypeSchema.optional().default('manual'),
-  status: TestCaseStatusSchema.optional().default('pending'),
-  executionDetails: z.string().nullable().optional(),
-});
-
-export type CreateRequirementTestCaseInput = z.input<typeof CreateRequirementTestCaseSchema>;
-
 export const TraceabilityCoverageStatusSchema = z.enum([
   'full_coverage',
   'partial_coverage',

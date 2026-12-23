@@ -118,11 +118,6 @@ import {
   TicketNoteKindSchema,
   TicketStatusSchema,
 } from './ticket.js';
-import {
-  RequirementTestCaseSchema,
-  TestCaseStatusSchema,
-  TestCaseTypeSchema,
-} from './traceability.js';
 
 /**
  * QLICKHUB-PRODUCT-MCP P8a (`AC-8.1`, `AC-8.3`, `ADR-038`, `ADR-048`, `ADR-052`):
@@ -946,33 +941,6 @@ export const McpAddQaDocumentVersionInputSchema = z
   .strict();
 export type McpAddQaDocumentVersionInput = z.input<typeof McpAddQaDocumentVersionInputSchema>;
 
-export const McpCreateRequirementTestCaseInputSchema = z
-  .object({
-    workspaceId: z.string().uuid(),
-    requirementId: z.string().uuid(),
-    title: z.string().trim().min(1).max(255),
-    testType: TestCaseTypeSchema.optional().default('manual'),
-    status: TestCaseStatusSchema.optional().default('pending'),
-    executionDetails: z.string().nullable().optional(),
-  })
-  .strict();
-export type McpCreateRequirementTestCaseInput = z.input<
-  typeof McpCreateRequirementTestCaseInputSchema
->;
-export const McpRequirementTestCaseResultSchema = RequirementTestCaseSchema;
-
-export const McpUpdateRequirementTestCaseInputSchema = z
-  .object({
-    workspaceId: z.string().uuid(),
-    testCaseId: z.string().uuid(),
-    status: TestCaseStatusSchema,
-    executionDetails: z.string().nullable().optional(),
-  })
-  .strict();
-export type McpUpdateRequirementTestCaseInput = z.infer<
-  typeof McpUpdateRequirementTestCaseInputSchema
->;
-
 export const MCP_P13B_TOOL_VISIBILITY: ReadonlyArray<{
   name: string;
   isVisible: (caps: McpRoleCapabilities) => boolean;
@@ -980,8 +948,6 @@ export const MCP_P13B_TOOL_VISIBILITY: ReadonlyArray<{
   { name: 'update_product_brief', isVisible: (c) => c.isPlanner },
   { name: 'create_qa_document', isVisible: (c) => c.isLeader || c.isQa },
   { name: 'add_qa_document_version', isVisible: (c) => c.isLeader || c.isQa },
-  { name: 'create_requirement_test_case', isVisible: (c) => c.isPlanner || c.isQa },
-  { name: 'update_requirement_test_case', isVisible: (c) => c.isPlanner || c.isQa },
 ];
 
 /** Wave 2 P14 (`REQ-14`, `K4`, `AI-021`): QA Test Management advanced write (QA-only). */

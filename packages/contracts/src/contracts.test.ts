@@ -29,7 +29,6 @@ import {
   UpsertProductBriefSchema,
   ProductBriefSchema,
   RequirementTestCaseSchema,
-  CreateRequirementTestCaseSchema,
   WorkspaceTraceabilitySummarySchema,
   ParentTaskDeliveryTraceSchema,
   TaskStatusSchema,
@@ -1013,14 +1012,18 @@ describe('Contracts Validation Suite', () => {
     const validUuid = '123e4567-e89b-12d3-a456-426614174000';
 
     test('validates Requirement Test Case and Traceability summary schemas', () => {
-      const tcInput = CreateRequirementTestCaseSchema.parse({
+      const testCase = RequirementTestCaseSchema.parse({
+        id: validUuid,
         workspaceId: validUuid,
         requirementId: validUuid,
         title: 'Verify OAuth2 JWT token expiration',
         testType: 'e2e',
         status: 'passed',
+        createdBy: validUuid,
+        createdAt: '2026-12-23T00:00:00.000Z',
+        updatedAt: '2026-12-23T00:00:00.000Z',
       });
-      assert.strictEqual(tcInput.status, 'passed');
+      assert.strictEqual(testCase.status, 'passed');
 
       const summary = WorkspaceTraceabilitySummarySchema.parse({
         totalRequirements: 5,

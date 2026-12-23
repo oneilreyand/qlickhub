@@ -4,7 +4,7 @@
 
 ## Data and relations
 
-Tidak ada tabel, kolom, atau migrasi baru. Endpoint membaca tabel yang sudah ada (`tasks`, `task_requirements`, `requirements`, `requirement_test_cases`, `test_case_requirements`, `test_cases`, `test_runs`, `test_results`) dalam cakupan `workspaceId` dengan query ter-batch.
+Tidak ada tabel, kolom, atau migrasi baru. Endpoint membaca tabel yang sudah ada (`tasks`, `task_requirements`, `requirements`, `test_case_requirements`, `test_cases`, `test_runs`, `test_results`) dalam cakupan `workspaceId` dengan query ter-batch.
 
 ## API endpoint
 

@@ -11,9 +11,7 @@ import {
 import {
   addQaDocumentVersionMcp,
   createQaDocumentMcp,
-  createRequirementTestCaseMcp,
   updateProductBriefMcp,
-  updateRequirementTestCaseMcp,
 } from '../mcpWriteService.js';
 
 const validUuid = '00000000-0000-4000-8000-000000000001';
@@ -23,8 +21,14 @@ const actorId = '00000000-0000-4000-8000-000000000003';
 describe('MCP P13b Product Brief, QA Documents & Traceability input validation (no database)', () => {
   test('P13b read tools reject malformed UUIDs and extra fields before DB', async () => {
     for (const fn of [getProductBriefMcp, getDeliveryTraceMcp]) {
-      await assert.rejects(() => fn(actorId, { workspaceId: 'bad', taskId: secondUuid }), /BAD_REQUEST:/);
-      await assert.rejects(() => fn(actorId, { workspaceId: validUuid, taskId: 'bad' }), /BAD_REQUEST:/);
+      await assert.rejects(
+        () => fn(actorId, { workspaceId: 'bad', taskId: secondUuid }),
+        /BAD_REQUEST:/,
+      );
+      await assert.rejects(
+        () => fn(actorId, { workspaceId: validUuid, taskId: 'bad' }),
+        /BAD_REQUEST:/,
+      );
       await assert.rejects(
         () => fn(actorId, { workspaceId: validUuid, taskId: secondUuid, extra: true }),
         /BAD_REQUEST:/,
@@ -142,46 +146,6 @@ describe('MCP P13b Product Brief, QA Documents & Traceability input validation (
           documentId: secondUuid,
           contentMarkdown: '# V2',
           releasedAt: '2026-12-19',
-        }),
-      /BAD_REQUEST:/,
-    );
-
-    await assert.rejects(
-      () =>
-        createRequirementTestCaseMcp(actorId, {
-          workspaceId: validUuid,
-          requirementId: secondUuid,
-          title: '  ',
-        }),
-      /BAD_REQUEST:/,
-    );
-    await assert.rejects(
-      () =>
-        createRequirementTestCaseMcp(actorId, {
-          workspaceId: validUuid,
-          requirementId: secondUuid,
-          title: 'TC 1',
-          testType: 'chaos',
-        }),
-      /BAD_REQUEST:/,
-    );
-
-    await assert.rejects(
-      () =>
-        updateRequirementTestCaseMcp(actorId, {
-          workspaceId: validUuid,
-          testCaseId: secondUuid,
-          status: 'unknown',
-        }),
-      /BAD_REQUEST:/,
-    );
-    await assert.rejects(
-      () =>
-        updateRequirementTestCaseMcp(actorId, {
-          workspaceId: validUuid,
-          testCaseId: secondUuid,
-          status: 'passed',
-          qaDecision: 'approved',
         }),
       /BAD_REQUEST:/,
     );

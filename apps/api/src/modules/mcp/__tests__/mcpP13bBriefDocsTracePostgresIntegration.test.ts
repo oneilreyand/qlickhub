@@ -37,6 +37,8 @@ import {
   TaskDocumentModel,
   TaskModel,
   TaskRequirementModel,
+  TestCaseModel,
+  TestCaseRequirementModel,
   UserModel,
   WorkFolderModel,
   WorkspaceMemberModel,
@@ -57,9 +59,7 @@ import {
 import {
   addQaDocumentVersionMcp,
   createQaDocumentMcp,
-  createRequirementTestCaseMcp,
   updateProductBriefMcp,
-  updateRequirementTestCaseMcp,
 } from '../mcpWriteService.js';
 
 const COOKIE_SECRET = 'p13b-pg-integration-cookie-secret-0123456789abcdef';
@@ -512,6 +512,8 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
       });
       await FeatureReadinessBaselineModel.destroy({ where: { workspaceId: wsIds }, force: true });
       await RequirementTestCaseModel.destroy({ where: { workspaceId: wsIds }, force: true });
+      await TestCaseRequirementModel.destroy({ where: { workspaceId: wsIds }, force: true });
+      await TestCaseModel.destroy({ where: { workspaceId: wsIds }, force: true });
       await TaskDocumentModel.destroy({ where: { workspaceId: wsIds }, force: true });
       await QaDocumentVersionModel.destroy({ where: { workspaceId: wsIds }, force: true });
       await QaDocumentModel.destroy({ where: { workspaceId: wsIds }, force: true });
@@ -551,10 +553,10 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 118);
-    assert.equal(poMap.size, 91);
+    assert.equal(ownerMap.size, 116);
+    assert.equal(poMap.size, 89);
     assert.equal(devMap.size, 65);
-    assert.equal(qaMap.size, 102);
+    assert.equal(qaMap.size, 100);
     assert.equal(supportMap.size, 8);
 
     for (const readName of P13B_READ_TOOLS) {
@@ -580,12 +582,9 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
       assert.ok(!devMap.has(qaDocTool));
     }
 
-    // create_requirement_test_case & update_requirement_test_case: Planner + QA
+    // SINGLE-TEST-CASE-SOURCE: no role may write Test Cases outside Test Management
     for (const tcTool of ['create_requirement_test_case', 'update_requirement_test_case']) {
-      assert.ok(ownerMap.has(tcTool));
-      assert.ok(poMap.has(tcTool));
-      assert.ok(qaMap.has(tcTool));
-      assert.ok(!devMap.has(tcTool));
+      for (const map of [ownerMap, poMap, qaMap, devMap]) assert.ok(!map.has(tcTool));
     }
 
     for (const writeSpec of MCP_P13B_TOOL_VISIBILITY) {
@@ -596,10 +595,13 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
       assert.equal(tool.annotations?.destructiveHint, false);
       assert.match(tool.description ?? '', /confirmation/i);
       const props = Object.keys(
-        ((tool.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {}),
+        (tool.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {},
       );
       for (const banned of MCP_AGENT_FORBIDDEN_INPUT_FIELDS) {
-        assert.ok(!props.includes(banned), `${writeSpec.name} must not accept AI-021 field ${banned}`);
+        assert.ok(
+          !props.includes(banned),
+          `${writeSpec.name} must not accept AI-021 field ${banned}`,
+        );
       }
     }
   });
@@ -852,43 +854,38 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
     );
   });
 
-  test('Traceability & Requirement Test Cases lifecycle (create, update, matrix/delivery-trace parity, AUTH-013, and role guards)', async () => {
-    const createdTc = await withMcpClient(poToken, async (client) =>
-      parseToolJson<RequirementTestCase>(
-        (await client.callTool({
-          name: 'create_requirement_test_case',
-          arguments: {
-            workspaceId: primaryWs.id,
-            requirementId: reqRow.id,
-            title: 'Verify delivery trace links TC status',
-            testType: 'integration',
-            status: 'pending',
-          },
-        })) as never,
-      ),
-    );
-    assert.equal(createdTc.status, 'pending');
-
-    const updatedTc = await withMcpClient(qaToken, async (client) =>
-      parseToolJson<RequirementTestCase>(
-        (await client.callTool({
-          name: 'update_requirement_test_case',
-          arguments: {
-            workspaceId: primaryWs.id,
-            testCaseId: createdTc.id,
-            status: 'passed',
-            executionDetails: 'Passed in staging disposable run.',
-          },
-        })) as never,
-      ),
-    );
-    assert.equal(updatedTc.status, 'passed');
-    assert.equal(updatedTc.executionDetails, 'Passed in staging disposable run.');
+  test('Traceability & Requirement Test Cases lifecycle (read-only parity with REST, AUTH-013, and role guards)', async () => {
+    const testCase = await TestCaseModel.create({
+      workspaceId: primaryWs.id,
+      title: 'Verify delivery trace links TC status',
+      testType: 'integration',
+      priority: 'medium',
+      status: 'active',
+      steps: ['Open the trace'],
+      createdBy: qaUser.id,
+    });
+    await TestCaseRequirementModel.create({
+      workspaceId: primaryWs.id,
+      testCaseId: testCase.id,
+      requirementId: reqRow.id,
+      linkedBy: qaUser.id,
+    });
+    await RequirementTestCaseModel.create({
+      workspaceId: primaryWs.id,
+      requirementId: reqRow.id,
+      title: 'Leftover row that claims a pass',
+      testType: 'manual',
+      status: 'passed',
+      createdBy: poUser.id,
+    });
 
     const [mcpMatrix, mcpTrace, mcpTcs, restMatrix, restTrace, restTcs] = await Promise.all([
       withMcpClient(devBeToken, (client) =>
         client
-          .callTool({ name: 'get_workspace_traceability', arguments: { workspaceId: primaryWs.id } })
+          .callTool({
+            name: 'get_workspace_traceability',
+            arguments: { workspaceId: primaryWs.id },
+          })
           .then((r) => parseToolJson<WorkspaceTraceabilitySummary>(r as never)),
       ),
       withMcpClient(devBeToken, (client) =>
@@ -921,10 +918,14 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
     assert.deepEqual(mcpMatrix, restMatrix);
     assert.deepEqual(mcpTrace, restTrace);
     assert.deepEqual(mcpTcs.testCases, restTcs.testCases);
-    assert.ok(mcpMatrix.totalTestCases >= 1);
-    assert.ok(mcpTrace.execution.passedTestCases >= 1);
+    assert.deepEqual(
+      mcpTcs.testCases.map((testCase) => [testCase.id, testCase.status]),
+      [[testCase.id, 'pending']],
+    );
+    assert.equal(mcpMatrix.totalTestCases, 1);
+    assert.equal(mcpTrace.execution.pendingTestCases, 1);
 
-    // AUTH-013 on get_delivery_trace; Dev blocked on writes; support blocked on reads; archived workspace CONFLICT
+    // AUTH-013 on get_delivery_trace; support blocked on reads
     await assert.rejects(
       () =>
         getDeliveryTraceMcp(otherDevUser.id, {
@@ -960,33 +961,6 @@ describe('MCP P13b Product Brief, QA Documents & Traceability PostgreSQL integra
           requirementId: reqRow.id,
         }),
       /FORBIDDEN:/,
-    );
-    await assert.rejects(
-      () =>
-        createRequirementTestCaseMcp(devBeUser.id, {
-          workspaceId: primaryWs.id,
-          requirementId: reqRow.id,
-          title: 'Dev Blocked TC',
-        }),
-      /FORBIDDEN:/,
-    );
-    await assert.rejects(
-      () =>
-        updateRequirementTestCaseMcp(devBeUser.id, {
-          workspaceId: primaryWs.id,
-          testCaseId: createdTc.id,
-          status: 'failed',
-        }),
-      /FORBIDDEN:/,
-    );
-    await assert.rejects(
-      () =>
-        createRequirementTestCaseMcp(ownerUser.id, {
-          workspaceId: archivedWs.id,
-          requirementId: reqRow.id,
-          title: 'Archived WS TC',
-        }),
-      /CONFLICT:/,
     );
   });
 });

@@ -701,7 +701,8 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
   {
     name: 'list_requirement_test_cases',
     title: 'List Requirement Test Cases',
-    description: 'List traceability Requirement Test Cases linked to one Workspace Requirement.',
+    description:
+      'List active QA Test Cases linked to one Workspace Requirement with the latest run status (read-only). QA creates Test Cases with create_test_case.',
     schema: {
       type: 'object',
       properties: {

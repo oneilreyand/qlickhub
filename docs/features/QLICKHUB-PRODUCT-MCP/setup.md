@@ -76,14 +76,14 @@ Hasil uji nyata di client mana pun dicatat di [testing.md](testing.md) dan [rele
 
 ## Katalog Tool (`v1`–`v3` + Wave 2 `P11`–`P16` + `KD-P2` + `KD-P3`) & MCP Prompts (`K8`) Per Role
 
-| Role Workspace Aktif       | Total Tool (`Read + Write`)   | MCP Prompts (`K8`, terfilter `K4`)    | Panduan SSoT Peran                                             |
-| -------------------------- | ----------------------------- | ------------------------------------- | -------------------------------------------------------------- |
-| **Owner / Admin**          | `118` (`63` read, `55` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
-| **PO**                     | `91` (`50` read, `41` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
-| **Developer**              | `65` (`45` read, `20` write)  | `developer_subtask`                   | [Developer](roles/developer.md)                                |
-| **QA**                     | `102` (`57` read, `45` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
-| **`support`-only**         | `8` (`5` read, `3` write)     | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
-| **Arsip saja**             | `3` read dasar (write `0`)    | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
+| Role Workspace Aktif | Total Tool (`Read + Write`)   | MCP Prompts (`K8`, terfilter `K4`)    | Panduan SSoT Peran                                             |
+| -------------------- | ----------------------------- | ------------------------------------- | -------------------------------------------------------------- |
+| **Owner / Admin**    | `116` (`63` read, `53` write) | `planner_grooming`, `leader_overview` | [Owner/Admin](roles/owner-admin.md), [Leader](roles/leader.md) |
+| **PO**               | `89` (`50` read, `39` write)  | `planner_grooming`                    | [PO](roles/po.md)                                              |
+| **Developer**        | `65` (`45` read, `20` write)  | `developer_subtask`                   | [Developer](roles/developer.md)                                |
+| **QA**               | `100` (`57` read, `43` write) | `qa_verification`                     | [QA](roles/qa.md)                                              |
+| **`support`-only**   | `8` (`5` read, `3` write)     | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
+| **Arsip saja**       | `3` read dasar (write `0`)    | `[]` (tanpa prompt role)              | [authorization.md](authorization.md)                           |
 
 Rincian endpoint/kontrak tiap tool berada di [contracts.md](contracts.md) dan matriks akses berada
 di [authorization.md](authorization.md). Setiap client yang mendukung **MCP Prompts** dapat memanggil
@@ -101,7 +101,7 @@ Tindakan K6 (QA sign-off/pembatalan, keputusan rilis, governance, delete, peruba
 
 ## Ganti Akun (Multi-Akun QA / Dev / PO) & Cabut Akses (`P10`)
 
-- **Ganti akun saat otorisasi client baru / re-login:** Pada halaman OAuth Qlick Hub (`/oauth/interaction/:uid`, baik tampilan *"Lanjutkan sebagai …"* maupun halaman consent saat sesi OIDC aktif), klik **"Masuk dengan akun lain"** (`POST /oauth/interaction/:uid/switch`). Sesi interaksi OIDC browser dibersihkan agar Anda bisa login sebagai akun lain (mis. PO → QA atau Dev) **tanpa memutus token client/agent milik akun sebelumnya** dan tanpa mengganggu kuota sesi aplikasi web Qlick Hub.
+- **Ganti akun saat otorisasi client baru / re-login:** Pada halaman OAuth Qlick Hub (`/oauth/interaction/:uid`, baik tampilan _"Lanjutkan sebagai …"_ maupun halaman consent saat sesi OIDC aktif), klik **"Masuk dengan akun lain"** (`POST /oauth/interaction/:uid/switch`). Sesi interaksi OIDC browser dibersihkan agar Anda bisa login sebagai akun lain (mis. PO → QA atau Dev) **tanpa memutus token client/agent milik akun sebelumnya** dan tanpa mengganggu kuota sesi aplikasi web Qlick Hub.
 - **Tinjau & cabut koneksi agent:** Buka https://qlickhub.vercel.app/oauth/grants (tautan juga tersedia langsung dari halaman consent OAuth) saat login ke aplikasi web Qlick Hub untuk melihat daftar koneksi aktif per akun beserta scope dan masa berlaku, lalu klik **Cabut akses** untuk menonaktifkan `AccessToken` & `RefreshToken` grant tersebut segera (`401 invalid_token` pada pemanggilan `/mcp` berikutnya).
 
 ## Batas Keamanan & Pemulihan

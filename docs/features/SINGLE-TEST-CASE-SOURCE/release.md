@@ -1,0 +1,11 @@
+# SINGLE-TEST-CASE-SOURCE — Tahap 6: Release & Close
+
+**Status:** Draft
+**Applicable Policy IDs:** AI-020, SDLC-001
+
+- Tier: **Tier 2** (`apps/api/src/db/migrations/**`, `apps/api/src/modules/mcp/**`) — menunggu label `owner-approved` dan merge oleh Owner.
+- **Sebelum merge:** Owner menjalankan migrasi 112 di Production (ADR-039). Kode lama tetap berjalan dengan data hasil pindahan karena draf tidak dihitung.
+- Sampai deploy selesai, jangan memakai tool lama; baris yang masuk setelah migrasi tidak ikut dipindahkan.
+- Verifikasi setelah rilis: 16 draf untuk REQ-042, REQ-043, REQ-044 terlihat QA beserta Given/When/Then; `get_workspace_traceability` menghitung Test Case QA; klien MCP disambungkan ulang.
+- Rollback: revert commit; data tidak perlu diubah.
+- Belum dirilis.
