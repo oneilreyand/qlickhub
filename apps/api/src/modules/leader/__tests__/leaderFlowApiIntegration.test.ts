@@ -198,7 +198,16 @@ describe('Leader flow metrics HTTP / PostgreSQL Integration', () => {
     const stage = Object.fromEntries(data.stages.map((s) => [s.status, s]));
     assert.strictEqual(stage.in_progress.medianDays, 3); // 4 days and 2 days
     assert.strictEqual(stage.in_review.medianDays, 2);
-    assert.deepStrictEqual(data.onTime, { onTime: 1, late: 1, withoutDueDate: 1, percent: 50 });
+    assert.deepStrictEqual(data.onTime, {
+      onTime: 1,
+      late: 1,
+      withoutDueDate: 1,
+      percent: 50,
+      developer: { onTime: 1, late: 1, percent: 50 },
+      qa: { onTime: 0, late: 0, percent: null },
+      lateAfterDeveloper: 0,
+      submittedDateUnknown: 1,
+    });
     assert.strictEqual(
       data.throughputByWeek.reduce((sum, week) => sum + week.count, 0),
       3,

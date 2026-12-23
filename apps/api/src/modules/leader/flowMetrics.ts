@@ -8,6 +8,7 @@ import {
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
 import { DAY_MS, isoDate } from '../../utils/dateUtils.js';
+import { countOnTime, loadOnTime } from './onTime.js';
 
 /**
  * LEADER-PIPELINE-HUB P6 (ADR-045): flow metrics for Subtasks completed in the window. Durations
@@ -27,7 +28,6 @@ interface DoneRow {
   created_at: Date;
   completed_at: Date;
   completed_day: string;
-  due_date: string | null;
 }
 interface EventRow {
   task_id: string;
@@ -104,14 +104,13 @@ export async function getLeaderFlowMetrics(
     leadTime: durationStats([]),
     cycleTime: { ...durationStats([]), withoutStartEvent: 0 },
     stages: STAGES.map((status) => ({ status, medianDays: null, sampleSize: 0 })),
-    onTime: { onTime: 0, late: 0, withoutDueDate: 0, percent: null },
+    onTime: countOnTime([]),
   };
   if (workspaceIds.length === 0) return empty;
 
   const done = await sequelize.query<DoneRow>(
     `SELECT t.id, t.created_at, t.completed_at,
-            (t.completed_at AT TIME ZONE COALESCE(w.timezone, 'Asia/Jakarta'))::date::text AS completed_day,
-            t.due_date::text AS due_date
+            (t.completed_at AT TIME ZONE COALESCE(w.timezone, 'Asia/Jakarta'))::date::text AS completed_day
        FROM tasks t
        JOIN workspaces w ON w.id = t.workspace_id
       WHERE t.workspace_id IN (:workspaceIds)
@@ -149,7 +148,6 @@ export async function getLeaderFlowMetrics(
   let withoutStartEvent = 0;
   const stageSamples = new Map<string, number[]>();
   const weeks = new Map<string, number>();
-  const onTime = { onTime: 0, late: 0, withoutDueDate: 0 };
 
   for (const row of done) {
     const createdAt = new Date(row.created_at);
@@ -157,10 +155,6 @@ export async function getLeaderFlowMetrics(
     lead.push(Math.max(0, (completedAt.getTime() - createdAt.getTime()) / DAY_MS));
     const week = weekStartOf(row.completed_day);
     weeks.set(week, (weeks.get(week) ?? 0) + 1);
-
-    if (!row.due_date) onTime.withoutDueDate += 1;
-    else if (row.completed_day <= row.due_date) onTime.onTime += 1;
-    else onTime.late += 1;
 
     const history = eventsByTask.get(row.id) ?? [];
     const started = history.find((event) => event.status === 'in_progress');
@@ -177,7 +171,6 @@ export async function getLeaderFlowMetrics(
     }
   }
 
-  const measured = onTime.onTime + onTime.late;
   return {
     ...empty,
     completed: done.length,
@@ -190,9 +183,6 @@ export async function getLeaderFlowMetrics(
       const stats = durationStats(stageSamples.get(status) ?? []);
       return { status, medianDays: stats.medianDays, sampleSize: stats.sampleSize };
     }),
-    onTime: {
-      ...onTime,
-      percent: measured > 0 ? Math.round((onTime.onTime / measured) * 100) : null,
-    },
+    onTime: await loadOnTime(done.map((row) => row.id)),
   };
 }

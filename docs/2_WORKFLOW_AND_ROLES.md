@@ -343,8 +343,14 @@ Verifikasi Prod dan Monitoring yang belum dilacak dan tidak pernah dianggap sele
 _Terhambat_ bila ada hambatan terbuka atau Feature melewati batas hari tahapnya; _Berisiko_ bila ada
 Subtask telat, belum dimulai dengan sisa ≤2 hari kerja, diminta perbaikan ≥2 kali, belum punya
 pelaksana/jadwal/effort, pelaksananya melebihi kapasitas minggu ini, atau ada bug critical/high
-terbuka sejak tahap QA; selain itu _Aman_. Setiap status membawa alasan yang menunjuk task, hambatan,
+terbuka sejak tahap QA; selain itu _Aman_. Subtask yang lewat atau mendekati tenggat karena menunggu orang
+lain tetap membuat Feature Berisiko, tetapi alasannya menyebut yang ditunggu ("menunggu review QA" atau
+"menunggu Developer"), bukan telat. Setiap status membawa alasan yang menunjuk task, hambatan,
 atau bug. Semua aksi bersifat saran; tidak ada perubahan otomatis. Dasar keputusan: ADR-045.
+
+Persentase tepat waktu di Laporan tim dan Alur & Kualitas memakai aturan Laporan Saya (ADR-055): Developer dari
+kirim terakhir ke QA, QA dari tanggal selesai. Angkanya per kelompok Developer dan QA, tidak pernah per orang,
+dan periode lalu dihitung dengan cara yang sama.
 
 Beban tim di Leader Hub memakai aturan beban Laporan Saya (ADR-056) untuk minggu berjalan: per anggota
 = poin yang belum selesai dari semua Workspace aktifnya ÷ kapasitas yang tersisa minggu itu, dan per

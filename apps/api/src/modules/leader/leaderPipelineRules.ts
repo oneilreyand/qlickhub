@@ -8,6 +8,7 @@ import {
   type LeaderPipelineStage,
   type LeaderStageCell,
 } from '@qlick/contracts';
+import { isWaitingForDeveloper } from '../myWork/loadRules.js';
 import { countWorkingDays, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
 
 /**
@@ -36,6 +37,10 @@ export interface PipelineSubtask {
   updatedAt: Date;
   completedAt: Date | null;
   changesRequestedCount: number;
+  /** Developer work in review: day of the last hand-off to QA (ADR-055). */
+  submittedDate?: string | null;
+  /** QA work: Developer Subtasks handed over out of those it tests (ADR-041). */
+  developerReadiness?: { ready: number; total: number } | null;
 }
 
 export interface PipelineInput {
@@ -62,6 +67,30 @@ export interface PipelineResult {
 const DAY_MS = 24 * 60 * 60 * 1000;
 const OPEN_DEV = new Set(['todo', 'in_progress', 'changes_requested']);
 const TERMINAL = new Set(['done', 'canceled']);
+
+/**
+ * ADR-055: who has to act first when a Subtask is past or near its due date. The Feature stays at
+ * risk; the reason names who it waits for instead of calling the assignee late.
+ */
+function waitingFor(subtask: PipelineSubtask): string | null {
+  if (subtask.deliveryArea !== 'qa') {
+    if (subtask.status !== 'in_review') return null;
+    const since = subtask.submittedDate ? ` sejak ${shortDay(subtask.submittedDate)}` : '';
+    return `menunggu review QA${since}`;
+  }
+  const readiness = subtask.developerReadiness;
+  return isWaitingForDeveloper(readiness)
+    ? `menunggu Developer (${readiness!.ready} dari ${readiness!.total} siap)`
+    : null;
+}
+
+const dayMonth = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+/** "18 Des" for a calendar date. */
+const shortDay = (date: string) => dayMonth.format(new Date(`${date}T00:00:00Z`));
 
 const daysSince = (from: Date, now: Date) =>
   Math.max(0, Math.floor((now.getTime() - from.getTime()) / DAY_MS));
@@ -154,21 +183,36 @@ export function computeFeaturePipeline(input: PipelineInput): PipelineResult {
   const severeAllowed = currentIndex >= LEADER_PIPELINE_STAGES.indexOf('qa');
   for (const subtask of input.subtasks) {
     if (TERMINAL.has(subtask.status)) continue;
-    if (subtask.dueDate && subtask.dueDate < input.today) {
-      riskReasons.push(
-        reason('subtask_late', `Subtask "${subtask.title}" lewat tenggat ${subtask.dueDate}`, {
-          taskId: subtask.id,
-        }),
-      );
-    } else if (
+    const isLate = Boolean(subtask.dueDate && subtask.dueDate < input.today);
+    const isNear =
+      !isLate &&
       subtask.status === 'todo' &&
-      subtask.dueDate &&
-      countWorkingDays(input.today, subtask.dueDate, input.calendar) <= 2
-    ) {
+      Boolean(subtask.dueDate) &&
+      countWorkingDays(input.today, subtask.dueDate!, input.calendar) <= 2;
+    const waiting = isLate || isNear ? waitingFor(subtask) : null;
+    if (waiting) {
+      riskReasons.push(
+        reason(
+          'subtask_waiting',
+          `Subtask "${subtask.title}" ${waiting}, tenggat ${shortDay(subtask.dueDate!)}`,
+          { taskId: subtask.id },
+        ),
+      );
+    } else if (isLate) {
+      riskReasons.push(
+        reason(
+          'subtask_late',
+          `Subtask "${subtask.title}" lewat tenggat ${shortDay(subtask.dueDate!)}`,
+          {
+            taskId: subtask.id,
+          },
+        ),
+      );
+    } else if (isNear) {
       riskReasons.push(
         reason(
           'subtask_at_risk',
-          `Subtask "${subtask.title}" belum dimulai, tenggat ${subtask.dueDate}`,
+          `Subtask "${subtask.title}" belum dimulai, tenggat ${shortDay(subtask.dueDate!)}`,
           {
             taskId: subtask.id,
           },

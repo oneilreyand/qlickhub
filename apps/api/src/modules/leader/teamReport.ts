@@ -11,6 +11,8 @@ import { sequelize } from '../../db/sequelize.js';
 import { WorkspaceModel } from '../../db/models/index.js';
 import { addDays } from '../myWork/workReportRules.js';
 import { isoWeekday, todayInTimeZone } from '../workspaces/internal/workingDays.js';
+import { countOnTime, loadOnTime, type OnTimeResult } from './onTime.js';
+import { loadWaitingReview } from './waitingReview.js';
 import { getLeaderPipelineSummary } from './leaderPipeline.js';
 import { getLeaderTeamLoad } from './teamLoad.js';
 import { iso, isoDate } from '../../utils/dateUtils.js';
@@ -71,6 +73,11 @@ export function weekAfter(to: string): { from: string; to: string } {
   return { from, to: addDays(from, 6) };
 }
 
+const subtasksDone = (
+  count: number,
+  { percent, ...onTime }: OnTimeResult,
+): LeaderTeamReport['subtasksDone'] => ({ count, ...onTime, onTimePercent: percent });
+
 interface ReleasedRow {
   feature_id: string;
   title: string;
@@ -79,8 +86,7 @@ interface ReleasedRow {
   production_bugs: string | number;
 }
 interface DoneRow {
-  completed_day: string;
-  due_date: string | null;
+  id: string;
 }
 interface BlockerRow {
   id: string;
@@ -133,7 +139,8 @@ export async function getLeaderTeamReport(
     period: { type, ...period },
     workspaces: workspaces.map((workspace) => ({ id: workspace.id, name: workspace.name })),
     released: [],
-    subtasksDone: { count: 0, onTime: 0, late: 0, withoutDueDate: 0, onTimePercent: null },
+    subtasksDone: subtasksDone(0, countOnTime([])),
+    waitingReview: { count: 0, oldestWorkingDays: null, features: [] },
     blockedFeatures: [],
     blockersResolved: { count: 0, averageDays: null },
     atRiskFeatures: [],
@@ -159,9 +166,10 @@ export async function getLeaderTeamReport(
   const params = { workspaceIds, timeZone, from: period.from, to: period.to, end };
   const localDay = (column: string) => `(${column} AT TIME ZONE :timeZone)::date`;
 
-  const [released, done, blockers, resolved, bugs, load, pipeline] = await Promise.all([
-    sequelize.query<ReleasedRow>(
-      `SELECT DISTINCT ON (t.id)
+  const [released, done, waitingReview, blockers, resolved, bugs, load, pipeline] =
+    await Promise.all([
+      sequelize.query<ReleasedRow>(
+        `SELECT DISTINCT ON (t.id)
               t.id AS feature_id, t.title, w.name AS workspace_name, d.decided_at AS released_at,
               (SELECT COUNT(*) FROM bugs b
                 WHERE b.feature_task_id = t.id AND b.environment = 'production'
@@ -177,10 +185,10 @@ export async function getLeaderTeamReport(
           AND ${localDay('d.decided_at')} BETWEEN CAST(:from AS date) AND CAST(:to AS date)
           AND d.decided_at <= :end
         ORDER BY t.id, d.decided_at DESC`,
-      { type: QueryTypes.SELECT, replacements: params },
-    ),
-    sequelize.query<DoneRow>(
-      `SELECT ${localDay('t.completed_at')}::text AS completed_day, t.due_date::text AS due_date
+        { type: QueryTypes.SELECT, replacements: params },
+      ),
+      sequelize.query<DoneRow>(
+        `SELECT t.id
          FROM tasks t
         WHERE t.workspace_id IN (:workspaceIds)
           AND t.parent_task_id IS NOT NULL
@@ -189,10 +197,11 @@ export async function getLeaderTeamReport(
           AND t.completed_at IS NOT NULL
           AND t.completed_at <= :end
           AND ${localDay('t.completed_at')} BETWEEN CAST(:from AS date) AND CAST(:to AS date)`,
-      { type: QueryTypes.SELECT, replacements: params },
-    ),
-    sequelize.query<BlockerRow>(
-      `SELECT b.id, t.title AS task_title, f.id AS feature_id, f.title AS feature_title,
+        { type: QueryTypes.SELECT, replacements: params },
+      ),
+      loadWaitingReview(workspaceIds, period.isCurrent ? now : end, period.isCurrent),
+      sequelize.query<BlockerRow>(
+        `SELECT b.id, t.title AS task_title, f.id AS feature_id, f.title AS feature_title,
               w.name AS workspace_name, b.category, b.description, u.name AS pic_name, b.opened_at
          FROM task_blockers b
          JOIN tasks t ON t.id = b.task_id AND t.deleted_at IS NULL
@@ -203,19 +212,19 @@ export async function getLeaderTeamReport(
           AND b.opened_at <= :end
           AND (b.resolved_at IS NULL OR b.resolved_at > :end)
         ORDER BY b.opened_at ASC`,
-      { type: QueryTypes.SELECT, replacements: params },
-    ),
-    sequelize.query<ResolvedRow>(
-      `SELECT b.opened_at, b.resolved_at
+        { type: QueryTypes.SELECT, replacements: params },
+      ),
+      sequelize.query<ResolvedRow>(
+        `SELECT b.opened_at, b.resolved_at
          FROM task_blockers b
         WHERE b.workspace_id IN (:workspaceIds)
           AND b.resolved_at IS NOT NULL
           AND b.resolved_at <= :end
           AND ${localDay('b.resolved_at')} BETWEEN CAST(:from AS date) AND CAST(:to AS date)`,
-      { type: QueryTypes.SELECT, replacements: params },
-    ),
-    sequelize.query<BugRow>(
-      `SELECT b.id, b.title, b.severity, b.environment, f.id AS feature_id,
+        { type: QueryTypes.SELECT, replacements: params },
+      ),
+      sequelize.query<BugRow>(
+        `SELECT b.id, b.title, b.severity, b.environment, f.id AS feature_id,
               f.title AS feature_title, b.created_at
          FROM bugs b
          JOIN tasks f ON f.id = b.feature_task_id AND f.deleted_at IS NULL
@@ -224,11 +233,13 @@ export async function getLeaderTeamReport(
           AND b.created_at <= :end
           AND (b.status IN ('open', 'in_progress', 'reopened') OR b.resolved_at > :end)
         ORDER BY CASE b.severity WHEN 'critical' THEN 0 ELSE 1 END, b.created_at ASC`,
-      { type: QueryTypes.SELECT, replacements: params },
-    ),
-    getLeaderTeamLoad(workspaceIds, timeZone, now, next),
-    period.isCurrent ? getLeaderPipelineSummary(actorId, workspaceIds, now) : Promise.resolve(null),
-  ]);
+        { type: QueryTypes.SELECT, replacements: params },
+      ),
+      getLeaderTeamLoad(workspaceIds, timeZone, now, next),
+      period.isCurrent
+        ? getLeaderPipelineSummary(actorId, workspaceIds, now)
+        : Promise.resolve(null),
+    ]);
 
   report.released = released
     .map((row) => ({
@@ -240,15 +251,8 @@ export async function getLeaderTeamReport(
     }))
     .sort((a, b) => a.releasedAt.localeCompare(b.releasedAt));
 
-  const onTime = done.filter((row) => row.due_date && row.completed_day <= row.due_date).length;
-  const late = done.filter((row) => row.due_date && row.completed_day > row.due_date).length;
-  report.subtasksDone = {
-    count: done.length,
-    onTime,
-    late,
-    withoutDueDate: done.length - onTime - late,
-    onTimePercent: onTime + late > 0 ? Math.round((onTime / (onTime + late)) * 100) : null,
-  };
+  report.subtasksDone = subtasksDone(done.length, await loadOnTime(done.map((row) => row.id)));
+  report.waitingReview = waitingReview;
 
   const stageOf = new Map(
     (pipeline?.features ?? []).map((feature) => [feature.featureId, feature.currentStage]),

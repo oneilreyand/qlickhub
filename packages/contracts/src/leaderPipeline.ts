@@ -68,6 +68,8 @@ export const LeaderHealthReasonCodeSchema = z.enum([
   'open_blocker',
   'stage_held',
   'subtask_late',
+  /** Past or near its due date, but someone else has to act first (ADR-055). */
+  'subtask_waiting',
   'subtask_at_risk',
   'changes_requested_repeated',
   'severe_bug_open',
@@ -305,6 +307,27 @@ export const LeaderFlowStageSchema = z.object({
 });
 export type LeaderFlowStage = z.infer<typeof LeaderFlowStageSchema>;
 
+const OnTimeGroupSchema = z.object({
+  onTime: z.number().int().min(0),
+  late: z.number().int().min(0),
+  /** onTime / (onTime + late) × 100, rounded; null when nothing had a due date. */
+  percent: z.number().int().min(0).max(100).nullable(),
+});
+
+/**
+ * ROLE-REPORTS (ADR-055): on time per group, never per person. Developer work is judged by its last
+ * hand-off to QA, QA work by its completion.
+ */
+export const LeaderOnTimeGroupsSchema = z.object({
+  developer: OnTimeGroupSchema,
+  qa: OnTimeGroupSchema,
+  /** Late QA Subtasks whose Developer work was only handed over after the due date. */
+  lateAfterDeveloper: z.number().int().min(0),
+  /** Developer Subtasks without a recorded hand-off, judged by completion instead (DATA-005). */
+  submittedDateUnknown: z.number().int().min(0),
+});
+export type LeaderOnTimeGroups = z.infer<typeof LeaderOnTimeGroupsSchema>;
+
 export const LeaderFlowMetricsSchema = z.object({
   timeframe: z.enum(['week', 'month', 'quarter', 'all']),
   from: z.string().nullable(),
@@ -317,7 +340,7 @@ export const LeaderFlowMetricsSchema = z.object({
   /** First move to `in_progress` → done; Subtasks without that event are excluded. */
   cycleTime: DurationStatsSchema.extend({ withoutStartEvent: z.number().int().min(0) }),
   stages: z.array(LeaderFlowStageSchema),
-  onTime: z.object({
+  onTime: LeaderOnTimeGroupsSchema.extend({
     onTime: z.number().int().min(0),
     late: z.number().int().min(0),
     withoutDueDate: z.number().int().min(0),
@@ -689,13 +712,28 @@ export const LeaderTeamReportSchema = z.object({
       productionBugsSinceRelease: z.number().int().min(0),
     }),
   ),
-  /** Subtasks completed inside the period; on time = completed on or before the due date. */
-  subtasksDone: z.object({
+  /** Subtasks completed inside the period, judged by the ADR-055 rule. */
+  subtasksDone: LeaderOnTimeGroupsSchema.extend({
     count: z.number().int().min(0),
     onTime: z.number().int().min(0),
     late: z.number().int().min(0),
     withoutDueDate: z.number().int().min(0),
     onTimePercent: z.number().int().min(0).max(100).nullable(),
+  }),
+  /** Developer Subtasks waiting for QA review at the period end, longest wait first. */
+  waitingReview: z.object({
+    count: z.number().int().min(0),
+    /** Working days since the hand-off; null when no hand-off date is recorded. */
+    oldestWorkingDays: z.number().int().min(0).nullable(),
+    features: z.array(
+      z.object({
+        featureId: z.string().uuid(),
+        title: z.string(),
+        workspaceName: z.string(),
+        count: z.number().int().min(1),
+        oldestWorkingDays: z.number().int().min(0).nullable(),
+      }),
+    ),
   }),
   /** Blockers open at the period end, grouped per Feature (most blockers first). */
   blockedFeatures: z.array(

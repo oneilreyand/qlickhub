@@ -24,7 +24,44 @@ export const teamReport: LeaderTeamReport = {
       productionBugsSinceRelease: 0,
     },
   ],
-  subtasksDone: { count: 18, onTime: 14, late: 4, withoutDueDate: 0, onTimePercent: 78 },
+  subtasksDone: {
+    count: 18,
+    onTime: 14,
+    late: 4,
+    withoutDueDate: 0,
+    onTimePercent: 78,
+    developer: { onTime: 11, late: 1, percent: 92 },
+    qa: { onTime: 3, late: 3, percent: 50 },
+    lateAfterDeveloper: 2,
+    submittedDateUnknown: 1,
+  },
+  waitingReview: {
+    count: 3,
+    oldestWorkingDays: 2,
+    features: [
+      {
+        featureId: id(9),
+        title: 'Limit transaksi',
+        workspaceName: 'Payment',
+        count: 1,
+        oldestWorkingDays: 2,
+      },
+      {
+        featureId: id(6),
+        title: 'Audit log',
+        workspaceName: 'Payment',
+        count: 1,
+        oldestWorkingDays: 2,
+      },
+      {
+        featureId: id(10),
+        title: 'Notifikasi',
+        workspaceName: 'Payment',
+        count: 1,
+        oldestWorkingDays: 1,
+      },
+    ],
+  },
   blockedFeatures: [
     {
       featureId: id(3),

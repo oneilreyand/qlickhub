@@ -13,8 +13,9 @@ Semua nama, angka, dan tanggal di gambar adalah contoh.
 | `01-developer.webp`, `01-developer-phone.webp` | `Main`, `DevHp` | Ada          | Ada    |
 | `02-qa.webp`, `02-qa-phone.webp`               | `Qa`, `QaHp`    | Ada          | Ada    |
 | `03-po.webp`, `03-po-phone.webp`               | `Po`, `PoHp`    | Ada          | Ada    |
+| `04-laporan-tim.webp`                          | `Leader`        | Ada          | —      |
 
-Gambar Leader Hub (P2b) diekspor saat P2b dimulai. Varian Dark tidak digambar; pemetaannya mengikuti ADR-034.
+`04-laporan-tim.webp` dibangun di P2b, disetujui Owner melalui chat 2026-12-23. Varian Dark tidak digambar; pemetaannya mengikuti ADR-034.
 
 ## Beda antara gambar dan aplikasi
 

@@ -24,6 +24,9 @@ import {
   WorkspaceModel,
 } from '../../db/models/index.js';
 import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
+import { isUnfinished } from '../myWork/loadRules.js';
+import { lastMovesTo } from '../myWork/roleSections/sources.js';
+import { developerReadinessFor } from '../testManagement/developerReadiness.js';
 import { computeFeaturePipeline, type PipelineSubtask } from './leaderPipelineRules.js';
 import { currentWeek, leaderCalendar, loadTeam, shiftedWeek, teamLoadIn } from './teamLoad.js';
 import { loadPersonQueues } from './personQueues.js';
@@ -180,6 +183,23 @@ export async function getLeaderPipelineSummary(
     ),
   ]);
 
+  // ADR-055: work that waits for someone else is not reported as late.
+  const [submissions, readiness] = await Promise.all([
+    lastMovesTo(
+      'in_review',
+      activeIds,
+      subtasks
+        .filter((subtask) => subtask.deliveryArea !== 'qa' && subtask.status === 'in_review')
+        .map((subtask) => subtask.id),
+    ),
+    developerReadinessFor(
+      activeIds,
+      subtasks
+        .filter((subtask) => subtask.deliveryArea === 'qa' && isUnfinished(subtask.status))
+        .map((subtask) => ({ id: subtask.id, parentTaskId: subtask.parentTaskId })),
+    ),
+  ]);
+
   const subtasksByFeature = new Map<string, TaskModel[]>();
   for (const subtask of subtasks) {
     const list = subtasksByFeature.get(subtask.parentTaskId!) ?? [];
@@ -259,6 +279,10 @@ export async function getLeaderPipelineSummary(
         updatedAt: child.updatedAt,
         completedAt: child.completedAt ?? null,
         changesRequestedCount: changes.get(child.id) ?? 0,
+        submittedDate: submissions.has(child.id)
+          ? todayInTimeZone(workspace.timezone, submissions.get(child.id)!)
+          : null,
+        developerReadiness: readiness.get(child.id) ?? null,
       })),
       approvedSignOffAt: signOffByFeature.get(feature.id) ?? null,
       approvedReleaseAt: activeRelease.get(feature.id) ?? null,
