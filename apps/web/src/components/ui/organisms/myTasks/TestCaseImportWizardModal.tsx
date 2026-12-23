@@ -19,7 +19,6 @@ import type {
   TestCaseImportMode,
   TestCaseImportPreviewResponse,
   TestCaseImportResult,
-  WorkspaceRole,
 } from '@qlick/contracts';
 import { MAX_IMPORT_ROWS } from '@qlick/contracts';
 import { testManagementService } from '../../../../lib/api/testManagementService';
@@ -33,10 +32,9 @@ export interface TestCaseImportWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   workspaceId: string;
-  userRole: WorkspaceRole;
   /**
    * Subtask QA tujuan impor. Bila ada, Requirement harus tertaut ke Feature subtask itu dan
-   * Test Case yang diimpor langsung aktif; baris di luar itu tidak diimpor.
+   * baris di luar itu tidak diimpor. Test Case baru selalu masuk sebagai draf (ADR-058).
    */
   qaSubtaskId?: string;
   onImportComplete: () => void;
@@ -62,7 +60,6 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
   isOpen,
   onClose,
   workspaceId,
-  userRole,
   qaSubtaskId,
   onImportComplete,
 }) => {
@@ -79,7 +76,6 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
   } | null>(null);
   const [importResult, setImportResult] = useState<TestCaseImportResult | null>(null);
   const [audits, setAudits] = useState<TestCaseImportAudit[]>([]);
-  const canUpdateImportedCases = userRole === 'owner' || userRole === 'admin' || userRole === 'po';
 
   const [loading, setLoading] = useState(false);
   const [googleSheetUrl, setGoogleSheetUrl] = useState('');
@@ -673,7 +669,7 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                 <Info className="w-4 h-4 text-[#141413] dark:text-[#B1E743] flex-shrink-0" />
                 <span>Strategi impor untuk ID Test Case yang duplikat:</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
@@ -687,27 +683,26 @@ export const TestCaseImportWizardModal: React.FC<TestCaseImportWizardModalProps>
                     Lewati yang Sudah Ada (Hanya Buat Baru)
                   </span>
                 </label>
-                {canUpdateImportedCases ? (
-                  <label className="flex items-center gap-1.5 cursor-pointer ml-3">
-                    <input
-                      type="radio"
-                      name="importMode"
-                      value="update"
-                      checked={importMode === 'update'}
-                      onChange={() => setImportMode('update')}
-                      className="text-primary focus:ring-primary"
-                    />
-                    <span className="text-stone-800 dark:text-stone-200">
-                      Perbarui Field yang Sudah Ada
-                    </span>
-                  </label>
-                ) : (
-                  <span className="ml-3 text-stone-500 dark:text-stone-400">
-                    QA hanya dapat mengimpor sebagai draf baru.
+                <label className="flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="importMode"
+                    value="update"
+                    checked={importMode === 'update'}
+                    onChange={() => setImportMode('update')}
+                    className="text-primary focus:ring-primary"
+                  />
+                  <span className="text-stone-800 dark:text-stone-200">
+                    Perbarui yang Sudah Ada
                   </span>
-                )}
+                </label>
               </div>
             </div>
+            <p className="text-xs text-stone-600 dark:text-stone-400">
+              Test Case baru masuk sebagai draf. Pilih AC yang diuji di halaman ubah, lalu aktifkan.
+              {importMode === 'update' &&
+                ' Test Case yang sudah pernah dijalankan dan isinya berubah perlu diuji ulang. Sel kosong tidak menghapus isi yang ada.'}
+            </p>
 
             {/* Preview table */}
             <div className="flex-1 overflow-auto border border-stone-200/80 rounded-xl bg-white max-h-[40vh] dark:border-stone-800 dark:bg-stone-900/60">

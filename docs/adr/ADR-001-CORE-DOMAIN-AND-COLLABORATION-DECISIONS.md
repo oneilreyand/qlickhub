@@ -36,7 +36,7 @@ The product direction approved the following extension to the baseline:
 1. QA may create and edit Test Cases while they are `draft`, including their Requirement mappings, and may submit a draft for planner review. Only Owner/Admin/PO may publish (`active`) or archive a Test Case.
 2. Test Case lifecycle is `draft → in_review → active → archived`; only `active` Test Cases may start new runs.
 3. Phase one supports manual CSV/XLSX intake only; it does not synchronize Google Sheets automatically.
-4. Spreadsheet import defaults to `create_only`. `update` is Owner/Admin/PO-only, must use server-side preview/validation, and never archives unmatched Test Cases.
+4. Spreadsheet import defaults to `create_only`. Only QA imports, in either mode ([ADR-058](ADR-058-QA-ONLY-TEST-CASE-IMPORT.md), 2026-12-23; `update` was Owner/Admin/PO-only before). `update` must use server-side preview/validation and never archives unmatched Test Cases.
 5. PO/Owner/Admin receive immediate notification for Critical/High Bugs; lower-severity updates remain available in Feature context/digest paths.
 6. Evidence links use HTTPS and allow in-app preview only for Google Drive, YouTube, Loom, Vimeo, and direct media from an explicitly configured host allowlist. Other HTTPS URLs remain stored as auditable click-to-open links.
 

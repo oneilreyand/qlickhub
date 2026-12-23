@@ -20,6 +20,13 @@ dihitung per Requirement, bukan per Acceptance Criterion.
 `PATCH /v1/workspaces/:workspaceId/test-cases/:testCaseId` dengan `status: active` menjawab 422 bila revisi
 terbaru belum memetakan AC. Bentuk permintaan dan respons tidak berubah.
 
+## Phase 3
+
+- `POST …/test-cases/import/preview`, `…/google-sheet`, `…/row-requirement`, dan `…/commit` hanya untuk QA; peran lain 403.
+- `POST …/test-cases` dan `create_test_case` selalu mengembalikan `status: draft`, juga dengan `qaSubtaskId`; `status` selain `draft` ditolak 403.
+- `commit` dengan `mode: update` melaporkan baris yang ditolak aturan ubah di `errors`, dan baris tanpa perubahan di `skippedRows`.
+- Bentuk permintaan dan respons tidak berubah.
+
 ## Migrasi
 
 `20261223000112-move-late-requirement-test-cases-to-drafts` memindahkan setiap baris yang belum

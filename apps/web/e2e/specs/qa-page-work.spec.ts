@@ -131,9 +131,13 @@ test('D: CSV import rejects an unknown Requirement, corrects it in the preview, 
   await expect(page.getByText('Proses Impor Selesai')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Selesai' }).click();
 
-  // Both Test Cases now appear on the QA work page.
-  await expect(page.getByText(pageTitles.importValidCase)).toBeVisible();
-  await expect(page.getByText(pageTitles.importFixedCase)).toBeVisible();
+  // Both Test Cases now appear on the QA work page, as drafts that still need an AC (ADR-058).
+  for (const title of [pageTitles.importValidCase, pageTitles.importFixedCase]) {
+    const row = page.getByRole('listitem').filter({ hasText: title });
+    await expect(row).toBeVisible();
+    await expect(row.getByText(/Belum aktif\. Pilih AC yang diuji/)).toBeVisible();
+    await expect(row.getByRole('button', { name: `Aktifkan Test Case ${title}` })).toBeDisabled();
+  }
 });
 
 test('F: a Bug goes Developer resolve -> QA retest -> verified on the Bug work page', async ({

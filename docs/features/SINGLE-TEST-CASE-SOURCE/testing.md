@@ -60,3 +60,27 @@ Hasil di atas dari gabungan dengan PR #285 (TEST-CASE-DRAFT-AC).
 
 Test lama yang mengaktifkan Test Case tanpa AC diberi pemetaan AC karena aturannya berubah (ADR-057);
 tidak ada pemeriksaan yang dihapus. Suite API dan E2E penuh menunggu CI.
+
+## 5. Phase 3
+
+| AC     | Bukti                                                                                                                                                                                                                                                          | Level |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| AC-5.1 | `testCaseIntakeAndEvidence…`: PO mendapat 403 di pratinjau, Google Sheets, koreksi baris, dan simpan (dua mode), dan sesi impor tidak berubah. `testManagementPolicy`: Owner, Admin, Developer, dan Support ditolak; riwayat tetap terbaca Planner             | E3    |
+| AC-5.2 | `qaDeskBackendB1…`: draf dengan `qaSubtaskId`, permintaan langsung aktif 403 tanpa baris tersimpan. `testCaseImportRequirementScope…`, `mcpP8b…`, `mcpP14…`, E2E `qa-page-work` D (desktop + mobile): hasil impor tampil sebagai draf dengan Aktifkan terkunci | E3    |
+| AC-5.3 | `testCaseImportUpdate…`: draf, aktif belum dijalankan, aktif sudah dijalankan, dan arsip. `qaDeskBackendB1…` D5: revisi baru membuat Result lama tidak memenuhi gate                                                                                           | E3    |
+| AC-5.4 | `testCaseImportUpdate…`: baris sama dilewati, sel kosong, baris ditolak sendirian. `TestCaseImportWizardModal`: keterangan mode perbarui                                                                                                                       | E3    |
+
+| Perintah                                                                         | Hasil                                                    |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Suite API penuh, PostgreSQL 16                                                   | 1.024 lulus, 1 gagal                                     |
+| Suite web penuh                                                                  | 1.202 lulus                                              |
+| E2E `qa-test-case-sync-edit`, `qa-page-work`, `e2e-sdlc-flow` (desktop + mobile) | 21 lulus, 1 dilewati (mobile `e2e-sdlc-flow`, disengaja) |
+
+Satu kegagalan itu `dataApiLockdownMigration`: tabel sementara `requirement_code_renames` tertinggal di database lokal
+dari run yang terpotong. Di database baru dengan migrasi lengkap, test itu lulus 2/2.
+
+Wizard dilihat di 390, 768, dan 1280 px, tema gelap. Belum: tema terang dan akun QA di Production.
+
+Test lama yang berubah: impor sebagai PO menjadi impor sebagai QA, dan Test Case yang tadinya langsung aktif
+kini dipetakan AC-nya lalu diaktifkan. Pemeriksaan lain di test itu dipertahankan. Test "QA cannot commit a
+planner-owned import session" diganti, karena Planner tidak lagi bisa punya sesi impor.

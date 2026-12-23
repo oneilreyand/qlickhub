@@ -533,13 +533,9 @@ describe('MCP P14 QA Test Management Lanjutan PostgreSQL integration (REQ-14, K4
     }
 
     const wsIds = [primaryWs?.id, archivedWs?.id].filter(Boolean);
-    const userIds = [
-      ownerUser?.id,
-      poUser?.id,
-      devBeUser?.id,
-      qaUser?.id,
-      supportUser?.id,
-    ].filter(Boolean);
+    const userIds = [ownerUser?.id, poUser?.id, devBeUser?.id, qaUser?.id, supportUser?.id].filter(
+      Boolean,
+    );
 
     if (clientId || userIds.length > 0 || createdUids.length > 0) {
       await sequelize.query(
@@ -774,7 +770,7 @@ describe('MCP P14 QA Test Management Lanjutan PostgreSQL integration (REQ-14, K4
       assert.deepEqual(filteredCycles.testCycles, restFilteredCycles.testCycles);
       assert.ok(allCycles.testCycles.some((c) => c.id === cycleB.id));
 
-      // 3. Create one draft TestCase (no qaSubtaskId) and one active TestCase (with qaSubtaskId)
+      // 3. Create one draft TestCase and one that is mapped and then activated (ADR-058)
       draftTc = parseToolJson<TestCase>(
         (await qaClient.callTool({
           name: 'create_test_case',
@@ -794,9 +790,38 @@ describe('MCP P14 QA Test Management Lanjutan PostgreSQL integration (REQ-14, K4
           arguments: {
             workspaceId: primaryWs.id,
             title: 'Active Idempotency Case',
-            status: 'active',
             requirementIds: [reqRow.id],
             qaSubtaskId: qaSubtask.id,
+          },
+        })) as never,
+      );
+      const unmapped = parseToolJson<McpListTestCaseVersionsResult>(
+        (await qaClient.callTool({
+          name: 'list_test_case_versions',
+          arguments: { workspaceId: primaryWs.id, testCaseId: activeTc.id },
+        })) as never,
+      );
+      parseToolJson(
+        (await qaClient.callTool({
+          name: 'update_test_case_version_ac',
+          arguments: {
+            workspaceId: primaryWs.id,
+            testCaseId: activeTc.id,
+            testCaseVersionId: unmapped.versions[0]!.id,
+            mappings: [
+              { acceptanceCriterionId: ac1.id, mappingStatus: 'mapped', exclusionReason: null },
+            ],
+          },
+        })) as never,
+      );
+      activeTc = parseToolJson<TestCase>(
+        (await qaClient.callTool({
+          name: 'update_test_case',
+          arguments: {
+            workspaceId: primaryWs.id,
+            testCaseId: activeTc.id,
+            qaSubtaskId: qaSubtask.id,
+            status: 'active',
           },
         })) as never,
       );

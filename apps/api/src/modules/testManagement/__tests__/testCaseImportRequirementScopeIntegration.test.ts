@@ -158,7 +158,7 @@ describe('Spreadsheet import scope and team format (P4c-3)', () => {
     assert.ok(fourth.validationErrors.some((e) => e.includes('REQ-NOPE')));
   });
 
-  test('commits only the valid rows as active Test Cases and leaves the rest for the QA to fix', async () => {
+  test('commits only the valid rows as drafts and leaves the rest for the QA to fix', async () => {
     const preview = await testCaseImportService.previewImport(
       workspace.id,
       qa.id,
@@ -184,7 +184,7 @@ describe('Spreadsheet import scope and team format (P4c-3)', () => {
       'TC-P4C3-1',
       'TC-P4C3-2',
     ]);
-    assert.ok(created.every((tc) => tc.status === 'active'));
+    assert.ok(created.every((tc) => tc.status === 'draft'));
   });
 
   test('lets the QA correct rejected rows to a valid Requirement, then commits them', async () => {
@@ -241,7 +241,7 @@ describe('Spreadsheet import scope and team format (P4c-3)', () => {
       where: { workspaceId: workspace.id, externalReference: ['TC-P4C3-3', 'TC-P4C3-4'] },
     });
     assert.strictEqual(corrected.length, 2);
-    assert.ok(corrected.every((tc) => tc.status === 'active'));
+    assert.ok(corrected.every((tc) => tc.status === 'draft'));
   });
 
   test('rejects a QA who is not assigned to the subtask', async () => {

@@ -16,9 +16,14 @@
 
 Opsi A. Policy tidak berubah: `QA-001` dan `QA-002` sudah menetapkan Test Case milik QA dan hasil hanya
 dari Test Run, jadi tidak perlu ADR. Tabel lama tidak dihapus supaya asal data tetap dapat ditelusuri.
-Pembatasan impor (ADR-001 butir 4) dan notifikasi QA dikerjakan terpisah.
+Pembatasan impor (ADR-001 butir 4) dikerjakan di Phase 3; notifikasi QA terpisah.
 
 ## Phase 2
 
 Setelah uji Production, Owner menyetujui bahwa Test Case wajib punya AC sebelum aktif:
 [ADR-057](../../adr/ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md).
+
+## Phase 3
+
+Impor hanya untuk QA dan setiap Test Case baru dimulai sebagai draf:
+[ADR-058](../../adr/ADR-058-QA-ONLY-TEST-CASE-IMPORT.md).

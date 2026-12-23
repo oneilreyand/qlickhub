@@ -8,7 +8,7 @@ PO menulis Requirement dan Acceptance Criteria.
 
 ## Actions and decisions
 
-Tidak menulis Test Case atau status uji; meminta revisi lewat Test Case QA.
+Tidak menulis atau mengimpor Test Case, dan tidak menulis status uji; meminta revisi lewat Test Case QA.
 
 ## Outputs and handoff
 

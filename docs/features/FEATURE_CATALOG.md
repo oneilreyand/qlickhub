@@ -116,7 +116,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [SESSION-CHECK-RESILIENCE](SESSION-CHECK-RESILIENCE/README.md)       | Semua peran              | Gangguan jaringan atau server tidak mengeluarkan pengguna; sesi yang berakhir menyebut alasannya.        | Draft — G0–G3 disetujui 2026-12-23; menunggu PR           |
 | [AUTH-SINGLE-QUERY](AUTH-SINGLE-QUERY/README.md)                     | Owner/Admin, Developer   | Gabung validasi sesi dan profil user menjadi satu query DB di `authenticate` dan `/v1/auth/session`.     | Active — Phase 01 (PR #265 merged; E4 OK, tunggu G6)      |
 | [TASK-DESCRIPTION-LIMIT](TASK-DESCRIPTION-LIMIT/README.md)           | Semua role               | Batas deskripsi Feature/Subtask 20.000 karakter, penghitung di form, dan pesan galat yang jelas.         | Draft — G0–G3 disetujui                                   |
-| [SINGLE-TEST-CASE-SOURCE](SINGLE-TEST-CASE-SOURCE/README.md)         | QA, PO, Owner/Admin      | Test Case hanya bersumber dari Test Case QA; jalur tulis lama dihapus dan sisa datanya menjadi draf.     | Draft — P1 rilis 2026-12-23 (#283); P2 menunggu PR        |
+| [SINGLE-TEST-CASE-SOURCE](SINGLE-TEST-CASE-SOURCE/README.md)         | QA, PO, Owner/Admin      | Test Case hanya bersumber dari Test Case QA; jalur tulis lama dihapus dan sisa datanya menjadi draf.     | Draft — P1, P2 rilis 2026-12-23; P3 menunggu PR           |
 
 ## Format Feature ke depan
 

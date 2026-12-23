@@ -290,12 +290,44 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     );
   });
 
-  test('D1: QA creating test case with qaSubtaskId directly activates test case & revision', async () => {
+  /** ADR-057/058: a new Test Case is a draft; map its criterion, activate it, return that revision. */
+  async function mapAndActivate(
+    testCaseId: string,
+    criterionId: string,
+    qaSubtaskId: string,
+  ): Promise<TestCaseVersionModel> {
+    const caseUrl = `${baseUrl}/workspaces/${workspace.id}/test-cases/${testCaseId}`;
+    const headers = { 'Content-Type': 'application/json', Cookie: qa1Cookie };
+    const draft = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspace.id, testCaseId, lifecycleStatus: 'draft' },
+    });
+    const mapped = await fetch(`${caseUrl}/versions/${draft!.id}/acceptance-criteria`, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        mappings: [{ acceptanceCriterionId: criterionId, mappingStatus: 'mapped' }],
+      }),
+    });
+    assert.strictEqual(mapped.status, 200);
+    const activated = await fetch(caseUrl, {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify({ status: 'active', qaSubtaskId }),
+    });
+    assert.strictEqual(activated.status, 200);
+    const active = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspace.id, testCaseId, lifecycleStatus: 'active' },
+    });
+    assert.ok(active);
+    return active;
+  }
+
+  test('D1: QA creating test case with qaSubtaskId gets a draft that needs an AC to activate', async () => {
     const res = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Cookie: qa1Cookie },
       body: JSON.stringify({
-        title: 'Auto-activated QA Test Case',
+        title: 'Scoped QA Test Case',
         qaSubtaskId: qaSubtask.id,
         requirementIds: [requirement1.id],
         steps: ['1. Go to checkout', '2. Click pay'],
@@ -305,27 +337,48 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     });
     assert.strictEqual(res.status, 201);
     const json = (await res.json()) as { testCase: { id: string; status: string } };
-    assert.strictEqual(json.testCase.status, 'active');
+    assert.strictEqual(json.testCase.status, 'draft');
 
-    // Verify persisted version is also active
     const version = await TestCaseVersionModel.findOne({
       where: { workspaceId: workspace.id, testCaseId: json.testCase.id },
     });
     assert.ok(version);
     assert.strictEqual(version.revision, 1);
-    assert.strictEqual(version.lifecycleStatus, 'active');
-    assert.strictEqual(version.publishedBy, qa1.id);
+    assert.strictEqual(version.lifecycleStatus, 'draft');
+    assert.strictEqual(version.publishedBy, null);
 
-    // Verify activity logged (no PO outbox notification on auto-active per plan)
-    const activity = await TestCaseActivityModel.findOne({
-      where: {
-        workspaceId: workspace.id,
-        testCaseId: json.testCase.id,
-        action: 'test_case_revision_status_changed',
+    const withoutCriterion = await fetch(
+      `${baseUrl}/workspaces/${workspace.id}/test-cases/${json.testCase.id}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Cookie: qa1Cookie },
+        body: JSON.stringify({ status: 'active', qaSubtaskId: qaSubtask.id }),
       },
+    );
+    assert.strictEqual(withoutCriterion.status, 422);
+
+    const active = await mapAndActivate(json.testCase.id, ac1.id, qaSubtask.id);
+    assert.strictEqual(active.revision, 2);
+    assert.strictEqual(active.publishedBy, qa1.id);
+  });
+
+  test('D1: a new Test Case cannot ask to start as active (403, nothing saved)', async () => {
+    const title = 'Starts as active';
+    const res = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: qa1Cookie },
+      body: JSON.stringify({
+        title,
+        status: 'active',
+        qaSubtaskId: qaSubtask.id,
+        requirementIds: [requirement1.id],
+      }),
     });
-    assert.ok(activity);
-    assert.strictEqual((activity.metadata as any)?.autoActivated, true);
+    assert.strictEqual(res.status, 403);
+    assert.strictEqual(
+      await TestCaseModel.count({ where: { workspaceId: workspace.id, title } }),
+      0,
+    );
   });
 
   test('D1: QA creating test case with invalid scope returns 422 with specific Indonesian error', async () => {
@@ -441,11 +494,7 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.strictEqual(cycleRes.status, 201);
     const cycleData = (await cycleRes.json()) as { testCycle: { id: string } };
 
-    // Find active version
-    const version = await TestCaseVersionModel.findOne({
-      where: { workspaceId: workspace.id, testCaseId: created.testCase.id },
-    });
-    assert.ok(version);
+    const version = await mapAndActivate(created.testCase.id, ac1.id, qaSubtask.id);
 
     // Create Test Run
     const runRes = await fetch(
@@ -649,6 +698,7 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     });
     const created = (await createRes.json()) as { testCase: { id: string } };
     const tcId = created.testCase.id;
+    await mapAndActivate(tcId, d5Ac.id, d5QaSubtask.id);
 
     // In-place edit before execution (runCount === 0)
     const inPlaceRes = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases/${tcId}`, {
@@ -663,23 +713,16 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.strictEqual(inPlaceRes.status, 200);
 
     const versionsAfterInPlace = await TestCaseVersionModel.findAll({
-      where: { workspaceId: workspace.id, testCaseId: tcId },
+      where: { workspaceId: workspace.id, testCaseId: tcId, lifecycleStatus: 'active' },
     });
     assert.strictEqual(versionsAfterInPlace.length, 1);
-    assert.strictEqual(versionsAfterInPlace[0].revision, 1);
+    assert.strictEqual(versionsAfterInPlace[0].revision, 2);
     assert.strictEqual(
       (versionsAfterInPlace[0].definitionSnapshot as any).title,
       'Gate Invalidation Test Case (In-Place Edit)',
     );
 
-    const version1 = versionsAfterInPlace[0];
-    await TestCaseVersionAcceptanceCriterionModel.create({
-      workspaceId: workspace.id,
-      testCaseVersionId: version1.id,
-      acceptanceCriterionId: d5Ac.id,
-      mappingStatus: 'mapped',
-      mappedBy: qa1.id,
-    });
+    const version2 = versionsAfterInPlace[0];
 
     // 2. Create QA test cycle
     const cycleRes = await fetch(`${baseUrl}/workspaces/${workspace.id}/qa-test-cycles`, {
@@ -700,7 +743,7 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     const run = await TestRunModel.create({
       workspaceId: workspace.id,
       testCaseId: tcId,
-      testCaseVersionId: version1.id,
+      testCaseVersionId: version2.id,
       testCycleId: cycleId,
       readinessBaselineId: d5Baseline.id,
       featureTaskId: d5Feature.id,
@@ -753,45 +796,45 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.ok(execItem1);
     assert.strictEqual(execItem1.needsRetest, false);
 
-    // 4. QA directly updates active test case definition after execution (runCount > 0 -> creates revision 2, active)
+    // 4. QA directly updates active test case definition after execution (runCount > 0 -> creates revision 3, active)
     const updateRes = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases/${tcId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Cookie: qa1Cookie },
       body: JSON.stringify({
         qaSubtaskId: d5QaSubtask.id,
-        title: 'Gate Invalidation Test Case (Revision 2)',
+        title: 'Gate Invalidation Test Case (Revision 3)',
         steps: ['Updated step 1', 'New step 2'],
       }),
     });
     assert.strictEqual(updateRes.status, 200);
 
-    const version2 = await TestCaseVersionModel.findOne({
-      where: { workspaceId: workspace.id, testCaseId: tcId, revision: 2 },
+    const version3 = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspace.id, testCaseId: tcId, revision: 3 },
     });
-    assert.ok(version2);
-    assert.strictEqual(version2.lifecycleStatus, 'active');
-    assert.strictEqual(version2.publishedBy, qa1.id);
+    assert.ok(version3);
+    assert.strictEqual(version3.lifecycleStatus, 'active');
+    assert.strictEqual(version3.publishedBy, qa1.id);
     assert.strictEqual(
-      (version2.definitionSnapshot as any).title,
-      'Gate Invalidation Test Case (Revision 2)',
+      (version3.definitionSnapshot as any).title,
+      'Gate Invalidation Test Case (Revision 3)',
     );
 
-    // Verify AC mappings were copied to revision 2
-    const v2Mappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
-      where: { workspaceId: workspace.id, testCaseVersionId: version2.id },
+    // Verify AC mappings were copied to revision 3
+    const v3Mappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
+      where: { workspaceId: workspace.id, testCaseVersionId: version3.id },
     });
-    assert.strictEqual(v2Mappings.length, 1);
-    assert.strictEqual(v2Mappings[0].acceptanceCriterionId, d5Ac.id);
+    assert.strictEqual(v3Mappings.length, 1);
+    assert.strictEqual(v3Mappings[0].acceptanceCriterionId, d5Ac.id);
 
-    // Verify revision 1 definition remains unchanged
-    const v1Reloaded = await TestCaseVersionModel.findByPk(version1.id);
-    assert.ok(v1Reloaded);
+    // Verify revision 2 definition remains unchanged
+    const v2Reloaded = await TestCaseVersionModel.findByPk(version2.id);
+    assert.ok(v2Reloaded);
     assert.strictEqual(
-      (v1Reloaded.definitionSnapshot as any).title,
+      (v2Reloaded.definitionSnapshot as any).title,
       'Gate Invalidation Test Case (In-Place Edit)',
     );
 
-    // 5. Evaluate gate: now revision 1 result is OUTDATED -> gate MUST fail with scoped_result_missing
+    // 5. Evaluate gate: now revision 2 result is OUTDATED -> gate MUST fail with scoped_result_missing
     const gate2 = await sequelize.transaction(async (t) =>
       evaluateQaCompletionGate(workspace.id, d5Feature.id, d5QaSubtask.id, qa1.id, t, cycleId),
     );
@@ -810,11 +853,11 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.ok(execItem2);
     assert.strictEqual(execItem2.needsRetest, true);
 
-    // 7. Execute test run on revision 2 -> gate becomes ready again
+    // 7. Execute test run on revision 3 -> gate becomes ready again
     const run2 = await TestRunModel.create({
       workspaceId: workspace.id,
       testCaseId: tcId,
-      testCaseVersionId: version2.id,
+      testCaseVersionId: version3.id,
       testCycleId: cycleId,
       readinessBaselineId: d5Baseline.id,
       featureTaskId: d5Feature.id,
@@ -832,7 +875,7 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
       testRunId: run2.id,
       status: 'passed',
       executorId: qa1.id,
-      actualResult: 'Passed on revision 2',
+      actualResult: 'Passed on revision 3',
     });
 
     await TestResultEvidenceManifestModel.create({
@@ -881,6 +924,7 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.strictEqual(createRes.status, 201);
     const created = (await createRes.json()) as { testCase: { id: string } };
     const tcId = created.testCase.id;
+    await mapAndActivate(tcId, ac1.id, qaSubtask.id);
 
     // 1. Dev attempts to edit active test case definition -> 403 FORBIDDEN
     const devRes = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases/${tcId}`, {

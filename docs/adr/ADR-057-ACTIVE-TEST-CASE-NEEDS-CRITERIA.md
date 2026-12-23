@@ -23,8 +23,8 @@ minimal satu AC, sehingga draf tersebut tidak dapat disimpan.
 
 - Hak akses tidak bertambah, tidak ada migrasi, dan bentuk API tidak berubah.
 - Test Case aktif yang sudah ada tidak diubah.
-- **Belum tercakup:** pembuatan langsung aktif dengan `qaSubtaskId` dan impor spreadsheet dalam scope QA
-  masih menghasilkan Test Case aktif tanpa AC. Keduanya diputuskan bersama pembatasan impor (ADR-001 butir 4).
+- Pembuatan langsung aktif dengan `qaSubtaskId` dan impor spreadsheet dalam scope QA ditutup oleh
+  [ADR-058](ADR-058-QA-ONLY-TEST-CASE-IMPORT.md): keduanya kini menghasilkan draf.
 
 ## Alternatives
 

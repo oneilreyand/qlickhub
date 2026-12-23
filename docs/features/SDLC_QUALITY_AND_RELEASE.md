@@ -16,7 +16,7 @@ Requirement, klarifikasi, posisi lintas peran, keputusan triage berversi, dan ri
 review round, analitik, paket rilis, deployment evidence, serta enforcement masih mengikuti slice
 berikutnya. Sejak keputusan Owner 2026-10-13,
 baseline terbentuk otomatis saat Product Brief disetujui dan Requirement/AC lengkap, sedangkan Test
-Case QA dalam scope langsung aktif, dapat diedit, dan dapat dihapus bila belum pernah dijalankan
+Case QA dapat diaktifkan sendiri oleh QA setelah AC-nya dipilih, dapat diedit, dan dapat dihapus bila belum pernah dijalankan
 (detail: [QA-DESK-SIMPLIFY](QA-DESK-SIMPLIFY/README.md)).
 
 Atas keputusan pengguna 14 September 2026, target pilot empat minggu dipindahkan dari Workspace

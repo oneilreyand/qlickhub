@@ -150,6 +150,7 @@ describe('MCP P8b v3 QA Test Management & Bug Lifecycle PostgreSQL integration (
   let devBeSubtask: TaskModel;
   let qaSubtask: TaskModel;
   let reqRow: RequirementModel;
+  let acRow: AcceptanceCriterionModel;
   let archivedFeature: TaskModel;
   let archivedReq: RequirementModel;
 
@@ -476,7 +477,7 @@ describe('MCP P8b v3 QA Test Management & Bug Lifecycle PostgreSQL integration (
       }),
     ]);
 
-    await AcceptanceCriterionModel.create({
+    acRow = await AcceptanceCriterionModel.create({
       workspaceId: primaryWs.id,
       requirementId: reqRow.id,
       sequence: 1,
@@ -718,7 +719,7 @@ describe('MCP P8b v3 QA Test Management & Bug Lifecycle PostgreSQL integration (
     let createdBug!: BugWithContext;
 
     await withMcpClient(qaToken, async (qaClient) => {
-      // 1. Create active Test Case scoped directly to assigned QA subtask
+      // 1. Create a Test Case scoped to the assigned QA subtask
       createdCase = parseToolJson<TestCase>(
         (await qaClient.callTool({
           name: 'create_test_case',
@@ -732,7 +733,40 @@ describe('MCP P8b v3 QA Test Management & Bug Lifecycle PostgreSQL integration (
           },
         })) as never,
       );
-      assert.equal(createdCase.status, 'active');
+      assert.equal(createdCase.status, 'draft');
+
+      // 1b. A new Test Case is a draft: map its criterion, then activate it (ADR-058)
+      const draftRevisions = parseToolJson<McpListTestCaseVersionsResult>(
+        (await qaClient.callTool({
+          name: 'list_test_case_versions',
+          arguments: { workspaceId: primaryWs.id, testCaseId: createdCase.id },
+        })) as never,
+      );
+      parseToolJson(
+        (await qaClient.callTool({
+          name: 'update_test_case_version_ac',
+          arguments: {
+            workspaceId: primaryWs.id,
+            testCaseId: createdCase.id,
+            testCaseVersionId: draftRevisions.versions[0]!.id,
+            mappings: [
+              { acceptanceCriterionId: acRow.id, mappingStatus: 'mapped', exclusionReason: null },
+            ],
+          },
+        })) as never,
+      );
+      const activated = parseToolJson<TestCase>(
+        (await qaClient.callTool({
+          name: 'update_test_case',
+          arguments: {
+            workspaceId: primaryWs.id,
+            testCaseId: createdCase.id,
+            qaSubtaskId: qaSubtask.id,
+            status: 'active',
+          },
+        })) as never,
+      );
+      assert.equal(activated.status, 'active');
 
       // 2. Read revisions + task executions (matches REST)
       const versions = parseToolJson<McpListTestCaseVersionsResult>(
@@ -741,8 +775,8 @@ describe('MCP P8b v3 QA Test Management & Bug Lifecycle PostgreSQL integration (
           arguments: { workspaceId: primaryWs.id, testCaseId: createdCase.id },
         })) as never,
       );
-      assert.equal(versions.versions.length, 1);
-      assert.equal(versions.versions[0]!.revision, 1);
+      assert.equal(versions.versions.length, 2);
+      assert.equal(versions.versions[0]!.revision, 2);
       assert.equal(versions.versions[0]!.lifecycleStatus, 'active');
       const activeVersionId = versions.versions[0]!.id;
 
