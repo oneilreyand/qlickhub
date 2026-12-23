@@ -260,6 +260,11 @@ describe('Leader team report HTTP / PostgreSQL Integration (LEADER-PIPELINE-HUB 
       late: 1,
       withoutDueDate: 1,
       onTimePercent: 50,
+      developer: { onTime: 1, late: 1, percent: 50 },
+      qa: { onTime: 0, late: 0, percent: null },
+      lateAfterDeveloper: 0,
+      // No status history here, so both are judged by completion.
+      submittedDateUnknown: 2,
     });
 
     assert.strictEqual(data.blockedFeatures.length, 1);

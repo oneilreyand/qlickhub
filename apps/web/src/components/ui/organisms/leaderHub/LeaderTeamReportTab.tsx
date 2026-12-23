@@ -6,17 +6,16 @@ import { Alert } from '../../atoms/Alert';
 import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { AccessRestricted } from '../AccessRestricted';
-import {
-  LeaderTeamReportView,
-  type TeamReportSectionKey,
-} from './LeaderTeamReportView';
+import { LeaderTeamReportView, type TeamReportSectionKey } from './LeaderTeamReportView';
 import { sectionLines } from './labels';
 import {
   buildTeamReportCards,
+  buildTeamReportOnTime,
   buildTeamReportSections,
   buildTeamReportText,
   periodLabel,
   teamReportFooter,
+  teamReportOnTimeLine,
   TEAM_REPORT_SECTION_TITLES,
   type TeamReportSections,
 } from '../../../../features/leader/teamReportText';
@@ -228,6 +227,7 @@ export const LeaderTeamReportTab: React.FC<LeaderTeamReportTabProps> = ({ worksp
         <>
           <LeaderTeamReportView
             cards={buildTeamReportCards(report)}
+            onTime={buildTeamReportOnTime(report)}
             sections={SECTION_KEYS.map((k) => ({
               key: k,
               title: TEAM_REPORT_SECTION_TITLES[k],
@@ -253,6 +253,7 @@ export const LeaderTeamReportTab: React.FC<LeaderTeamReportTabProps> = ({ worksp
                   {card.label}: {card.value} ({card.hint})
                 </li>
               ))}
+              <li>{teamReportOnTimeLine(report)}</li>
             </ul>
             {SECTION_KEYS.map((k) => (
               <section key={k}>

@@ -8,14 +8,18 @@
 
 Merge ke `main` otomatis men-deploy Production (Vercel).
 
-| Phase | PR                           | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu |
-| ----- | ---------------------------- | ---- | ------------------------------ | ------------ | ------------------------- | --------------------- |
-| P1    | `feat/role-workload-formula` | 2    | Workflow, Policy Registry, ADR | —            | ya                        | —                     |
+| Phase | PR                                                       | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu                              |
+| ----- | -------------------------------------------------------- | ---- | ------------------------------ | ------------ | ------------------------- | -------------------------------------------------- |
+| P1    | [#281](https://github.com/oneilreyand/qlickhub/pull/281) | 2    | Workflow, Policy Registry, ADR | `23fe7e6c`   | ya                        | GitHub deployment 8767985360, 2026-12-23 01:33 WIB |
 
 ## 2. Verifikasi di environment target
 
 Setelah deploy, hanya membaca: buka Beban kerja, bandingkan angka satu orang dengan Beban kerja harian di Laporan
 Sayanya, lalu periksa "Lihat kerjaan" untuk Subtask lama yang perlu ditutup, dibatalkan, atau dijadwalkan ulang.
+
+**P1, 2026-12-23 01:33 WIB (E5, hanya data):** laporan akun Developer dibaca dari Production lewat MCP. Beban harian 22,
+23, 24, 25, 28, dan 29 Des = 33, 117, 167, 317, 50, 50%, sama dengan hitungan rumus baru untuk jadwal akun itu.
+Leader Hub di Production dan UAT Owner belum diperiksa.
 
 ## 3. QA sign-off dan keputusan rilis
 

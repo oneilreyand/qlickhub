@@ -136,6 +136,60 @@ describe('Leader Feature health (ADR-045)', () => {
     }
   });
 
+  test('ROLE-REPORTS AC-5.1: work that waits for someone else is a risk, but not called late', () => {
+    const cases: [Partial<PipelineSubtask>, string][] = [
+      [
+        { status: 'in_review', dueDate: '2026-11-13', submittedDate: '2026-11-12' },
+        'Subtask "API refund" menunggu review QA sejak 12 Nov, tenggat 13 Nov',
+      ],
+      [
+        { status: 'in_review', dueDate: '2026-11-13', submittedDate: null },
+        'Subtask "API refund" menunggu review QA, tenggat 13 Nov',
+      ],
+      [
+        {
+          deliveryArea: 'qa',
+          dueDate: '2026-11-13',
+          developerReadiness: { ready: 1, total: 3 },
+        },
+        'Subtask "API refund" menunggu Developer (1 dari 3 siap), tenggat 13 Nov',
+      ],
+      [
+        {
+          deliveryArea: 'qa',
+          status: 'todo',
+          dueDate: '2026-11-18',
+          developerReadiness: { ready: 0, total: 1 },
+        },
+        'Subtask "API refund" menunggu Developer (0 dari 1 siap), tenggat 18 Nov',
+      ],
+    ];
+    for (const [overrides, message] of cases) {
+      const result = computeFeaturePipeline(input({ subtasks: [sub(overrides)] }));
+      assert.strictEqual(result.health, 'at_risk');
+      assert.deepStrictEqual(
+        result.reasons.map((r) => [r.code, r.message]),
+        [['subtask_waiting', message]],
+      );
+    }
+    // Returned to the Developer, or ready to test: the assignee's turn again.
+    for (const overrides of [
+      { status: 'changes_requested', submittedDate: '2026-11-12' },
+      { deliveryArea: 'qa', developerReadiness: { ready: 3, total: 3 } },
+    ]) {
+      const result = computeFeaturePipeline(
+        input({ subtasks: [sub({ dueDate: '2026-11-13', ...overrides })] }),
+      );
+      assert.deepStrictEqual(
+        result.reasons.map((r) => r.code),
+        ['subtask_late'],
+      );
+    }
+    // In review and not due yet: nothing to report.
+    const calm = computeFeaturePipeline(input({ subtasks: [sub({ status: 'in_review' })] }));
+    assert.strictEqual(calm.health, 'on_track');
+  });
+
   test('at-risk counts working days: Friday to Tuesday over a holiday is within two days', () => {
     const result = computeFeaturePipeline(
       input({

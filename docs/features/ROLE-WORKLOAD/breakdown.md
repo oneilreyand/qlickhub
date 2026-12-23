@@ -21,13 +21,13 @@ flowchart LR
     SLA["Angka SLA dari Owner"] --> P4["P4: Support"]
 ```
 
-| Phase | Tujuan (hasil yang bisa dilihat user)                                     | AC             | WRA  | Bergantung pada | Status                  |
-| ----- | ------------------------------------------------------------------------- | -------------- | ---- | --------------- | ----------------------- |
-| P1    | Angka beban menghitung sisa kerjaan dan sisa kapasitas di semua layar     | AC-1.1–AC-1.8  | 7/16 | —               | Dibangun, belum di main |
-| P2    | Label dengan alasan, Perbaikan, Antrean, Uji ulang, rincian per Workspace | AC-2.1–AC-2.3  | 8/16 | P1, gambar      | Belum mulai             |
-| P2b   | Halaman detail per orang                                                  | AC-3.1, AC-3.2 | 5/16 | P2              | Belum mulai             |
-| P3    | Antrean PO per Workspace dan "Perlu tindakanmu" (dari ROLE-REPORTS P2b)   | AC-4.1, AC-4.2 | 5/16 | P2              | Belum mulai             |
-| P4    | Support dengan batas SLA                                                  | AC-5.1         | 5/16 | Angka SLA       | Belum mulai             |
+| Phase | Tujuan (hasil yang bisa dilihat user)                                     | AC             | WRA  | Bergantung pada | Status                                     |
+| ----- | ------------------------------------------------------------------------- | -------------- | ---- | --------------- | ------------------------------------------ |
+| P1    | Angka beban menghitung sisa kerjaan dan sisa kapasitas di semua layar     | AC-1.1–AC-1.8  | 7/16 | —               | Di Production 2026-12-23 (#281); UAT belum |
+| P2    | Label dengan alasan, Perbaikan, Antrean, Uji ulang, rincian per Workspace | AC-2.1–AC-2.3  | 8/16 | P1, gambar      | Belum mulai                                |
+| P2b   | Halaman detail per orang                                                  | AC-3.1, AC-3.2 | 5/16 | P2              | Belum mulai                                |
+| P3    | Antrean PO per Workspace dan "Perlu tindakanmu" (dari ROLE-REPORTS P2b)   | AC-4.1, AC-4.2 | 5/16 | P2              | Belum mulai                                |
+| P4    | Support dengan batas SLA                                                  | AC-5.1         | 5/16 | Angka SLA       | Belum mulai                                |
 
 Setelah P2 berjalan 4–6 minggu, angka 15 poin, 80%, 60%, dan 2 hari kerja ditinjau dengan data tim.
 
