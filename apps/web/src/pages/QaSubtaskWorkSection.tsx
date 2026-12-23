@@ -24,6 +24,7 @@ import {
   getTestCaseRunPath,
 } from '../lib/utils/taskRoutes';
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
+import { currentTestCaseVersion } from '../lib/utils/currentTestCaseVersion';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
 import { getBackLabel } from '../lib/utils/sectionLabel';
 import { selectCurrentUserId } from '../store/authSlice';
@@ -179,6 +180,15 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
     if (!activeWorkspaceId) return;
     setActivatingId(execution.testCase.id);
     try {
+      // The list may still be loading its AC, so ask the API before a step QA cannot undo.
+      const [latest] = await testManagementService.listTestCaseVersionCoverage(
+        activeWorkspaceId,
+        execution.testCase.id,
+      );
+      if (latest?.mappedCount === 0) {
+        dispatch(enqueueSnackbar('Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.', 'error'));
+        return;
+      }
       await testManagementService.updateTestCase(activeWorkspaceId, execution.testCase.id, {
         status: 'active',
         qaSubtaskId: subtask.id,
@@ -270,20 +280,21 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         setExecutions(workspace.executions);
         setCycles(cycleList);
 
+        // Without the trace the AC codes are unknown, which is not the same as "no AC".
+        if (!trace) return;
         const acById = new Map<string, string>();
-        for (const node of trace?.requirements ?? []) {
+        for (const node of trace.requirements) {
           for (const criterion of node.acceptanceCriteria) acById.set(criterion.id, criterion.code);
         }
         const entries = await Promise.all(
-          workspace.executions.map(async ({ testCase }) => {
+          workspace.executions.map(async ({ testCase }): Promise<[string, string[]] | null> => {
             try {
               const versions = await testManagementService.listTestCaseVersionCoverage(
                 ws,
                 testCase.id,
               );
-              const version =
-                versions.find((item) => item.lifecycleStatus === 'active') ?? versions[0];
-              if (!version) return [testCase.id, [] as string[]] as const;
+              const version = currentTestCaseVersion(testCase.status, versions);
+              if (!version) return null;
               const response = await testManagementService.listTestCaseVersionAcceptanceCriteria(
                 ws,
                 testCase.id,
@@ -293,13 +304,15 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
                 .filter((mapping) => mapping.mappingStatus === 'mapped')
                 .map((mapping) => acById.get(mapping.acceptanceCriterionId))
                 .filter((code): code is string => Boolean(code));
-              return [testCase.id, codes] as const;
+              return [testCase.id, codes];
             } catch {
-              return [testCase.id, [] as string[]] as const;
+              return null;
             }
           }),
         );
-        if (isCurrent) setAcCodesByCase(Object.fromEntries(entries));
+        if (isCurrent) {
+          setAcCodesByCase(Object.fromEntries(entries.filter((entry) => entry !== null)));
+        }
       } catch (error) {
         if (isCurrent) {
           setLoadError(error instanceof Error ? error.message : 'Test Case tidak dapat dimuat.');

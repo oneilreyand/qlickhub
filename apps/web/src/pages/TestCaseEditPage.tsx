@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import type { ParentTaskDeliveryTrace, Task, TestCase } from '@qlick/contracts';
+import type {
+  ParentTaskDeliveryTrace,
+  Task,
+  TestCase,
+  TestCaseVersionAcceptanceCriterionMapping,
+} from '@qlick/contracts';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
@@ -16,6 +21,7 @@ import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
+import { currentTestCaseVersion } from '../lib/utils/currentTestCaseVersion';
 import { diffTestCaseDefinition } from '../lib/utils/testCaseDefinitionDiff';
 
 type LoadFailure = { status?: number; message: string };
@@ -25,6 +31,10 @@ interface LoadedData {
   trace: ParentTaskDeliveryTrace;
   testCase: TestCase;
   criterionIds: string[];
+  /** AC yang sengaja dikecualikan; tetap dikirim saat pemetaan diganti supaya tidak hilang. */
+  excluded: TestCaseVersionAcceptanceCriterionMapping[];
+  /** Revisi draf yang AC-nya masih bisa dipilih; null = AC terkunci. */
+  draftVersionId: string | null;
   hasRuns: boolean;
 }
 
@@ -49,13 +59,15 @@ function toEditorValues(testCase: TestCase, criterionIds: string[]): TestCaseEdi
     testData: testCase.testData ?? '',
     steps: testCase.steps ?? [],
     expectedResult: testCase.expectedResult ?? '',
+    notes: testCase.description ?? '',
   };
 }
 
 /**
  * Halaman ubah Test Case (`/tests/cases/:testCaseId/edit?subtaskId=`), QA-TEST-CASE-EDIT-SYNC.
  * Belum pernah dijalankan: definisi berubah di tempat. Sudah dijalankan: API membuat revisi baru
- * dan hasil lama perlu retest (QA-DESK-SIMPLIFY AC-5.1/AC-5.2). AC yang diuji tidak diubah di sini.
+ * dan hasil lama perlu retest (QA-DESK-SIMPLIFY AC-5.1/AC-5.2). AC yang diuji hanya bisa dipilih
+ * selama Test Case masih draf (TEST-CASE-DRAFT-AC).
  */
 export const TestCaseEditPage: React.FC = () => {
   const { testCaseId } = useParams<{ testCaseId: string }>();
@@ -97,8 +109,7 @@ export const TestCaseEditPage: React.FC = () => {
           testManagementService.getTaskTestExecutions(ws, subtask.id),
           testManagementService.listTestCaseVersionCoverage(ws, testCaseId),
         ]);
-        const version =
-          versions.find((item) => item.lifecycleStatus === 'active') ?? versions[0] ?? null;
+        const version = currentTestCaseVersion(testCase.status, versions);
         const mappings = version
           ? await testManagementService.listTestCaseVersionAcceptanceCriteria(
               ws,
@@ -117,6 +128,15 @@ export const TestCaseEditPage: React.FC = () => {
           criterionIds: (mappings?.mappings ?? [])
             .filter((mapping) => mapping.mappingStatus === 'mapped')
             .map((mapping) => mapping.acceptanceCriterionId),
+          excluded: (mappings?.mappings ?? [])
+            .filter((mapping) => mapping.mappingStatus === 'excluded')
+            .map(({ acceptanceCriterionId, mappingStatus, exclusionReason }) => ({
+              acceptanceCriterionId,
+              mappingStatus,
+              exclusionReason,
+            })),
+          draftVersionId:
+            testCase.status === 'draft' && version?.lifecycleStatus === 'draft' ? version.id : null,
           hasRuns: Boolean(execution && (execution.latestRun || execution.testRuns.length > 0)),
         });
       } catch (error) {
@@ -142,7 +162,12 @@ export const TestCaseEditPage: React.FC = () => {
   const handleSubmit = async (values: TestCaseEditorValues) => {
     if (!activeWorkspaceId || !data) return;
     const patch = diffTestCaseDefinition(toEditorValues(data.testCase, data.criterionIds), values);
-    if (Object.keys(patch).length === 0) {
+    const hasDefinitionChange = Object.keys(patch).length > 0;
+    const hasCriteriaChange =
+      data.draftVersionId !== null &&
+      (values.criterionIds.length !== data.criterionIds.length ||
+        values.criterionIds.some((id) => !data.criterionIds.includes(id)));
+    if (!hasDefinitionChange && !hasCriteriaChange) {
       dispatch(enqueueSnackbar('Tidak ada perubahan untuk disimpan.', 'info'));
       returnTo();
       return;
@@ -150,10 +175,29 @@ export const TestCaseEditPage: React.FC = () => {
     setIsSaving(true);
     setSaveError(null);
     try {
-      await testManagementService.updateTestCase(activeWorkspaceId, data.testCase.id, {
-        ...patch,
-        qaSubtaskId: data.subtask.id,
-      });
+      // AC first: changing the definition of a draft makes a new revision that copies the mapping.
+      if (hasCriteriaChange && data.draftVersionId) {
+        await testManagementService.replaceTestCaseVersionAcceptanceCriteria(
+          activeWorkspaceId,
+          data.testCase.id,
+          data.draftVersionId,
+          [
+            ...values.criterionIds.map((acceptanceCriterionId) => ({
+              acceptanceCriterionId,
+              mappingStatus: 'mapped' as const,
+            })),
+            ...data.excluded.filter(
+              (item) => !values.criterionIds.includes(item.acceptanceCriterionId),
+            ),
+          ],
+        );
+      }
+      if (hasDefinitionChange) {
+        await testManagementService.updateTestCase(activeWorkspaceId, data.testCase.id, {
+          ...patch,
+          qaSubtaskId: data.subtask.id,
+        });
+      }
       dispatch(
         enqueueSnackbar(
           data.hasRuns
@@ -224,6 +268,7 @@ export const TestCaseEditPage: React.FC = () => {
       subtask={data.subtask}
       requirements={data.trace.requirements}
       initialValues={toEditorValues(data.testCase, data.criterionIds)}
+      editableRequirementIds={data.draftVersionId ? data.testCase.requirementIds : undefined}
       hasRuns={data.hasRuns}
       canSubmit={canSubmit}
       isSaving={isSaving}
