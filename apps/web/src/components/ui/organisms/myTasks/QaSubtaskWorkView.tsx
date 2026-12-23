@@ -66,7 +66,7 @@ export interface QaSubtaskWorkViewProps {
   parentTask: Task | null;
   trace: ParentTaskDeliveryTrace | null;
   executions: TaskTestCaseExecution[];
-  /** Kode AC tiap Test Case. Tidak ada kuncinya = belum termuat; daftar kosong = belum ada AC. */
+  /** Kode AC tiap Test Case. Tidak ada kuncinya = belum diketahui; daftar kosong = belum ada AC. */
   acCodesByCase: Record<string, string[]>;
   /** `loading`/`error`: daftar belum diketahui, jadi jangan tertulis "Belum ada Test Case". */
   testCasesState?: 'loading' | 'error' | 'ready';

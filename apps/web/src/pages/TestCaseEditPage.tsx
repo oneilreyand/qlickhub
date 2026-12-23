@@ -86,6 +86,8 @@ export const TestCaseEditPage: React.FC = () => {
   const [failure, setFailure] = useState<LoadFailure | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const reload = useCallback(() => setReloadToken((token) => token + 1), []);
 
   useEffect(() => {
     if (!isReady || !activeWorkspaceId) return undefined;
@@ -148,7 +150,7 @@ export const TestCaseEditPage: React.FC = () => {
     return () => {
       isCurrent = false;
     };
-  }, [activeWorkspaceId, isReady, subtaskId, testCaseId]);
+  }, [activeWorkspaceId, isReady, reloadToken, subtaskId, testCaseId]);
 
   const returnTo = useCallback(() => {
     const candidate = (location.state as { returnTo?: unknown } | null)?.returnTo;
@@ -249,9 +251,11 @@ export const TestCaseEditPage: React.FC = () => {
         title={
           failure?.status === 404 ? 'Test Case tidak ditemukan (404)' : 'Halaman tidak tersedia'
         }
-        description="Test Case tidak dapat dimuat. Kembali ke subtask QA dan coba lagi."
-        resetErrorBoundary={() => navigate('/my-tasks')}
+        description="Test Case tidak dapat dimuat. Coba lagi, atau kembali ke Tugas Saya."
+        resetErrorBoundary={reload}
         showHomeButton
+        homeHref="/my-tasks"
+        homeLabel="Kembali ke Tugas Saya"
       />
     );
   }

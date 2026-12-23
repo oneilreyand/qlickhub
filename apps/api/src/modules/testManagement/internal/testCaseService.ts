@@ -78,8 +78,7 @@ export async function listTestCaseVersionCoverage(
       (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'mapped',
     ).length,
     excludedCount: counts.filter(
-      (mapping) =>
-        mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
+      (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
     ).length,
     createdAt: iso(version.createdAt),
   }));
@@ -263,7 +262,7 @@ export async function getTaskTestExecutions(
     };
   }
 
-  const [testCases, testRuns, latestVersions] = await Promise.all([
+  const [testCases, testRuns, revisions] = await Promise.all([
     TestCaseModel.findAll({
       where: { workspaceId, id: testCaseIds },
       include: testCaseIncludes,
@@ -275,16 +274,48 @@ export async function getTaskTestExecutions(
       order: [['startedAt', 'DESC']],
     }),
     TestCaseVersionModel.findAll({
-      where: { workspaceId, testCaseId: testCaseIds, lifecycleStatus: 'active' },
+      where: { workspaceId, testCaseId: testCaseIds },
+      attributes: ['id', 'testCaseId', 'lifecycleStatus'],
       order: [['revision', 'DESC']],
     }),
   ]);
 
+  const newestVersionByTestCase = new Map<string, TestCaseVersionModel>();
   const latestActiveVersionByTestCase = new Map<string, TestCaseVersionModel>();
-  for (const version of latestVersions) {
-    if (!latestActiveVersionByTestCase.has(version.testCaseId)) {
+  for (const version of revisions) {
+    if (!newestVersionByTestCase.has(version.testCaseId)) {
+      newestVersionByTestCase.set(version.testCaseId, version);
+    }
+    if (
+      version.lifecycleStatus === 'active' &&
+      !latestActiveVersionByTestCase.has(version.testCaseId)
+    ) {
       latestActiveVersionByTestCase.set(version.testCaseId, version);
     }
+  }
+
+  // A Test Case sent back to draft keeps its old active revision, so only an active one may use it.
+  const versionInForceByTestCase = new Map<string, string>();
+  for (const testCase of testCases) {
+    const version =
+      (testCase.status === 'active' ? latestActiveVersionByTestCase.get(testCase.id) : undefined) ??
+      newestVersionByTestCase.get(testCase.id);
+    if (version) versionInForceByTestCase.set(testCase.id, version.id);
+  }
+  const mappings = await TestCaseVersionAcceptanceCriterionModel.findAll({
+    where: {
+      workspaceId,
+      testCaseVersionId: [...versionInForceByTestCase.values()],
+      mappingStatus: 'mapped',
+    },
+    attributes: ['testCaseVersionId', 'acceptanceCriterionId'],
+    order: [['mappedAt', 'ASC']],
+  });
+  const criterionIdsByVersion = new Map<string, string[]>();
+  for (const mapping of mappings) {
+    const ids = criterionIdsByVersion.get(mapping.testCaseVersionId) ?? [];
+    ids.push(mapping.acceptanceCriterionId);
+    criterionIdsByVersion.set(mapping.testCaseVersionId, ids);
   }
 
   const runsByTestCase = new Map<string, TestRun[]>();
@@ -312,6 +343,8 @@ export async function getTaskTestExecutions(
         testRuns: runs,
         latestVersionId: latestVersion?.id,
         needsRetest,
+        acceptanceCriterionIds:
+          criterionIdsByVersion.get(versionInForceByTestCase.get(testCase.id) ?? '') ?? [],
       };
     }),
   };
@@ -683,9 +716,7 @@ export async function updateTestCase(
     await testCase.update(updates, { transaction });
 
     let activityAction:
-      | 'test_case_updated'
-      | 'test_case_revision_created'
-      | 'test_case_revision_status_changed';
+      'test_case_updated' | 'test_case_revision_created' | 'test_case_revision_status_changed';
     let activityVersionId: string;
 
     if (definitionChanges) {

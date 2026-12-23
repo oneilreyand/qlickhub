@@ -49,6 +49,9 @@ Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINI
 - [ ] **Todo** (Claude — 2026-12-24) — **BUG-VERIFY-WITH-EVIDENCE: QA bisa memverifikasi bug yang tidak berasal dari hasil uji (temuan Developer, production, tiket) dengan bukti tersegel, sehingga rilis dan tiket tidak tertahan.** Rencana dan [ADR-059](docs/adr/ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md) menunggu merge Owner (G0–G3). P1 server dan migrasi, P2 halaman bug dan antrean QA, P3 MCP. [Feature](docs/features/BUG-VERIFY-WITH-EVIDENCE/README.md). Policies: `QA-003`, `QA-007`, `QA-008`, `QA-011`, `QA-012`, `AUTH-009`, `DATA-007`, `SDLC-001`, `SDLC-002`.
       Layer: PRD=In progress, BE=Todo, FE=Todo.
 
+- [ ] **In progress** (Claude — 2026-12-23) — **TEST-CASE-LIST-REQUESTS: daftar Test Case membawa AC-nya dalam satu permintaan, dan "Coba Lagi" memuat ulang halaman.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/TEST-CASE-LIST-REQUESTS/README.md). Sisa: merge dan smoke Production dengan 16 Test Case REQ-042 sampai REQ-044. Policies: `PERF-001`, `QA-001`, `CONTRACT-001`.
+      Layer: PRD=Done, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-22) — **TASK-DESCRIPTION-LIMIT: Deskripsi Feature/Subtask sampai 20.000 karakter di web, API, dan MCP, dengan penghitung di form dan pesan galat yang menyebut kolom serta batasnya.** G0–G3 disetujui Owner 2026-12-22. [Feature](docs/features/TASK-DESCRIPTION-LIMIT/README.md). Di `main` sejak 2026-12-22 (#277). Sisa: smoke Production dan G5/G6. Policies: `CONTRACT-001`, `UI-001`, `UI-003`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 
