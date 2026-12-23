@@ -26,7 +26,7 @@ describe('team report text (LEADER-PIPELINE-HUB P11, AC-11.1)', () => {
       'Hanya 78% Subtask selesai tepat waktu (4 terlambat dari 18).',
     ]);
     expect(sections.capacity.split('\n')).toEqual([
-      'Tim QA di 104%, Backend di 96% — QA melebihi kapasitas.',
+      'Di atas batas aman: QA 104% (batas 60%), Backend 96% (batas 80%). QA melebihi kapasitas.',
       'Arif (Mobile) cuti sepanjang minggu 2 Nov – 8 Nov.',
     ]);
     expect(sections.decisions.split('\n')).toEqual([
@@ -34,6 +34,31 @@ describe('team report text (LEADER-PIPELINE-HUB P11, AC-11.1)', () => {
       'Bug kritis di production: QRIS gagal callback (Pembayaran QRIS, 2 hari) — prioritaskan perbaikan?',
       'QA melebihi kapasitas minggu depan (104%) — pindahkan pekerjaan atau tunda?',
     ]);
+  });
+
+  it('judges next week with the same safe limits as Beban kerja (TEAM-REPORT-SAFE-LIMIT)', () => {
+    const capacity = (backend: number, qa: number) =>
+      buildTeamReportSections({
+        ...teamReport,
+        nextWeek: {
+          ...teamReport.nextWeek,
+          areas: [
+            { key: 'backend', label: 'Backend', percent: backend, memberCount: 1 },
+            { key: 'qa', label: 'QA', percent: qa, memberCount: 1 },
+          ],
+          onLeave: [],
+        },
+      }).capacity;
+
+    // 75% is fine for a Developer and above the limit for QA.
+    expect(capacity(75, 75)).toBe('Di atas batas aman: QA 75% (batas 60%).');
+    // On the limit is still safe, as in `loadStatus`.
+    expect(capacity(80, 60)).toBe(
+      'Semua area dalam batas aman: Backend 80% (batas 80%), QA 60% (batas 60%).',
+    );
+    expect(capacity(81, 101)).toBe(
+      'Di atas batas aman: QA 101% (batas 60%), Backend 81% (batas 80%). QA melebihi kapasitas.',
+    );
   });
 
   it('says so when a section has no data', () => {

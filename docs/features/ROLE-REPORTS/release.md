@@ -23,7 +23,9 @@ Saya; pastikan Subtask yang sedang direview tidak tertulis Telat. Hanya membaca,
 bertenggat 20 Des yang dikirim 18 Des sekarang "Menunggu orang lain"; sebelum rilis tertulis Telat 2 hari.
 Halaman di browser, akun QA, dan akun PO belum diperiksa di Production.
 
-**P2b, 2026-12-23:** deployment sukses. Leader Hub di Production belum diperiksa, karena perlu akun Owner atau Admin.
+**P2b, 2026-12-23 17:11 WIB (E5, akun Owner, hanya baca):** Laporan tim menampilkan 3 Subtask menunggu review QA, paling
+lama 5 hari kerja, dan pecahan Developer/QA. Persentase tepat waktu belum bisa dibandingkan, karena belum ada Subtask
+yang dinilai di minggu dan bulan itu. Menu Laporan Saya tidak tampil untuk Owner (P2a).
 
 ## 3. QA sign-off dan keputusan rilis
 

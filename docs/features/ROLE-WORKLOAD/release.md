@@ -11,7 +11,7 @@ Merge ke `main` otomatis men-deploy Production (Vercel).
 | Phase | PR                                                       | Tier | File Tier 2                    | Merge commit | Memicu deploy Production? | Deployment ID / waktu                              |
 | ----- | -------------------------------------------------------- | ---- | ------------------------------ | ------------ | ------------------------- | -------------------------------------------------- |
 | P1    | [#281](https://github.com/oneilreyand/qlickhub/pull/281) | 2    | Workflow, Policy Registry, ADR | `23fe7e6c`   | ya                        | GitHub deployment 8767985360, 2026-12-23 01:33 WIB |
-| P2    | `feat/role-workload-labels`                              | 2    | Workflow, Policy Registry, ADR | —            | ya                        | —                                                  |
+| P2    | [#284](https://github.com/oneilreyand/qlickhub/pull/284) | 2    | Workflow, Policy Registry, ADR | `50b7eb1c`   | ya                        | GitHub deployment 8787430235, 2026-12-23 17:06 WIB |
 
 ## 2. Verifikasi di environment target
 
@@ -21,6 +21,12 @@ Sayanya, lalu periksa "Lihat kerjaan" untuk Subtask lama yang perlu ditutup, dib
 **P1, 2026-12-23 01:33 WIB (E5, hanya data):** laporan akun Developer dibaca dari Production lewat MCP. Beban harian 22,
 23, 24, 25, 28, dan 29 Des = 33, 117, 167, 317, 50, 50%, sama dengan hitungan rumus baru untuk jadwal akun itu.
 Leader Hub di Production dan UAT Owner belum diperiksa.
+
+**P2, 2026-12-23 17:10–17:12 WIB (E5, akun Owner, hanya baca):** Beban kerja, daftar per orang, Ikhtisar, dan Laporan
+tim menampilkan orang, label, dan alasan yang sama: Developer 200% dan QA dengan review tertua 5 hari kerja, keduanya
+"Perlu dibantu", sesuai hitungan sebelum rilis. Tampilan kartu dan tabel lebar terbaca. Satu selisih ditemukan: Laporan
+tim masih memakai batas 90%, diperbaiki di [TEAM-REPORT-SAFE-LIMIT](../../plans/quick/TEAM-REPORT-SAFE-LIMIT.md). UAT
+Owner belum.
 
 ## 3. QA sign-off dan keputusan rilis
 
