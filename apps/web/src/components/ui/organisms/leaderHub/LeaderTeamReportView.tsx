@@ -3,10 +3,12 @@ import { Pencil, RotateCcw, Check } from 'lucide-react';
 import { Card } from '../../atoms/Card';
 import { Button } from '../../atoms/Button';
 import { Textarea } from '../../atoms/Textarea';
+import type { TeamReportOnTime } from '../../../../features/leader/teamReportText';
 import { sectionLines } from './labels';
 
 /**
- * LEADER-PIPELINE-HUB P11 (AC-11.1, desain 09): four count cards and the four report sections.
+ * LEADER-PIPELINE-HUB P11 (AC-11.1, desain 09): four count cards and the four report sections, with
+ * the on-time figures per group between them (ROLE-REPORTS P2b, AC-5.1).
  * The sections are plain text (one line per point) so a leader can edit them before sharing.
  */
 export type TeamReportSectionKey = 'wentWell' | 'blocked' | 'capacity' | 'decisions';
@@ -18,6 +20,7 @@ export interface LeaderTeamReportViewProps {
     hint: string;
     tone: 'default' | 'success' | 'danger' | 'warning';
   }[];
+  onTime: TeamReportOnTime;
   sections: { key: TeamReportSectionKey; title: string; text: string }[];
   footer: string;
   editing: boolean;
@@ -41,8 +44,54 @@ const toneClass = {
   warning: 'text-amber-700 dark:text-amber-400',
 };
 
+const OnTimeCard: React.FC<{ onTime: TeamReportOnTime }> = ({ onTime }) => (
+  <Card className="space-y-4 p-5 sm:p-6">
+    <h3 className="text-base font-bold text-stone-900 dark:text-white">
+      Subtask selesai tepat waktu{' '}
+      {onTime.total && (
+        <span className="font-semibold text-stone-500 dark:text-stone-400">{onTime.total}</span>
+      )}
+    </h3>
+    <div className="grid gap-5 sm:grid-cols-2 sm:gap-8">
+      {onTime.groups.map((group) => (
+        <div key={group.label} className="min-w-0 space-y-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-sm font-semibold text-stone-900 dark:text-white">
+              {group.label}
+            </span>
+            <span className="text-sm text-stone-600 dark:text-stone-400">
+              {group.percent !== null && (
+                <>
+                  <span className="text-xl font-black text-stone-900 dark:text-white">
+                    {group.percent}%
+                  </span>{' '}
+                  ·{' '}
+                </>
+              )}
+              {group.detail}
+            </span>
+          </div>
+          <div aria-hidden="true" className="h-2 rounded-full bg-stone-100 dark:bg-stone-800">
+            <div
+              className="h-2 rounded-full bg-stone-900 dark:bg-stone-100"
+              style={{ width: `${group.percent ?? 0}%` }}
+            />
+          </div>
+          <p className="text-xs text-stone-500 dark:text-stone-400">{group.note}</p>
+        </div>
+      ))}
+    </div>
+    <div className="space-y-1 rounded-xl bg-stone-100 px-4 py-3 text-[13px] text-stone-700 dark:bg-stone-800 dark:text-stone-300">
+      {onTime.notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+    </div>
+  </Card>
+);
+
 export const LeaderTeamReportView: React.FC<LeaderTeamReportViewProps> = ({
   cards,
+  onTime,
   sections,
   footer,
   editing,
@@ -63,6 +112,8 @@ export const LeaderTeamReportView: React.FC<LeaderTeamReportViewProps> = ({
         </Card>
       ))}
     </div>
+
+    <OnTimeCard onTime={onTime} />
 
     <Card className="max-w-4xl space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-end gap-2">

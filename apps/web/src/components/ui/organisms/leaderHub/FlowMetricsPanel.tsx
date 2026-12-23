@@ -19,6 +19,16 @@ const days = (value: number | null) =>
 
 const weekLabel = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
 
+/** Per group, like Laporan tim: Developer work is judged by its hand-off to QA (ADR-055). */
+const onTimeHint = ({ developer, qa, withoutDueDate }: LeaderFlowMetrics['onTime']) =>
+  [
+    developer.percent !== null && `Developer ${developer.percent}%`,
+    qa.percent !== null && `QA ${qa.percent}%`,
+    `${withoutDueDate} tanpa tenggat`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 const Stat: React.FC<{
   icon: React.ReactNode;
   label: string;
@@ -78,7 +88,7 @@ export const FlowMetricsPanel: React.FC<{ metrics: LeaderFlowMetrics }> = ({ met
           icon={<CalendarCheck className="h-4 w-4" />}
           label="Tepat waktu"
           value={metrics.onTime.percent === null ? '—' : `${metrics.onTime.percent}%`}
-          hint={`${metrics.onTime.onTime} tepat · ${metrics.onTime.late} terlambat · ${metrics.onTime.withoutDueDate} tanpa tenggat`}
+          hint={onTimeHint(metrics.onTime)}
         />
       </div>
       <div className="grid gap-3 lg:grid-cols-2">

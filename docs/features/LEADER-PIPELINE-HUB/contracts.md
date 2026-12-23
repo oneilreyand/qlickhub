@@ -63,8 +63,12 @@ navigasi. "Akhir periode" = 00.00 hari setelah `to`, atau sekarang untuk periode
 
 - `released[]`: keputusan rilis approved yang tidak dibatalkan, diputuskan di periode (satu baris per Feature),
   dengan `productionBugsSinceRelease` = bug production yang dilaporkan setelah rilis sampai akhir periode.
-- `subtasksDone`: Subtask selesai di periode; tepat waktu = tanggal selesai ≤ `due_date` (aturan P6), tanpa tenggat
-  tidak dinilai.
+- `subtasksDone`: Subtask selesai di periode; tepat waktu mengikuti [ADR-055](../../adr/ADR-055-ROLE-REPORTS.md)
+  (Developer dari kirim terakhir ke QA, QA dari tanggal selesai), tanpa tenggat tidak dinilai. `developer` dan `qa` =
+  angka per kelompok; `lateAfterDeveloper` = QA telat karena Developer siap setelah tenggat; `submittedDateUnknown` =
+  Developer tanpa catatan kirim, dinilai dari tanggal selesai. `/v1/leader/flow` memakai fungsi yang sama.
+- `waitingReview`: Subtask Developer yang menunggu review QA di akhir periode, per Feature, dengan umur tertua dalam
+  hari kerja (`null` bila tanggal kirim tidak tercatat). Periode lalu dibaca dari riwayat status.
 - `blockedFeatures[]`: hambatan yang masih terbuka di akhir periode, per Feature, dengan PIC, umur dan
   `overThreeDays` (> 72 jam); `currentStage` dari Ikhtisar hanya untuk periode berjalan.
 - `blockersResolved`: hambatan yang selesai di periode dan rata-rata hari terbukanya.

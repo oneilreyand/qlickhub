@@ -44,6 +44,16 @@ describe('LeaderTeamReportTab (LEADER-PIPELINE-HUB P11)', () => {
       }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /Jadwalkan kirim/ })).not.toBeInTheDocument();
+
+    // ROLE-REPORTS AC-5.1: per group, never per person.
+    expect(screen.getByText('Paling lama 2 hari kerja')).toBeInTheDocument();
+    const onTime = screen.getByRole('heading', {
+      name: 'Subtask selesai tepat waktu 14 dari 18',
+    }).parentElement!;
+    expect(onTime).toHaveTextContent('Developer92% · 11 dari 12Dari kirim terakhir ke QA');
+    expect(onTime).toHaveTextContent(
+      'QA50% · 3 dari 62 telat karena Developer siap setelah tenggat',
+    );
   });
 
   it('AC-11.1: period type and navigation ask the backend for that period', async () => {

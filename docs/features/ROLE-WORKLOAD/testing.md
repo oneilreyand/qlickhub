@@ -60,4 +60,4 @@ Data: akun dan kerjaan uji di PostgreSQL lokal, dibaca lewat API dengan sesi log
 
 | Phase | Verifier (bukan pelaksana) | Bukti primer yang dicek ulang | Hasil | AC terdampak / gap        |
 | ----- | -------------------------- | ----------------------------- | ----- | ------------------------- |
-| P1    | Belum                      | —                             | —     | UAT Owner belum dilakukan |
+| P1    | CI PR #281                 | `verify`, `e2e`, `owner-gate` | Lulus | UAT Owner belum dilakukan |

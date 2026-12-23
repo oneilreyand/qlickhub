@@ -67,7 +67,16 @@ const flow: LeaderFlowMetrics = {
     { status: 'in_review', medianDays: 1, sampleSize: 8 },
     { status: 'changes_requested', medianDays: null, sampleSize: 0 },
   ],
-  onTime: { onTime: 9, late: 1, withoutDueDate: 2, percent: 90 },
+  onTime: {
+    onTime: 9,
+    late: 1,
+    withoutDueDate: 2,
+    percent: 90,
+    developer: { onTime: 6, late: 0, percent: 100 },
+    qa: { onTime: 3, late: 1, percent: 75 },
+    lateAfterDeveloper: 1,
+    submittedDateUnknown: 0,
+  },
 };
 
 const renderTab = () =>

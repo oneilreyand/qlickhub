@@ -27,6 +27,8 @@ export const EMPTY_SECTION_LINE = 'Tidak ada catatan dari data periode ini.';
 const ON_TIME_GOOD_PERCENT = 80;
 const HIGH_LOAD_PERCENT = 90;
 const MAX_BUG_LINES = 5;
+/** Waiting this many working days for review is worth a line of its own. */
+const REVIEW_WAIT_DAYS = 2;
 
 const shortDate = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });
 const shortDay = (day: string) => shortDate.format(new Date(`${day}T00:00:00`));
@@ -106,6 +108,16 @@ export function buildTeamReportSections(report: LeaderTeamReport): TeamReportSec
       `${feature.title} — ${state} di tahap ${LEADER_PIPELINE_STAGE_LABELS[feature.currentStage]}${reason}.`,
     );
   }
+  const alreadyListed = new Set(
+    [...report.blockedFeatures, ...report.atRiskFeatures].map((feature) => feature.featureId),
+  );
+  for (const feature of report.waitingReview.features) {
+    if (alreadyListed.has(feature.featureId)) continue;
+    if ((feature.oldestWorkingDays ?? 0) < REVIEW_WAIT_DAYS) continue;
+    blocked.push(
+      `${feature.title} — ${feature.count} Subtask menunggu review QA ${feature.oldestWorkingDays} hari kerja.`,
+    );
+  }
   if (subtasksDone.onTimePercent !== null && subtasksDone.onTimePercent < ON_TIME_GOOD_PERCENT) {
     blocked.push(
       `Hanya ${subtasksDone.onTimePercent}% Subtask selesai tepat waktu (${subtasksDone.late} terlambat dari ${measured}).`,
@@ -179,7 +191,7 @@ export function buildTeamReportCards(report: LeaderTeamReport): TeamReportCard[]
   const blockers = report.blockedFeatures.flatMap((feature) => feature.blockers);
   const overThree = blockers.filter((blocker) => blocker.overThreeDays).length;
   const bugFeatures = [...new Set(report.openCriticalHighBugs.map((bug) => bug.featureTitle))];
-  const { subtasksDone } = report;
+  const { waitingReview } = report;
   return [
     {
       label: 'Feature dirilis',
@@ -190,15 +202,16 @@ export function buildTeamReportCards(report: LeaderTeamReport): TeamReportCard[]
       tone: report.released.length ? 'success' : 'default',
     },
     {
-      label: 'Subtask selesai',
-      value: subtasksDone.count,
-      hint:
-        subtasksDone.onTimePercent !== null
-          ? `${subtasksDone.onTimePercent}% tepat waktu`
-          : subtasksDone.count
-            ? 'Tanpa tenggat untuk dinilai'
-            : 'Belum ada Subtask selesai',
-      tone: 'default',
+      label: 'Menunggu review QA',
+      value: waitingReview.count,
+      hint: !waitingReview.count
+        ? 'Tidak ada yang menunggu'
+        : waitingReview.oldestWorkingDays === null
+          ? 'Tanggal kirim tidak tercatat'
+          : waitingReview.oldestWorkingDays === 0
+            ? 'Semua dikirim di hari kerja terakhir'
+            : `Paling lama ${waitingReview.oldestWorkingDays} hari kerja`,
+      tone: waitingReview.count ? 'warning' : 'default',
     },
     {
       label: 'Hambatan aktif',
@@ -217,6 +230,64 @@ export function buildTeamReportCards(report: LeaderTeamReport): TeamReportCard[]
       tone: report.openCriticalHighBugs.length ? 'warning' : 'default',
     },
   ];
+}
+
+export interface TeamReportOnTime {
+  /** "15 dari 18", or null when nothing had a due date. */
+  total: string | null;
+  groups: { label: string; percent: number | null; detail: string; note: string }[];
+  /** What the figures leave out or judge differently. */
+  notes: string[];
+}
+
+/** ROLE-REPORTS P2b (AC-5.1): on time per group, Developer work judged by its hand-off to QA. */
+export function buildTeamReportOnTime(report: LeaderTeamReport): TeamReportOnTime {
+  const { subtasksDone: done } = report;
+  const measured = done.onTime + done.late;
+  const group = (
+    label: string,
+    { onTime, late, percent }: LeaderTeamReport['subtasksDone']['qa'],
+    note: string,
+  ) => ({
+    label,
+    percent,
+    detail: onTime + late ? `${onTime} dari ${onTime + late}` : 'Belum ada yang dinilai',
+    note,
+  });
+  return {
+    total: measured ? `${done.onTime} dari ${measured}` : null,
+    groups: [
+      group('Developer', done.developer, 'Dari kirim terakhir ke QA'),
+      group(
+        'QA',
+        done.qa,
+        done.lateAfterDeveloper
+          ? `${done.lateAfterDeveloper} telat karena Developer siap setelah tenggat`
+          : 'Dari tanggal selesai',
+      ),
+    ],
+    notes: [
+      'Waktu tunggu review tidak dihitung sebagai telat Developer. Periode lalu dihitung dengan cara yang sama.',
+      ...(done.submittedDateUnknown
+        ? [
+            `${done.submittedDateUnknown} Subtask Developer dinilai dari tanggal selesai, karena tanggal kirimnya tidak tercatat.`,
+          ]
+        : []),
+      ...(done.withoutDueDate
+        ? [`${done.withoutDueDate} Subtask selesai tanpa tenggat, jadi tidak dinilai.`]
+        : []),
+    ],
+  };
+}
+
+/** One line for "Salin teks" and the printed report. */
+export function teamReportOnTimeLine(report: LeaderTeamReport): string {
+  const { total, groups } = buildTeamReportOnTime(report);
+  if (!total) return 'Subtask selesai tepat waktu: belum ada yang dinilai';
+  const parts = groups
+    .filter((group) => group.percent !== null)
+    .map((group) => `${group.label} ${group.detail}`);
+  return `Subtask selesai tepat waktu: ${total} (${parts.join(', ')})`;
 }
 
 const footerTime = (iso: string, timeZone: string) =>
@@ -245,6 +316,7 @@ export function buildTeamReportText(
     `Workspace: ${report.workspaces.map((workspace) => workspace.name).join(', ') || '—'}`,
     '',
     ...buildTeamReportCards(report).map((card) => `${card.label}: ${card.value} (${card.hint})`),
+    teamReportOnTimeLine(report),
   ];
   for (const key of Object.keys(TEAM_REPORT_SECTION_TITLES) as (keyof TeamReportSections)[]) {
     const body = sections[key]
