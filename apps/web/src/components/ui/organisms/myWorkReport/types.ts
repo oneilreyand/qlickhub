@@ -141,6 +141,8 @@ export interface DailyLoad {
   unmeasuredNote?: string;
   /** QA work left out of this week because Developers have not handed over; omitted when none. */
   waitingNote?: string;
+  /** Subtasks QA returned: fixes, not planned work (ROLE-WORKLOAD). */
+  returnedNote?: string;
 }
 
 export interface WorkRef {

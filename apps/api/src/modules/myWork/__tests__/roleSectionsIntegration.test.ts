@@ -43,6 +43,7 @@ import {
 import { accessTokenCookieName, signToken } from '../../auth/jwt.js';
 import { sessionManager } from '../../auth/sessionManager.js';
 import { evaluateQaCompletionGate } from '../../releaseDecisions/qaEvidenceCompletionGate.js';
+import { getLeaderWorkload } from '../../leader/workload.js';
 import { getMyWorkReport } from '../workReport.js';
 
 /**
@@ -608,6 +609,29 @@ describe('Laporan Saya per role / PostgreSQL integration (ROLE-REPORTS)', () => 
       'continue_subtask: Kerjaan Owner',
     ]);
     await own.destroy({ force: true });
+  });
+
+  test('Leader Hub shows the same waiting work and ages as Laporan Saya (ROLE-WORKLOAD AC-2.2)', async () => {
+    const { members } = await getLeaderWorkload([ws.id, other.id], 4, NOW);
+    const pairs = [
+      ['dev', 'developer', 'fix_bug', 'bug'],
+      ['dev', 'developer', 'fix_review', 'returned'],
+      ['qa', 'qa', 'review_subtask', 'review'],
+      ['qa', 'qa', 'retest_bug', 'retest'],
+    ] as const;
+    for (const [user, role, code, kind] of pairs) {
+      const own = section(await report(user), role)
+        .actions.filter((row) => row.code === code)
+        .map((row) => [row.id, row.title, row.severity, row.since, row.workingDaysSince])
+        .sort();
+      const seen = members
+        .find((member) => member.userId === users[user].id)!
+        .queue.filter((item) => item.kind === kind)
+        .map((item) => [item.id, item.title, item.severity, item.since, item.waitingWorkingDays])
+        .sort();
+      if (kind !== 'retest') assert.ok(own.length > 0, `${code} has a row to compare`);
+      assert.deepStrictEqual(seen, own, `${user}: ${kind}`);
+    }
   });
 
   test('Support has no section; the endpoint returns only the caller’s report', async () => {

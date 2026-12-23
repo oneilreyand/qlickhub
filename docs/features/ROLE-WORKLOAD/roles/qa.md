@@ -12,4 +12,4 @@ Subtask QA yang semua Subtask Developernya sudah dikirim masuk hitungan; yang be
 
 ## Outputs and handoff
 
-Antrean review, retest, dan uji ulang tampil bagi Owner/Admin mulai P2.
+Owner/Admin melihat antrean review dan retest beserta umur tertuanya, dan jumlah uji ulang minggu ini. Antrean yang menunggu lebih dari 2 hari kerja menandai QA itu "Perlu dibantu", bukan nilai kinerjanya.

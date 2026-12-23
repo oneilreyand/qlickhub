@@ -164,6 +164,7 @@ const base: MyWorkReport = {
     ],
     unmeasuredTaskIds: [],
     waitingForDeveloperTaskIds: [],
+    returnedTaskIds: [],
     timeOffDates: [],
     holidayDates: ['2026-12-25'],
   },

@@ -138,6 +138,7 @@ function mapDailyLoad(load: MyWorkReport['load']): DailyLoad {
   const [first] = overDays;
   const unmeasured = load.unmeasuredTaskIds.length;
   const waiting = load.waitingForDeveloperTaskIds.length;
+  const returned = load.returnedTaskIds.length;
   return {
     capacityPointsPerWeek: load.weeklyCapacityPoints,
     isOverloaded: overDays.length > 0,
@@ -156,6 +157,9 @@ function mapDailyLoad(load: MyWorkReport['load']): DailyLoad {
       : undefined,
     waitingNote: waiting
       ? `${waiting} Subtask QA menunggu Developer, jadi belum dihitung minggu ini.`
+      : undefined,
+    returnedNote: returned
+      ? `${returned} Subtask dikembalikan QA ada di "Giliran kamu" dan tidak dihitung sebagai beban.`
       : undefined,
   };
 }

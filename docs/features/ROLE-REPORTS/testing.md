@@ -74,6 +74,6 @@ Data: akun dan kerjaan uji di PostgreSQL lokal, dibaca lewat API dengan sesi log
 | ----- | -------------------------- | ----------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------- |
 | P1    | CI PR #276                 | `verify`, `e2e`, `owner-gate` | Lulus | UAT dengan akun QA dan PO nyata belum dilakukan; data Production baru dibaca untuk akun Developer (lihat release.md §2) |
 | P2a   | CI PR #278                 | `verify`, `e2e`, `owner-gate` | Lulus | —                                                                                                                       |
-| P2b   | Belum                      | —                             | —     | Menunggu CI PR                                                                                                          |
+| P2b   | CI PR #282                 | `verify`, `e2e`, `owner-gate` | Lulus | UAT Owner belum dilakukan; Leader Hub di Production belum diperiksa                                                     |
 
 Gap yang diterima harus disetujui eksplisit dan dicatat di [release.md](release.md).

@@ -49,7 +49,8 @@ export interface LeaderSummaryStats {
   blocked: number;
   openBlockers: number;
   openBlockerAverageAgeDays: number;
-  overCapacityMembers: number;
+  /** ROLE-WORKLOAD: members labelled "Perlu dibantu" in the week shown. */
+  needsHelpMembers: number;
 }
 
 /** Same categories as the blocker contract (WORK-FOUNDATION P5). */
@@ -70,16 +71,17 @@ export interface LeaderOpenBlocker {
 export interface LeaderTeamAreaLoad {
   key: string;
   label: string;
-  /** Active effort points ÷ capacity × 100. */
+  /** Points left ÷ capacity left × 100 (ADR-056). */
   percent: number;
+  safeLimit: number;
 }
 
-export interface LeaderOverCapacityMember {
+/** ROLE-WORKLOAD AC-2.1: someone who needs help, always with the reason. */
+export interface LeaderNeedsHelpMember {
   memberId: string;
   name: string;
   areaLabel: string;
-  workspaceCount: number;
-  percent: number;
+  reason: string;
 }
 
 export interface LeaderHubSummaryData {
@@ -88,6 +90,6 @@ export interface LeaderHubSummaryData {
   openBlockers: LeaderOpenBlocker[];
   teamLoad: {
     areas: LeaderTeamAreaLoad[];
-    overCapacity: LeaderOverCapacityMember[];
+    needsHelp: LeaderNeedsHelpMember[];
   };
 }

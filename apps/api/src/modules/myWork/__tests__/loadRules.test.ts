@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import {
   buildLoadLedger,
   computeDailyLoad,
+  isReturnedByQa,
   loadInWindow,
   workingWeek,
   type LoadPerson,
@@ -393,5 +394,43 @@ describe('computeDailyLoad (Laporan Saya)', () => {
       daily({ personCalendars }).holidayDates;
     assert.deepStrictEqual(holidays([closedOn(TUE)]), [TUE]);
     assert.deepStrictEqual(holidays([closedOn(TUE), calendar]), []);
+  });
+});
+
+describe('Fixes and Workspaces (ROLE-WORKLOAD WL-2)', () => {
+  test('a Subtask QA returned leaves the percent; on a QA Subtask the status is plain open work', () => {
+    assert.strictEqual(isReturnedByQa('changes_requested', 'backend'), true);
+    assert.strictEqual(isReturnedByQa('changes_requested', null), true);
+    assert.strictEqual(isReturnedByQa('changes_requested', 'qa'), false);
+    assert.strictEqual(isReturnedByQa('in_progress', 'backend'), false);
+
+    const returned = task({ status: 'changes_requested', returnedByQa: true });
+    const input = person({ tasks: [returned, task({ taskId: 'open', effort: 's' })] });
+    const load = thisWeek(input);
+    assert.deepStrictEqual([load.points, load.percent, load.unmeasuredTaskIds], [2, 13, []]);
+    const own = (from: string, to: string) =>
+      computeDailyLoad({ ...input, from, to, capacitySource: 'system_default' }).returnedTaskIds;
+    assert.deepStrictEqual(own(MON, SUN), ['task']);
+    assert.deepStrictEqual(
+      own('2029-12-31', '2030-01-06'),
+      [],
+      'a past period only shows its plan',
+    );
+  });
+
+  test('points per Workspace add up to the total', () => {
+    const load = thisWeek(
+      person({
+        tasks: [
+          task({ effort: 'l' }),
+          task({ taskId: 'b', effort: 's', workspaceId: 'ws-b' }),
+          task({ taskId: 'c', effort: 'm', workspaceId: 'ws-b' }),
+        ],
+      }),
+    );
+    assert.deepStrictEqual(
+      [load.points, load.pointsByWorkspace.get('ws-a'), load.pointsByWorkspace.get('ws-b')],
+      [10, 5, 5],
+    );
   });
 });

@@ -107,7 +107,7 @@ export const DailyLoadChart: React.FC<DailyLoadChartProps> = ({
         )}
       </div>
 
-      {[load.unmeasuredNote, load.waitingNote].filter(Boolean).map((note) => (
+      {[load.unmeasuredNote, load.waitingNote, load.returnedNote].filter(Boolean).map((note) => (
         <p
           key={note}
           className="mt-3 rounded-xl border border-dashed border-stone-300 px-4 py-3 text-[13px] text-stone-700 dark:border-stone-700 dark:text-stone-300"

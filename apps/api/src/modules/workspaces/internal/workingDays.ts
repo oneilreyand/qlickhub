@@ -36,13 +36,21 @@ export function countWorkingDays(start: string, end: string, calendar: WorkingDa
   return count;
 }
 
+/** Building a formatter costs far more than using it, and only a few time zones are ever used. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
 /** Calendar date "today" in the Workspace time zone. */
 export function todayInTimeZone(timeZone: string, now: Date = new Date()): string {
-  // en-CA formats as YYYY-MM-DD.
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now);
+  let formatter = formatters.get(timeZone);
+  if (!formatter) {
+    // en-CA formats as YYYY-MM-DD.
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    formatters.set(timeZone, formatter);
+  }
+  return formatter.format(now);
 }

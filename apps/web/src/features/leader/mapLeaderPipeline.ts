@@ -1,4 +1,9 @@
-import { LEADER_TEAM_AREA_LABEL, type LeaderPipelineSummary } from '@qlick/contracts';
+import {
+  LEADER_LOAD_SAFE_LIMIT,
+  LEADER_TEAM_AREA_LABEL,
+  leaderLoadRole,
+  type LeaderPipelineSummary,
+} from '@qlick/contracts';
 import type {
   LeaderHubSummaryData,
   LeaderPipelineRow,
@@ -29,7 +34,9 @@ export function mapLeaderPipeline(summary: LeaderPipelineSummary): LeaderHubSumm
     };
   });
 
-  const overCapacity = summary.teamLoad.members.filter((member) => member.percent > 100);
+  const needsHelp = summary.teamLoad.members.filter(
+    (member) => member.status.level === 'needs_help',
+  );
   return {
     stats: {
       activeFeatures: summary.stats.activeFeatures,
@@ -39,7 +46,7 @@ export function mapLeaderPipeline(summary: LeaderPipelineSummary): LeaderHubSumm
       blocked: summary.stats.blocked,
       openBlockers: summary.stats.openBlockers,
       openBlockerAverageAgeDays: summary.stats.openBlockerAverageAgeDays,
-      overCapacityMembers: overCapacity.length,
+      needsHelpMembers: needsHelp.length,
     },
     pipeline,
     openBlockers: summary.openBlockers.map((blocker) => ({
@@ -57,13 +64,13 @@ export function mapLeaderPipeline(summary: LeaderPipelineSummary): LeaderHubSumm
         key: area.key,
         label: area.label,
         percent: area.percent,
+        safeLimit: LEADER_LOAD_SAFE_LIMIT[leaderLoadRole(area.key)],
       })),
-      overCapacity: overCapacity.map((member) => ({
+      needsHelp: needsHelp.map((member) => ({
         memberId: member.userId,
         name: member.name,
         areaLabel: LEADER_TEAM_AREA_LABEL[member.area],
-        workspaceCount: member.workspaceCount,
-        percent: member.percent,
+        reason: member.status.message,
       })),
     },
   };

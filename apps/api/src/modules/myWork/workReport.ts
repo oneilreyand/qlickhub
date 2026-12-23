@@ -16,7 +16,7 @@ import { getEffectiveWeeklyCapacities } from '../capacity/internal/personalCapac
 import { todayInTimeZone, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
 import { developerReadinessFor } from '../testManagement/developerReadiness.js';
 import { classifyPunctuality, withSubtaskRisk } from './workReportRules.js';
-import { computeDailyLoad, eachDate, isWaitingForDeveloper } from './loadRules.js';
+import { computeDailyLoad, eachDate, isReturnedByQa, isWaitingForDeveloper } from './loadRules.js';
 import { classifyTimeFairness, getEffortBaselines } from './fairness.js';
 import { relationLinks, scheduleConflicts } from './crossWorkspace.js';
 import { loadFeatureFacts } from './featureFacts.js';
@@ -151,6 +151,7 @@ export async function getMyWorkReport(
       days: [],
       unmeasuredTaskIds: [],
       waitingForDeveloperTaskIds: [],
+      returnedTaskIds: [],
       timeOffDates: [],
       holidayDates: [],
     },
@@ -383,6 +384,7 @@ export async function getMyWorkReport(
         dueDate: toDateString(row.due_date),
         calendar: calendars.get(row.workspace_id)!,
         waitingForDeveloper: kindOf(row) === 'qa' && isWaitingForDeveloper(readinessOf.get(row.id)),
+        returnedByQa: isReturnedByQa(row.status, row.delivery_area),
       })),
     personCalendars: memberships.map((ws) => calendars.get(ws.id)!),
     timeOff,

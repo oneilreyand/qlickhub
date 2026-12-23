@@ -29,6 +29,7 @@ import { lastMovesTo } from '../myWork/roleSections/sources.js';
 import { developerReadinessFor } from '../testManagement/developerReadiness.js';
 import { computeFeaturePipeline, type PipelineSubtask } from './leaderPipelineRules.js';
 import { currentWeek, leaderCalendar, loadTeam, shiftedWeek, teamLoadIn } from './teamLoad.js';
+import { loadPersonQueues } from './personQueues.js';
 import { ADMIN_ROLES } from '../../policies/shared.js';
 import { DAY_MS } from '../../utils/dateUtils.js';
 
@@ -75,7 +76,9 @@ export async function getLeaderPipelineSummary(
     from: shownWeek.from < thisWeek.from ? shownWeek.from : thisWeek.from,
     to: shownWeek.to > thisWeek.to ? shownWeek.to : thisWeek.to,
   });
-  const { load: teamLoad } = teamLoadIn(people, shownWeek);
+  // How long something waits today says nothing about another week.
+  const queues = week === 'current' ? await loadPersonQueues(people, now) : undefined;
+  const { load: teamLoad } = teamLoadIn(people, shownWeek, queues);
   const { load: currentLoad } = teamLoadIn(people, thisWeek);
   const overCapacity = new Map(
     currentLoad.members.filter((member) => member.percent > 100).map((m) => [m.userId, m]),

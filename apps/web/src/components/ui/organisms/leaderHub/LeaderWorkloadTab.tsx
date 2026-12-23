@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { leaderService } from '../../../../lib/api/leaderService';
-import {
-  LeaderWorkloadView,
-  type LeaderWorkloadState,
-} from './LeaderWorkloadView';
+import { LeaderWorkloadView, type LeaderWorkloadState } from './LeaderWorkloadView';
+import { WORKLOAD_MEMBER_PARAM } from './labels';
 
-/** LEADER-PIPELINE-HUB P8: "Beban kerja" tab — weekly load per member from the backend. */
+/** "Beban kerja" tab (LEADER-PIPELINE-HUB P8, ROLE-WORKLOAD WL-2), all computed by the backend. */
 export const LeaderWorkloadTab: React.FC<{ workspaceIds?: string[] }> = ({ workspaceIds }) => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [weekCount, setWeekCount] = useState<4 | 8>(4);
   const [state, setState] = useState<LeaderWorkloadState>({ status: 'loading' });
   const key = workspaceIds?.join(',') ?? '';
@@ -29,13 +28,28 @@ export const LeaderWorkloadTab: React.FC<{ workspaceIds?: string[] }> = ({ works
     void load();
   }, [load]);
 
+  const showMember = (userId: string | null) =>
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (userId) next.set(WORKLOAD_MEMBER_PARAM, userId);
+        else next.delete(WORKLOAD_MEMBER_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+
   return (
     <LeaderWorkloadView
       state={state}
       weekCount={weekCount}
       onWeekCountChange={setWeekCount}
       onRetry={() => void load()}
+      openMemberId={searchParams.get(WORKLOAD_MEMBER_PARAM)}
+      onOpenMember={showMember}
+      onCloseMember={() => showMember(null)}
       onOpenSubtask={(id) => navigate(`/work/subtasks/${id}`)}
+      onOpenBug={(id) => navigate(`/work/bugs/${id}`)}
     />
   );
 };

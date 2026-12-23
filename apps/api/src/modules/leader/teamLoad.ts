@@ -1,5 +1,6 @@
 import {
   LEADER_TEAM_AREA_LABEL,
+  leaderLoadRole,
   type LeaderTeamAreaKey,
   type LeaderTeamLoad,
   type LeaderTeamMemberLoad,
@@ -13,15 +14,19 @@ import { getEffectiveWeeklyCapacities } from '../capacity/internal/personalCapac
 import {
   buildLoadLedger,
   eachDate,
+  isReturnedByQa,
   isUnfinished,
   isWaitingForDeveloper,
   loadInWindow,
   toPercent,
   workingWeek,
   type LoadLedger,
+  type LoadWindow,
 } from '../myWork/loadRules.js';
 import { developerReadinessFor } from '../testManagement/developerReadiness.js';
 import { todayInTimeZone, type WorkingDayCalendar } from '../workspaces/internal/workingDays.js';
+import { loadStatus } from './loadStatus.js';
+import type { PersonQueues } from './personQueues.js';
 
 /**
  * LEADER-PIPELINE-HUB P3 (ADR-044, FLOW-011) with the ROLE-WORKLOAD rule (ADR-056): work still
@@ -102,13 +107,24 @@ export interface LeaderTeamLoadDetail {
   onLeaveUserIds: Set<string>;
   /** Unfinished Subtasks in the week without effort, per person. */
   unmeasuredTaskIds: Map<string, string[]>;
+  /** The numbers behind each percent, for the people in `load.members`. */
+  windows: Map<string, LoadWindow>;
 }
 
-interface TeamPerson {
+export interface TeamMembership {
+  workspaceId: string;
+  workspaceName: string;
+  role: string;
+  timeZone: string;
+  calendar: WorkingDayCalendar;
+}
+
+export interface TeamPerson {
   userId: string;
   name: string;
   area: LeaderTeamAreaKey;
-  workspaceCount: number;
+  /** Every active Workspace of this person, not only the ones the leader leads. */
+  memberships: TeamMembership[];
   weeklyCapacityPoints: number;
   ledger: LoadLedger;
 }
@@ -157,10 +173,13 @@ export async function loadTeam(
     sequelize.query<{
       user_id: string;
       workspace_id: string;
+      workspace_name: string;
+      role: string;
       timezone: string;
       working_days: number[];
     }>(
-      `SELECT m.user_id, w.id AS workspace_id, w.timezone, w.working_days
+      `SELECT m.user_id, w.id AS workspace_id, w.name AS workspace_name, m.role, w.timezone,
+              w.working_days
          FROM workspace_members m
          JOIN workspaces w ON w.id = m.workspace_id AND w.archived_at IS NULL
         WHERE m.user_id IN (:userIds) AND m.deleted_at IS NULL AND (m.expires_at IS NULL OR m.expires_at > now())`,
@@ -216,9 +235,15 @@ export async function loadTeam(
   const today = todayInTimeZone(timeZone, now);
   return userIds.map((userId) => {
     const rows = byUser.get(userId)!;
-    const workspaceIdsOfUser = memberships
+    const ownMemberships = memberships
       .filter((row) => row.user_id === userId)
-      .map((row) => row.workspace_id);
+      .map((row): TeamMembership => ({
+        workspaceId: row.workspace_id,
+        workspaceName: row.workspace_name,
+        role: row.role,
+        timeZone: row.timezone,
+        calendar: calendars.get(row.workspace_id)!,
+      }));
     const timeOff = new Set(
       timeOffRows
         .filter((row) => row.userId === userId)
@@ -229,7 +254,7 @@ export async function loadTeam(
       userId,
       name: rows[0].name,
       area: areaOf(rows),
-      workspaceCount: workspaceIdsOfUser.length,
+      memberships: ownMemberships,
       weeklyCapacityPoints,
       ledger: buildLoadLedger({
         today,
@@ -244,8 +269,9 @@ export async function loadTeam(
             dueDate: task.due_date,
             calendar: calendars.get(task.workspace_id)!,
             waitingForDeveloper: isWaitingForDeveloper(readiness.get(task.id)),
+            returnedByQa: isReturnedByQa(task.status, task.delivery_area),
           })),
-        personCalendars: workspaceIdsOfUser.map((id) => calendars.get(id)!),
+        personCalendars: ownMemberships.map((row) => row.calendar),
         timeOff,
         weeklyCapacityPoints,
       }),
@@ -253,11 +279,16 @@ export async function loadTeam(
   });
 }
 
-/** Load of one period, from people already loaded for a range that contains it. */
+/**
+ * Load of one period, from people already loaded for a range that contains it. `queues` belongs to
+ * this week only: how long something waits today says nothing about another week.
+ */
 export function teamLoadIn(
   people: TeamPerson[],
   period: { from: string; to: string },
+  queues?: PersonQueues,
 ): LeaderTeamLoadDetail {
+  const windows = new Map<string, LoadWindow>();
   const onLeaveUserIds = new Set<string>();
   const unmeasuredTaskIds = new Map<string, string[]>();
   const members: LeaderTeamMemberLoad[] = [];
@@ -272,22 +303,31 @@ export function teamLoadIn(
     if (load.unmeasuredTaskIds.length) unmeasuredTaskIds.set(userId, load.unmeasuredTaskIds);
     // Owners/Admins and Product Owners only appear when they carry work themselves; delivery
     // roles (FE/BE/Mobile/Fullstack/QA) always show so spare capacity stays visible (U4).
+    const queue = queues?.get(userId) ?? [];
     if (
       (area === 'lead' || area === 'po') &&
+      queue.length === 0 &&
       load.points === 0 &&
       load.unmeasuredTaskIds.length === 0 &&
       load.waitingForDeveloperTaskIds.length === 0
     )
       continue;
+    windows.set(userId, load);
     members.push({
       userId,
       name: person.name,
       area,
-      workspaceCount: person.workspaceCount,
+      workspaceCount: person.memberships.length,
       percent: load.percent,
       weeklyCapacityPoints: person.weeklyCapacityPoints,
       unmeasuredCount: load.unmeasuredTaskIds.length,
       waitingForDeveloperCount: load.waitingForDeveloperTaskIds.length,
+      status: loadStatus({
+        role: leaderLoadRole(area),
+        percent: load.percent,
+        onLeave: load.onLeave,
+        queue,
+      }),
     });
     const totals = areaTotals.get(area) ?? { points: 0, capacity: 0, count: 0 };
     totals.points += load.points;
@@ -311,7 +351,7 @@ export function teamLoadIn(
     }),
     members,
   };
-  return { load, onLeaveUserIds, unmeasuredTaskIds };
+  return { load, onLeaveUserIds, unmeasuredTaskIds, windows };
 }
 
 export async function getLeaderTeamLoad(

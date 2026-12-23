@@ -44,6 +44,12 @@ bug tidak terlihat.
 Subtask yang dikembalikan QA tetap dihitung seperti kerjaan yang sedang berjalan sampai P2 menampilkannya di
 "Perbaikan", supaya tidak ada kerjaan yang hilang dari layar di antara dua rilis.
 
+**P2 (2026-12-23) memenuhi butir 6 untuk Developer dan QA:** Subtask yang dikembalikan QA pindah ke "Perbaikan" dan
+keluar dari persen. "Perlu dibantu" berarti beban di atas 100%, atau ada yang menunggu lebih dari 2 hari kerja: bug
+Critical atau Major, Subtask yang dikembalikan, review, atau retest. PO, Owner, dan Admin yang memegang Subtask
+sendiri diukur seperti Developer dalam kelompok terpisah. Orang yang cuti di semua sisa hari kerjanya diberi label
+Cuti, bukan Aman, karena ia tidak punya ruang.
+
 ## Alternatives and consequences
 
 Membagi sisa poin dengan kapasitas seminggu penuh ditolak karena semua orang akan terlihat longgar setiap Jumat.

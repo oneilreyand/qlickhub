@@ -1,22 +1,39 @@
 import { Op, QueryTypes } from 'sequelize';
-import type {
-  LeaderWorkload,
-  LeaderWorkloadCell,
-  LeaderWorkloadMember,
-  LeaderWorkloadSubtask,
-  TaskEffort,
+import {
+  LEADER_LOAD_ROLES,
+  LEADER_LOAD_SAFE_LIMIT,
+  LeaderLoadLevelSchema,
+  leaderLoadRole,
+  type BugSeverity,
+  type LeaderCheckQueue,
+  type LeaderFixQueue,
+  type LeaderQueueItem,
+  type LeaderWorkload,
+  type LeaderWorkloadCell,
+  type LeaderWorkloadMember,
+  type LeaderWorkloadSubtask,
+  type TaskEffort,
 } from '@qlick/contracts';
 import { sequelize } from '../../db/sequelize.js';
-import { WorkspaceModel } from '../../db/models/index.js';
+import { WorkspaceHolidayModel, WorkspaceModel } from '../../db/models/index.js';
 import { addDays } from '../myWork/workReportRules.js';
-import { isUnfinished } from '../myWork/loadRules.js';
-import { todayInTimeZone } from '../workspaces/internal/workingDays.js';
-import { currentWeek, leaderCalendar, loadTeam, teamLoadIn } from './teamLoad.js';
+import { eachDate, isUnfinished, toPercent, type LoadWindow } from '../myWork/loadRules.js';
+import {
+  isoWeekday,
+  isWorkingDay,
+  todayInTimeZone,
+  type WorkingDayCalendar,
+} from '../workspaces/internal/workingDays.js';
+import { loadStatus } from './loadStatus.js';
+import { loadPersonQueues, loadRepeatChecks } from './personQueues.js';
+import { currentWeek, loadTeam, teamLoadIn, type TeamPerson } from './teamLoad.js';
 
 /**
  * LEADER-PIPELINE-HUB P8 (AC-8.1, AC-8.2): weekly load per member for the "Beban kerja" tab.
  * Each week reuses the engine of the Ikhtisar panel (ADR-056), so a week here equals the same week
- * there. Subtask titles leave this module only for Workspaces the leader leads (AUTH-011).
+ * there. ROLE-WORKLOAD WL-2 adds the label with its reason, the percent per Workspace, and the work
+ * that has no points (fixes, reviews, retests). Titles and names leave this module only for the
+ * Workspaces passed in, which the caller checked the leader leads (AUTH-011).
  */
 export async function getLeaderWorkload(
   ledWorkspaceIds: string[],
@@ -33,74 +50,201 @@ export async function getLeaderWorkload(
   const workspaceIds = workspaces.map((workspace) => workspace.id);
   // Same rule as the Ikhtisar panel: the first Workspace (alphabetical) decides "this week".
   const timeZone = workspaces[0]?.timezone ?? 'Asia/Jakarta';
-  const first = currentWeek(timeZone, now, await leaderCalendar(workspaces[0]));
+  const calendars = await calendarsOf(workspaces);
+  const first = currentWeek(timeZone, now, calendars[0]);
   const weeks = Array.from({ length: weekCount }, (_, index) => ({
     from: addDays(first.from, index * 7),
     to: addDays(first.to, index * 7),
   }));
 
+  const today = todayInTimeZone(timeZone, now);
   const rangeFrom = weeks[0].from;
   const rangeTo = weeks[weeks.length - 1].to;
   const team = await loadTeam(workspaceIds, timeZone, now, { from: rangeFrom, to: rangeTo });
-  const details = weeks.map((week) => teamLoadIn(team, week));
+  const [queues, repeatChecks] = await Promise.all([
+    loadPersonQueues(team, now),
+    loadRepeatChecks(team, first),
+  ]);
+  // Queues belong to this week only; the weeks after it are plans.
+  const details = weeks.map((week, index) => teamLoadIn(team, week, index ? undefined : queues));
 
-  const people = new Map<
-    string,
-    Pick<LeaderWorkloadMember, 'userId' | 'name' | 'area' | 'workspaceCount'>
-  >();
-  for (const detail of details) {
-    for (const member of detail.load.members) {
-      if (!people.has(member.userId)) {
-        people.set(member.userId, {
-          userId: member.userId,
-          name: member.name,
-          area: member.area,
-          workspaceCount: member.workspaceCount,
-        });
-      }
-    }
-  }
-
-  const unmeasured = new Set<string>();
-  for (const detail of details) {
-    for (const ids of detail.unmeasuredTaskIds.values()) ids.forEach((id) => unmeasured.add(id));
-  }
-
-  const userIds = [...people.keys()];
+  // Someone who only carries work later in the range is measured this week too (0%).
+  const shown = new Set(details.flatMap((detail) => detail.load.members.map((row) => row.userId)));
+  const people = team.filter((person) => shown.has(person.userId));
+  const unmeasured = new Set(
+    details.flatMap((detail) => [...detail.unmeasuredTaskIds.values()].flat()),
+  );
   const { subtasksByUser, otherCountByUser } = await loadSubtasks(
-    userIds,
+    people.map((person) => person.userId),
     workspaceIds,
     rangeFrom,
     rangeTo,
-    todayInTimeZone(timeZone, now),
+    today,
   );
 
-  const members: LeaderWorkloadMember[] = [...people.values()].map((person) => ({
-    ...person,
-    weeks: details.map((detail): LeaderWorkloadCell => {
-      const load = detail.load.members.find((member) => member.userId === person.userId);
-      return {
+  const led = new Set(workspaceIds);
+  const members = people.map((person): LeaderWorkloadMember => {
+    const { userId, area } = person;
+    const loads = details.map((detail) => detail.load.members.find((row) => row.userId === userId));
+    const queue = queues.get(userId)!;
+    const visible = queue.filter((item) => led.has(item.workspaceId));
+    return {
+      userId,
+      name: person.name,
+      area,
+      role: leaderLoadRole(area),
+      workspaceCount: person.memberships.length,
+      status:
+        loads[0]?.status ??
+        loadStatus({
+          role: leaderLoadRole(area),
+          percent: 0,
+          onLeave: details[0].onLeaveUserIds.has(userId),
+          queue,
+        }),
+      weeks: details.map((detail, index): LeaderWorkloadCell => ({
         weekFrom: detail.load.weekFrom,
-        percent: load?.percent ?? 0,
-        onLeave: detail.onLeaveUserIds.has(person.userId),
-        unmeasuredCount: load?.unmeasuredCount ?? 0,
-        waitingForDeveloperCount: load?.waitingForDeveloperCount ?? 0,
-      };
-    }),
-    subtasks: subtasksByUser.get(person.userId) ?? [],
-    otherWorkspaceSubtaskCount: otherCountByUser.get(person.userId) ?? 0,
-  }));
+        percent: loads[index]?.percent ?? 0,
+        onLeave: detail.onLeaveUserIds.has(userId),
+        unmeasuredCount: loads[index]?.unmeasuredCount ?? 0,
+        waitingForDeveloperCount: loads[index]?.waitingForDeveloperCount ?? 0,
+      })),
+      workspaces: percentPerWorkspace(person, details[0].windows.get(userId), led),
+      fixes: fixQueue(queue),
+      checks: checkQueue(queue),
+      repeatChecks: repeatChecks.get(userId) ?? 0,
+      queue: visible,
+      otherWorkspaceQueueCount: queue.length - visible.length,
+      subtasks: subtasksByUser.get(userId) ?? [],
+      otherWorkspaceSubtaskCount: otherCountByUser.get(userId) ?? 0,
+    };
+  });
+  const levels = LeaderLoadLevelSchema.options;
   members.sort(
     (a, b) =>
-      (b.weeks[0]?.percent ?? 0) - (a.weeks[0]?.percent ?? 0) || a.name.localeCompare(b.name, 'id'),
+      levels.indexOf(a.status.level) - levels.indexOf(b.status.level) ||
+      b.weeks[0].percent - a.weeks[0].percent ||
+      a.name.localeCompare(b.name, 'id'),
   );
 
   return {
     generatedAt: now.toISOString(),
     weeks,
-    areas: details[0]?.load.areas ?? [],
+    thisWeek: whatIsLeft(first, today, calendars),
+    groups: LEADER_LOAD_ROLES.flatMap((role) => {
+      const inRole = members.filter((member) => member.role === role);
+      if (!inRole.length) return [];
+      const windows = inRole.flatMap((row) => details[0].windows.get(row.userId) ?? []);
+      return {
+        role,
+        memberCount: inRole.length,
+        percent: toPercent(
+          windows.reduce((sum, row) => sum + row.points, 0),
+          windows.reduce((sum, row) => sum + row.capacityPoints, 0),
+        ),
+        safeLimit: LEADER_LOAD_SAFE_LIMIT[role],
+      };
+    }),
+    areas: details[0].load.areas,
     members,
     unmeasuredSubtaskCount: unmeasured.size,
+  };
+}
+
+async function calendarsOf(workspaces: WorkspaceModel[]): Promise<WorkingDayCalendar[]> {
+  const holidays = workspaces.length
+    ? await WorkspaceHolidayModel.findAll({
+        where: { workspaceId: { [Op.in]: workspaces.map((workspace) => workspace.id) } },
+        attributes: ['workspaceId', 'holidayDate'],
+      })
+    : [];
+  return workspaces.map((workspace) => ({
+    workingDays: [...workspace.workingDays].map(Number),
+    holidays: new Set(
+      holidays.filter((row) => row.workspaceId === workspace.id).map((row) => row.holidayDate),
+    ),
+  }));
+}
+
+/** A day counts when any Workspace shown works; a holiday only when all of them are closed. */
+function whatIsLeft(
+  week: { from: string; to: string },
+  today: string,
+  calendars: WorkingDayCalendar[],
+): LeaderWorkload['thisWeek'] {
+  const days = eachDate(week.from, week.to).filter((date) => date >= today);
+  const normallyOpen = (date: string) =>
+    calendars.filter((calendar) => calendar.workingDays.includes(isoWeekday(date)));
+  return {
+    isUpcoming: week.from > today,
+    workingDaysLeft: days.filter((date) => calendars.some((row) => isWorkingDay(date, row))),
+    holidays: days.filter((date) => {
+      const open = normallyOpen(date);
+      return open.length > 0 && open.every((calendar) => calendar.holidays.has(date));
+    }),
+  };
+}
+
+/** AC-2.3: the parts share one capacity, so apart from rounding they add up to the total. */
+function percentPerWorkspace(
+  person: TeamPerson,
+  load: LoadWindow | undefined,
+  led: ReadonlySet<string>,
+): LeaderWorkloadMember['workspaces'] {
+  if (!load) return [];
+  let hiddenPoints = 0;
+  const rows: LeaderWorkloadMember['workspaces'] = [];
+  for (const { workspaceId, workspaceName } of person.memberships) {
+    const points = load.pointsByWorkspace.get(workspaceId) ?? 0;
+    if (points === 0) continue;
+    if (led.has(workspaceId)) {
+      rows.push({ workspaceId, workspaceName, percent: toPercent(points, load.capacityPoints) });
+    } else hiddenPoints += points;
+  }
+  rows.sort(
+    (a, b) => b.percent - a.percent || a.workspaceName!.localeCompare(b.workspaceName!, 'id'),
+  );
+  if (hiddenPoints > 0) {
+    rows.push({
+      workspaceId: null,
+      workspaceName: null,
+      percent: toPercent(hiddenPoints, load.capacityPoints),
+    });
+  }
+  return rows;
+}
+
+const oldestOf = (items: LeaderQueueItem[]): number | null =>
+  items.reduce<number | null>(
+    (oldest, { waitingWorkingDays: days }) =>
+      days === null ? oldest : Math.max(oldest ?? 0, days),
+    null,
+  );
+
+const SEVERITIES: BugSeverity[] = ['critical', 'high', 'medium', 'low'];
+
+function fixQueue(items: LeaderQueueItem[]): LeaderFixQueue {
+  const bugs = items.filter((item) => item.kind === 'bug');
+  const returned = items.filter((item) => item.kind === 'returned');
+  const severity = SEVERITIES.find((level) => bugs.some((bug) => bug.severity === level));
+  return {
+    bugs: bugs.length,
+    returned: returned.length,
+    worst: severity
+      ? { severity, count: bugs.filter((bug) => bug.severity === severity).length }
+      : null,
+    oldestWorkingDays: oldestOf([...bugs, ...returned]),
+  };
+}
+
+function checkQueue(items: LeaderQueueItem[]): LeaderCheckQueue {
+  const reviews = items.filter((item) => item.kind === 'review');
+  const retests = items.filter((item) => item.kind === 'retest');
+  return {
+    reviews: reviews.length,
+    retests: retests.length,
+    shared: reviews.filter((item) => item.sharedBy > 1).length,
+    oldestWorkingDays: oldestOf([...reviews, ...retests]),
   };
 }
 
@@ -132,7 +276,8 @@ async function loadSubtasks(
   const otherCountByUser = new Map<string, number>();
   if (!userIds.length) return { subtasksByUser, otherCountByUser };
 
-  // Same task set as the load: scheduled in the range, plus unfinished work already overdue.
+  // Same task set as the load: scheduled in the range, plus unfinished work already overdue. What
+  // QA returned is a fix and already in the queue.
   const rows = await sequelize.query<SubtaskRow & { led: boolean }>(
     `SELECT t.id, t.title, p.id AS feature_id, p.title AS feature_title,
             w.id AS workspace_id, w.name AS workspace_name, t.assignee_id, t.effort,
@@ -146,6 +291,7 @@ async function loadSubtasks(
         AND (m.expires_at IS NULL OR m.expires_at > now())
       WHERE t.deleted_at IS NULL
         AND t.status <> 'canceled'
+        AND NOT (t.status = 'changes_requested' AND t.delivery_area IS DISTINCT FROM 'qa')
         AND t.assignee_id IN (:userIds)
         AND t.start_date <= :to
         AND (t.due_date >= :from OR t.status IN ('todo', 'in_progress', 'changes_requested'))

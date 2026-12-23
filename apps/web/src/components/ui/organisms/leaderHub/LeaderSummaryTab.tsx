@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
 import { LeaderHubSummaryView, type LeaderHubSummaryState } from './index';
+import { WORKLOAD_MEMBER_PARAM } from './labels';
 import { leaderService } from '../../../../lib/api/leaderService';
 import { useAppDispatch } from '../../../../store/hooks';
 import { enqueueSnackbar } from '../../../../store/uiSlice';
@@ -116,6 +117,10 @@ export const LeaderSummaryTab: React.FC<{
       onSeeAllBlockers={showAllBlockers ? undefined : () => setShowAllBlockers(true)}
       blockerPreviewLimit={showAllBlockers ? Number.MAX_SAFE_INTEGER : PREVIEW}
       live={{ status: liveStatus, updatedAt }}
+      onOpenMember={(id) =>
+        navigate(`/leader-hub?tab=timeline&${WORKLOAD_MEMBER_PARAM}=${encodeURIComponent(id)}`)
+      }
+      onSeeWorkload={() => navigate('/leader-hub?tab=timeline')}
       weekLabel={WEEK_LABEL[week]}
       isPastWeek={week === 'previous'}
     />

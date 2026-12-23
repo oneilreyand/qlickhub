@@ -1,8 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeaderPipelineSummary, LeaderPipelineWeek } from '@qlick/contracts';
 import uiReducer from '../../../../../store/uiSlice';
@@ -95,10 +95,13 @@ const summary: LeaderPipelineSummary = {
         weeklyCapacityPoints: 10,
         unmeasuredCount: 0,
         waitingForDeveloperCount: 0,
+        status: { level: 'needs_help', message: 'Beban 130%', reasons: ['over_capacity'] },
       },
     ],
   },
 };
+
+const Address = () => <span data-testid="address">{useLocation().search}</span>;
 
 function renderTab(week?: LeaderPipelineWeek) {
   return render(
@@ -107,7 +110,12 @@ function renderTab(week?: LeaderPipelineWeek) {
         <Routes>
           <Route
             path="/leader-hub"
-            element={<LeaderSummaryTab workspaceIds={[WS]} week={week} />}
+            element={
+              <>
+                <LeaderSummaryTab workspaceIds={[WS]} week={week} />
+                <Address />
+              </>
+            }
           />
           <Route path="/work/subtasks/:id" element={<p>Halaman subtask</p>} />
           <Route path="/leader-hub/features/:id" element={<p>Detail Feature leader</p>} />
@@ -134,8 +142,19 @@ describe('LeaderSummaryTab (LEADER-PIPELINE-HUB P2)', () => {
     expect(screen.getAllByRole('img', { name: 'Verif. Prod: belum dilacak' })).toHaveLength(1);
     expect(screen.getByText('Menunggu akses')).toBeInTheDocument();
     expect(screen.getByRole('meter', { name: 'Beban Backend' })).toHaveAttribute(
-      'aria-valuenow',
-      '130',
+      'aria-valuetext',
+      '130% dari kapasitas, batas aman 80%, melebihi kapasitas',
+    );
+  });
+
+  it('links someone who needs help to their work in Beban kerja (ROLE-WORKLOAD WL-2)', async () => {
+    service.getPipeline.mockResolvedValue(summary);
+    renderTab();
+    const row = (await screen.findByText('Dimas, Backend')).closest('li')!;
+    expect(row).toHaveTextContent('Beban 130%');
+    fireEvent.click(within(row).getByRole('button', { name: 'Lihat kerjaan Dimas' }));
+    expect(screen.getByTestId('address')).toHaveTextContent(
+      '?tab=timeline&member=55555555-5555-4555-8555-555555555555',
     );
   });
 

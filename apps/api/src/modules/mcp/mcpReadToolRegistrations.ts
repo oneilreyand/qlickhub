@@ -342,7 +342,8 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
         datePreset: {
           type: 'string',
           enum: [...TaskDatePresetSchema.options],
-          description: 'Optional schedule preset filter (mutually exclusive with startDate/endDate)',
+          description:
+            'Optional schedule preset filter (mutually exclusive with startDate/endDate)',
         },
         startDate: {
           type: 'string',
@@ -793,8 +794,7 @@ const SHARED_READ_TOOLS: readonly ReadToolSpec[] = [
   {
     name: 'list_notifications',
     title: 'List My Notifications',
-    description:
-      'List in-app notifications, unread counts, and filters for the signed-in user.',
+    description: 'List in-app notifications, unread counts, and filters for the signed-in user.',
     schema: {
       type: 'object',
       properties: {
@@ -1182,7 +1182,7 @@ const LEADER_READ_TOOLS: readonly ReadToolSpec[] = [
     name: 'get_leader_workload',
     title: 'Get Leader Team Workload',
     description:
-      'Return multi-week member effort load percentages, unmeasured subtasks, and redacted cross-Workspace counts for Owner/Admin Workspaces.',
+      'Return who needs help this week and why, multi-week load percentages, fixes, reviews and retests waiting per member, and redacted cross-Workspace counts for Owner/Admin Workspaces.',
     schema: {
       type: 'object',
       properties: {

@@ -20,13 +20,20 @@ import {
  *   review no longer counts; overdue work counts in full in what remains of this week.
  * - Before today, load is the plan (nothing recorded what was left on a past day, DATA-005).
  * - No unfinished Subtask silently disappears: one scheduled only on days off is placed on a
- *   working day, one without effort is reported as unmeasured, and a QA Subtask that waits for
- *   Developers is reported as waiting.
+ *   working day, one without effort is reported as unmeasured, a QA Subtask that waits for
+ *   Developers is reported as waiting, and one QA returned is reported as a fix (WL-2).
  */
 
 const UNFINISHED = new Set(['todo', 'in_progress', 'changes_requested']);
 /** Work the assignee still has to do: not finished, canceled, or handed over for review. */
 export const isUnfinished = (status: string): boolean => UNFINISHED.has(status);
+
+/**
+ * A Developer Subtask QA sent back is a fix: shown in "Perbaikan" with its age, not in the percent.
+ * A QA Subtask is never returned by QA, so there the same status is simply unfinished work.
+ */
+export const isReturnedByQa = (status: string, deliveryArea: string | null): boolean =>
+  status === 'changes_requested' && deliveryArea !== 'qa';
 
 /** Longest run of days off searched for a working day; a year covers any leave or closure. */
 const MAX_DAYS_OFF = 366;
@@ -42,6 +49,8 @@ export interface LoadTask {
   calendar: WorkingDayCalendar;
   /** QA Subtask whose Developer Subtasks are not all handed over: it cannot be tested yet. */
   waitingForDeveloper?: boolean;
+  /** Developer Subtask that QA sent back (`isReturnedByQa`). */
+  returnedByQa?: boolean;
 }
 
 export interface LoadPerson {
@@ -119,7 +128,7 @@ function remainingShares(
   context: Context,
   works: (date: string) => boolean,
 ): Share[] {
-  if (!isUnfinished(task.status)) return [];
+  if (!isUnfinished(task.status) || task.returnedByQa) return [];
   const { today, weekEnd } = context;
   const start = task.startDate!;
   const due = task.dueDate!;
@@ -200,6 +209,8 @@ function isPersonHoliday(ledger: LoadLedger, date: string): boolean {
 
 export interface LoadWindow {
   points: number;
+  /** The same points per Workspace. */
+  pointsByWorkspace: ReadonlyMap<string, number>;
   /** Points the person can still deliver in the window: time off and holidays both reduce it. */
   capacityPoints: number;
   percent: number;
@@ -217,7 +228,7 @@ export const toPercent = (points: number, capacity: number): number =>
 export function loadInWindow(ledger: LoadLedger, from: string, to: string): LoadWindow {
   const start = to >= ledger.today ? latest(from, ledger.today) : from;
   const inWindow = (date: string) => date >= start && date <= to;
-  let points = 0;
+  const pointsByWorkspace = new Map<string, number>();
   const unmeasuredTaskIds: string[] = [];
   const waitingForDeveloperTaskIds: string[] = [];
   const holdsThisWeek = start <= ledger.weekEnd && to >= ledger.today;
@@ -226,8 +237,13 @@ export function loadInWindow(ledger: LoadLedger, from: string, to: string): Load
       .filter(([date]) => inWindow(date))
       .reduce((sum, [, part]) => sum + part, 0);
     if (fraction > 0) {
-      if (task.effort) points += TASK_EFFORT_POINTS[task.effort] * fraction;
-      else unmeasuredTaskIds.push(task.taskId);
+      if (task.effort) {
+        const before = pointsByWorkspace.get(task.workspaceId) ?? 0;
+        pointsByWorkspace.set(
+          task.workspaceId,
+          before + TASK_EFFORT_POINTS[task.effort] * fraction,
+        );
+      } else unmeasuredTaskIds.push(task.taskId);
     }
     if (
       holdsThisWeek &&
@@ -243,8 +259,10 @@ export function loadInWindow(ledger: LoadLedger, from: string, to: string): Load
   );
   const available = workdays.filter((date) => !ledger.timeOff.has(date));
   const capacityPoints = ledger.dailyCapacity * available.length;
+  const points = [...pointsByWorkspace.values()].reduce((sum, value) => sum + value, 0);
   return {
     points,
+    pointsByWorkspace,
     capacityPoints,
     percent: toPercent(points, capacityPoints),
     onLeave: workdays.length > 0 && available.length === 0,
@@ -322,6 +340,10 @@ export function computeDailyLoad(input: LoadInput): MyWorkLoad {
     unmeasuredTaskIds: unmeasured,
     waitingForDeveloperTaskIds: loadInWindow(ledger, input.from, input.to)
       .waitingForDeveloperTaskIds,
+    returnedTaskIds:
+      input.to >= input.today
+        ? input.tasks.filter((task) => task.returnedByQa).map((task) => task.taskId)
+        : [],
     timeOffDates,
     holidayDates,
   };

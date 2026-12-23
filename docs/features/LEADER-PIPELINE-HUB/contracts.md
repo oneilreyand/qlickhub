@@ -20,7 +20,7 @@ View-model UI di `organisms/leaderHub/types.ts` dipetakan dari contract.
 `GET /v1/leader/pipeline` mengembalikan `teamLoad` (`LeaderTeamLoadSchema`): `weekFrom`/`weekTo`, `areas`
 (persen gabungan per spesialisasi), `members` (persen per anggota dari semua Workspace aktifnya,
 kapasitas mingguan, jumlah Subtask tanpa effort, dan jumlah Subtask QA yang menunggu Developer). Aturan
-hitungnya sejak ROLE-WORKLOAD P1: [ADR-056](../../adr/ADR-056-ROLE-WORKLOAD.md). Hanya angka; judul kerjaan dari Workspace lain tidak dikirim.
+hitungnya sejak ROLE-WORKLOAD P1: [ADR-056](../../adr/ADR-056-ROLE-WORKLOAD.md); sejak P2 setiap anggota juga membawa `status` (label dan alasannya). Hanya angka; judul kerjaan dari Workspace lain tidak dikirim.
 
 ### Beban kerja per minggu (P8)
 
@@ -29,7 +29,7 @@ hitungnya sejak ROLE-WORKLOAD P1: [ADR-056](../../adr/ADR-056-ROLE-WORKLOAD.md).
 dengan `weeks[]` (`percent`, `onLeave` bila semua hari kerja yang tersisa cuti, `unmeasuredCount`,
 `waitingForDeveloperCount`), `subtasks[]` untuk "Lihat kerjaan" (terjadwal di rentang ditambah yang lewat
 tenggat dan belum selesai; hanya Workspace yang dipimpin) dan `otherWorkspaceSubtaskCount` (dihitung, tanpa judul),
-serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Nilai `weeks` lain → 400.
+serta `unmeasuredSubtaskCount` (Subtask berbeda tanpa effort di rentang). Label, antrean, dan rincian per Workspace: [ROLE-WORKLOAD](../ROLE-WORKLOAD/contracts.md). Nilai `weeks` lain → 400.
 
 ### Papan hambatan (P9)
 
