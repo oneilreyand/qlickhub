@@ -41,7 +41,7 @@ export const leaderHubSummaryFixture: LeaderHubSummaryData = {
     blocked: 2,
     openBlockers: 4,
     openBlockerAverageAgeDays: 4,
-    overCapacityMembers: 2,
+    needsHelpMembers: 2,
   },
   pipeline: [
     {
@@ -143,25 +143,23 @@ export const leaderHubSummaryFixture: LeaderHubSummaryData = {
   ],
   teamLoad: {
     areas: [
-      { key: 'frontend', label: 'Frontend', percent: 82 },
-      { key: 'backend', label: 'Backend', percent: 118 },
-      { key: 'mobile', label: 'Mobile', percent: 64 },
-      { key: 'qa', label: 'QA', percent: 104 },
+      { key: 'frontend', label: 'Frontend', percent: 82, safeLimit: 80 },
+      { key: 'backend', label: 'Backend', percent: 118, safeLimit: 80 },
+      { key: 'mobile', label: 'Mobile', percent: 64, safeLimit: 80 },
+      { key: 'qa', label: 'QA', percent: 50, safeLimit: 60 },
     ],
-    overCapacity: [
+    needsHelp: [
       {
         memberId: 'fixture-member-rina',
         name: 'Rina',
         areaLabel: 'Backend',
-        workspaceCount: 2,
-        percent: 135,
+        reason: 'Beban 135% dan bug Critical menunggu 3 hari kerja',
       },
       {
         memberId: 'fixture-member-bayu',
         name: 'Bayu',
         areaLabel: 'QA',
-        workspaceCount: 3,
-        percent: 112,
+        reason: 'Review tertua menunggu 4 hari kerja',
       },
     ],
   },
@@ -176,9 +174,9 @@ export const leaderHubSummaryEmptyFixture: LeaderHubSummaryData = {
     blocked: 0,
     openBlockers: 0,
     openBlockerAverageAgeDays: 0,
-    overCapacityMembers: 0,
+    needsHelpMembers: 0,
   },
   pipeline: [],
   openBlockers: [],
-  teamLoad: { areas: [], overCapacity: [] },
+  teamLoad: { areas: [], needsHelp: [] },
 };

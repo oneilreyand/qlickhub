@@ -149,6 +149,8 @@ export const MyWorkLoadSchema = z.object({
   unmeasuredTaskIds: z.array(z.string().uuid()),
   /** QA Subtasks left out of this week because Developers have not handed over yet. */
   waitingForDeveloperTaskIds: z.array(z.string().uuid()),
+  /** Subtasks QA returned: fixes, listed apart from the planned work (not counted). */
+  returnedTaskIds: z.array(z.string().uuid()),
   /** Time-off dates inside the period (not counted as working days). */
   timeOffDates: z.array(z.string()),
   /** Dates in `days` that are a holiday in every Workspace of the person that works that day. */

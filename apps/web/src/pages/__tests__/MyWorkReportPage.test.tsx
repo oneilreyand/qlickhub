@@ -97,6 +97,7 @@ const report: MyWorkReport = {
     ],
     unmeasuredTaskIds: [id(5)],
     waitingForDeveloperTaskIds: [id(6)],
+    returnedTaskIds: ['99999999-9999-4999-8999-999999999999'],
     timeOffDates: [],
     holidayDates: [],
   },
@@ -194,6 +195,9 @@ describe('MyWorkReportPage (MY-WORK-REPORT, ROLE-REPORTS)', () => {
     expect(screen.getByText(/1 Subtask berjadwal belum punya effort/)).toBeInTheDocument();
     expect(
       screen.getByText(/1 Subtask QA menunggu Developer, jadi belum dihitung/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 Subtask dikembalikan QA ada di "Giliran kamu" dan tidak dihitung/),
     ).toBeInTheDocument();
     expect(screen.getByText('Terlalu ketat (0,4×)')).toBeInTheDocument();
     // P4: the other side of a relation the reader may not open is redacted.

@@ -26,6 +26,9 @@ export interface LeaderHubSummaryViewProps {
   pingingBlockerId?: string | null;
   onOpenBlocker?: (blockerId: string) => void;
   onSeeAllBlockers?: () => void;
+  /** ROLE-WORKLOAD: open one person, or everyone, in the "Beban kerja" tab. */
+  onOpenMember?: (memberId: string) => void;
+  onSeeWorkload?: () => void;
   /** Number of blockers listed on the summary; the rest sit behind "Lihat semua". */
   blockerPreviewLimit?: number;
   /** LEADER-PIPELINE-HUB P5: live-update state shown above the summary. */
@@ -76,10 +79,8 @@ const LoadingSkeleton: React.FC = () => (
       ))}
     </div>
     <Skeleton variant="rectangular" className="h-80" />
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <Skeleton variant="rectangular" className="h-64" />
-      <Skeleton variant="rectangular" className="h-64" />
-    </div>
+    <Skeleton variant="rectangular" className="h-64" />
+    <Skeleton variant="rectangular" className="h-64" />
   </div>
 );
 
@@ -91,6 +92,8 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
   pingingBlockerId,
   onOpenBlocker,
   onSeeAllBlockers,
+  onOpenMember,
+  onSeeWorkload,
   blockerPreviewLimit = 4,
   live,
   weekLabel,
@@ -146,22 +149,22 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
       {live && <LiveIndicator live={live} />}
       <LeaderSummaryStatGrid stats={data.stats} weekLabel={weekLabel} />
       <SdlcPipelineTable rows={data.pipeline} onOpenFeature={onOpenFeature} />
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <OpenBlockersPanel
-          blockers={data.openBlockers.slice(0, blockerPreviewLimit)}
-          totalCount={data.stats.openBlockers}
-          onPingPic={onPingPic}
-          pingingBlockerId={pingingBlockerId}
-          onOpenBlocker={onOpenBlocker}
-          onSeeAll={onSeeAllBlockers}
-        />
-        <TeamLoadPanel
-          areas={data.teamLoad.areas}
-          overCapacity={data.teamLoad.overCapacity}
-          weekLabel={weekLabel}
-          isPastWeek={isPastWeek}
-        />
-      </div>
+      <OpenBlockersPanel
+        blockers={data.openBlockers.slice(0, blockerPreviewLimit)}
+        totalCount={data.stats.openBlockers}
+        onPingPic={onPingPic}
+        pingingBlockerId={pingingBlockerId}
+        onOpenBlocker={onOpenBlocker}
+        onSeeAll={onSeeAllBlockers}
+      />
+      <TeamLoadPanel
+        areas={data.teamLoad.areas}
+        needsHelp={data.teamLoad.needsHelp}
+        weekLabel={weekLabel}
+        isPastWeek={isPastWeek}
+        onOpenMember={onOpenMember}
+        onSeeAll={onSeeWorkload}
+      />
     </div>
   );
 };

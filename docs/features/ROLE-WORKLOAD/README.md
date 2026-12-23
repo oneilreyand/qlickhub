@@ -2,7 +2,7 @@
 
 **Status:** Draft
 **Owner:** Owner Qlick Hub
-**Last reviewed:** 2026-12-22
+**Last reviewed:** 2026-12-23
 **Applicable Policy IDs:** DOC-005, SDLC-001, FLOW-011, FLOW-013, AUTH-011, DATA-005, CONTRACT-001, UI-001, UI-003, TEST-001
 
 Beban kerja dihitung dari kerjaan yang belum selesai dan kapasitas yang tersisa, lalu ditampilkan sesuai peran:
@@ -11,16 +11,16 @@ persen untuk Developer dan QA, antrean untuk semua. Melanjutkan
 
 ## Stage Tracker
 
-| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal       | Catatan                                             |
-| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------------ | --------------------------------------------------- |
-| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner melalui chat, 2026-12-22 |                                                     |
-| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner melalui chat, 2026-12-22 | ADR: [ADR 056](../../adr/README.md)                 |
-| 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner melalui chat, 2026-12-22 | Gambar P2–P3 masih menunggu persetujuan             |
-| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner melalui chat, 2026-12-22 | Jalur: Penuh. "ok setuju" atas W1–W7 dan mulai WL-1 |
-| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner melalui chat, 2026-12-22 |                                                     |
-| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | —                              | P1 dibangun, belum di main; P2–P4 belum mulai       |
-| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                              | Verifier: CI + review independen                    |
-| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                              |                                                     |
+| Tahap             | Dokumen                                                                                | Status      | Gerbang         | Disetujui oleh / tanggal       | Catatan                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------- | ----------- | --------------- | ------------------------------ | -------------------------------------------------------------------------- |
+| 0 Problem         | [problem.md](problem.md)                                                               | Disetujui   | G0              | Owner melalui chat, 2026-12-22 |                                                                            |
+| 1 Opsi Solusi     | [solution.md](solution.md)                                                             | Disetujui   | G1              | Owner melalui chat, 2026-12-22 | ADR: [ADR 056](../../adr/README.md)                                        |
+| 2 PRD             | [product.md](product.md)                                                               | Disetujui   | G2              | Owner melalui chat, 2026-12-22 | Gambar P2 disetujui 2026-12-23; gambar P2b dan P3 menunggu                 |
+| 3 Breakdown       | [breakdown.md](breakdown.md)                                                           | Disetujui   | G3              | Owner melalui chat, 2026-12-22 | Jalur: Penuh. "ok setuju" atas W1–W7 dan mulai WL-1                        |
+| (shared)          | [contracts.md](contracts.md) · [authorization.md](authorization.md) · [roles/](roles/) | Disetujui   | bagian G2       | Owner melalui chat, 2026-12-22 |                                                                            |
+| 4 Build           | [phases/](phases/)                                                                     | Draft       | dalam window G3 | —                              | P1 di Production 2026-12-23 (#281); P2 kandidat teruji; P2b–P4 belum mulai |
+| 5 Test & Review   | [testing.md](testing.md)                                                               | Belum mulai | G5              | —                              | Verifier: CI + review independen                                           |
+| 6 Release & Close | [release.md](release.md)                                                               | Belum mulai | G6              | —                              |                                                                            |
 
 Status tahap: `Belum mulai`, `Draft`, `Menunggu persetujuan`, `Disetujui`, `Blocked`, `Selesai`.
 

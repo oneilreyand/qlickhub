@@ -26,7 +26,7 @@ describe('LeaderHubSummaryView', () => {
       'Berisiko',
       'Terhambat',
       'Hambatan terbuka',
-      'Melebihi kapasitas',
+      'Perlu dibantu',
     ];
     for (const label of labels) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     expect(screen.getByText('di 3 workspace')).toBeInTheDocument();
@@ -123,29 +123,53 @@ describe('LeaderHubSummaryView', () => {
   });
 });
 
-describe('TeamLoadPanel', () => {
-  it('caps the bar at 100% and marks over-capacity areas', () => {
-    render(
-      <TeamLoadPanel
-        areas={leaderHubSummaryFixture.teamLoad.areas}
-        overCapacity={leaderHubSummaryFixture.teamLoad.overCapacity}
-      />,
-    );
-    const backend = screen.getByRole('meter', { name: 'Beban Backend' });
-    expect(backend).toHaveAttribute('aria-valuetext', '118% dari kapasitas, melebihi kapasitas');
-    expect(backend.firstElementChild).toHaveStyle({ width: '100%' });
-    expect(screen.getByRole('meter', { name: 'Beban Mobile' })).toHaveAttribute(
+describe('TeamLoadPanel (ROLE-WORKLOAD WL-2)', () => {
+  const { areas, needsHelp } = leaderHubSummaryFixture.teamLoad;
+
+  it('marks the safe limit of each role and caps the bar at 100%', () => {
+    render(<TeamLoadPanel areas={areas} needsHelp={needsHelp} />);
+    const meter = (name: string) => screen.getByRole('meter', { name });
+    expect(meter('Beban Backend')).toHaveAttribute(
       'aria-valuetext',
-      '64% dari kapasitas',
+      '118% dari kapasitas, batas aman 80%, melebihi kapasitas',
     );
-    expect(screen.getByText('Rina · Backend · 2 workspace')).toBeInTheDocument();
+    expect(meter('Beban Backend').firstElementChild).toHaveStyle({ width: '100%' });
+    expect(meter('Beban Frontend')).toHaveAttribute(
+      'aria-valuetext',
+      '82% dari kapasitas, batas aman 80%, di atas batas aman',
+    );
+    expect(meter('Beban QA')).toHaveAttribute(
+      'aria-valuetext',
+      '50% dari kapasitas, batas aman 60%',
+    );
   });
 
-  it('explains when capacity is not configured yet', () => {
-    render(<TeamLoadPanel areas={[]} overCapacity={[]} />);
+  it('lists who needs help with the reason, and opens their work', async () => {
+    const user = userEvent.setup();
+    const onOpenMember = vi.fn();
+    const onSeeAll = vi.fn();
+    render(
+      <TeamLoadPanel
+        areas={areas}
+        needsHelp={needsHelp}
+        onOpenMember={onOpenMember}
+        onSeeAll={onSeeAll}
+      />,
+    );
+    expect(screen.getByText('Bayu, QA').closest('li')).toHaveTextContent(
+      'Review tertua menunggu 4 hari kerja',
+    );
+    await user.click(screen.getByRole('button', { name: 'Lihat kerjaan Bayu' }));
+    expect(onOpenMember).toHaveBeenCalledWith('fixture-member-bayu');
+    await user.click(screen.getByRole('button', { name: 'Lihat semua beban kerja' }));
+    expect(onSeeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when there is nobody to show', () => {
+    render(<TeamLoadPanel areas={[]} needsHelp={[]} />);
+    expect(screen.getByText('Belum ada Developer atau QA di workspace ini.')).toBeInTheDocument();
     expect(
-      screen.getByText('Kapasitas tim belum diatur di Pengaturan Workspace.'),
+      screen.getByText('Tidak ada anggota yang perlu dibantu minggu ini.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Tidak ada anggota di atas kapasitas.')).toBeInTheDocument();
   });
 });

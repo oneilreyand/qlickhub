@@ -313,7 +313,8 @@ Mulai hari ini, beban = poin effort yang belum selesai dibagi kapasitas yang ter
 - Subtask QA yang masih menunggu Developer tidak dihitung minggu ini dan disebut jumlahnya;
 - Subtask yang jadwalnya hanya jatuh di hari libur atau cuti dipindahkan ke hari kerja terdekat, tidak
   dihilangkan; yang tanpa effort ditampilkan sebagai "beban belum diukur", tidak dihitung nol;
-- bug tidak menambah beban.
+- bug tidak menambah beban, dan Subtask Developer yang dikembalikan QA adalah perbaikan: disebut
+  jumlahnya, tidak dihitung.
 
 Di atas 100% berarti melebihi kapasitas, beserta kerjaan penyebabnya. Hari sebelum hari ini menampilkan
 rencana, karena sisa kerjaan di masa lalu tidak tercatat. Kewajaran waktu dinilai per kerjaan: hari
@@ -349,8 +350,22 @@ Beban tim di Leader Hub memakai aturan beban Laporan Saya (ADR-056) untuk minggu
 = poin yang belum selesai dari semua Workspace aktifnya ÷ kapasitas yang tersisa minggu itu, dan per
 spesialisasi = gabungan poin ÷ gabungan kapasitas anggotanya. Minggu berjalan adalah minggu yang memuat hari
 kerja berikutnya, jadi pada akhir pekan yang tampil adalah minggu kerja berikutnya. Minggu yang sudah lewat
-menampilkan rencananya. Aturan lama "≥3 Subtask aktif" tidak dipakai lagi untuk menilai beban. Leader hanya melihat persentase; judul kerjaan
-dari Workspace yang tidak ia pimpin tidak ditampilkan.
+menampilkan rencananya. Aturan lama "≥3 Subtask aktif" tidak dipakai lagi untuk menilai beban. Leader hanya melihat
+persentase dan jumlah; nama Workspace dan judul kerjaan dari Workspace yang tidak ia pimpin tidak ditampilkan.
+
+Setiap orang mendapat satu label dengan alasannya:
+
+- _Perlu dibantu_: beban di atas 100%, atau ada yang menunggu lebih dari 2 hari kerja, yaitu bug Critical atau
+  Major, Subtask yang dikembalikan QA, review, atau retest;
+- _Cuti_: semua hari kerja yang tersisa minggu itu cuti;
+- _Penuh_: di atas batas aman, 80% untuk Developer dan 60% untuk QA; sisanya ruang untuk perbaikan, review, dan
+  retest;
+- _Aman_: selain itu.
+
+Perbaikan (bug dan Subtask yang dikembalikan) dan antrean review serta retest ditampilkan sebagai jumlah dan umur
+tertua, tidak pernah dijumlahkan dengan persen, dan isinya sama dengan Tugas Saya dan Laporan Saya orang itu. Label
+menunjukkan kebutuhan bantuan, bukan nilai kinerja: tidak ada skor, peringkat, atau pemindahan kerjaan otomatis.
+Dasar keputusan: ADR-056.
 
 ### Definisi Putaran Review dan Pengembalian
 

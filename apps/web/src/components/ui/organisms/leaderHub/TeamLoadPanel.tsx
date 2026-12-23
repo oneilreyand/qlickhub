@@ -1,22 +1,28 @@
 import React from 'react';
-import type { LeaderOverCapacityMember, LeaderTeamAreaLoad } from './types';
-
-const isOver = (percent: number) => percent > 100;
+import { Button } from '../../atoms/Button';
+import { LoadMeter } from './LoadMeter';
+import { LOAD_TONE_TEXT, loadTone } from './loadTone';
+import type { LeaderNeedsHelpMember, LeaderTeamAreaLoad } from './types';
 
 export interface TeamLoadPanelProps {
   areas: LeaderTeamAreaLoad[];
-  overCapacity: LeaderOverCapacityMember[];
+  needsHelp: LeaderNeedsHelpMember[];
   /** e.g. "minggu ini", "minggu lalu" (AC-2.2). */
   weekLabel?: string;
   /** ROLE-WORKLOAD: a week that is over shows its plan, not what was left of it. */
   isPastWeek?: boolean;
+  onOpenMember?: (memberId: string) => void;
+  onSeeAll?: () => void;
 }
 
+/** Load per specialty and who needs help, with the labels of the "Beban kerja" tab (gambar 4). */
 export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({
   areas,
-  overCapacity,
+  needsHelp,
   weekLabel = 'minggu ini',
   isPastWeek = false,
+  onOpenMember,
+  onSeeAll,
 }) => (
   <section
     aria-labelledby="leader-team-load-title"
@@ -27,73 +33,81 @@ export const TeamLoadPanel: React.FC<TeamLoadPanelProps> = ({
     </h2>
     <p className="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
       {isPastWeek
-        ? 'Rencana minggu itu: poin terjadwal dibagi kapasitas, semua workspace.'
-        : 'Poin yang belum selesai dibagi kapasitas yang tersisa, semua workspace.'}
+        ? 'Rencana minggu itu: poin terjadwal dibagi kapasitas. Garis menandai batas aman.'
+        : 'Poin yang belum selesai dibagi kapasitas yang tersisa. Garis menandai batas aman.'}
     </p>
 
-    {areas.length === 0 ? (
-      <p className="mt-4 text-sm text-stone-500 dark:text-stone-400">
-        Kapasitas tim belum diatur di Pengaturan Workspace.
-      </p>
-    ) : (
-      <ul className="mt-4 space-y-3">
-        {areas.map((area) => {
-          const over = isOver(area.percent);
-          return (
+    <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10">
+      {areas.length === 0 ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">
+          Belum ada Developer atau QA di workspace ini.
+        </p>
+      ) : (
+        <ul className="space-y-4">
+          {areas.map((area) => (
             <li key={area.key}>
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold text-stone-900 dark:text-white">{area.label}</span>
+              <div className="flex items-center justify-between text-sm font-semibold">
+                <span className="text-stone-900 dark:text-white">{area.label}</span>
                 <span
-                  className={`tabular-nums ${over ? 'font-semibold text-rose-700 dark:text-rose-400' : 'text-stone-700 dark:text-stone-300'}`}
+                  className={`tabular-nums ${LOAD_TONE_TEXT[loadTone(area.percent, area.safeLimit)]}`}
                 >
                   {area.percent}%
                 </span>
               </div>
-              <div
-                role="meter"
-                aria-label={`Beban ${area.label}`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={area.percent}
-                aria-valuetext={`${area.percent}% dari kapasitas${over ? ', melebihi kapasitas' : ''}`}
-                className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-stone-100 dark:bg-stone-800"
-              >
-                <div
-                  className={`h-full rounded-full ${over ? 'bg-rose-700 dark:bg-rose-500' : 'bg-[#141413] dark:bg-stone-200'}`}
-                  style={{ width: `${Math.min(area.percent, 100)}%` }}
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    )}
-
-    <div className="mt-5 border-t border-stone-100 pt-4 dark:border-stone-800">
-      <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-        Melebihi kapasitas
-      </h3>
-      {overCapacity.length === 0 ? (
-        <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
-          Tidak ada anggota di atas kapasitas.
-        </p>
-      ) : (
-        <ul className="mt-2 space-y-1.5">
-          {overCapacity.map((member) => (
-            <li key={member.memberId} className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-stone-800 dark:text-stone-200">
-                {member.name} · {member.areaLabel} · {member.workspaceCount} workspace
-              </span>
-              <span className="font-semibold tabular-nums text-rose-700 dark:text-rose-400">
-                {member.percent}%
-              </span>
+              <LoadMeter
+                label={`Beban ${area.label}`}
+                percent={area.percent}
+                safeLimit={area.safeLimit}
+                className="mt-1.5"
+              />
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">
-        Saran saja — tidak ada pemindahan tugas otomatis.
-      </p>
+
+      <div>
+        <h3 className="text-sm font-medium text-stone-500 dark:text-stone-400">Perlu dibantu</h3>
+        {needsHelp.length === 0 ? (
+          <p className="mt-2 border-t border-stone-100 pt-3 text-sm text-stone-500 dark:border-stone-800 dark:text-stone-400">
+            Tidak ada anggota yang perlu dibantu {weekLabel}.
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
+            {needsHelp.map((member) => (
+              <li
+                key={member.memberId}
+                className="flex items-center justify-between gap-4 py-3 text-sm"
+              >
+                <div className="min-w-0 break-words">
+                  <p className="font-semibold text-stone-900 dark:text-white">
+                    {member.name}, {member.areaLabel}
+                  </p>
+                  <p className="text-xs text-stone-600 dark:text-stone-300">{member.reason}</p>
+                </div>
+                {onOpenMember && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onOpenMember(member.memberId)}
+                    aria-label={`Lihat kerjaan ${member.name}`}
+                  >
+                    Lihat
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {onSeeAll && (
+          <button
+            type="button"
+            onClick={onSeeAll}
+            className="mt-3 cursor-pointer text-sm font-semibold text-lime-800 underline underline-offset-2 hover:text-lime-900 dark:text-[#B1E743]"
+          >
+            Lihat semua beban kerja
+          </button>
+        )}
+      </div>
     </div>
   </section>
 );

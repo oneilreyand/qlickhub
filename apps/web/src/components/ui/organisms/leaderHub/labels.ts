@@ -83,34 +83,12 @@ export function buildLeaderStatTiles(
       tone: 'neutral',
     },
     {
-      label: 'Melebihi kapasitas',
-      value: stats.overCapacityMembers,
+      label: 'Perlu dibantu',
+      value: stats.needsHelpMembers,
       caption: `anggota ${weekLabel}`,
-      tone: stats.overCapacityMembers > 0 ? 'bad' : 'neutral',
+      tone: stats.needsHelpMembers > 0 ? 'bad' : 'neutral',
     },
   ];
-}
-
-/* LEADER-PIPELINE-HUB P8 (AC-8.2): load levels named in text, not only by colour. */
-export type WorkloadLevel = 'light' | 'balanced' | 'over';
-
-export const WORKLOAD_LEVEL_LABEL: Record<WorkloadLevel, string> = {
-  light: 'Ringan',
-  balanced: 'Seimbang',
-  over: 'Melebihi',
-};
-
-export const WORKLOAD_LEVEL_CLASS: Record<WorkloadLevel, string> = {
-  light: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300',
-  balanced: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300',
-  over: 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
-};
-
-/** AC-8.2: Ringan < 40%, Seimbang 40–100%, Melebihi > 100%. */
-export function workloadLevel(percent: number): WorkloadLevel {
-  if (percent > 100) return 'over';
-  if (percent >= 40) return 'balanced';
-  return 'light';
 }
 
 /* Blocker age chip and Ping PIC cooldown, shared by Ikhtisar and the Hambatan tab (P4, P9). */
@@ -151,3 +129,6 @@ export const sectionLines = (text: string) =>
     .split('\n')
     .map((line) => line.trim().replace(/^-\s+/, ''))
     .filter(Boolean);
+
+/** Query parameter with the person whose work is open, so Ikhtisar can link to them. */
+export const WORKLOAD_MEMBER_PARAM = 'member';

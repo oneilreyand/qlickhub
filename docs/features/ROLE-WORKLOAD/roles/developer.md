@@ -12,4 +12,4 @@ Buka Laporan Saya › Beban kerja harian. Hari sebelum hari ini adalah rencana; 
 
 ## Outputs and handoff
 
-Mengirim Subtask ke QA mengeluarkannya dari beban. Bug tidak menambah persen.
+Mengirim Subtask ke QA mengeluarkannya dari beban. Bug dan Subtask yang dikembalikan QA tidak menambah persen; Owner/Admin melihatnya sebagai Perbaikan beserta umurnya.

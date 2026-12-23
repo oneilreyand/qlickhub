@@ -13,6 +13,8 @@ const WS = '55555555-5555-4555-a555-555555555555';
 const empty: LeaderWorkload = {
   generatedAt: '2026-12-01T00:00:00.000Z',
   weeks: [],
+  thisWeek: { isUpcoming: false, workingDaysLeft: ['2026-12-01'], holidays: [] },
+  groups: [],
   areas: [],
   members: [],
   unmeasuredSubtaskCount: 0,

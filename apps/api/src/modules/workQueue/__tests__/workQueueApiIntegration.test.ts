@@ -2,6 +2,7 @@ import assert from 'node:assert';
 import { after, before, describe, test } from 'node:test';
 import type { Server } from 'node:http';
 import type {
+  LeaderQueueItem,
   ReadinessSnapshotV2,
   RoleAwareWorkQueue,
   WorkQueueBucketCode,
@@ -34,6 +35,7 @@ import {
 } from '../../../db/models/index.js';
 import { accessTokenCookieName, signToken } from '../../auth/jwt.js';
 import { sessionManager } from '../../auth/sessionManager.js';
+import { getLeaderWorkload } from '../../leader/workload.js';
 
 describe('Role-aware My Tasks queue HTTP/PostgreSQL integration (AGY-6.1)', () => {
   let server: Server;
@@ -717,6 +719,33 @@ describe('Role-aware My Tasks queue HTTP/PostgreSQL integration (AGY-6.1)', () =
     assert.ok(
       queue.buckets.flatMap((entry) => entry.items).every((item) => Boolean(item.workState)),
     );
+  });
+
+  test('Leader Hub counts the same fixes and retests as Tugas Saya (ROLE-WORKLOAD AC-2.2)', async () => {
+    const { members } = await getLeaderWorkload([workspaceA.id], 4);
+    const queueOf = (user: UserModel, kind: LeaderQueueItem['kind']) =>
+      members
+        .find((member) => member.userId === user.id)!
+        .queue.filter((item) => item.kind === kind)
+        .map((item) => item.id)
+        .sort();
+    const ownQueue = async (cookie: string, code: string) => {
+      const response = await fetchQueue(workspaceA.id, cookie);
+      const { queue } = (await response.json()) as { queue: RoleAwareWorkQueue };
+      return queue.buckets
+        .find((bucket) => bucket.code === code)!
+        .items.map((item) => item.subjectId)
+        .sort();
+    };
+    const fixes = await ownQueue(devCookie, 'dev_bug_fix');
+    assert.ok(fixes.length > 0);
+    assert.deepStrictEqual(queueOf(dev, 'bug'), fixes);
+    const returned = await ownQueue(devCookie, 'dev_blocked_work');
+    assert.ok(returned.length > 0);
+    assert.deepStrictEqual(queueOf(dev, 'returned'), returned);
+    // Another resolved Bug has no QA Subtask behind it, so nobody has it as a retest.
+    assert.deepStrictEqual(await ownQueue(qaCookie, 'qa_retest_work'), [actionableRetestBug.id]);
+    assert.deepStrictEqual(queueOf(qa, 'retest'), [actionableRetestBug.id]);
   });
 
   test('lists QA work held by Developers under "waiting on others" without work actions (AC-4.3)', async () => {

@@ -188,11 +188,24 @@ describe('Role workload / PostgreSQL Integration (ROLE-WORKLOAD WL-1)', () => {
     assert.deepStrictEqual(own.load.waitingForDeveloperTaskIds, [tasks.qaWaits.id]);
   });
 
-  test('AC-1.2: handing work over takes it out of the load; QA returning it brings it back', async () => {
+  test('AC-1.2: handed-over work leaves the load; returned work moves to Perbaikan (WL-2)', async () => {
     await tasks.overdue.update({ status: 'in_review' });
     assert.strictEqual((await cellsOf('dev')).week.percent, 22);
     await tasks.overdue.update({ status: 'changes_requested' });
-    assert.strictEqual((await cellsOf('dev')).week.percent, 111);
+    const { member, week } = await cellsOf('dev');
+    assert.deepStrictEqual([week.percent, member.fixes.returned], [22, 1]);
+    const { load } = await getMyWorkReport(
+      users.dev.id,
+      { from: '2030-01-08', to: '2030-01-13' },
+      now,
+    );
+    assert.deepStrictEqual(load.returnedTaskIds, [tasks.overdue.id]);
+    // "Changes requested" on a QA Subtask is unfinished work: nobody returned it to QA. Three of
+    // its four days are left: 3 × 3/4 ÷ 9.
+    await tasks.qaReady.update({ status: 'changes_requested' });
+    const qa = await cellsOf('qa');
+    assert.deepStrictEqual([qa.week.percent, qa.member.fixes.returned], [25, 0]);
+    await tasks.qaReady.update({ status: 'todo' });
     await tasks.overdue.update({ status: 'in_progress' });
   });
 
@@ -210,7 +223,8 @@ describe('Role workload / PostgreSQL Integration (ROLE-WORKLOAD WL-1)', () => {
       reproductionDetails: 'Langkah',
       createdBy: users.qa.id,
     });
-    assert.strictEqual((await cellsOf('dev')).week.percent, 111);
+    const { member, week } = await cellsOf('dev');
+    assert.deepStrictEqual([week.percent, member.fixes.bugs], [111, 1]);
   });
 
   test('on Saturday "this week" is the coming one and unfinished work is in it', async () => {

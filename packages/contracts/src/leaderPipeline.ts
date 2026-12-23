@@ -140,6 +140,58 @@ export const LEADER_TEAM_AREA_LABEL: Record<LeaderTeamAreaKey, string> = {
   lead: 'Owner/Admin',
 };
 
+/* ---------------------------------------------------------------------------------------------
+ * ROLE-WORKLOAD P2 (ADR-056 butir 6): who needs help this week, and why. A starting point to talk
+ * about the plan, never a score or a ranking.
+ * ------------------------------------------------------------------------------------------- */
+
+/** How a person is measured. `other` = Owner, Admin, or PO who carries Subtasks themselves. */
+export const LEADER_LOAD_ROLES = ['developer', 'qa', 'other'] as const;
+export const LeaderLoadRoleSchema = z.enum(LEADER_LOAD_ROLES);
+export type LeaderLoadRole = z.infer<typeof LeaderLoadRoleSchema>;
+
+/** Safe percent per role; the rest is room for fixes, reviews, and retests. */
+export const LEADER_LOAD_SAFE_LIMIT: Record<LeaderLoadRole, number> = {
+  developer: 80,
+  qa: 60,
+  other: 80,
+};
+
+/** Work waiting for longer than this many working days means the person needs help (W3). */
+export const LEADER_QUEUE_LIMIT_WORKING_DAYS = 2;
+
+export const leaderLoadRole = (area: LeaderTeamAreaKey): LeaderLoadRole =>
+  area === 'qa' ? 'qa' : area === 'po' || area === 'lead' ? 'other' : 'developer';
+
+export const LeaderLoadLevelSchema = z.enum(['needs_help', 'full', 'safe', 'on_leave']);
+export type LeaderLoadLevel = z.infer<typeof LeaderLoadLevelSchema>;
+
+export const LEADER_LOAD_LEVEL_LABEL: Record<LeaderLoadLevel, string> = {
+  needs_help: 'Perlu dibantu',
+  full: 'Penuh',
+  safe: 'Aman',
+  on_leave: 'Cuti',
+};
+
+export const LeaderLoadStatusSchema = z.object({
+  level: LeaderLoadLevelSchema,
+  /** Why, ready to show, e.g. "Beban 111% dan bug Critical menunggu 3 hari kerja". */
+  message: z.string(),
+  reasons: z.array(
+    z.enum([
+      'over_capacity',
+      'above_safe_limit',
+      'within_safe_limit',
+      'on_leave',
+      'bug_waiting',
+      'returned_waiting',
+      'review_waiting',
+      'retest_waiting',
+    ]),
+  ),
+});
+export type LeaderLoadStatus = z.infer<typeof LeaderLoadStatusSchema>;
+
 export const LeaderTeamMemberLoadSchema = z.object({
   userId: z.string().uuid(),
   name: z.string(),
@@ -156,6 +208,8 @@ export const LeaderTeamMemberLoadSchema = z.object({
   unmeasuredCount: z.number().int().min(0),
   /** QA Subtasks this week that wait for Developers (not counted). */
   waitingForDeveloperCount: z.number().int().min(0),
+  /** Queues only count for this week: their age says nothing about another one. */
+  status: LeaderLoadStatusSchema,
 });
 export type LeaderTeamMemberLoad = z.infer<typeof LeaderTeamMemberLoadSchema>;
 
@@ -331,15 +385,75 @@ export const LeaderWorkloadSubtaskSchema = z.object({
 });
 export type LeaderWorkloadSubtask = z.infer<typeof LeaderWorkloadSubtaskSchema>;
 
+/** ROLE-WORKLOAD P2: work that arrives by itself and has no effort points, one row each. */
+export const LeaderQueueItemSchema = z.object({
+  kind: z.enum(['bug', 'returned', 'review', 'retest']),
+  /** The Bug, or the Developer Subtask that was returned or waits for a review. */
+  id: z.string().uuid(),
+  title: z.string(),
+  featureId: z.string().uuid().nullable(),
+  featureTitle: z.string().nullable(),
+  workspaceId: z.string().uuid(),
+  workspaceName: z.string(),
+  severity: BugSeveritySchema.nullable(),
+  /** Since when it waits, in the calendar of its Workspace; null when that was not recorded. */
+  since: z.string().nullable(),
+  waitingWorkingDays: z.number().int().min(0).nullable(),
+  /** People who can take it: more than one when several QA hold the same Feature. */
+  sharedBy: z.number().int().min(1),
+});
+export type LeaderQueueItem = z.infer<typeof LeaderQueueItemSchema>;
+
+/** "Perbaikan": Bugs assigned to the person and Subtasks QA returned to them. */
+export const LeaderFixQueueSchema = z.object({
+  bugs: z.number().int().min(0),
+  returned: z.number().int().min(0),
+  /** The most severe Bugs in it, e.g. 1 Critical. */
+  worst: z.object({ severity: BugSeveritySchema, count: z.number().int().min(1) }).nullable(),
+  oldestWorkingDays: z.number().int().min(0).nullable(),
+});
+export type LeaderFixQueue = z.infer<typeof LeaderFixQueueSchema>;
+
+/** "Antrean review, retest": what waits for this QA. */
+export const LeaderCheckQueueSchema = z.object({
+  reviews: z.number().int().min(0),
+  retests: z.number().int().min(0),
+  /** Reviews that another QA of the same Feature can take too. */
+  shared: z.number().int().min(0),
+  oldestWorkingDays: z.number().int().min(0).nullable(),
+});
+export type LeaderCheckQueue = z.infer<typeof LeaderCheckQueueSchema>;
+
 export const LeaderWorkloadMemberSchema = z.object({
   userId: z.string().uuid(),
   name: z.string(),
   area: LeaderTeamAreaKeySchema,
+  role: LeaderLoadRoleSchema,
   workspaceCount: z.number().int().min(0),
+  status: LeaderLoadStatusSchema,
   weeks: z.array(LeaderWorkloadCellSchema),
   /**
+   * This week's percent per Workspace; it adds up to `weeks[0].percent` apart from rounding.
+   * Workspaces outside the leader's selection are one row without a name (AUTH-011).
+   */
+  workspaces: z.array(
+    z.object({
+      workspaceId: z.string().uuid().nullable(),
+      workspaceName: z.string().nullable(),
+      percent: z.number().int().min(0),
+    }),
+  ),
+  fixes: LeaderFixQueueSchema,
+  checks: LeaderCheckQueueSchema,
+  /** "Uji ulang": retests and second or later reviews this person did this week. */
+  repeatChecks: z.number().int().min(0),
+  /** The rows behind `fixes` and `checks`, longest wait first; led Workspaces only. */
+  queue: z.array(LeaderQueueItemSchema),
+  /** Rows of `fixes` and `checks` in other Workspaces (counted, never named). */
+  otherWorkspaceQueueCount: z.number().int().min(0),
+  /**
    * "Lihat kerjaan": Subtasks scheduled in the range plus unfinished ones already overdue, only
-   * from Workspaces the leader leads.
+   * from Workspaces the leader leads. Subtasks QA returned are in `queue`.
    */
   subtasks: z.array(LeaderWorkloadSubtaskSchema),
   /** Subtasks in the range from Workspaces the leader does not lead (counted, never named). */
@@ -350,8 +464,27 @@ export type LeaderWorkloadMember = z.infer<typeof LeaderWorkloadMemberSchema>;
 export const LeaderWorkloadSchema = z.object({
   generatedAt: z.string(),
   weeks: z.array(z.object({ from: z.string(), to: z.string() })),
-  /** Area cards: load of the first (current) week, same rules as the Ikhtisar panel. */
+  /** What is left of the first week in the Workspaces shown. */
+  thisWeek: z.object({
+    /** On a weekend or a closing holiday the coming week is shown (ADR-056 butir 5). */
+    isUpcoming: z.boolean(),
+    /** Working days left, today included. */
+    workingDaysLeft: z.array(z.string()),
+    /** Holidays from today to the end of that week. */
+    holidays: z.array(z.string()),
+  }),
+  /** Load of each group this week: points left ÷ capacity left of everyone in it. */
+  groups: z.array(
+    z.object({
+      role: LeaderLoadRoleSchema,
+      memberCount: z.number().int().min(1),
+      percent: z.number().int().min(0),
+      safeLimit: z.number().int(),
+    }),
+  ),
+  /** Load per specialty of the first (current) week, same rules as the Ikhtisar panel. */
   areas: LeaderTeamLoadSchema.shape.areas,
+  /** Perlu dibantu, Penuh, Aman, Cuti; then the highest load. */
   members: z.array(LeaderWorkloadMemberSchema),
   /** Distinct scheduled Subtasks in the range without effort ("beban belum diukur"). */
   unmeasuredSubtaskCount: z.number().int().min(0),
