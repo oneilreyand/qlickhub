@@ -37,7 +37,6 @@ import {
   McpCreateQaTestCycleInputSchema,
   McpCreateReadinessFindingInputSchema,
   McpCreateRequirementInputSchema,
-  McpCreateRequirementTestCaseInputSchema,
   McpCreateSubtaskInputSchema,
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
@@ -74,7 +73,6 @@ import {
   McpUpdateMyCapacityInputSchema,
   McpUpdateProductBriefInputSchema,
   McpUpdateRequirementInputSchema,
-  McpUpdateRequirementTestCaseInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
@@ -450,7 +448,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
       'start_test_run',
       'triage_bug',
     ]);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 67);
   });
 
   test('P11: update_bug enforces strict fields and K4 visibility (QA/Leader/Dev, not PO or support)', () => {
@@ -691,7 +689,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const poCaps = deriveMcpRoleCapabilities([{ role: 'po' }]);
 
     assert.equal(MCP_P13A_TOOL_VISIBILITY.length, 13);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 67);
     assert.equal(
       MCP_P13A_TOOL_VISIBILITY.every((entry) => entry.isVisible(poCaps)),
       true,
@@ -807,7 +805,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const qaCaps = deriveMcpRoleCapabilities([{ role: 'qa' }]);
     const visibilityByName = new Map(MCP_P13B_TOOL_VISIBILITY.map((e) => [e.name, e]));
 
-    assert.equal(MCP_P13B_TOOL_VISIBILITY.length, 5);
+    assert.equal(MCP_P13B_TOOL_VISIBILITY.length, 3);
     assert.equal(visibilityByName.get('update_product_brief')?.isVisible(poCaps), true);
     assert.equal(visibilityByName.get('update_product_brief')?.isVisible(qaCaps), false);
     assert.equal(visibilityByName.get('create_qa_document')?.isVisible(ownerCaps), true);
@@ -815,9 +813,8 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     assert.equal(visibilityByName.get('create_qa_document')?.isVisible(poCaps), false);
     assert.equal(visibilityByName.get('add_qa_document_version')?.isVisible(qaCaps), true);
     assert.equal(visibilityByName.get('add_qa_document_version')?.isVisible(poCaps), false);
-    assert.equal(visibilityByName.get('create_requirement_test_case')?.isVisible(poCaps), true);
-    assert.equal(visibilityByName.get('create_requirement_test_case')?.isVisible(qaCaps), true);
-    assert.equal(visibilityByName.get('update_requirement_test_case')?.isVisible(devCaps), false);
+    assert.equal(visibilityByName.has('create_requirement_test_case'), false);
+    assert.equal(visibilityByName.has('update_requirement_test_case'), false);
 
     assert.equal(
       McpUpdateProductBriefInputSchema.safeParse({
@@ -851,23 +848,6 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
         workspaceId: UUID_1,
         documentId: UUID_2,
         contentMarkdown: '# Updated plan',
-      }).success,
-      true,
-    );
-    assert.equal(
-      McpCreateRequirementTestCaseInputSchema.safeParse({
-        workspaceId: UUID_1,
-        requirementId: UUID_2,
-        title: '   ',
-      }).success,
-      false,
-    );
-    assert.equal(
-      McpUpdateRequirementTestCaseInputSchema.safeParse({
-        workspaceId: UUID_1,
-        testCaseId: UUID_2,
-        status: 'passed',
-        executionDetails: 'Verified on staging.',
       }).success,
       true,
     );
@@ -923,7 +903,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const archivedCaps = deriveMcpRoleCapabilities([{ role: 'owner', archived: true }]);
 
     assert.equal(MCP_P15_TOOL_VISIBILITY.length, 4);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 67);
     for (const caps of [ownerCaps, poCaps, devCaps, qaCaps]) {
       assert.equal(
         MCP_P15_TOOL_VISIBILITY.every((entry) => entry.isVisible(caps)),
@@ -984,7 +964,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const archivedSupportCaps = deriveMcpRoleCapabilities([{ role: 'support', archived: true }]);
 
     assert.equal(MCP_P16_TOOL_VISIBILITY.length, 5);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 67);
 
     const namesFor = (caps: ReturnType<typeof deriveMcpRoleCapabilities>) =>
       MCP_P16_TOOL_VISIBILITY.filter((entry) => entry.isVisible(caps)).map((entry) => entry.name);
@@ -1102,7 +1082,7 @@ describe('MCP P8a v3 write contracts & K4 visibility map', () => {
     const supportCaps = deriveMcpRoleCapabilities([{ role: 'support' }]);
 
     assert.equal(MCP_KPI_DATA_P2_TOOL_VISIBILITY.length, 3);
-    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 69);
+    assert.equal(MCP_WRITE_TOOL_VISIBILITY.length, 67);
 
     const namesFor = (caps: ReturnType<typeof deriveMcpRoleCapabilities>) =>
       MCP_KPI_DATA_P2_TOOL_VISIBILITY.filter((entry) => entry.isVisible(caps)).map(

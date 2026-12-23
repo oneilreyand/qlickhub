@@ -1,0 +1,15 @@
+# SINGLE-TEST-CASE-SOURCE — QA Path
+
+**Applicable Policy IDs:** DOC-005, QA-001
+
+## Inputs and preconditions
+
+Draf hasil pindahan tertaut ke Requirement-nya.
+
+## Actions and decisions
+
+Melengkapi langkah dan hasil yang diharapkan, memetakan AC, lalu mengaktifkan draf dalam scope Subtask QA miliknya. Draf yang tidak perlu dapat dihapus pembuatnya atau Planner.
+
+## Outputs and handoff
+
+Test Case aktif siap dijalankan.

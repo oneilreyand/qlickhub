@@ -2,7 +2,6 @@ import { Op } from 'sequelize';
 import {
   RequirementModel,
   AcceptanceCriterionModel,
-  RequirementTestCaseModel,
   TaskModel,
   TaskRequirementModel,
   QaDocumentModel,
@@ -22,7 +21,6 @@ import {
 } from '../requirements/requirementService.js';
 import {
   RequirementTestCase,
-  CreateRequirementTestCaseInput,
   WorkspaceTraceabilitySummary,
   TraceabilityMatrixNode,
   TraceabilityCoverageStatus,
@@ -35,34 +33,6 @@ import {
   WorkspaceDeliveryTraceSummaries,
   TestCaseStatus,
 } from '@qlick/contracts';
-
-type TestCaseLike =
-  | RequirementTestCaseModel
-  | (Pick<
-      RequirementTestCaseModel,
-      'id' | 'workspaceId' | 'requirementId' | 'title' | 'testType' | 'status' | 'createdBy'
-    > & {
-      executionDetails?: string | null;
-      createdAt?: Date | string | null;
-      updatedAt?: Date | string | null;
-    });
-
-function formatTestCase(tc: TestCaseLike): RequirementTestCase {
-  const json: Omit<TestCaseLike, 'toJSON'> =
-    'toJSON' in tc && typeof tc.toJSON === 'function' ? tc.toJSON() : tc;
-  return {
-    id: json.id,
-    workspaceId: json.workspaceId,
-    requirementId: json.requirementId,
-    title: json.title,
-    testType: json.testType,
-    status: json.status,
-    executionDetails: json.executionDetails || null,
-    createdBy: json.createdBy,
-    createdAt: iso(json.createdAt),
-    updatedAt: iso(json.updatedAt),
-  };
-}
 
 function toDeliveryTraceTestStatus(result: TestResultModel | undefined): TestCaseStatus {
   if (!result) return 'pending';
@@ -138,15 +108,16 @@ function computeDeliveryTraceCounts(params: {
 }
 
 /**
- * Versioned QA Desk test cases (test_case_requirements) linked to the given Requirements, mapped to the
- * delivery-trace test-case shape. Status comes from the latest completed run for this Feature:
- * passed / failed (blocked counts as failed) / skipped, or pending when no result exists yet.
+ * QA Test Cases (test_case_requirements) linked to the given Requirements, mapped to the traceability
+ * shape. Status comes from the latest completed run, of one Feature when `featureTaskId` is given and
+ * of any Feature otherwise: passed / failed (blocked counts as failed) / skipped, or pending when no
+ * result exists yet.
  * Draft and archived test cases are excluded: only active cases count as coverage.
  */
-async function loadVersionedRequirementTestCases(
+async function loadRequirementTestCases(
   workspaceId: string,
-  featureTaskId: string,
   requirementIds: string[],
+  featureTaskId?: string,
 ): Promise<RequirementTestCase[]> {
   if (requirementIds.length === 0) return [];
   const links = await TestCaseRequirementModel.findAll({
@@ -162,7 +133,7 @@ async function loadVersionedRequirementTestCases(
     TestRunModel.findAll({
       where: {
         workspaceId,
-        featureTaskId,
+        ...(featureTaskId ? { featureTaskId } : {}),
         testCaseId: { [Op.in]: testCaseIds },
         status: 'completed',
       },
@@ -196,22 +167,23 @@ async function loadVersionedRequirementTestCases(
   for (const link of links) {
     const testCase = caseById.get(link.testCaseId);
     if (!testCase) continue;
-    mapped.push(
-      formatTestCase({
-        id: testCase.id,
-        workspaceId,
-        requirementId: link.requirementId,
-        title: testCase.title,
-        testType: testCase.testType,
-        status: statusFor(testCase.id),
-        executionDetails: null,
-        createdBy: testCase.createdBy,
-        createdAt: testCase.createdAt,
-        updatedAt: testCase.updatedAt,
-      }),
-    );
+    mapped.push({
+      id: testCase.id,
+      workspaceId,
+      requirementId: link.requirementId,
+      title: testCase.title,
+      testType: testCase.testType,
+      status: statusFor(testCase.id),
+      executionDetails: null,
+      createdBy: testCase.createdBy,
+      createdAt: iso(testCase.createdAt),
+      updatedAt: iso(testCase.updatedAt),
+    });
   }
-  return mapped;
+  return mapped.sort(
+    (left, right) =>
+      left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id),
+  );
 }
 
 function percentage(numerator: number, denominator: number): number | null {
@@ -305,7 +277,7 @@ export class TraceabilityService {
     });
     const requirementIds = [...new Set(requirementLinks.map((link) => link.requirementId))];
 
-    const [requirements, acceptanceCriteria, testCases] =
+    const [requirements, acceptanceCriteria] =
       requirementIds.length > 0
         ? await Promise.all([
             RequirementModel.findAll({
@@ -319,18 +291,13 @@ export class TraceabilityService {
                 ['sequence', 'ASC'],
               ],
             }),
-            RequirementTestCaseModel.findAll({
-              where: { workspaceId, requirementId: { [Op.in]: requirementIds } },
-              order: [['createdAt', 'ASC']],
-            }),
           ])
-        : [[], [], []];
-    // Legacy requirement test cases plus the versioned QA Desk test cases. Without the versioned
-    // source the trace reported "no test results" for Features tested through the QA Desk.
-    const versionedTestCases = await loadVersionedRequirementTestCases(
+        : [[], []];
+    // The QA Test Case (test_cases) is the only source of coverage and results (QA-001, QA-002).
+    const allTestCases = await loadRequirementTestCases(
       workspaceId,
-      featureTask.id,
       requirementIds,
+      featureTask.id,
     );
 
     const featureSubtaskById = new Map(featureSubtasks.map((task) => [task.id, task]));
@@ -352,10 +319,6 @@ export class TraceabilityService {
       criteriaByRequirement.set(criterion.requirementId, criteria);
     }
 
-    const allTestCases: RequirementTestCase[] = [
-      ...testCases.map(formatTestCase),
-      ...versionedTestCases,
-    ];
     const testCasesByRequirement = new Map<string, RequirementTestCase[]>();
     for (const testCase of allTestCases) {
       const linkedTestCases = testCasesByRequirement.get(testCase.requirementId) || [];
@@ -529,31 +492,21 @@ export class TraceabilityService {
     }
 
     const reqIdList = [...allRequirementIds];
-    const [activeRequirements, legacyTestCases, versionedLinks] =
+    const [activeRequirements, versionedLinks] =
       reqIdList.length > 0
         ? await Promise.all([
             RequirementModel.findAll({
               where: { workspaceId, id: { [Op.in]: reqIdList } },
               attributes: ['id'],
             }),
-            RequirementTestCaseModel.findAll({
-              where: { workspaceId, requirementId: { [Op.in]: reqIdList } },
-              attributes: ['requirementId', 'status'],
-            }),
             TestCaseRequirementModel.findAll({
               where: { workspaceId, requirementId: { [Op.in]: reqIdList } },
               attributes: ['testCaseId', 'requirementId'],
             }),
           ])
-        : [[], [], []];
+        : [[], []];
 
     const activeRequirementIdSet = new Set(activeRequirements.map((req) => req.id));
-    const legacyStatusesByReq = new Map<string, TestCaseStatus[]>();
-    for (const tc of legacyTestCases) {
-      const list = legacyStatusesByReq.get(tc.requirementId) ?? [];
-      list.push(tc.status);
-      legacyStatusesByReq.set(tc.requirementId, list);
-    }
 
     const versionedTestCaseIds = [...new Set(versionedLinks.map((link) => link.testCaseId))];
     const [activeVersionedCases, completedRuns] =
@@ -629,15 +582,13 @@ export class TraceabilityService {
       let totalTestCasesCount = 0;
 
       for (const requirementId of featureReqIds) {
-        const legacyStatuses = legacyStatusesByReq.get(requirementId) ?? [];
         const versionedIds = versionedCaseIdsByReq.get(requirementId) ?? [];
         const versionedStatuses = versionedIds.map((testCaseId) => {
           const runId = latestRunByFeatureAndCase.get(`${featureTaskId}:${testCaseId}`);
           return toDeliveryTraceTestStatus(runId ? resultByRunId.get(runId) : undefined);
         });
-        const combined = [...legacyStatuses, ...versionedStatuses];
-        totalTestCasesCount += combined.length;
-        testCaseStatusesByRequirement.set(requirementId, combined);
+        totalTestCasesCount += versionedStatuses.length;
+        testCaseStatusesByRequirement.set(requirementId, versionedStatuses);
       }
 
       const summary = computeDeliveryTraceCounts({
@@ -668,76 +619,7 @@ export class TraceabilityService {
   ): Promise<RequirementTestCase[]> {
     await requireActiveMember(workspaceId, actorId);
 
-    const testCases = await RequirementTestCaseModel.findAll({
-      where: { workspaceId, requirementId },
-      order: [['createdAt', 'ASC']],
-    });
-
-    return testCases.map(formatTestCase);
-  }
-
-  async createRequirementTestCase(
-    workspaceId: string,
-    actorId: string,
-    input: Omit<CreateRequirementTestCaseInput, 'workspaceId'>,
-  ): Promise<RequirementTestCase> {
-    const member = await requireActiveMember(workspaceId, actorId);
-    if (!['owner', 'admin', 'po', 'qa'].includes(member.role)) {
-      throw new Error(
-        'FORBIDDEN: Only Product Owner, Admin, Owner, or QA members can create test cases.',
-      );
-    }
-
-    const requirement = await RequirementModel.findOne({
-      where: { id: input.requirementId, workspaceId },
-    });
-
-    if (!requirement) {
-      throw new Error('NOT_FOUND: Requirement not found in this workspace.');
-    }
-
-    const tc = await RequirementTestCaseModel.create({
-      workspaceId,
-      requirementId: input.requirementId,
-      title: input.title.trim(),
-      testType: input.testType || 'manual',
-      status: input.status || 'pending',
-      executionDetails: input.executionDetails || null,
-      createdBy: actorId,
-    });
-
-    return formatTestCase(tc);
-  }
-
-  async updateTestCaseStatus(
-    workspaceId: string,
-    testCaseId: string,
-    actorId: string,
-    status: 'passed' | 'failed' | 'pending' | 'skipped',
-    executionDetails?: string | null,
-  ): Promise<RequirementTestCase> {
-    const member = await requireActiveMember(workspaceId, actorId);
-    if (!['owner', 'admin', 'po', 'qa'].includes(member.role)) {
-      throw new Error(
-        'FORBIDDEN: Only Product Owner, Admin, Owner, or QA members can update test case status.',
-      );
-    }
-
-    const tc = await RequirementTestCaseModel.findOne({
-      where: { id: testCaseId, workspaceId },
-    });
-
-    if (!tc) {
-      throw new Error('NOT_FOUND: Test case not found in this workspace.');
-    }
-
-    tc.status = status;
-    if (executionDetails !== undefined) {
-      tc.executionDetails = executionDetails;
-    }
-    await tc.save();
-
-    return formatTestCase(tc);
+    return loadRequirementTestCases(workspaceId, [requirementId]);
   }
 
   async getWorkspaceTraceabilityMatrix(
@@ -746,12 +628,19 @@ export class TraceabilityService {
   ): Promise<WorkspaceTraceabilitySummary> {
     await requireActiveMember(workspaceId, actorId);
 
-    // Fetch requirements with their test cases
     const requirements = await RequirementModel.findAll({
       where: { workspaceId },
-      include: [{ model: RequirementTestCaseModel, as: 'testCases' }],
       order: [['code', 'ASC']],
     });
+    const testCasesByRequirement = new Map<string, RequirementTestCase[]>();
+    for (const testCase of await loadRequirementTestCases(
+      workspaceId,
+      requirements.map((requirement) => requirement.id),
+    )) {
+      const list = testCasesByRequirement.get(testCase.requirementId) || [];
+      list.push(testCase);
+      testCasesByRequirement.set(testCase.requirementId, list);
+    }
 
     // Fetch task-requirement links with tasks
     const taskReqLinks = await TaskRequirementModel.findAll({
@@ -786,12 +675,13 @@ export class TraceabilityService {
     });
 
     let coveredReqsCount = 0;
-    let totalTestCaseCount = 0;
-    let totalPassedTestCaseCount = 0;
+    // One Test Case may cover several Requirements; Workspace totals count it once.
+    const testCaseIds = new Set<string>();
+    const passedTestCaseIds = new Set<string>();
 
     const matrix: TraceabilityMatrixNode[] = requirements.map((req) => {
       const tasks = reqTasksMap.get(req.id) || [];
-      const testCases = req.testCases || [];
+      const testCases = testCasesByRequirement.get(req.id) || [];
 
       // Collect documents linked via tasks
       const docSet = new Map<string, QaDocumentModel>();
@@ -807,8 +697,10 @@ export class TraceabilityService {
         (tc) => tc.status === 'pending' || tc.status === 'skipped',
       ).length;
 
-      totalTestCaseCount += testCases.length;
-      totalPassedTestCaseCount += passedCount;
+      for (const testCase of testCases) {
+        testCaseIds.add(testCase.id);
+        if (testCase.status === 'passed') passedTestCaseIds.add(testCase.id);
+      }
 
       let coverageStatus: TraceabilityCoverageStatus = 'no_coverage';
       if (failedCount > 0) {
@@ -831,7 +723,7 @@ export class TraceabilityService {
         requirement: formatRequirement(req),
         tasks: tasks.map(formatTask),
         qaDocuments: qaDocuments.map(formatDocument),
-        testCases: testCases.map(formatTestCase),
+        testCases,
         coverageStatus,
         totalLinkedTasks: tasks.length,
         totalPassedTests: passedCount,
@@ -842,8 +734,8 @@ export class TraceabilityService {
 
     const totalTasks = await TaskModel.count({ where: { workspaceId } });
     const passRatePercent =
-      totalTestCaseCount > 0
-        ? Math.round((totalPassedTestCaseCount / totalTestCaseCount) * 1000) / 10
+      testCaseIds.size > 0
+        ? Math.round((passedTestCaseIds.size / testCaseIds.size) * 1000) / 10
         : 0;
 
     return {
@@ -851,7 +743,7 @@ export class TraceabilityService {
       coveredRequirements: coveredReqsCount,
       uncoveredRequirements: requirements.length - coveredReqsCount,
       totalTasks,
-      totalTestCases: totalTestCaseCount,
+      totalTestCases: testCaseIds.size,
       passRatePercent,
       matrix,
     };

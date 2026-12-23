@@ -226,7 +226,7 @@ describe('Batched Delivery Trace Summaries API Integration Tests (BATCH-DELIVERY
         },
       ]);
 
-      // Legacy requirement test case
+      // A leftover requirement_test_cases row must not count as coverage or as a result.
       await RequirementTestCaseModel.create({
         workspaceId: workspace.id,
         requirementId: req.id,
@@ -370,6 +370,10 @@ describe('Batched Delivery Trace Summaries API Integration Tests (BATCH-DELIVERY
       assert.deepEqual(item.structural, single.structural);
       assert.deepEqual(item.execution, single.execution);
     }
+
+    const firstItem = parsed.items.find((entry) => entry.featureTaskId === featureIds[0]);
+    assert.equal(firstItem?.execution?.totalTestCases, 1);
+    assert.equal(firstItem?.execution?.passedTestCases, 0);
 
     const emptyItem = parsed.items.find((entry) => entry.featureTaskId === emptyFeatureId);
     assert.equal(emptyItem?.structural?.totalRequirements, 0);

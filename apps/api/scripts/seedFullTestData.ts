@@ -11,7 +11,6 @@ import {
   WorkFolderModel,
   TaskModel,
   RequirementModel,
-  RequirementTestCaseModel,
   QaDocumentModel,
   QaDocumentVersionModel,
   TaskDocumentModel,
@@ -22,7 +21,11 @@ import {
   TaskActivityModel,
   TaskCreationPermissionModel,
   NotificationModel,
+  TestCaseModel,
+  TestCaseRequirementModel,
+  TestCaseVersionModel,
 } from '../src/db/models/index.js';
+import { snapshotTestCase } from '../src/modules/testManagement/internal/testManagementFormatters.js';
 
 const STORAGE_BASE_DIR = path.resolve(process.cwd(), 'data', 'evidence_storage');
 
@@ -424,16 +427,15 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
     createdBy: userPo.id,
   });
 
-  // Test Cases for Requirements with long, detailed execution output
-  await RequirementTestCaseModel.bulkCreate([
+  // Test Cases for Requirements (drafts; results come only from Test Runs)
+  const seedTestCases = [
     {
       id: uuidv4(),
       workspaceId: workspace.id,
       requirementId: req1.id,
       title: 'Verify Dynamic QR payload generation conforms to ASPI QRIS EMVCo TLV specs',
-      testType: 'e2e',
-      status: 'passed',
-      executionDetails: `### Test Execution Log (E2E Automated)
+      testType: 'e2e' as const,
+      description: `### Test Execution Log (E2E Automated)
 - **Framework**: Supertest + Jest
 - **Environment**: Staging Cluster (k8s-core-sandbox-01)
 - **Timestamp**: 2026-08-14 10:22:15 WIB
@@ -466,9 +468,8 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
       workspaceId: workspace.id,
       requirementId: req1.id,
       title: 'Verify payment rejection and HTTP 400 when dynamic QR exceeds 15-minute TTL',
-      testType: 'integration',
-      status: 'passed',
-      executionDetails: `### Integration Test: QR Expiration Simulation
+      testType: 'integration' as const,
+      description: `### Integration Test: QR Expiration Simulation
 1. Created dynamic QR token \`qris_live_dyn_788921a\` with 15-minute TTL.
 2. Fast-forwarded Redis mock clock to \`T + 15m 02s\`.
 3. Injected simulated payment callback from Bank Central Asia (BCA) switch.
@@ -489,9 +490,8 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
       workspaceId: workspace.id,
       requirementId: req1.id,
       title: 'High-concurrency load test at 500 RPS on dynamic QR generation API',
-      testType: 'integration',
-      status: 'passed',
-      executionDetails: `### K6 Benchmark Summary Report
+      testType: 'integration' as const,
+      description: `### K6 Benchmark Summary Report
 - **Virtual Users (VUs)**: 100 concurrent workers
 - **Duration**: 5 minutes sustained load
 - **Target RPS**: 500 requests/second
@@ -511,9 +511,8 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
       workspaceId: workspace.id,
       requirementId: req2.id,
       title: 'e-KTP OCR accuracy verification across 120 diverse Indonesian ID samples',
-      testType: 'e2e',
-      status: 'failed',
-      executionDetails: `### E2E Test Suite Run: OCR Extraction Matrix
+      testType: 'e2e' as const,
+      description: `### E2E Test Suite Run: OCR Extraction Matrix
 - **Total Test Samples**: 120 physical & synthetic e-KTP cards
 - **Passed Extractions**: 111 / 120 (92.5%)
 - **Failed Extractions**: 9 / 120 (7.5%)
@@ -530,9 +529,8 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
       workspaceId: workspace.id,
       requirementId: req3.id,
       title: 'Register TouchID/FaceID passkey hardware credential and perform biometric login',
-      testType: 'manual',
-      status: 'passed',
-      executionDetails: `### Manual Test Execution on Physical Devices:
+      testType: 'manual' as const,
+      description: `### Manual Test Execution on Physical Devices:
 1. **Device 1**: Apple MacBook Pro M3 Max (macOS 15.1, Safari 18.0) -> TouchID registration & assertion succeeded in 420ms.
 2. **Device 2**: iPhone 15 Pro (iOS 18.0, Safari) -> FaceID prompt rendered smoothly, signed challenge verified against Apple WebAuthn Root CA.
 3. **Device 3**: Lenovo ThinkPad (Windows 11 23H2, Chrome 128) -> Windows Hello PIN & Fingerprint authenticator passed.
@@ -544,16 +542,33 @@ Real-time fuzzy search against United Nations Security Council (UNSC), OFAC SDN,
       workspaceId: workspace.id,
       requirementId: req4.id,
       title: 'Verify Indonesian honorifics sanitizer drops false-positive matches under 2.0%',
-      testType: 'integration',
-      status: 'passed',
-      executionDetails: `### AML PEP Trigram Distance Benchmark:
+      testType: 'integration' as const,
+      description: `### AML PEP Trigram Distance Benchmark:
 - Test sample dataset: 500 common Indonesian names containing titles ("Ir. H. Budi Santoso, M.Sc.", "Dr. Hj. Siti Aminah").
 - **Without Sanitizer**: False-positive manual review triggers = 71 cases (14.2%).
 - **With Sanitizer**: False-positive triggers dropped to 8 cases (1.6%).
 - Target SLA (< 2.0%) successfully achieved.`,
       createdBy: userQa.id,
     },
-  ]);
+  ];
+  for (const { requirementId, ...definition } of seedTestCases) {
+    const testCase = await TestCaseModel.create({ ...definition, status: 'draft' });
+    await TestCaseRequirementModel.create({
+      workspaceId: workspace.id,
+      testCaseId: testCase.id,
+      requirementId,
+      linkedBy: definition.createdBy,
+    });
+    await TestCaseVersionModel.create({
+      workspaceId: workspace.id,
+      testCaseId: testCase.id,
+      revision: 1,
+      lifecycleStatus: 'draft',
+      definitionSnapshot: snapshotTestCase(testCase, [requirementId]),
+      authoredBy: definition.createdBy,
+      origin: 'native_revision',
+    });
+  }
 
   console.log('✅ Requirements and test cases created.');
 

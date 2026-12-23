@@ -355,7 +355,7 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
     );
   });
 
-  test('owner sees all 118 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16+KD-P2+KD-P3 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
+  test('owner sees all 116 P1b+P2+P3+P6+P7+P8a+P8b+P11+P12+P13a+P13b+P15+P16+KD-P2+KD-P3 tools (no Dev/QA-only tools), reads profile/workspaces/queue, and excludes archived planner workspaces (2025 legacy + 2026-07-28)', async () => {
     for (const mode of ['legacy', { pin: '2026-07-28' }] as const) {
       await withMcpClient(ownerAccessToken, mode, async (client) => {
         const listed = await client.listTools();
@@ -382,7 +382,6 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'create_qa_document',
           'create_readiness_finding',
           'create_requirement',
-          'create_requirement_test_case',
           'create_subtask',
           'create_task',
           'create_task_relation',
@@ -474,7 +473,6 @@ describe('MCP P1b /mcp resource server, K4 tools & PostgreSQL RBAC integration (
           'update_my_capacity',
           'update_product_brief',
           'update_requirement',
-          'update_requirement_test_case',
           'update_subtask_status',
           'update_task',
           'update_task_link',

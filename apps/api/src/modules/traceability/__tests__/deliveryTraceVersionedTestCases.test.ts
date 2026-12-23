@@ -22,8 +22,7 @@ import {
 import { traceabilityService } from '../traceabilityService.js';
 
 // The Feature context card in My Tasks reads this trace. QA Desk test cases are versioned
-// (test_case_requirements + test runs), so the trace must count them, not only legacy
-// requirement_test_cases rows.
+// (test_case_requirements + test runs) and are the only source this trace counts.
 describe('Delivery trace counts versioned QA Desk test cases', () => {
   let owner: UserModel;
   let workspace: WorkspaceModel;

@@ -1,31 +1,37 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, Plus, RefreshCw, Layers } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Layers } from 'lucide-react';
 import { WorkspaceTraceabilitySummary, TestCaseStatus } from '@qlick/contracts';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { Input } from '../atoms/Input';
-import { Select } from '../atoms/Select';
 import { Skeleton } from '../atoms/Skeleton';
 import { TaskStatusBadge } from '../molecules/TaskStatusBadge';
 import { traceabilityService } from '../../../lib/api/traceabilityService';
-import { useAppDispatch } from '../../../store/hooks';
-import { enqueueSnackbar } from '../../../store/uiSlice';
+
+const TEST_STATUS_LABEL: Record<TestCaseStatus, string> = {
+  pending: 'Menunggu',
+  passed: 'Lulus',
+  failed: 'Gagal',
+  skipped: 'Dilewati',
+};
+
+const PENDING_TONE =
+  'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300';
+const TEST_STATUS_TONE: Record<TestCaseStatus, string> = {
+  pending: PENDING_TONE,
+  passed:
+    'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300',
+  failed: 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-300',
+  skipped: PENDING_TONE,
+};
 
 interface QaTraceabilityMatrixProps {
   workspaceId: string;
 }
 
 export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ workspaceId }) => {
-  const dispatch = useAppDispatch();
   const [summary, setSummary] = useState<WorkspaceTraceabilitySummary | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // New Test Case Modal / Inline State
-  const [selectedReqId, setSelectedReqId] = useState<string | null>(null);
-  const [newTcTitle, setNewTcTitle] = useState('');
-  const [newTcType, setNewTcType] = useState<'manual' | 'e2e' | 'unit' | 'integration'>('manual');
-  const [isSubmittingTc, setIsSubmittingTc] = useState(false);
 
   const loadMatrix = async () => {
     if (!workspaceId) return;
@@ -44,43 +50,6 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
   useEffect(() => {
     loadMatrix();
   }, [workspaceId]);
-
-  const handleUpdateStatus = async (testCaseId: string, newStatus: TestCaseStatus) => {
-    try {
-      await traceabilityService.updateTestCaseStatus(workspaceId, testCaseId, newStatus);
-      dispatch(enqueueSnackbar(`Test case status updated to ${newStatus}`, 'success'));
-      loadMatrix();
-    } catch (err) {
-      dispatch(
-        enqueueSnackbar(
-          err instanceof Error ? err.message : 'Status Test Case gagal diperbarui',
-          'error',
-        ),
-      );
-    }
-  };
-
-  const handleAddTestCase = async (requirementId: string) => {
-    if (!newTcTitle.trim()) return;
-    setIsSubmittingTc(true);
-    try {
-      await traceabilityService.createRequirementTestCase(workspaceId, requirementId, {
-        title: newTcTitle.trim(),
-        testType: newTcType,
-        status: 'pending',
-      });
-      dispatch(enqueueSnackbar('Test Case Requirement berhasil dibuat', 'success'));
-      setNewTcTitle('');
-      setSelectedReqId(null);
-      loadMatrix();
-    } catch (err) {
-      dispatch(
-        enqueueSnackbar(err instanceof Error ? err.message : 'Test Case gagal dibuat', 'error'),
-      );
-    } finally {
-      setIsSubmittingTc(false);
-    }
-  };
 
   if (isLoading && !summary) {
     return (
@@ -287,62 +256,11 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
                       <span className="font-bold text-stone-700 dark:text-stone-300">
                         Test Cases ({node.testCases.length})
                       </span>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-6 px-1.5 text-[11px]"
-                        leftIcon={<Plus className="h-3 w-3" />}
-                        onClick={() =>
-                          setSelectedReqId(
-                            selectedReqId === node.requirement.id ? null : node.requirement.id,
-                          )
-                        }
-                      >
-                        Add Test
-                      </Button>
                     </div>
-
-                    {/* Inline Add Test Case Form */}
-                    {selectedReqId === node.requirement.id && (
-                      <div className="p-2.5 rounded-lg bg-stone-50 border border-stone-200 dark:bg-stone-950 dark:border-stone-800 space-y-2 my-2">
-                        <Input
-                          type="text"
-                          placeholder="Skenario Test Case..."
-                          value={newTcTitle}
-                          onChange={(e) => setNewTcTitle(e.target.value)}
-                        />
-                        <div className="flex items-center gap-2">
-                          <Select
-                            aria-label="Tipe Test Case"
-                            value={newTcType}
-                            onChange={(e) =>
-                              setNewTcType(
-                                e.target.value as 'manual' | 'e2e' | 'unit' | 'integration',
-                              )
-                            }
-                            className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs"
-                          >
-                            <option value="manual">Manual</option>
-                            <option value="e2e">E2E Otomatis</option>
-                            <option value="integration">Integrasi</option>
-                            <option value="unit">Unit Test</option>
-                          </Select>
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            isLoading={isSubmittingTc}
-                            disabled={!newTcTitle.trim()}
-                            onClick={() => handleAddTestCase(node.requirement.id)}
-                          >
-                            Simpan
-                          </Button>
-                        </div>
-                      </div>
-                    )}
 
                     {node.testCases.length === 0 ? (
                       <p className="text-stone-400 italic text-[11px] py-1">
-                        Belum ada Test Case yang dijalankan
+                        Belum ada Test Case aktif
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -355,27 +273,11 @@ export const QaTraceabilityMatrix: React.FC<QaTraceabilityMatrixProps> = ({ work
                               <span className="font-semibold text-stone-900 dark:text-stone-100 flex-1 truncate">
                                 {tc.title}
                               </span>
-                              <div className="shrink-0">
-                                <Select
-                                  aria-label={`Status ${tc.title}`}
-                                  value={tc.status}
-                                  onChange={(e) =>
-                                    handleUpdateStatus(tc.id, e.target.value as TestCaseStatus)
-                                  }
-                                  className={`min-h-[32px] py-0.5 pl-2 pr-7 text-[10px] font-bold ${
-                                    tc.status === 'passed'
-                                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
-                                      : tc.status === 'failed'
-                                        ? 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-300'
-                                        : 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-300'
-                                  }`}
-                                >
-                                  <option value="pending">Menunggu</option>
-                                  <option value="passed">Lulus</option>
-                                  <option value="failed">Gagal</option>
-                                  <option value="skipped">Dilewati</option>
-                                </Select>
-                              </div>
+                              <span
+                                className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-bold ${TEST_STATUS_TONE[tc.status]}`}
+                              >
+                                {TEST_STATUS_LABEL[tc.status]}
+                              </span>
                             </div>
                           </div>
                         ))}

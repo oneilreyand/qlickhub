@@ -455,10 +455,10 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
       inspectTools(supportToken),
     ]);
 
-    assert.equal(ownerMap.size, 118);
-    assert.equal(poMap.size, 91);
+    assert.equal(ownerMap.size, 116);
+    assert.equal(poMap.size, 89);
     assert.equal(devMap.size, 65);
-    assert.equal(qaMap.size, 102);
+    assert.equal(qaMap.size, 100);
     assert.equal(supportMap.size, 8);
 
     for (const readName of P13A_READ_TOOLS) {

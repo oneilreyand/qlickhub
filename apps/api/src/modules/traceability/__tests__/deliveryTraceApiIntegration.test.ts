@@ -7,7 +7,6 @@ import { sequelize } from '../../../db/sequelize.js';
 import {
   AcceptanceCriterionModel,
   RequirementModel,
-  RequirementTestCaseModel,
   TaskModel,
   TaskRequirementModel,
   UserModel,
@@ -16,6 +15,7 @@ import {
 } from '../../../db/models/index.js';
 import { accessTokenCookieName, signToken } from '../../auth/jwt.js';
 import { sessionManager } from '../../auth/sessionManager.js';
+import { createTestCaseFixture } from './testCaseFixture.js';
 
 describe('Parent Task Delivery Trace HTTP API Integration Tests (AGY-2.1)', () => {
   let appServer: Server;
@@ -251,32 +251,29 @@ describe('Parent Task Delivery Trace HTTP API Integration Tests (AGY-2.1)', () =
       },
     ]);
 
-    await RequirementTestCaseModel.bulkCreate([
-      {
-        workspaceId: workspace1.id,
-        requirementId: fullyCoveredRequirement.id,
-        title: 'Selected method is persisted',
-        testType: 'integration',
-        status: 'passed',
-        createdBy: ownerUser.id,
-      },
-      {
-        workspaceId: workspace1.id,
-        requirementId: fullyCoveredRequirement.id,
-        title: 'Selected method is shown before confirmation',
-        testType: 'e2e',
-        status: 'pending',
-        createdBy: ownerUser.id,
-      },
-      {
-        workspaceId: workspace1.id,
-        requirementId: missingImplementationRequirement.id,
-        title: 'Confirmed order records its payment method',
-        testType: 'integration',
-        status: 'failed',
-        createdBy: ownerUser.id,
-      },
-    ]);
+    const createTestCase = await createTestCaseFixture({
+      workspaceId: workspace1.id,
+      featureTaskId: featureTask.id,
+      qaSubtaskId: qaSubtask.id,
+      actorId: ownerUser.id,
+    });
+    await createTestCase({
+      title: 'Selected method is persisted',
+      requirementIds: [fullyCoveredRequirement.id],
+      testType: 'integration',
+      result: 'passed',
+    });
+    await createTestCase({
+      title: 'Selected method is shown before confirmation',
+      requirementIds: [fullyCoveredRequirement.id],
+      testType: 'e2e',
+    });
+    await createTestCase({
+      title: 'Confirmed order records its payment method',
+      requirementIds: [missingImplementationRequirement.id],
+      testType: 'integration',
+      result: 'failed',
+    });
 
     ownerCookie = await createAuthCookie(ownerUser);
     devCookie = await createAuthCookie(devUser);
@@ -287,18 +284,6 @@ describe('Parent Task Delivery Trace HTTP API Integration Tests (AGY-2.1)', () =
     if (appServer) {
       await new Promise<void>((resolve) => appServer.close(() => resolve()));
     }
-    if (workspace1) {
-      await TaskRequirementModel.destroy({ where: { workspaceId: workspace1.id } });
-      await RequirementTestCaseModel.destroy({ where: { workspaceId: workspace1.id } });
-      await AcceptanceCriterionModel.destroy({ where: { workspaceId: workspace1.id } });
-      await RequirementModel.destroy({ where: { workspaceId: workspace1.id } });
-      await TaskModel.destroy({ where: { workspaceId: workspace1.id }, force: true });
-    }
-    if (workspace1) await WorkspaceModel.destroy({ where: { id: workspace1.id } });
-    if (workspace2) await WorkspaceModel.destroy({ where: { id: workspace2.id } });
-    if (ownerUser) await UserModel.destroy({ where: { id: ownerUser.id } });
-    if (devUser) await UserModel.destroy({ where: { id: devUser.id } });
-    if (outsiderUser) await UserModel.destroy({ where: { id: outsiderUser.id } });
   });
 
   test('returns one persisted Feature-scoped model with structural and execution metrics separated', async () => {

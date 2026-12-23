@@ -244,11 +244,8 @@ tidak ada ID, evidence, atau deployment yang direkayasa.
 
 ### Traceability dan Test Case Requirement
 
-| Endpoint                                                                               | Operasi                                                         | Definisi route                                                                             |
-| -------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `GET /v1/workspaces/:workspaceId/requirements/:requirementId/test-cases`               | Daftar Test Case untuk satu Requirement.                        | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L39) |
-| `GET /v1/workspaces/:workspaceId/tasks/:taskId/delivery-trace`                         | Baca jejak delivery untuk task induk.                           | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L31) |
-| `GET /v1/workspaces/:workspaceId/traceability`                                         | Baca ringkasan matriks traceability Workspace.                  | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L19) |
-| `PATCH /v1/workspaces/:workspaceId/requirement-test-cases/:testCaseId`                 | Perbarui status Test Case Requirement berdasarkan ID Test Case. | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L57) |
-| `PATCH /v1/workspaces/:workspaceId/requirements/:requirementId/test-cases/:testCaseId` | Perbarui status Test Case melalui jalur Requirement.            | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L51) |
-| `POST /v1/workspaces/:workspaceId/requirements/:requirementId/test-cases`              | Buat Test Case untuk satu Requirement.                          | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L45) |
+| Endpoint                                                                 | Operasi                                        | Definisi route                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /v1/workspaces/:workspaceId/requirements/:requirementId/test-cases` | Daftar Test Case untuk satu Requirement.       | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L37) |
+| `GET /v1/workspaces/:workspaceId/tasks/:taskId/delivery-trace`           | Baca jejak delivery untuk task induk.          | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L29) |
+| `GET /v1/workspaces/:workspaceId/traceability`                           | Baca ringkasan matriks traceability Workspace. | [traceabilityRoutes.ts](../../apps/api/src/modules/traceability/traceabilityRoutes.ts#L17) |

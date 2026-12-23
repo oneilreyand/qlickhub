@@ -23,7 +23,6 @@ import {
   McpCreateQaTestCycleInputSchema,
   McpCreateReadinessFindingInputSchema,
   McpCreateRequirementInputSchema,
-  McpCreateRequirementTestCaseInputSchema,
   McpCreateSubtaskInputSchema,
   McpCreateTaskInputSchema,
   McpCreateTaskRelationInputSchema,
@@ -60,7 +59,6 @@ import {
   McpUpdateMyCapacityInputSchema,
   McpUpdateProductBriefInputSchema,
   McpUpdateRequirementInputSchema,
-  McpUpdateRequirementTestCaseInputSchema,
   McpUpdateSubtaskStatusInputSchema,
   McpUpdateTaskInputSchema,
   McpUpdateTaskLinkInputSchema,
@@ -90,7 +88,6 @@ import {
   type RemindPoResponse,
   type Requirement,
   type RequirementFinding,
-  type RequirementTestCase,
   type SubtaskAcceptanceChecksResponse,
   type Task,
   type TaskBlocker,
@@ -107,7 +104,10 @@ import {
   type WorkspaceRole,
 } from '@qlick/contracts';
 import { TaskModel } from '../../db/models/index.js';
-import { assertCanCreateQaDocument, assertCanManageProductBrief } from '../../policies/qaDocumentPolicy.js';
+import {
+  assertCanCreateQaDocument,
+  assertCanManageProductBrief,
+} from '../../policies/qaDocumentPolicy.js';
 import { assertCanManageTaskLinks } from '../../policies/taskLinkPolicy.js';
 import { isPlanner } from '../../policies/shared.js';
 import { bugService } from '../bugs/bugService.js';
@@ -129,7 +129,6 @@ import { taskLinkService } from '../tasks/taskLinkService.js';
 import { taskService } from '../tasks/taskService.js';
 import { testManagementService } from '../testManagement/testManagementService.js';
 import { ticketService } from '../tickets/ticketService.js';
-import { traceabilityService } from '../traceability/traceabilityService.js';
 import {
   assertHasNonSupportActiveMembership,
   assertTaskReadable,
@@ -1101,42 +1100,6 @@ export async function addQaDocumentVersionMcp(
   });
 }
 
-export async function createRequirementTestCaseMcp(
-  actorId: string,
-  rawInput: unknown,
-): Promise<RequirementTestCase> {
-  const input = parseOrBadRequest(McpCreateRequirementTestCaseInputSchema, rawInput);
-  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
-  if (!isPlanner(membership.role) && membership.role !== 'qa') {
-    throw new Error(
-      'FORBIDDEN: Only Workspace Planner or QA roles may create Requirement Test Cases.',
-    );
-  }
-
-  return traceabilityService.createRequirementTestCase(input.workspaceId, actorId, input);
-}
-
-export async function updateRequirementTestCaseMcp(
-  actorId: string,
-  rawInput: unknown,
-): Promise<RequirementTestCase> {
-  const input = parseOrBadRequest(McpUpdateRequirementTestCaseInputSchema, rawInput);
-  const { membership } = await assertWorkspaceActive(input.workspaceId, actorId);
-  if (!isPlanner(membership.role) && membership.role !== 'qa') {
-    throw new Error(
-      'FORBIDDEN: Only Workspace Planner or QA roles may update Requirement Test Case status.',
-    );
-  }
-
-  return traceabilityService.updateTestCaseStatus(
-    input.workspaceId,
-    input.testCaseId,
-    actorId,
-    input.status,
-    input.executionDetails,
-  );
-}
-
 export async function updateTestCaseVersionAcMcp(
   actorId: string,
   rawInput: unknown,
@@ -1160,10 +1123,7 @@ export async function updateMyCapacityMcp(
   return updatePersonalCapacity(actorId, actorId, input);
 }
 
-export async function addMyTimeOffMcp(
-  actorId: string,
-  rawInput: unknown,
-): Promise<UserTimeOff> {
+export async function addMyTimeOffMcp(actorId: string, rawInput: unknown): Promise<UserTimeOff> {
   const input = parseOrBadRequest(McpAddMyTimeOffInputSchema, rawInput);
   await assertHasNonSupportActiveMembership(actorId);
   return addTimeOff(actorId, actorId, input);

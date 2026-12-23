@@ -33,8 +33,6 @@ import {
   TestCasePrioritySchema,
   TestCaseScenarioKindSchema,
   TestCaseSourceSchema,
-  TestCaseStatusSchema,
-  TestCaseTypeSchema,
   TestCaseVersionAcceptanceCriterionMappingStatusSchema,
   TestResultStatusSchema,
   TicketChannelSchema,
@@ -68,7 +66,6 @@ import {
   createQaTestCycleMcp,
   createReadinessFindingMcp,
   createRequirementMcp,
-  createRequirementTestCaseMcp,
   createSubtaskMcp,
   createTaskMcp,
   createTaskRelationMcp,
@@ -106,7 +103,6 @@ import {
   updateMyCapacityMcp,
   updateProductBriefMcp,
   updateRequirementMcp,
-  updateRequirementTestCaseMcp,
   updateSubtaskStatusMcp,
   updateTaskLinkMcp,
   updateTaskMcp,
@@ -1946,64 +1942,6 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
       additionalProperties: false,
     },
     run: addQaDocumentVersionMcp,
-  },
-  {
-    name: 'create_requirement_test_case',
-    title: 'Create Requirement Traceability Test Case',
-    description:
-      'Create a Requirement-linked traceability test case in an active Workspace (Planner or QA only). Require explicit user confirmation before calling.',
-    annotations: WRITE_NON_IDEMPOTENT,
-    schema: {
-      type: 'object',
-      properties: {
-        workspaceId: UUID_PROP('Target Workspace id'),
-        requirementId: UUID_PROP('Requirement id'),
-        title: { type: 'string', minLength: 1, maxLength: 255, description: 'Test case title' },
-        testType: {
-          type: 'string',
-          enum: [...TestCaseTypeSchema.options],
-          description: 'Test type (default manual)',
-        },
-        status: {
-          type: 'string',
-          enum: [...TestCaseStatusSchema.options],
-          description: 'Initial status (default pending)',
-        },
-        executionDetails: {
-          anyOf: [{ type: 'string' }, { type: 'null' }],
-          description: 'Optional initial execution notes',
-        },
-      },
-      required: ['workspaceId', 'requirementId', 'title'],
-      additionalProperties: false,
-    },
-    run: createRequirementTestCaseMcp,
-  },
-  {
-    name: 'update_requirement_test_case',
-    title: 'Update Requirement Traceability Test Case',
-    description:
-      'Update status and optional execution notes of a Requirement traceability test case in an active Workspace (Planner or QA only). Require explicit user confirmation before calling.',
-    annotations: WRITE_IDEMPOTENT,
-    schema: {
-      type: 'object',
-      properties: {
-        workspaceId: UUID_PROP('Target Workspace id'),
-        testCaseId: UUID_PROP('Requirement Test Case id'),
-        status: {
-          type: 'string',
-          enum: [...TestCaseStatusSchema.options],
-          description: 'Updated status (passed, failed, pending, skipped)',
-        },
-        executionDetails: {
-          anyOf: [{ type: 'string' }, { type: 'null' }],
-          description: 'Updated execution details or null to clear',
-        },
-      },
-      required: ['workspaceId', 'testCaseId', 'status'],
-      additionalProperties: false,
-    },
-    run: updateRequirementTestCaseMcp,
   },
   {
     name: 'update_test_case_version_ac',

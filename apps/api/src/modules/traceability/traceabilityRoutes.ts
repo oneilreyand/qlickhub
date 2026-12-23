@@ -7,8 +7,6 @@ import {
   getParentTaskDeliveryTrace,
   listWorkspaceDeliveryTraceSummaries,
   listRequirementTestCases,
-  createRequirementTestCase,
-  updateTestCaseStatus,
 } from './traceabilityController.js';
 
 export const traceabilityRoutes = Router({ mergeParams: true });
@@ -35,27 +33,9 @@ traceabilityRoutes.get(
   getParentTaskDeliveryTrace,
 );
 
-// Requirement Test Cases endpoints
+// Read-only: Test Cases are written through testManagementRoutes only (QA-001, QA-002).
 traceabilityRoutes.get(
   '/workspaces/:workspaceId/requirements/:requirementId/test-cases',
   requireWorkspaceMember(),
   listRequirementTestCases,
-);
-
-traceabilityRoutes.post(
-  '/workspaces/:workspaceId/requirements/:requirementId/test-cases',
-  requireWorkspaceMember(['owner', 'admin', 'po', 'qa']),
-  createRequirementTestCase,
-);
-
-traceabilityRoutes.patch(
-  '/workspaces/:workspaceId/requirements/:requirementId/test-cases/:testCaseId',
-  requireWorkspaceMember(['owner', 'admin', 'po', 'qa']),
-  updateTestCaseStatus,
-);
-
-traceabilityRoutes.patch(
-  '/workspaces/:workspaceId/requirement-test-cases/:testCaseId',
-  requireWorkspaceMember(['owner', 'admin', 'po', 'qa']),
-  updateTestCaseStatus,
 );
