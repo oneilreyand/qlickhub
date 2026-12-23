@@ -99,7 +99,7 @@ describe('Single-query authenticate & /v1/auth/session (AUTH-SINGLE-QUERY)', () 
     assert.equal(selectStatements[0].includes('password_reset_token'), false);
   });
 
-  test('preserves SESSION_OVERRIDDEN for revoked sessions and UNAUTHORIZED for expired, deleted, or role-changed users', async () => {
+  test('names revoked and expired sessions, and keeps UNAUTHORIZED for deleted or role-changed users', async () => {
     const revoked = await issueCookie(activeUser);
     await sessionManager.revokeSession(revoked.sessionId, activeUser.id);
     const revokedRes = await fetch(`${baseUrl}/auth/session`, {
@@ -119,7 +119,8 @@ describe('Single-query authenticate & /v1/auth/session (AUTH-SINGLE-QUERY)', () 
     });
     assert.equal(expiredRes.status, 401);
     const expiredBody = (await expiredRes.json()) as { error: { code: string } };
-    assert.equal(expiredBody.error.code, 'UNAUTHORIZED');
+    // SESSION-CHECK-RESILIENCE: the login page explains an ended session.
+    assert.equal(expiredBody.error.code, 'SESSION_EXPIRED');
 
     const deleted = await issueCookie(deletedUser);
     await deletedUser.destroy();

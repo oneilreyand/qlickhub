@@ -34,6 +34,9 @@ export const verifyToken = (token: string): JwtPayload => {
   return jwt.verify(token, env.JWT_ACCESS_SECRET, options) as JwtPayload;
 };
 
+export const isTokenExpiredError = (error: unknown): boolean =>
+  error instanceof jwt.TokenExpiredError;
+
 export const accessTokenFromRequest = (req: Request): string | undefined => {
   const authorization = req.headers.authorization;
   if (authorization?.startsWith('Bearer ')) return authorization.slice('Bearer '.length);

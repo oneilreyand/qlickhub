@@ -255,12 +255,12 @@ async function attemptTokenRefresh(): Promise<boolean> {
 }
 
 import { clearSessionScopedData } from '../storage/browserStorage';
+import { loginPathFor } from '../utils/loginPath';
 
 function handleAuthFailure(errorCode?: string) {
   clearSessionScopedData();
   if (window.location.pathname !== '/login') {
-    const reason = errorCode === 'SESSION_OVERRIDDEN' ? '?reason=session_overridden' : '';
-    window.location.href = `/login${reason}`;
+    window.location.href = loginPathFor(errorCode);
   }
 }
 
