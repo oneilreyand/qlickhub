@@ -240,6 +240,35 @@ describe('TestCaseNewPage', () => {
   });
 });
 
+describe('Coba Lagi after a failed load (TEST-CASE-LIST-REQUESTS)', () => {
+  const retry = async () => {
+    expect(await screen.findByText('Halaman tidak tersedia')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi' }));
+  };
+
+  it('loads the new Test Case page again', async () => {
+    m.getTrace.mockRejectedValueOnce(new Error('Terlalu banyak permintaan'));
+    renderAt(`/tests/cases/new?subtaskId=${qaSubtask.id}`);
+    await retry();
+    expect(await screen.findByLabelText('Judul')).toBeInTheDocument();
+    expect(screen.getByTestId('at')).toHaveTextContent('/tests/cases/new');
+  });
+
+  it('loads the run page again', async () => {
+    m.getTestCase.mockRejectedValueOnce(new Error('Terlalu banyak permintaan'));
+    renderAt(`/tests/cases/${testCase.id}/run?subtaskId=${qaSubtask.id}`);
+    await retry();
+    expect(await screen.findByText('Halaman 2')).toBeInTheDocument();
+    expect(screen.getByTestId('at')).toHaveTextContent(`/tests/cases/${testCase.id}/run`);
+  });
+
+  it('still leads to Tugas Saya when no subtask was chosen, as there is nothing to load', async () => {
+    renderAt('/tests/cases/new');
+    fireEvent.click(await screen.findByRole('button', { name: 'Coba Lagi' }));
+    expect(await screen.findByText('Tugas Saya destination')).toBeInTheDocument();
+  });
+});
+
 describe('TestCaseRunPage', () => {
   const cycle = {
     id: 'cycle-1',

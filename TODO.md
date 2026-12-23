@@ -46,6 +46,9 @@ Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINI
 - [ ] **In progress** (Claude — 2026-12-23) — **SINGLE-TEST-CASE-SOURCE: Test Case hanya bersumber dari Test Case QA; jalur tulis lama di API dan MCP dihapus, dan sisa datanya menjadi draf QA.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/SINGLE-TEST-CASE-SOURCE/README.md). P1 di Production sejak 2026-12-23 (#283). P2 (draf bisa memilih AC, aktivasi wajib punya AC; [ADR-057](docs/adr/ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md)) di Production sejak 2026-12-23 (#285, #286). Sisa: uji TC-0009 di Production; impor hanya untuk QA dan notifikasi QA (REMAINING-WORK 1.1, 1.3). Policies: `QA-001`, `QA-002`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 
+- [ ] **In progress** (Claude — 2026-12-23) — **TEST-CASE-LIST-REQUESTS: daftar Test Case membawa AC-nya dalam satu permintaan, dan "Coba Lagi" memuat ulang halaman.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/TEST-CASE-LIST-REQUESTS/README.md). Sisa: merge dan smoke Production dengan 16 Test Case REQ-042 sampai REQ-044. Policies: `PERF-001`, `QA-001`, `CONTRACT-001`.
+      Layer: PRD=Done, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-22) — **TASK-DESCRIPTION-LIMIT: Deskripsi Feature/Subtask sampai 20.000 karakter di web, API, dan MCP, dengan penghitung di form dan pesan galat yang menyebut kolom serta batasnya.** G0–G3 disetujui Owner 2026-12-22. [Feature](docs/features/TASK-DESCRIPTION-LIMIT/README.md). Di `main` sejak 2026-12-22 (#277). Sisa: smoke Production dan G5/G6. Policies: `CONTRACT-001`, `UI-001`, `UI-003`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 

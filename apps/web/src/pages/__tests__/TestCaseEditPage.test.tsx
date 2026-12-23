@@ -183,4 +183,13 @@ describe('TestCaseEditPage (TEST-CASE-DRAFT-AC)', () => {
     await waitFor(() => expect(m.updateTestCase).toHaveBeenCalledTimes(1));
     expect(m.replaceAc).not.toHaveBeenCalled();
   });
+
+  it('loads the same page again from Coba Lagi (TEST-CASE-LIST-REQUESTS)', async () => {
+    m.getTestCase.mockRejectedValueOnce(new Error('Terlalu banyak permintaan'));
+    renderPage();
+    expect(await screen.findByText('Halaman tidak tersedia')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Coba Lagi' }));
+    expect(await screen.findByLabelText('Judul')).toHaveValue('AC-A01');
+    expect(m.getTestCase).toHaveBeenCalledTimes(2);
+  });
 });
