@@ -20,16 +20,19 @@
 
 ## 2. Log perubahan
 
-| Task    | Ringkasan                                                                                       |
-| ------- | ----------------------------------------------------------------------------------------------- |
-| P2-BE-1 | `updateTestCase` memeriksa pemetaan revisi terbaru sebelum aktivasi, untuk semua peran          |
-| P2-FE-1 | Draf memakai revisi terbaru, bukan revisi aktif lama; definisi disimpan dulu, lalu AC dipetakan |
-| P2-FE-2 | Alasan tombol terkunci tertulis di baris; kerangka memuat menggantikan pesan kosong             |
+| Task    | Ringkasan                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------- |
+| P2-BE-1 | `updateTestCase` memeriksa pemetaan revisi terbaru sebelum aktivasi, untuk semua peran                   |
+| P2-FE-1 | Pilihan AC dan catatan pada draf memakai implementasi PR #285; phase ini menambah catatan di halaman uji |
+| P2-FE-2 | Tombol terkunci memakai implementasi PR #285; phase ini menambah kerangka memuat                         |
 
 ## 3. Pemeriksaan yang dijalankan
 
 Lihat [testing.md](../testing.md).
 
 ## 4. Deviasi
+
+PR #285 (TEST-CASE-DRAFT-AC) memperbaiki sisi web yang sama secara paralel. Branch ini digabung di atasnya
+supaya hanya ada satu implementasi web.
 
 Pembuatan langsung aktif dan impor dalam scope QA belum tercakup; dicatat di ADR-057.

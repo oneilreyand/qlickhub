@@ -24,9 +24,9 @@ import {
   getTestCaseRunPath,
 } from '../lib/utils/taskRoutes';
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
+import { currentTestCaseVersion } from '../lib/utils/currentTestCaseVersion';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
 import { getBackLabel } from '../lib/utils/sectionLabel';
-import { currentTestCaseVersion } from '../lib/utils/testCaseVersion';
 import { selectCurrentUserId } from '../store/authSlice';
 import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -65,10 +65,9 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
   const activeWorkspaceId = useAppSelector((state) => state.workspace.activeWorkspaceId);
 
   const [executions, setExecutions] = useState<TaskTestCaseExecution[]>([]);
+  const [hasLoadedCases, setHasLoadedCases] = useState(false);
   const [cycles, setCycles] = useState<QaTestCycle[]>([]);
   const [acCodesByCase, setAcCodesByCase] = useState<Record<string, string[]>>({});
-  const [mappedAcCountByCase, setMappedAcCountByCase] = useState<Record<string, number>>({});
-  const [hasLoadedCases, setHasLoadedCases] = useState(false);
   const [handoff, setHandoff] = useState<QaHandoff | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [workflowSummary, setWorkflowSummary] = useState<QaWorkflowSummary | null>(null);
@@ -182,6 +181,15 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
     if (!activeWorkspaceId) return;
     setActivatingId(execution.testCase.id);
     try {
+      // The list may still be loading its AC, so ask the API before a step QA cannot undo.
+      const [latest] = await testManagementService.listTestCaseVersionCoverage(
+        activeWorkspaceId,
+        execution.testCase.id,
+      );
+      if (latest?.mappedCount === 0) {
+        dispatch(enqueueSnackbar('Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.', 'error'));
+        return;
+      }
       await testManagementService.updateTestCase(activeWorkspaceId, execution.testCase.id, {
         status: 'active',
         qaSubtaskId: subtask.id,
@@ -274,21 +282,21 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         setHasLoadedCases(true);
         setCycles(cycleList);
 
+        // Without the trace the AC codes are unknown, which is not the same as "no AC".
+        if (!trace) return;
         const acById = new Map<string, string>();
-        for (const node of trace?.requirements ?? []) {
+        for (const node of trace.requirements) {
           for (const criterion of node.acceptanceCriteria) acById.set(criterion.id, criterion.code);
         }
-        const mappedCounts: Record<string, number> = {};
         const entries = await Promise.all(
-          workspace.executions.map(async ({ testCase }) => {
+          workspace.executions.map(async ({ testCase }): Promise<[string, string[]] | null> => {
             try {
               const versions = await testManagementService.listTestCaseVersionCoverage(
                 ws,
                 testCase.id,
               );
               const version = currentTestCaseVersion(testCase.status, versions);
-              if (version) mappedCounts[testCase.id] = version.mappedCount;
-              if (!version) return [testCase.id, [] as string[]] as const;
+              if (!version) return null;
               const response = await testManagementService.listTestCaseVersionAcceptanceCriteria(
                 ws,
                 testCase.id,
@@ -298,15 +306,14 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
                 .filter((mapping) => mapping.mappingStatus === 'mapped')
                 .map((mapping) => acById.get(mapping.acceptanceCriterionId))
                 .filter((code): code is string => Boolean(code));
-              return [testCase.id, codes] as const;
+              return [testCase.id, codes];
             } catch {
-              return [testCase.id, [] as string[]] as const;
+              return null;
             }
           }),
         );
         if (isCurrent) {
-          setAcCodesByCase(Object.fromEntries(entries));
-          setMappedAcCountByCase(mappedCounts);
+          setAcCodesByCase(Object.fromEntries(entries.filter((entry) => entry !== null)));
         }
       } catch (error) {
         if (isCurrent) {
@@ -443,7 +450,6 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         trace={trace}
         executions={executions}
         acCodesByCase={acCodesByCase}
-        mappedAcCountByCase={mappedAcCountByCase}
         testCasesState={hasLoadedCases ? 'ready' : loadError ? 'error' : 'loading'}
         cycle={activeCycle}
         cycleCount={cycles.length}

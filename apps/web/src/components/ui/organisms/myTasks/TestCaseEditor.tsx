@@ -12,7 +12,6 @@ import { Checkbox } from '../../atoms/Checkbox';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Textarea } from '../../atoms/Textarea';
-import { TestCaseDescription } from '../../molecules/TestCaseDescription';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 
 const cardClass =
@@ -36,6 +35,8 @@ export interface TestCaseEditorValues {
   testData: string;
   steps: string[];
   expectedResult: string;
+  /** Catatan bebas pada Test Case, misalnya Given/When/Then dari data yang dipindahkan. */
+  notes: string;
 }
 
 export interface TestCaseEditorProps {
@@ -47,14 +48,13 @@ export interface TestCaseEditorProps {
   error?: string | null;
   onBack: () => void;
   onSubmit: (values: TestCaseEditorValues, runAfterSave: boolean) => void;
-  /**
-   * `edit`: ubah Test Case yang sudah ada (QA-TEST-CASE-EDIT-SYNC).
-   */
+  /** `edit`: ubah Test Case yang sudah ada (QA-TEST-CASE-EDIT-SYNC). */
   mode?: 'create' | 'edit';
-  /** AC yang diuji hanya bisa dipetakan pada revisi draf (ADR-057); selain itu tampil terkunci. */
-  criteriaLocked?: boolean;
-  /** Deskripsi yang sudah tersimpan, mis. Given/When/Then dari data pindahan; hanya dibaca. */
-  description?: string | null;
+  /**
+   * Mode edit: requirement yang AC-nya masih bisa dipilih. AC hanya bisa dipetakan pada revisi
+   * draf dan hanya dari requirement Test Case itu (TEST-CASE-DRAFT-AC). Kosong = AC terkunci.
+   */
+  editableRequirementIds?: string[];
   initialValues?: TestCaseEditorValues;
   /** Mode edit: Test Case sudah pernah dijalankan, jadi menyimpan membuat revisi baru. */
   hasRuns?: boolean;
@@ -73,12 +73,12 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   onBack,
   onSubmit,
   mode = 'create',
-  criteriaLocked = false,
-  description,
+  editableRequirementIds,
   initialValues,
   hasRuns = false,
 }) => {
   const isEdit = mode === 'edit';
+  const areCriteriaLocked = isEdit && !editableRequirementIds;
   const [title, setTitle] = useState(initialValues?.title ?? '');
   const [criterionIds, setCriterionIds] = useState<string[]>(initialValues?.criterionIds ?? []);
   const [scenarioKind, setScenarioKind] = useState<TestCaseScenarioKind>(
@@ -92,30 +92,35 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
     initialValues?.steps && initialValues.steps.length > 0 ? initialValues.steps : [''],
   );
   const [expectedResult, setExpectedResult] = useState(initialValues?.expectedResult ?? '');
+  const [notes, setNotes] = useState(initialValues?.notes ?? '');
   const [touched, setTouched] = useState(false);
 
   const criteria = useMemo(
     () =>
-      requirements.flatMap((node) =>
-        node.acceptanceCriteria
-          .filter((criterion) => criterion.status === 'active')
-          .map((criterion) => ({
-            id: criterion.id,
-            requirementId: node.requirement.id,
-            requirementCode: node.requirement.code,
-            code: criterion.code,
-            text: criterion.text,
-          })),
-      ),
-    [requirements],
+      requirements
+        .filter(
+          (node) => !editableRequirementIds || editableRequirementIds.includes(node.requirement.id),
+        )
+        .flatMap((node) =>
+          node.acceptanceCriteria
+            .filter((criterion) => criterion.status === 'active')
+            .map((criterion) => ({
+              id: criterion.id,
+              requirementId: node.requirement.id,
+              requirementCode: node.requirement.code,
+              code: criterion.code,
+              text: criterion.text,
+            })),
+        ),
+    [requirements, editableRequirementIds],
   );
 
   const titleMissing = !title.trim();
-  const criteriaMissing = criterionIds.length === 0;
-  const hasProblem = titleMissing || (criteriaMissing && !criteriaLocked);
+  const criteriaMissing = !areCriteriaLocked && criterionIds.length === 0;
+  const hasProblem = titleMissing || criteriaMissing;
 
   const toggleCriterion = (id: string) =>
-    !criteriaLocked &&
+    !areCriteriaLocked &&
     setCriterionIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
@@ -134,6 +139,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
         testData: testData.trim(),
         steps: steps.map((step) => step.trim()).filter(Boolean),
         expectedResult: expectedResult.trim(),
+        notes: notes.trim(),
       },
       runAfterSave,
     );
@@ -180,16 +186,15 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               error={touched && titleMissing ? 'Judul wajib diisi.' : undefined}
             />
 
-            <TestCaseDescription description={description} />
-
             <fieldset>
               <legend className="mb-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
                 Menguji AC
               </legend>
-              {criteriaLocked && (
+              {isEdit && (
                 <p className="mb-2 text-xs text-stone-600 dark:text-stone-400">
-                  AC yang diuji hanya bisa diubah selama Test Case masih draf. Buat Test Case baru
-                  bila perlu menguji AC lain.
+                  {areCriteriaLocked
+                    ? 'AC yang diuji tidak bisa diubah setelah Test Case aktif. Buat Test Case baru bila perlu menguji AC lain.'
+                    : 'Pilih minimal satu AC. Pilihan ini terkunci setelah Test Case diaktifkan.'}
                 </p>
               )}
               {criteria.length === 0 ? (
@@ -220,7 +225,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 type="button"
                                 aria-pressed={selected}
                                 aria-label={`${criterion.requirementCode} ${criterion.code}`}
-                                disabled={criteriaLocked}
+                                disabled={areCriteriaLocked}
                                 onClick={() => toggleCriterion(criterion.id)}
                                 className={`flex min-h-11 w-full items-start gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 ${
                                   selected
@@ -253,7 +258,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   })}
                 </div>
               )}
-              {touched && criteriaMissing && !criteriaLocked && criteria.length > 0 && (
+              {touched && criteriaMissing && criteria.length > 0 && (
                 <p role="alert" className="mt-2 text-xs text-rose-600 dark:text-rose-400">
                   Pilih minimal satu AC yang diuji.
                 </p>
@@ -310,6 +315,15 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
             <h2 id="tc-how" className={cardTitleClass}>
               Cara uji
             </h2>
+            {initialValues?.notes && (
+              <Textarea
+                id="tc-notes"
+                label="Catatan"
+                rows={4}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+              />
+            )}
             <Textarea
               id="tc-preconditions"
               label="Prasyarat"

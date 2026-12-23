@@ -45,6 +45,12 @@ function setup(overrides: Partial<TestCaseRunViewProps> = {}) {
 }
 
 describe('TestCaseRunView', () => {
+  it('shows the Test Case note so the tester can read Given/When/Then', () => {
+    setup({ testCase: { ...testCase, description: 'Given: harga lama' } });
+    expect(screen.getByText('Catatan')).toBeInTheDocument();
+    expect(screen.getByText('Given: harga lama')).toBeInTheDocument();
+  });
+
   it('keeps Simpan hasil disabled with a reason until the result is valid', async () => {
     const props = setup();
     const save = screen.getByRole('button', { name: 'Simpan hasil' });

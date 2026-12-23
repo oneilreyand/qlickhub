@@ -4,6 +4,7 @@ import {
   pagePassword,
   pageTitles,
   pageUsers,
+  seedMovedDraft,
   seedQaPageWork,
 } from '../support/qaPageWorkSeed';
 
@@ -104,28 +105,32 @@ test('C: opening the run page directly still names the Bug recipient', async ({ 
   await expect(recipient.locator('option', { hasText: /^Developer$/ })).toHaveCount(0);
 });
 
-test('D: a draft without AC shows its description, gets an AC, and only then can be activated', async ({
+test('D: QA completes a draft that has no AC yet, then activates it (TEST-CASE-DRAFT-AC)', async ({
   page,
 }) => {
+  await seedMovedDraft();
   await login(page, pageUsers.qa.email);
   await page.goto(`/work/subtasks/${pageContext.prepareQaSubtaskId}`);
-  const activate = page.getByRole('button', {
-    name: `Aktifkan Test Case ${pageTitles.unmappedCase}`,
-  });
-  await expect(page.getByText(/pilih AC lewat Ubah dulu/)).toBeVisible({ timeout: 30_000 });
+  const title = pageTitles.movedDraftCase;
+  const activate = page.getByRole('button', { name: `Aktifkan Test Case ${title}` });
+  await expect(page.getByText(/Pilih AC yang diuji lewat Ubah/)).toBeVisible({ timeout: 30_000 });
   await expect(activate).toBeDisabled();
 
-  await page.getByRole('button', { name: `Ubah Test Case ${pageTitles.unmappedCase}` }).click();
-  await expect(page.getByText(/Given: prosedur tanpa komisi/)).toBeVisible();
-  await page.getByRole('button', { name: /AC-1$/ }).first().click();
-  await page.getByRole('button', { name: 'Negatif', exact: true }).click();
-  await page.getByLabel('Langkah 1', { exact: true }).fill('Ubah harga lalu Simpan');
-  await page.getByLabel('Hasil yang diharapkan').fill('Harga tersimpan tanpa modal');
+  await page.getByRole('button', { name: `Ubah Test Case ${title}` }).click();
+  await expect(page.getByLabel('Catatan')).toHaveValue(/Given harga naik/);
+  await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+  await expect(page.getByText('Pilih minimal satu AC yang diuji.')).toBeVisible();
+  await page.getByRole('button', { name: / AC-1$/ }).click();
+  await page.getByLabel('Hasil yang diharapkan').fill('Modal peringatan tampil');
   await page.getByRole('button', { name: 'Simpan perubahan' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/work/subtasks/${pageContext.prepareQaSubtaskId}$`));
-  await expect(activate).toBeEnabled({ timeout: 30_000 });
+  await expect(page.getByText(/Pilih AC yang diuji lewat Ubah/)).toHaveCount(0);
   await activate.click();
   await expect(page.getByText('Test Case diaktifkan dan siap dijalankan')).toBeVisible();
-  await expect(activate).toHaveCount(0);
+
+  // The active revision keeps the AC and the new definition; the AC is locked from here on.
+  await page.getByRole('button', { name: `Ubah Test Case ${title}` }).click();
+  await expect(page.getByRole('button', { name: / AC-1$/, pressed: true })).toBeDisabled();
+  await expect(page.getByLabel('Hasil yang diharapkan')).toHaveValue('Modal peringatan tampil');
 });

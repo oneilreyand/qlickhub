@@ -78,7 +78,8 @@ export async function listTestCaseVersionCoverage(
       (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'mapped',
     ).length,
     excludedCount: counts.filter(
-      (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
+      (mapping) =>
+        mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
     ).length,
     createdAt: iso(version.createdAt),
   }));
@@ -682,7 +683,9 @@ export async function updateTestCase(
     await testCase.update(updates, { transaction });
 
     let activityAction:
-      'test_case_updated' | 'test_case_revision_created' | 'test_case_revision_status_changed';
+      | 'test_case_updated'
+      | 'test_case_revision_created'
+      | 'test_case_revision_status_changed';
     let activityVersionId: string;
 
     if (definitionChanges) {

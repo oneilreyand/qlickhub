@@ -11,6 +11,7 @@ const base: TestCaseEditorValues = {
   preconditions: '',
   testData: '',
   steps: ['Buka halaman bayar', 'Pilih QRIS'],
+  notes: '',
   expectedResult: 'Kode QR tampil',
 };
 
@@ -49,7 +50,16 @@ describe('diffTestCaseDefinition', () => {
     ).toEqual({ expectedResult: null });
   });
 
-  it('ignores the Acceptance Criteria, which cannot change on an active revision', () => {
+  it('sends the notes as the description, and null when they are emptied', () => {
+    const withNotes = { ...base, notes: 'Given harga naik' };
+    expect(diffTestCaseDefinition(withNotes, { ...withNotes })).toEqual({});
+    expect(diffTestCaseDefinition(withNotes, { ...base, notes: 'Given turun' })).toEqual({
+      description: 'Given turun',
+    });
+    expect(diffTestCaseDefinition(withNotes, base)).toEqual({ description: null });
+  });
+
+  it('ignores the Acceptance Criteria, which are saved separately on a draft revision', () => {
     expect(diffTestCaseDefinition(base, { ...base, criterionIds: ['ac-2'] })).toEqual({});
   });
 });

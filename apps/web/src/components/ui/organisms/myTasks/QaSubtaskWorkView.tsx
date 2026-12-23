@@ -66,10 +66,8 @@ export interface QaSubtaskWorkViewProps {
   parentTask: Task | null;
   trace: ParentTaskDeliveryTrace | null;
   executions: TaskTestCaseExecution[];
-  /** Kode AC (mis. "AC-1.1") per id Test Case, dari versi aktif. */
+  /** Kode AC tiap Test Case. Tidak ada kuncinya = belum termuat; daftar kosong = belum ada AC. */
   acCodesByCase: Record<string, string[]>;
-  /** Jumlah AC terpetakan per id Test Case; id yang tidak ada berarti belum diketahui. */
-  mappedAcCountByCase?: Record<string, number>;
   /** `loading`/`error`: daftar belum diketahui, jadi jangan tertulis "Belum ada Test Case". */
   testCasesState?: 'loading' | 'error' | 'ready';
   cycle: QaTestCycle | null;
@@ -148,7 +146,6 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   trace,
   executions,
   acCodesByCase,
-  mappedAcCountByCase = {},
   testCasesState = 'ready',
   cycle,
   cycleCount,
@@ -513,8 +510,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                       const result = execution.latestRun?.result ?? null;
                       const acCodes = acCodesByCase[execution.testCase.id] ?? [];
                       const isActive = execution.testCase.status === 'active';
+                      // An active Test Case without AC leaves the release gate uncovered.
                       const needsCriteria =
-                        !isActive && mappedAcCountByCase[execution.testCase.id] === 0;
+                        !isActive && acCodesByCase[execution.testCase.id]?.length === 0;
                       return (
                         <li
                           key={execution.testCase.id}
@@ -545,7 +543,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                               {isActive
                                 ? 'Buka untuk cara uji dan tautan bukti'
                                 : needsCriteria
-                                  ? 'Belum aktif — pilih AC lewat Ubah dulu'
+                                  ? `Belum aktif. ${canExecute ? 'Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.' : 'AC yang diuji belum dipilih.'}`
                                   : 'Belum aktif — belum bisa dijalankan'}
                             </p>
                           </div>

@@ -11,6 +11,7 @@ export type TestCaseDefinitionPatch = Pick<
   | 'testData'
   | 'steps'
   | 'expectedResult'
+  | 'description'
 >;
 
 /** Only the fields that changed, so an unchanged save does not create a revision. */
@@ -28,6 +29,7 @@ export function diffTestCaseDefinition(
   if (after.testData !== before.testData.trim()) patch.testData = after.testData || null;
   if (after.expectedResult !== before.expectedResult.trim())
     patch.expectedResult = after.expectedResult || null;
+  if (after.notes !== before.notes.trim()) patch.description = after.notes || null;
   const beforeSteps = before.steps.map((step) => step.trim()).filter(Boolean);
   if (
     after.steps.length !== beforeSteps.length ||
