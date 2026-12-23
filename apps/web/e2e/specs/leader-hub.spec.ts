@@ -127,9 +127,10 @@ async function login(page: Page, email: string) {
   await expect(page).toHaveURL(/\/(work|leader-hub)/);
 }
 
+/** Matches the end of the API path: the dev server also serves sources with similar names. */
 const waitData = async <T>(page: Page, path: string, parse: (value: unknown) => T) => {
   const response = await page.waitForResponse(
-    (res) => res.url().includes(path) && res.request().method() === 'GET',
+    (res) => new URL(res.url()).pathname.endsWith(path) && res.request().method() === 'GET',
   );
   expect(response.status()).toBe(200);
   return parse(((await response.json()) as { data: unknown }).data);
@@ -159,7 +160,11 @@ test('AC-8.1 AC-9.1 AC-10.1 AC-11.1: every Leader Hub tab shows its endpoint dat
   );
   const devRow = workload.members.find((member) => member.userId === dev.id);
   expect(devRow).toBeTruthy();
-  await expect(page.getByText(devRow!.name).first()).toBeVisible();
+  // A table row on desktop, a card on a phone: the name, this week's percent, and the reason.
+  await expect(page.getByRole('button', { name: `Lihat kerjaan ${devRow!.name}` })).toBeVisible();
+  const developers = page.getByRole('region', { name: 'Developer' });
+  await expect(developers).toContainText(`${devRow!.weeks[0].percent}%`);
+  await expect(developers).toContainText(devRow!.status.message);
   await noHorizontalOverflow(page);
   await page.screenshot({ path: testInfo.outputPath('leader-workload.png'), fullPage: true });
 
