@@ -81,3 +81,5 @@ Policy: `QA-001`, `UI-001`, `UI-003`, `TEST-001`, `SDLC-002`.
 - PR dan tier: Tier 1.
 - Suite E2E penuh dengan perubahan ini (PostgreSQL 16 lokal): 115 lulus, 0 gagal, 1 skip (`e2e-sdlc-flow` mobile, disengaja) dari 116.
 - Gap: Tidak ada.
+- Lanjutan 2026-12-23: pilihan AC di mode ubah sekarang terbuka selama Test Case masih draf, lihat
+  [TEST-CASE-DRAFT-AC](TEST-CASE-DRAFT-AC.md). Untuk Test Case aktif tetap terkunci.

@@ -66,6 +66,7 @@ export interface QaSubtaskWorkViewProps {
   trace: ParentTaskDeliveryTrace | null;
   executions: TaskTestCaseExecution[];
   /** Kode AC (mis. "AC-1.1") per id Test Case, dari versi aktif. */
+  /** Kode AC tiap Test Case. Tidak ada kuncinya = belum termuat; daftar kosong = belum ada AC. */
   acCodesByCase: Record<string, string[]>;
   cycle: QaTestCycle | null;
   cycleCount: number;
@@ -495,6 +496,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                       const result = execution.latestRun?.result ?? null;
                       const acCodes = acCodesByCase[execution.testCase.id] ?? [];
                       const isActive = execution.testCase.status === 'active';
+                      // An active Test Case without AC leaves the release gate uncovered.
+                      const needsCriteria =
+                        !isActive && acCodesByCase[execution.testCase.id]?.length === 0;
                       return (
                         <li
                           key={execution.testCase.id}
@@ -524,7 +528,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                               {isActive
                                 ? 'Buka untuk cara uji dan tautan bukti'
-                                : 'Belum aktif — belum bisa dijalankan'}
+                                : needsCriteria
+                                  ? `Belum aktif. ${canExecute ? 'Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.' : 'AC yang diuji belum dipilih.'}`
+                                  : 'Belum aktif — belum bisa dijalankan'}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -536,7 +542,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                                   variant="outline"
                                   size="sm"
                                   onClick={() => onActivateTestCase(execution)}
-                                  disabled={activatingTestCaseId === execution.testCase.id}
+                                  disabled={
+                                    needsCriteria || activatingTestCaseId === execution.testCase.id
+                                  }
                                   aria-label={`Aktifkan Test Case ${execution.testCase.title}`}
                                   className="!min-h-0 rounded-lg px-3 py-1.5 text-[13px]"
                                 >

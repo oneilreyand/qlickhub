@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   listVersions: vi.fn(),
   listMappings: vi.fn(),
   deleteTestCase: vi.fn(),
+  updateTestCase: vi.fn(),
   getQaWorkflowSummary: vi.fn(),
   updateTask: vi.fn(),
   completeQaReview: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock('../../lib/api/testManagementService', () => ({
     listTestCaseVersionCoverage: (...a: unknown[]) => mocks.listVersions(...a),
     listTestCaseVersionAcceptanceCriteria: (...a: unknown[]) => mocks.listMappings(...a),
     deleteTestCase: (...a: unknown[]) => mocks.deleteTestCase(...a),
+    updateTestCase: (...a: unknown[]) => mocks.updateTestCase(...a),
     getQaWorkflowSummary: (...a: unknown[]) => mocks.getQaWorkflowSummary(...a),
   },
 }));
@@ -377,6 +379,60 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
     expect(
       await screen.findByText(`run:/tests/cases/tc-1/edit?subtaskId=${qaSubtaskId}`),
     ).toBeInTheDocument();
+  });
+
+  describe('activating a draft (TEST-CASE-DRAFT-AC)', () => {
+    beforeEach(() => {
+      mocks.getExecutions.mockResolvedValue({
+        executions: [
+          {
+            testCase: {
+              id: 'tc-9',
+              title: 'Draf pindahan',
+              status: 'draft',
+              createdAt: '2026-10-01T07:00:00.000Z',
+              requirementIds: ['req-1'],
+              createdBy: qaId,
+            },
+            latestRun: null,
+            testRuns: [],
+          },
+        ],
+      });
+      // AC codes never arrive, so only the check at activation can stop the click.
+      mocks.listMappings.mockRejectedValue(new Error('offline'));
+      mocks.updateTestCase.mockReset().mockResolvedValue({});
+    });
+    const activate = async () =>
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Aktifkan Test Case Draf pindahan' }),
+      );
+
+    it('asks the API first and does not activate a draft without AC', async () => {
+      mocks.listVersions.mockResolvedValue([
+        { id: 'v1', lifecycleStatus: 'draft', mappedCount: 0 },
+      ]);
+      renderPage();
+      await activate();
+      const button = () => screen.getByRole('button', { name: 'Aktifkan Test Case Draf pindahan' });
+      await waitFor(() => expect(button()).toHaveTextContent('Aktifkan'));
+      await waitFor(() => expect(button()).toBeEnabled());
+      expect(mocks.updateTestCase).not.toHaveBeenCalled();
+    });
+
+    it('activates a draft that has an AC', async () => {
+      mocks.listVersions.mockResolvedValue([
+        { id: 'v1', lifecycleStatus: 'draft', mappedCount: 1 },
+      ]);
+      renderPage();
+      await activate();
+      await waitFor(() =>
+        expect(mocks.updateTestCase).toHaveBeenCalledWith(workspaceId, 'tc-9', {
+          status: 'active',
+          qaSubtaskId,
+        }),
+      );
+    });
   });
 
   it('renders QA test execution summary counts and pass progress bar (Phase 5)', async () => {

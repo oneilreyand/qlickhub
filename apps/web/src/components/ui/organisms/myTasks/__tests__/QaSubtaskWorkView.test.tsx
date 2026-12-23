@@ -208,6 +208,29 @@ describe('QaSubtaskWorkView (desain 08)', () => {
     expect(onActivateTestCase).toHaveBeenCalledWith(draft);
   });
 
+  it('blocks activating a draft without AC and says what to do (TEST-CASE-DRAFT-AC)', () => {
+    const onActivateTestCase = vi.fn();
+    setup({
+      executions: [execution('tc-3', 'Draf pindahan', '2026-10-01T03:00:00Z', null, 'draft')],
+      acCodesByCase: { 'tc-3': [] },
+      onActivateTestCase,
+      canActivateTestCase: () => true,
+    });
+    expect(screen.getByRole('button', { name: 'Aktifkan Test Case Draf pindahan' })).toBeDisabled();
+    expect(
+      screen.getByText('Belum aktif. Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.'),
+    ).toBeInTheDocument();
+  });
+
+  it('tells a viewer that the AC of a draft is missing, without an action they cannot take', () => {
+    setup({
+      canExecute: false,
+      executions: [execution('tc-3', 'Draf pindahan', '2026-10-01T03:00:00Z', null, 'draft')],
+      acCodesByCase: { 'tc-3': [] },
+    });
+    expect(screen.getByText('Belum aktif. AC yang diuji belum dipilih.')).toBeInTheDocument();
+  });
+
   it('does not offer Aktifkan to viewers who may not activate', () => {
     setup({
       executions: [execution('tc-3', 'Draf', '2026-10-01T03:00:00Z', null, 'draft')],

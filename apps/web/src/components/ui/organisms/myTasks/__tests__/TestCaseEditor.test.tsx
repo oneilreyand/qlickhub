@@ -97,4 +97,85 @@ describe('TestCaseEditor', () => {
       false,
     );
   });
+
+  describe('edit mode (TEST-CASE-DRAFT-AC)', () => {
+    const twoRequirements = [
+      ...requirements,
+      {
+        requirement: { id: 'r2', code: 'REQ-2', title: 'Pencarian' },
+        acceptanceCriteria: [{ id: 'b1', code: 'AC-1', text: 'Cari judul', status: 'active' }],
+        testCases: [],
+      },
+    ] as unknown as DeliveryTraceRequirementNode[];
+    const initialValues = {
+      title: 'Halaman 1',
+      criterionIds: [] as string[],
+      scenarioKind: 'positive' as const,
+      priority: 'medium' as const,
+      criticalRisk: false,
+      preconditions: '',
+      testData: '',
+      steps: [],
+      expectedResult: '',
+      notes: '',
+    };
+    const save = () => fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+
+    it('lets QA pick an AC of the linked Requirement while the Test Case is a draft', () => {
+      const props = setup({
+        mode: 'edit',
+        requirements: twoRequirements,
+        editableRequirementIds: ['r1'],
+        initialValues,
+      });
+      // The API only accepts AC of a Requirement the Test Case is linked to.
+      expect(screen.queryByRole('button', { name: 'REQ-2 AC-1' })).not.toBeInTheDocument();
+      save();
+      expect(props.onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByText('Pilih minimal satu AC yang diuji.')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'REQ-1 AC-1' }));
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ criterionIds: ['a1'] }),
+        false,
+      );
+    });
+
+    it('keeps the AC of an active Test Case locked, and still saves one that has none', () => {
+      const props = setup({ mode: 'edit', initialValues });
+      const ac = screen.getByRole('button', { name: 'REQ-1 AC-1' });
+      expect(ac).toBeDisabled();
+      fireEvent.change(screen.getByLabelText('Judul'), { target: { value: 'Halaman satu' } });
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Halaman satu', criterionIds: [] }),
+        false,
+      );
+    });
+
+    it('shows the notes only when the Test Case has them, and submits the change', () => {
+      const props = setup({
+        mode: 'edit',
+        initialValues: {
+          ...initialValues,
+          criterionIds: ['a1'],
+          notes: 'Given harga naik, When simpan, Then modal tampil',
+        },
+      });
+      const notes = screen.getByLabelText('Catatan');
+      expect(notes).toHaveValue('Given harga naik, When simpan, Then modal tampil');
+      fireEvent.change(notes, { target: { value: '  Sudah dipindah ke langkah  ' } });
+      save();
+      expect(props.onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ notes: 'Sudah dipindah ke langkah' }),
+        false,
+      );
+    });
+
+    it('has no notes field for a Test Case without notes', () => {
+      setup({ mode: 'edit', initialValues });
+      expect(screen.queryByLabelText('Catatan')).not.toBeInTheDocument();
+    });
+  });
 });
