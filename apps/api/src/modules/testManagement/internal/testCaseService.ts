@@ -78,8 +78,7 @@ export async function listTestCaseVersionCoverage(
       (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'mapped',
     ).length,
     excludedCount: counts.filter(
-      (mapping) =>
-        mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
+      (mapping) => mapping.testCaseVersionId === version.id && mapping.mappingStatus === 'excluded',
     ).length,
     createdAt: iso(version.createdAt),
   }));
@@ -662,12 +661,28 @@ export async function updateTestCase(
       Boolean(qaActivationSubtask),
     );
 
+    // ADR-057: once a revision is active its AC mapping is frozen, so an unmapped Test Case could
+    // never count as coverage. Applies to every role that may activate.
+    if (input.status === 'active' && previousStatus !== 'active') {
+      const mappedCriteria = await TestCaseVersionAcceptanceCriterionModel.count({
+        where: {
+          workspaceId: input.workspaceId,
+          testCaseVersionId: latestVersion.id,
+          mappingStatus: 'mapped',
+        },
+        transaction,
+      });
+      if (mappedCriteria === 0) {
+        throw new Error(
+          'UNPROCESSABLE_ENTITY: Pilih minimal satu Acceptance Criterion yang diuji sebelum mengaktifkan Test Case.',
+        );
+      }
+    }
+
     await testCase.update(updates, { transaction });
 
     let activityAction:
-      | 'test_case_updated'
-      | 'test_case_revision_created'
-      | 'test_case_revision_status_changed';
+      'test_case_updated' | 'test_case_revision_created' | 'test_case_revision_status_changed';
     let activityVersionId: string;
 
     if (definitionChanges) {

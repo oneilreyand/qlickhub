@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DeliveryTraceRequirementNode, Task } from '@qlick/contracts';
-import { TestCaseEditor, type TestCaseEditorProps } from '../TestCaseEditor';
+import {
+  TestCaseEditor,
+  type TestCaseEditorProps,
+  type TestCaseEditorValues,
+} from '../TestCaseEditor';
 
 const subtask = {
   id: 's1',
@@ -19,6 +23,18 @@ const requirements = [
     testCases: [{ id: 't1' }],
   },
 ] as unknown as DeliveryTraceRequirementNode[];
+
+const draftValues: TestCaseEditorValues = {
+  title: 'Draf pindahan',
+  criterionIds: [],
+  scenarioKind: 'positive',
+  priority: 'medium',
+  criticalRisk: false,
+  preconditions: '',
+  testData: '',
+  steps: [],
+  expectedResult: '',
+};
 
 function setup(overrides: Partial<TestCaseEditorProps> = {}) {
   const props: TestCaseEditorProps = {
@@ -96,5 +112,30 @@ describe('TestCaseEditor', () => {
       expect.objectContaining({ criticalRisk: true }),
       false,
     );
+  });
+
+  it('lets a draft choose its AC and shows the stored description', () => {
+    const props = setup({
+      mode: 'edit',
+      initialValues: draftValues,
+      description: 'Given: A\nWhen: B',
+    });
+    expect(screen.getByText(/Given: A/)).toHaveTextContent('Given: A When: B');
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect(props.onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /REQ-1 AC-1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect(props.onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ criterionIds: ['a1'] }),
+      false,
+    );
+  });
+
+  it('locks the AC of an active Test Case without blocking its other fields', () => {
+    const props = setup({ mode: 'edit', initialValues: draftValues, criteriaLocked: true });
+    expect(screen.getByRole('button', { name: /REQ-1 AC-1/ })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Judul'), { target: { value: 'Judul baru' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect(props.onSubmit).toHaveBeenCalled();
   });
 });

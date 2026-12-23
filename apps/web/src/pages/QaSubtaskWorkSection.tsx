@@ -26,6 +26,7 @@ import {
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
 import { getBackLabel } from '../lib/utils/sectionLabel';
+import { currentTestCaseVersion } from '../lib/utils/testCaseVersion';
 import { selectCurrentUserId } from '../store/authSlice';
 import { selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -66,6 +67,8 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
   const [executions, setExecutions] = useState<TaskTestCaseExecution[]>([]);
   const [cycles, setCycles] = useState<QaTestCycle[]>([]);
   const [acCodesByCase, setAcCodesByCase] = useState<Record<string, string[]>>({});
+  const [mappedAcCountByCase, setMappedAcCountByCase] = useState<Record<string, number>>({});
+  const [hasLoadedCases, setHasLoadedCases] = useState(false);
   const [handoff, setHandoff] = useState<QaHandoff | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [workflowSummary, setWorkflowSummary] = useState<QaWorkflowSummary | null>(null);
@@ -268,12 +271,14 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         ]);
         if (!isCurrent) return;
         setExecutions(workspace.executions);
+        setHasLoadedCases(true);
         setCycles(cycleList);
 
         const acById = new Map<string, string>();
         for (const node of trace?.requirements ?? []) {
           for (const criterion of node.acceptanceCriteria) acById.set(criterion.id, criterion.code);
         }
+        const mappedCounts: Record<string, number> = {};
         const entries = await Promise.all(
           workspace.executions.map(async ({ testCase }) => {
             try {
@@ -281,8 +286,8 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
                 ws,
                 testCase.id,
               );
-              const version =
-                versions.find((item) => item.lifecycleStatus === 'active') ?? versions[0];
+              const version = currentTestCaseVersion(testCase.status, versions);
+              if (version) mappedCounts[testCase.id] = version.mappedCount;
               if (!version) return [testCase.id, [] as string[]] as const;
               const response = await testManagementService.listTestCaseVersionAcceptanceCriteria(
                 ws,
@@ -299,7 +304,10 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
             }
           }),
         );
-        if (isCurrent) setAcCodesByCase(Object.fromEntries(entries));
+        if (isCurrent) {
+          setAcCodesByCase(Object.fromEntries(entries));
+          setMappedAcCountByCase(mappedCounts);
+        }
       } catch (error) {
         if (isCurrent) {
           setLoadError(error instanceof Error ? error.message : 'Test Case tidak dapat dimuat.');
@@ -435,6 +443,8 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
         trace={trace}
         executions={executions}
         acCodesByCase={acCodesByCase}
+        mappedAcCountByCase={mappedAcCountByCase}
+        testCasesState={hasLoadedCases ? 'ready' : loadError ? 'error' : 'loading'}
         cycle={activeCycle}
         cycleCount={cycles.length}
         assigneeName={subtaskView.assigneeId ? memberName(subtaskView.assigneeId) : undefined}

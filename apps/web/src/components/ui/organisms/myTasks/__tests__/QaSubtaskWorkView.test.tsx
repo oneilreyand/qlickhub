@@ -208,6 +208,24 @@ describe('QaSubtaskWorkView (desain 08)', () => {
     expect(onActivateTestCase).toHaveBeenCalledWith(draft);
   });
 
+  it('keeps Aktifkan locked until the draft has an AC (ADR-057)', () => {
+    const onActivateTestCase = vi.fn();
+    setup({
+      executions: [execution('tc-3', 'Draf', '2026-10-01T03:00:00Z', null, 'draft')],
+      mappedAcCountByCase: { 'tc-3': 0 },
+      onActivateTestCase,
+      canActivateTestCase: () => true,
+    });
+    expect(screen.getByRole('button', { name: 'Aktifkan Test Case Draf' })).toBeDisabled();
+    expect(screen.getByText(/pilih AC lewat Ubah dulu/)).toBeInTheDocument();
+  });
+
+  it('does not say the list is empty while Test Cases are loading', () => {
+    setup({ executions: [], testCasesState: 'loading' });
+    expect(screen.getByRole('status', { name: 'Memuat Test Case' })).toBeInTheDocument();
+    expect(screen.queryByText(/Belum ada Test Case/)).not.toBeInTheDocument();
+  });
+
   it('does not offer Aktifkan to viewers who may not activate', () => {
     setup({
       executions: [execution('tc-3', 'Draf', '2026-10-01T03:00:00Z', null, 'draft')],

@@ -11,6 +11,7 @@ import { Badge } from '../../atoms/Badge';
 import { Button } from '../../atoms/Button';
 import { Checkbox } from '../../atoms/Checkbox';
 import { ProgressBar } from '../../atoms/ProgressBar';
+import { Skeleton } from '../../atoms/Skeleton';
 import {
   ClickUpPropertiesGrid,
   type ClickUpPropertyItem,
@@ -67,6 +68,10 @@ export interface QaSubtaskWorkViewProps {
   executions: TaskTestCaseExecution[];
   /** Kode AC (mis. "AC-1.1") per id Test Case, dari versi aktif. */
   acCodesByCase: Record<string, string[]>;
+  /** Jumlah AC terpetakan per id Test Case; id yang tidak ada berarti belum diketahui. */
+  mappedAcCountByCase?: Record<string, number>;
+  /** `loading`/`error`: daftar belum diketahui, jadi jangan tertulis "Belum ada Test Case". */
+  testCasesState?: 'loading' | 'error' | 'ready';
   cycle: QaTestCycle | null;
   cycleCount: number;
   assigneeName?: string;
@@ -143,6 +148,8 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
   trace,
   executions,
   acCodesByCase,
+  mappedAcCountByCase = {},
+  testCasesState = 'ready',
   cycle,
   cycleCount,
   assigneeName,
@@ -462,7 +469,18 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
               </Button>
             </div>
           )}
-          {groups.map((group) => {
+          {testCasesState === 'loading' && (
+            <div
+              role="status"
+              aria-label="Memuat Test Case"
+              className={`${cardClass} space-y-3 p-5`}
+            >
+              <Skeleton className="h-5 w-48 rounded-lg" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+              <Skeleton className="h-12 w-full rounded-xl" />
+            </div>
+          )}
+          {(testCasesState === 'ready' ? groups : []).map((group) => {
             const tested = group.items.filter((item) => item.execution.latestRun?.result).length;
             return (
               <section
@@ -495,6 +513,8 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                       const result = execution.latestRun?.result ?? null;
                       const acCodes = acCodesByCase[execution.testCase.id] ?? [];
                       const isActive = execution.testCase.status === 'active';
+                      const needsCriteria =
+                        !isActive && mappedAcCountByCase[execution.testCase.id] === 0;
                       return (
                         <li
                           key={execution.testCase.id}
@@ -524,7 +544,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                             <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
                               {isActive
                                 ? 'Buka untuk cara uji dan tautan bukti'
-                                : 'Belum aktif — belum bisa dijalankan'}
+                                : needsCriteria
+                                  ? 'Belum aktif — pilih AC lewat Ubah dulu'
+                                  : 'Belum aktif — belum bisa dijalankan'}
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
@@ -536,7 +558,9 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                                   variant="outline"
                                   size="sm"
                                   onClick={() => onActivateTestCase(execution)}
-                                  disabled={activatingTestCaseId === execution.testCase.id}
+                                  disabled={
+                                    needsCriteria || activatingTestCaseId === execution.testCase.id
+                                  }
                                   aria-label={`Aktifkan Test Case ${execution.testCase.title}`}
                                   className="!min-h-0 rounded-lg px-3 py-1.5 text-[13px]"
                                 >

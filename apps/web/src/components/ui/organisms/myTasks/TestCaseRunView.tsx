@@ -15,6 +15,7 @@ import { Textarea } from '../../atoms/Textarea';
 import { EvidenceCard } from '../../molecules/EvidenceCard';
 import { EvidencePreviewModal } from '../EvidencePreviewModal';
 import { isPreviewableEvidenceUrl } from '../../../../lib/utils/evidenceLinks';
+import { TestCaseDescription } from '../../molecules/TestCaseDescription';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 
 const cardClass =
@@ -255,6 +256,7 @@ export const TestCaseRunView: React.FC<TestCaseRunViewProps> = ({
           <h2 id="run-how" className={cardTitleClass}>
             Cara uji
           </h2>
+          <TestCaseDescription description={testCase.description} />
           {testCase.preconditions && (
             <div>
               <p className="text-xs font-semibold uppercase text-stone-600 dark:text-stone-400">

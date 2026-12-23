@@ -59,8 +59,7 @@ test('B: Tahap Siapkan shows the waiting banner, locks Lulus/Gagal, and activate
   await expect(page.getByRole('button', { name: '+ Test Case' }).first()).toBeEnabled();
   await expect(page.getByText(pageTitles.draftCase)).toBeVisible();
   await page
-    .getByRole('button', { name: /Aktifkan/ })
-    .first()
+    .getByRole('button', { name: `Aktifkan Test Case ${pageTitles.draftCase}`, exact: true })
     .click();
   await expect(page.getByText('Test Case diaktifkan dan siap dijalankan')).toBeVisible();
 

@@ -349,6 +349,29 @@ describe('Canonical Test Management HTTP API Integration Tests (AGY-3.1)', () =>
       2,
     );
 
+    // ADR-057: activation needs a mapped Acceptance Criterion.
+    const checkoutCriterion = await AcceptanceCriterionModel.create({
+      workspaceId: workspaceA.id,
+      requirementId: requirementB.id,
+      sequence: 1,
+      text: 'A returning customer pays with the saved card.',
+      createdBy: po.id,
+    });
+    const draftVersion = await TestCaseVersionModel.findOne({
+      where: { workspaceId: workspaceA.id, testCaseId },
+    });
+    const mapResponse = await fetch(
+      `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${testCaseId}/versions/${draftVersion!.id}/acceptance-criteria`,
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
+        body: JSON.stringify({
+          mappings: [{ acceptanceCriterionId: checkoutCriterion.id, mappingStatus: 'mapped' }],
+        }),
+      },
+    );
+    assert.strictEqual(mapResponse.status, 200);
+
     for (const status of ['in_review', 'draft', 'in_review', 'active']) {
       const publishResponse = await fetch(
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${testCaseId}`,
@@ -852,6 +875,7 @@ describe('Canonical Test Management HTTP API Integration Tests (AGY-3.1)', () =>
       body.activity.map((item) => item.action),
       [
         'test_case_revision_created',
+        'test_case_ac_mapped',
         'test_case_revision_status_changed',
         'test_case_revision_status_changed',
         'test_case_revision_status_changed',

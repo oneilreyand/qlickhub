@@ -37,6 +37,7 @@ export const pageTitles = {
   testFeature: 'E2E Fitur Tahap Uji',
   testQaSubtask: 'E2E Uji Tahap Uji',
   draftCase: 'E2E Test Case draf',
+  unmappedCase: 'E2E Kasus pindahan tanpa AC',
   activeCase: 'E2E Test Case aktif',
   importFeature: 'E2E Fitur Impor CSV',
   importQaSubtask: 'E2E Uji Impor CSV',
@@ -61,13 +62,16 @@ async function createCase(input: {
   workspaceId: string;
   qaId: string;
   requirementId: string;
-  acId: string;
+  /** Null: a draft without mapped AC, as left by a data move or an import. */
+  acId: string | null;
   title: string;
+  description?: string;
   status: 'draft' | 'active';
 }) {
   const testCase = await TestCaseModel.create({
     workspaceId: input.workspaceId,
     title: input.title,
+    description: input.description ?? null,
     status: input.status,
     testType: 'e2e',
     priority: 'high',
@@ -97,13 +101,15 @@ async function createCase(input: {
     requirementId: input.requirementId,
     linkedBy: input.qaId,
   });
-  await TestCaseVersionAcceptanceCriterionModel.create({
-    workspaceId: input.workspaceId,
-    testCaseVersionId: version.id,
-    acceptanceCriterionId: input.acId,
-    mappingStatus: 'mapped',
-    mappedBy: input.qaId,
-  });
+  if (input.acId) {
+    await TestCaseVersionAcceptanceCriterionModel.create({
+      workspaceId: input.workspaceId,
+      testCaseVersionId: version.id,
+      acceptanceCriterionId: input.acId,
+      mappingStatus: 'mapped',
+      mappedBy: input.qaId,
+    });
+  }
   return { testCase, version };
 }
 
@@ -244,6 +250,16 @@ export async function seedQaPageWork() {
     requirementId: prepare.requirement.id,
     acId: prepare.ac.id,
     title: pageTitles.draftCase,
+    status: 'draft',
+  });
+
+  await createCase({
+    workspaceId,
+    qaId: qa.id,
+    requirementId: prepare.requirement.id,
+    acId: null,
+    title: pageTitles.unmappedCase,
+    description: 'Given: prosedur tanpa komisi\nWhen: harga diubah\nThen: tersimpan tanpa modal',
     status: 'draft',
   });
 

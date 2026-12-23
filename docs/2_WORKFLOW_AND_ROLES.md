@@ -414,6 +414,8 @@ stateDiagram-v2
 - Jenis skenario terdiri dari `positive` (alur utama), `negative` (kegagalan/penolakan), dan `edge`
   (kondisi batas). Jenis skenario tidak mengubah lifecycle maupun kewenangan penerbitan Test Case.
 - `in_review` adalah konsultasi PO opsional, bukan gerbang sebelum QA dapat menjalankan Test Case.
+  Draf hanya dapat diaktifkan bila sudah memetakan minimal satu Acceptance Criterion ([ADR-057](adr/ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md));
+  AC dipilih selama masih draf dan terkunci setelah aktif.
   QA assignee mengaktifkan draf hanya bila seluruh Requirement Test Case berada pada root Feature
   QA Subtask yang ditugaskan kepadanya. Aktivasi mencatat audit dan mengirim notifikasi persisten ke
   PO; backend menolak scope legacy atau scope yang tidak dapat dibuktikan.

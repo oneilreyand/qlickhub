@@ -115,7 +115,7 @@ utama membantu navigasi saja; hak akses dan urutan kerja tetap mengikuti
 | [BATCH-DELIVERY-TRACE](BATCH-DELIVERY-TRACE/README.md)               | Semua role (non-support) | Ringkasan jejak delivery batch (`GET /delivery-trace-summary`) untuk menghilangkan N+1 di Task Hub.      | Active — Phase 01 (PR #263/#267 merged; E4 OK, tunggu G6) |
 | [AUTH-SINGLE-QUERY](AUTH-SINGLE-QUERY/README.md)                     | Owner/Admin, Developer   | Gabung validasi sesi dan profil user menjadi satu query DB di `authenticate` dan `/v1/auth/session`.     | Active — Phase 01 (PR #265 merged; E4 OK, tunggu G6)      |
 | [TASK-DESCRIPTION-LIMIT](TASK-DESCRIPTION-LIMIT/README.md)           | Semua role               | Batas deskripsi Feature/Subtask 20.000 karakter, penghitung di form, dan pesan galat yang jelas.         | Draft — G0–G3 disetujui                                   |
-| [SINGLE-TEST-CASE-SOURCE](SINGLE-TEST-CASE-SOURCE/README.md)         | QA, PO, Owner/Admin      | Test Case hanya bersumber dari Test Case QA; jalur tulis lama dihapus dan sisa datanya menjadi draf.     | Draft — G0–G3 disetujui 2026-12-23; menunggu PR           |
+| [SINGLE-TEST-CASE-SOURCE](SINGLE-TEST-CASE-SOURCE/README.md)         | QA, PO, Owner/Admin      | Test Case hanya bersumber dari Test Case QA; jalur tulis lama dihapus dan sisa datanya menjadi draf.     | Draft — P1 rilis 2026-12-23 (#283); P2 menunggu PR        |
 
 ## Format Feature ke depan
 

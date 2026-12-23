@@ -12,6 +12,7 @@ import { Checkbox } from '../../atoms/Checkbox';
 import { Input } from '../../atoms/Input';
 import { Select } from '../../atoms/Select';
 import { Textarea } from '../../atoms/Textarea';
+import { TestCaseDescription } from '../../molecules/TestCaseDescription';
 import { TaskDetailPageFrame } from '../taskDetail/TaskDetailPageFrame';
 
 const cardClass =
@@ -47,10 +48,13 @@ export interface TestCaseEditorProps {
   onBack: () => void;
   onSubmit: (values: TestCaseEditorValues, runAfterSave: boolean) => void;
   /**
-   * `edit`: ubah Test Case yang sudah ada (QA-TEST-CASE-EDIT-SYNC). AC yang diuji hanya bisa
-   * dipetakan pada revisi draf, jadi di mode ini pilihan AC tampil terkunci.
+   * `edit`: ubah Test Case yang sudah ada (QA-TEST-CASE-EDIT-SYNC).
    */
   mode?: 'create' | 'edit';
+  /** AC yang diuji hanya bisa dipetakan pada revisi draf (ADR-057); selain itu tampil terkunci. */
+  criteriaLocked?: boolean;
+  /** Deskripsi yang sudah tersimpan, mis. Given/When/Then dari data pindahan; hanya dibaca. */
+  description?: string | null;
   initialValues?: TestCaseEditorValues;
   /** Mode edit: Test Case sudah pernah dijalankan, jadi menyimpan membuat revisi baru. */
   hasRuns?: boolean;
@@ -69,6 +73,8 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
   onBack,
   onSubmit,
   mode = 'create',
+  criteriaLocked = false,
+  description,
   initialValues,
   hasRuns = false,
 }) => {
@@ -106,10 +112,10 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
 
   const titleMissing = !title.trim();
   const criteriaMissing = criterionIds.length === 0;
-  const hasProblem = titleMissing || criteriaMissing;
+  const hasProblem = titleMissing || (criteriaMissing && !criteriaLocked);
 
   const toggleCriterion = (id: string) =>
-    !isEdit &&
+    !criteriaLocked &&
     setCriterionIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
     );
@@ -174,14 +180,16 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
               error={touched && titleMissing ? 'Judul wajib diisi.' : undefined}
             />
 
+            <TestCaseDescription description={description} />
+
             <fieldset>
               <legend className="mb-1.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
                 Menguji AC
               </legend>
-              {isEdit && (
+              {criteriaLocked && (
                 <p className="mb-2 text-xs text-stone-600 dark:text-stone-400">
-                  AC yang diuji tidak bisa diubah setelah Test Case aktif. Buat Test Case baru bila
-                  perlu menguji AC lain.
+                  AC yang diuji hanya bisa diubah selama Test Case masih draf. Buat Test Case baru
+                  bila perlu menguji AC lain.
                 </p>
               )}
               {criteria.length === 0 ? (
@@ -212,7 +220,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                                 type="button"
                                 aria-pressed={selected}
                                 aria-label={`${criterion.requirementCode} ${criterion.code}`}
-                                disabled={isEdit}
+                                disabled={criteriaLocked}
                                 onClick={() => toggleCriterion(criterion.id)}
                                 className={`flex min-h-11 w-full items-start gap-3 rounded-xl border px-3 py-2 text-left text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 ${
                                   selected
@@ -245,7 +253,7 @@ export const TestCaseEditor: React.FC<TestCaseEditorProps> = ({
                   })}
                 </div>
               )}
-              {touched && criteriaMissing && criteria.length > 0 && (
+              {touched && criteriaMissing && !criteriaLocked && criteria.length > 0 && (
                 <p role="alert" className="mt-2 text-xs text-rose-600 dark:text-rose-400">
                   Pilih minimal satu AC yang diuji.
                 </p>

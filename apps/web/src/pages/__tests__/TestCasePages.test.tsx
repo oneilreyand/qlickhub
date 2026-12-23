@@ -5,6 +5,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Task } from '@qlick/contracts';
+import { TestCaseEditPage } from '../TestCaseEditPage';
 import { TestCaseNewPage } from '../TestCaseNewPage';
 import { TestCaseRunPage } from '../TestCaseRunPage';
 import authReducer from '../../store/authSlice';
@@ -23,6 +24,7 @@ const m = vi.hoisted(() => ({
   listVersions: vi.fn(),
   createTestCase: vi.fn(),
   replaceAc: vi.fn(),
+  listMappings: vi.fn(),
   updateTestCase: vi.fn(),
   createRun: vi.fn(),
   recordResult: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('../../lib/api/traceabilityService', () => ({
 }));
 vi.mock('../../lib/api/testManagementService', () => ({
   testManagementService: {
+    listTestCaseVersionAcceptanceCriteria: (...a: unknown[]) => m.listMappings(...a),
     getDeveloperReadiness: (...a: unknown[]) => m.getDeveloperReadiness(...a),
     getTestCase: (...a: unknown[]) => m.getTestCase(...a),
     validateTestCaseScope: (...a: unknown[]) => m.validateScope(...a),
@@ -137,6 +140,7 @@ function renderAt(path: string, role = 'qa', members: unknown[] = []) {
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/tests/cases/new" element={<TestCaseNewPage />} />
+          <Route path="/tests/cases/:testCaseId/edit" element={<TestCaseEditPage />} />
           <Route path="/tests/cases/:testCaseId/run" element={<TestCaseRunPage />} />
           <Route path="/my-tasks" element={<div>Tugas Saya destination</div>} />
           <Route
@@ -237,6 +241,56 @@ describe('TestCaseNewPage', () => {
     renderAt(`/tests/cases/new?subtaskId=${qaSubtask.id}`, 'dev');
     expect(await screen.findByText(/Hanya QA yang ditugaskan/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Simpan Test Case' })).toBeDisabled();
+  });
+});
+
+describe('TestCaseEditPage', () => {
+  const draft = { ...testCase, status: 'draft', requirementIds: ['r1'], description: 'Given: A' };
+  const editPath = `/tests/cases/${testCase.id}/edit?subtaskId=${qaSubtask.id}`;
+
+  beforeEach(() => {
+    m.getTestCase.mockResolvedValue(draft);
+    m.listMappings.mockResolvedValue({ mappings: [] });
+    m.updateTestCase.mockResolvedValue(draft);
+    m.replaceAc.mockResolvedValue({});
+  });
+
+  it('maps the AC on the newest draft revision, not on an older active one', async () => {
+    m.listVersions
+      .mockResolvedValueOnce([
+        { id: 'v2', lifecycleStatus: 'draft' },
+        { id: 'v1', lifecycleStatus: 'active' },
+      ])
+      .mockResolvedValue([
+        { id: 'v3', lifecycleStatus: 'draft' },
+        { id: 'v2', lifecycleStatus: 'draft' },
+        { id: 'v1', lifecycleStatus: 'active' },
+      ]);
+    renderAt(editPath);
+    fireEvent.change(await screen.findByLabelText('Judul'), { target: { value: 'Judul baru' } });
+    expect(m.listMappings).toHaveBeenCalledWith(ws, testCase.id, 'v2');
+    expect(screen.getByText('Given: A')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /REQ-1 AC-1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+
+    expect(await screen.findByText('Halaman kerja QA destination')).toBeInTheDocument();
+    expect(m.updateTestCase).toHaveBeenCalledWith(ws, testCase.id, {
+      title: 'Judul baru',
+      qaSubtaskId: qaSubtask.id,
+    });
+    expect(m.replaceAc).toHaveBeenCalledWith(ws, testCase.id, 'v3', [
+      { acceptanceCriterionId: 'a1', mappingStatus: 'mapped' },
+    ]);
+  });
+
+  it('saves only the AC when nothing else changed', async () => {
+    m.listVersions.mockResolvedValue([{ id: 'v1', lifecycleStatus: 'draft' }]);
+    renderAt(editPath);
+    fireEvent.click(await screen.findByRole('button', { name: /REQ-1 AC-1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan perubahan' }));
+    expect(await screen.findByText('Halaman kerja QA destination')).toBeInTheDocument();
+    expect(m.updateTestCase).not.toHaveBeenCalled();
+    expect(m.replaceAc).toHaveBeenCalledTimes(1);
   });
 });
 

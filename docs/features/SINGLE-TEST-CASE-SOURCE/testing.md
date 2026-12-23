@@ -39,3 +39,21 @@ E2E browser tidak dijalankan lokal; menunggu CI.
 - Kode usang: route, service, skema, tool, dan pemanggil web lama dihapus. `QaTraceabilityMatrix` dan `TaskReportDashboard` tidak dipasang di halaman mana pun; dibiarkan sebagai tindak lanjut terpisah.
 - Test: test yang membuktikan jalur tulis lama diganti dengan test bahwa jalur itu tidak ada.
 - Verifier independen: belum — menunggu CI dan review Owner pada PR.
+
+## 4. Phase 2
+
+| AC     | Bukti                                                                                                                                                                                | Level |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- |
+| AC-4.1 | `testCaseIntakeAndEvidence…`: QA dan PO mendapat 422 dan Test Case tetap draf; setelah AC dipetakan aktivasi berhasil. `QaSubtaskWorkView`, E2E D: tombol terkunci dengan alasan     | E3    |
+| AC-4.2 | E2E D (desktop + mobile): pilih AC, lengkapi, simpan, aktifkan. `TestCasePages`: AC dipetakan di revisi draf terbaru. `TestCaseEditor`: AC aktif terkunci, field lain dapat disimpan | E3    |
+| AC-4.3 | E2E D: deskripsi di halaman ubah; dilihat di 390, 768, dan 1280 px (tema gelap). Halaman uji memakai komponen yang sama, tanpa test khusus                                           | E3    |
+| AC-4.4 | `QaSubtaskWorkView`: status memuat tanpa pesan kosong                                                                                                                                | E2    |
+
+| Perintah                                                      | Hasil                                                    |
+| ------------------------------------------------------------- | -------------------------------------------------------- |
+| Test Management API, PostgreSQL 16                            | 80/80                                                    |
+| Suite web penuh                                               | 1184 lulus                                               |
+| E2E `qa-test-case-sync-edit`, `qa-page-work`, `e2e-sdlc-flow` | 15 lulus, 1 dilewati (mobile `e2e-sdlc-flow`, disengaja) |
+
+Test lama yang mengaktifkan Test Case tanpa AC diberi pemetaan AC karena aturannya berubah (ADR-057);
+tidak ada pemeriksaan yang dihapus. Suite API dan E2E penuh menunggu CI.

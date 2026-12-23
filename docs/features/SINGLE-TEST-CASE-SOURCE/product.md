@@ -6,14 +6,18 @@
 
 ## 1. Requirement dan AC
 
-| ID    | Requirement                                             | AC                                                                                                                                       | Bukti minimum |
-| ----- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| REQ-1 | Test Case dan hasil hanya ditulis lewat Test Management | AC-1.1: tiga route tulis lama menjawab 404 dan tidak mengubah data                                                                       | E3            |
-| REQ-1 |                                                         | AC-1.2: `create_requirement_test_case` dan `update_requirement_test_case` tidak muncul untuk peran mana pun                              | E3            |
-| REQ-2 | Laporan membaca Test Case QA saja                       | AC-2.1: trace Feature, ringkasan Task Hub, matriks Workspace, dan daftar per Requirement mengabaikan tabel lama; draf tidak dihitung     | E3            |
-| REQ-2 |                                                         | AC-2.2: satu Test Case untuk beberapa Requirement dihitung sekali di total Workspace                                                     | E3            |
-| REQ-3 | Data yang telanjur masuk dipindahkan                    | AC-3.1: setiap baris menjadi satu draf dengan judul, catatan, Requirement, nomor TC, revisi, dan audit; tidak ada Test Run/Result dibuat | E3            |
-| REQ-3 |                                                         | AC-3.2: dijalankan ulang tidak mengubah data; bila satu baris tidak aman dipindahkan, semuanya dibatalkan                                | E3            |
+| ID    | Requirement                                             | AC                                                                                                                                                    | Bukti minimum |
+| ----- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| REQ-1 | Test Case dan hasil hanya ditulis lewat Test Management | AC-1.1: tiga route tulis lama menjawab 404 dan tidak mengubah data                                                                                    | E3            |
+| REQ-1 |                                                         | AC-1.2: `create_requirement_test_case` dan `update_requirement_test_case` tidak muncul untuk peran mana pun                                           | E3            |
+| REQ-2 | Laporan membaca Test Case QA saja                       | AC-2.1: trace Feature, ringkasan Task Hub, matriks Workspace, dan daftar per Requirement mengabaikan tabel lama; draf tidak dihitung                  | E3            |
+| REQ-2 |                                                         | AC-2.2: satu Test Case untuk beberapa Requirement dihitung sekali di total Workspace                                                                  | E3            |
+| REQ-3 | Data yang telanjur masuk dipindahkan                    | AC-3.1: setiap baris menjadi satu draf dengan judul, catatan, Requirement, nomor TC, revisi, dan audit; tidak ada Test Run/Result dibuat              | E3            |
+| REQ-3 |                                                         | AC-3.2: dijalankan ulang tidak mengubah data; bila satu baris tidak aman dipindahkan, semuanya dibatalkan                                             | E3            |
+| REQ-4 | Draf dapat dilengkapi sampai aktif di web               | AC-4.1: aktivasi tanpa AC ditolak server (422) dan tombol Aktifkan terkunci disertai alasan                                                           | E3            |
+| REQ-4 |                                                         | AC-4.2: QA yang ditugaskan memilih AC pada draf; pemetaan tersimpan di revisi terbaru; AC Test Case aktif tetap terkunci tanpa menghalangi field lain | E3            |
+| REQ-4 |                                                         | AC-4.3: deskripsi tampil di halaman ubah dan halaman uji                                                                                              | E3            |
+| REQ-4 |                                                         | AC-4.4: saat memuat, daftar tidak menulis "Belum ada Test Case"                                                                                       | E2            |
 
 ## 2. Peran
 
