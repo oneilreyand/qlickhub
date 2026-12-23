@@ -426,9 +426,11 @@ export const TestCaseRunPage: React.FC = () => {
         title={
           failure?.status === 404 ? 'Test Case tidak ditemukan (404)' : 'Halaman tidak tersedia'
         }
-        description="Test Case tidak dapat dimuat. Kembali ke Tugas Saya dan coba lagi."
-        resetErrorBoundary={() => navigate('/my-tasks')}
+        description="Test Case tidak dapat dimuat. Coba lagi, atau kembali ke Tugas Saya."
+        resetErrorBoundary={reload}
         showHomeButton
+        homeHref="/my-tasks"
+        homeLabel="Kembali ke Tugas Saya"
       />
     );
   }

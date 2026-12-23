@@ -137,6 +137,7 @@ function renderPage(role = 'qa', userId = qaId, accountRole: string = role) {
       </MemoryRouter>
     </Provider>,
   );
+  return store;
 }
 
 describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
@@ -190,16 +191,13 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
           },
           latestRun: null,
           testRuns: [],
+          acceptanceCriterionIds: ['ac-1'],
         },
       ],
     });
     mocks.listCycles.mockResolvedValue([
       { id: 'cy-1', status: 'in_progress', build: 'b1', environment: 'staging' },
     ]);
-    mocks.listVersions.mockResolvedValue([{ id: 'v1', lifecycleStatus: 'active' }]);
-    mocks.listMappings.mockResolvedValue({
-      mappings: [{ acceptanceCriterionId: 'ac-1', mappingStatus: 'mapped' }],
-    });
     mocks.listTaskActivity.mockResolvedValue({ activities: [], total: 0, page: 1 });
     mocks.getQaWorkflowSummary.mockResolvedValue({
       qaSubtaskId,
@@ -381,57 +379,93 @@ describe('SubtaskWorkPage for a QA subtask (AC-3.7)', () => {
     ).toBeInTheDocument();
   });
 
-  describe('activating a draft (TEST-CASE-DRAFT-AC)', () => {
-    beforeEach(() => {
-      mocks.getExecutions.mockResolvedValue({
-        executions: [
-          {
-            testCase: {
-              id: 'tc-9',
-              title: 'Draf pindahan',
-              status: 'draft',
-              createdAt: '2026-10-01T07:00:00.000Z',
-              requirementIds: ['req-1'],
-              createdBy: qaId,
-            },
-            latestRun: null,
-            testRuns: [],
-          },
-        ],
-      });
-      // AC codes never arrive, so only the check at activation can stop the click.
-      mocks.listMappings.mockRejectedValue(new Error('offline'));
-      mocks.updateTestCase.mockReset().mockResolvedValue({});
+  describe('AC of each Test Case (TEST-CASE-LIST-REQUESTS)', () => {
+    const drafts = (acceptanceCriterionIds: string[], count = 1) => ({
+      executions: Array.from({ length: count }, (_, index) => ({
+        testCase: {
+          id: `tc-${index}`,
+          title: `Draf ${index}`,
+          status: 'draft',
+          createdAt: `2026-10-01T07:00:${String(index).padStart(2, '0')}.000Z`,
+          requirementIds: ['req-1'],
+          createdBy: qaId,
+        },
+        latestRun: null,
+        testRuns: [],
+        acceptanceCriterionIds,
+      })),
     });
-    const activate = async () =>
-      fireEvent.click(
-        await screen.findByRole('button', { name: 'Aktifkan Test Case Draf pindahan' }),
-      );
+    const activateButton = (index = 0) =>
+      screen.findByRole('button', { name: `Aktifkan Test Case Draf ${index}` });
 
-    it('asks the API first and does not activate a draft without AC', async () => {
-      mocks.listVersions.mockResolvedValue([
-        { id: 'v1', lifecycleStatus: 'draft', mappedCount: 0 },
-      ]);
+    it('reads the AC of 16 Test Cases from the list, without a request per Test Case', async () => {
+      mocks.getExecutions.mockResolvedValue(drafts(['ac-1'], 16));
       renderPage();
-      await activate();
-      const button = () => screen.getByRole('button', { name: 'Aktifkan Test Case Draf pindahan' });
-      await waitFor(() => expect(button()).toHaveTextContent('Aktifkan'));
-      await waitFor(() => expect(button()).toBeEnabled());
-      expect(mocks.updateTestCase).not.toHaveBeenCalled();
+      expect(await screen.findByText('TC-01 · AC-1.1')).toBeInTheDocument();
+      expect(screen.getByText('TC-16 · AC-1.1')).toBeInTheDocument();
+      expect(mocks.getExecutions).toHaveBeenCalledTimes(1);
+      expect(mocks.listCycles).toHaveBeenCalledTimes(1);
+      expect(mocks.listVersions).not.toHaveBeenCalled();
+      expect(mocks.listMappings).not.toHaveBeenCalled();
     });
 
-    it('activates a draft that has an AC', async () => {
-      mocks.listVersions.mockResolvedValue([
-        { id: 'v1', lifecycleStatus: 'draft', mappedCount: 1 },
-      ]);
+    it('asks only for what changed after activating a draft', async () => {
+      mocks.getExecutions.mockResolvedValue(drafts(['ac-1'], 16));
+      mocks.updateTestCase.mockResolvedValue({});
       renderPage();
-      await activate();
+      const button = await activateButton(3);
+      await waitFor(() => expect(mocks.getQaWorkflowSummary).toHaveBeenCalledTimes(1));
+      fireEvent.click(button);
       await waitFor(() =>
-        expect(mocks.updateTestCase).toHaveBeenCalledWith(workspaceId, 'tc-9', {
+        expect(mocks.updateTestCase).toHaveBeenCalledWith(workspaceId, 'tc-3', {
           status: 'active',
           qaSubtaskId,
         }),
       );
+      // The list, the QA summary and the approval panel follow the change.
+      await waitFor(() => expect(mocks.getExecutions).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(mocks.getQaWorkflowSummary).toHaveBeenCalledTimes(2));
+      expect(mocks.updateTestCase).toHaveBeenCalledTimes(1);
+      expect(mocks.listCycles).toHaveBeenCalledTimes(1);
+      expect(mocks.getDeveloperReadiness).toHaveBeenCalledTimes(1);
+      expect(mocks.listVersions).not.toHaveBeenCalled();
+      expect(mocks.listMappings).not.toHaveBeenCalled();
+    });
+
+    it('keeps Aktifkan off for a draft without AC, even when the AC codes are unknown', async () => {
+      mocks.getTrace.mockRejectedValue(new Error('offline'));
+      mocks.getExecutions.mockResolvedValue(drafts([]));
+      renderPage();
+      expect(await activateButton()).toBeDisabled();
+    });
+
+    it('does not call a mapped draft "without AC" while the AC codes are unknown', async () => {
+      mocks.getTrace.mockRejectedValue(new Error('offline'));
+      mocks.getExecutions.mockResolvedValue(drafts(['ac-1']));
+      renderPage();
+      expect(await activateButton()).toBeEnabled();
+      expect(screen.queryByText(/Pilih AC yang diuji lewat Ubah/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the Test Cases on screen when only the test cycles fail to load', async () => {
+      mocks.getExecutions.mockResolvedValue(drafts(['ac-1']));
+      mocks.listCycles.mockRejectedValue(new Error('Siklus uji gagal dimuat'));
+      renderPage();
+      expect(await screen.findByText('TC-01 · AC-1.1')).toBeInTheDocument();
+      expect(await screen.findByText('Siklus uji gagal dimuat')).toBeInTheDocument();
+    });
+
+    it('shows the server message when it refuses the activation', async () => {
+      mocks.getExecutions.mockResolvedValue(drafts(['ac-1']));
+      mocks.updateTestCase.mockRejectedValue(new Error('Pilih minimal satu AC.'));
+      const store = renderPage();
+      fireEvent.click(await activateButton());
+      await waitFor(() =>
+        expect(store.getState().ui.notifications.map((item) => item.message)).toContain(
+          'Pilih minimal satu AC.',
+        ),
+      );
+      expect(await activateButton()).toBeEnabled();
     });
   });
 

@@ -339,6 +339,8 @@ export const TaskTestCaseExecutionSchema = z.object({
   testRuns: z.array(TestRunSchema),
   latestVersionId: z.string().uuid().optional(),
   needsRetest: z.boolean().optional(),
+  /** AC mapped on the revision in force: the active one for an active Test Case, else the newest. */
+  acceptanceCriterionIds: z.array(z.string().uuid()).optional(),
 });
 export type TaskTestCaseExecution = z.infer<typeof TaskTestCaseExecutionSchema>;
 
