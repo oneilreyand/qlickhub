@@ -2,6 +2,7 @@ import assert from 'node:assert';
 import { after, before, describe, test } from 'node:test';
 import type { Server } from 'node:http';
 import { createApp } from '../../../app.js';
+import { captureSql } from '../../../db/__tests__/captureSql.js';
 import { sequelize } from '../../../db/sequelize.js';
 import {
   AcceptanceCriterionModel,
@@ -1227,5 +1228,181 @@ describe('QA Desk Backend B1 Integration Tests (D1, D2, D5, Remind-PO)', () => {
     assert.strictEqual(latest.supersedesVersionId, published.id);
     const untouched = await TestCaseVersionModel.findByPk(published.id);
     assert.strictEqual(untouched?.authoredBy, po.id);
+  });
+
+  test('test-executions carries the AC of the revision in force, in a fixed number of queries', async () => {
+    const feature = await TaskModel.create({
+      workspaceId: workspace.id,
+      title: 'Feature with AC on Test Cases',
+      status: 'in_progress',
+      reporterId: po.id,
+      assigneeId: po.id,
+    });
+    const subtask = await TaskModel.create({
+      workspaceId: workspace.id,
+      parentTaskId: feature.id,
+      title: 'QA subtask with AC on Test Cases',
+      deliveryArea: 'qa',
+      status: 'in_progress',
+      reporterId: po.id,
+      assigneeId: qa1.id,
+    });
+    const requirement = await RequirementModel.create({
+      workspaceId: workspace.id,
+      code: `REQ-AC-${Date.now()}`,
+      title: 'Commission warning',
+      status: 'active',
+      createdBy: po.id,
+    });
+    await TaskRequirementModel.create({
+      workspaceId: workspace.id,
+      taskId: feature.id,
+      requirementId: requirement.id,
+      linkedBy: po.id,
+    });
+    const [acOne, acTwo] = await Promise.all(
+      [1, 2].map((sequence) =>
+        AcceptanceCriterionModel.create({
+          workspaceId: workspace.id,
+          requirementId: requirement.id,
+          sequence,
+          text: `Commission AC ${sequence}`,
+          status: 'active',
+          createdBy: po.id,
+        }),
+      ),
+    );
+    type Revision = { status: 'draft' | 'active'; mapped?: string[]; excluded?: string[] };
+    const createTestCase = async (
+      title: string,
+      status: 'draft' | 'active',
+      revisions: Revision[],
+    ) => {
+      const testCase = await TestCaseModel.create({
+        workspaceId: workspace.id,
+        title,
+        testType: 'manual',
+        priority: 'medium',
+        status,
+        steps: ['Open the price form'],
+        source: 'native',
+        createdBy: qa1.id,
+      });
+      await TestCaseRequirementModel.create({
+        workspaceId: workspace.id,
+        testCaseId: testCase.id,
+        requirementId: requirement.id,
+        linkedBy: qa1.id,
+      });
+      for (const [index, revision] of revisions.entries()) {
+        const version = await TestCaseVersionModel.create({
+          workspaceId: workspace.id,
+          testCaseId: testCase.id,
+          revision: index + 1,
+          lifecycleStatus: revision.status,
+          definitionSnapshot: { title, requirementIds: [requirement.id] } as any,
+          authoredBy: qa1.id,
+          publishedBy: revision.status === 'active' ? qa1.id : null,
+          publishedAt: revision.status === 'active' ? new Date() : null,
+          origin: 'native_revision',
+        });
+        const map = (acceptanceCriterionId: string, exclusionReason: string | null) =>
+          TestCaseVersionAcceptanceCriterionModel.create({
+            workspaceId: workspace.id,
+            testCaseVersionId: version.id,
+            acceptanceCriterionId,
+            mappingStatus: exclusionReason ? 'excluded' : 'mapped',
+            exclusionReason,
+            mappedBy: qa1.id,
+          });
+        for (const id of revision.mapped ?? []) await map(id, null);
+        for (const id of revision.excluded ?? []) await map(id, 'Covered elsewhere');
+      }
+      return testCase.id;
+    };
+    const readExecutions = async () => {
+      const { result, statements } = await captureSql(() =>
+        fetch(`${baseUrl}/workspaces/${workspace.id}/tasks/${subtask.id}/test-executions`, {
+          headers: { Cookie: qa1Cookie },
+        }),
+      );
+      assert.strictEqual(result.status, 200, await result.clone().text());
+      const body = (await result.json()) as {
+        executionWorkspace: {
+          executions: Array<{ testCase: { id: string }; acceptanceCriterionIds: string[] }>;
+        };
+      };
+      return {
+        criteria: new Map(
+          body.executionWorkspace.executions.map((item) => [
+            item.testCase.id,
+            item.acceptanceCriterionIds,
+          ]),
+        ),
+        queries: statements.filter((sql) => /^Executing \([^)]*\):\s*SELECT/.test(sql)).length,
+      };
+    };
+
+    const draftMapped = await createTestCase('Draft with AC', 'draft', [
+      { status: 'draft', mapped: [acOne.id], excluded: [acTwo.id] },
+    ]);
+    const single = await readExecutions();
+    assert.deepStrictEqual(single.criteria.get(draftMapped), [acOne.id]);
+
+    const expected = new Map<string, string[]>([
+      [draftMapped, [acOne.id]],
+      [await createTestCase('Draft without AC', 'draft', [{ status: 'draft' }]), []],
+      [
+        await createTestCase('Active after a revision', 'active', [
+          { status: 'active', mapped: [acOne.id] },
+          { status: 'active', mapped: [acOne.id, acTwo.id] },
+        ]),
+        [acOne.id, acTwo.id],
+      ],
+      [
+        await createTestCase('Active with a newer draft', 'active', [
+          { status: 'active', mapped: [acOne.id] },
+          { status: 'draft', mapped: [acTwo.id] },
+        ]),
+        [acOne.id],
+      ],
+      [
+        // Sent back to draft: the old active revision no longer counts.
+        await createTestCase('Back to draft', 'draft', [
+          { status: 'active', mapped: [acOne.id] },
+          { status: 'draft', mapped: [acTwo.id] },
+        ]),
+        [acTwo.id],
+      ],
+    ]);
+    const all = await readExecutions();
+    assert.deepStrictEqual(all.criteria, expected);
+    assert.ok(single.queries > 0);
+    assert.strictEqual(
+      all.queries,
+      single.queries,
+      `Query count must not grow with Test Cases (1=${single.queries}, 5=${all.queries})`,
+    );
+
+    // The same AC as the per-revision endpoints the edit page still uses.
+    const get = async <T>(path: string) => {
+      const response = await fetch(`${baseUrl}/workspaces/${workspace.id}/test-cases/${path}`, {
+        headers: { Cookie: qa1Cookie },
+      });
+      assert.strictEqual(response.status, 200);
+      return (await response.json()) as T;
+    };
+    const { versions } = await get<{ versions: Array<{ id: string }> }>(`${draftMapped}/versions`);
+    const { acceptanceCriterionMappings } = await get<{
+      acceptanceCriterionMappings: {
+        mappings: Array<{ acceptanceCriterionId: string; mappingStatus: string }>;
+      };
+    }>(`${draftMapped}/versions/${versions[0].id}/acceptance-criteria`);
+    assert.deepStrictEqual(
+      acceptanceCriterionMappings.mappings
+        .filter((mapping) => mapping.mappingStatus === 'mapped')
+        .map((mapping) => mapping.acceptanceCriterionId),
+      all.criteria.get(draftMapped),
+    );
   });
 });

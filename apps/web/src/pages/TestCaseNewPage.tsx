@@ -52,6 +52,8 @@ export const TestCaseNewPage: React.FC = () => {
   const [failure, setFailure] = useState<LoadFailure | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const reload = useCallback(() => setReloadToken((token) => token + 1), []);
   // Langkah yang sudah berhasil, supaya percobaan ulang tidak membuat Test Case ganda.
   const progress = useRef<{ testCaseId?: string; versionId?: string; mapped?: boolean }>({});
 
@@ -84,7 +86,7 @@ export const TestCaseNewPage: React.FC = () => {
     return () => {
       isCurrent = false;
     };
-  }, [activeWorkspaceId, isReady, subtaskId]);
+  }, [activeWorkspaceId, isReady, reloadToken, subtaskId]);
 
   const returnTo = useCallback(() => {
     const candidate = (location.state as { returnTo?: unknown } | null)?.returnTo;
@@ -199,9 +201,11 @@ export const TestCaseNewPage: React.FC = () => {
       <ErrorBoundaryFallback
         error={failure ? new Error(failure.message) : undefined}
         title={failure?.status === 404 ? 'Subtask tidak ditemukan (404)' : 'Halaman tidak tersedia'}
-        description="Subtask uji tidak dapat dimuat. Kembali ke Tugas Saya dan coba lagi."
-        resetErrorBoundary={() => navigate('/my-tasks')}
+        description="Subtask uji tidak dapat dimuat. Coba lagi, atau kembali ke Tugas Saya."
+        resetErrorBoundary={reload}
         showHomeButton
+        homeHref="/my-tasks"
+        homeLabel="Kembali ke Tugas Saya"
       />
     );
   }

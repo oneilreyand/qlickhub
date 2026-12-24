@@ -23,7 +23,6 @@ import {
   getTestCaseRunPath,
 } from '../lib/utils/taskRoutes';
 import { useDeveloperReadiness } from '../lib/hooks/useDeveloperReadiness';
-import { currentTestCaseVersion } from '../lib/utils/currentTestCaseVersion';
 import { startQaSubtaskIfTodo } from '../lib/utils/startQaSubtask';
 import { getBackLabel } from '../lib/utils/sectionLabel';
 import { selectCurrentUserId } from '../store/authSlice';
@@ -66,9 +65,9 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
   const [executions, setExecutions] = useState<TaskTestCaseExecution[]>([]);
   const [hasLoadedCases, setHasLoadedCases] = useState(false);
   const [cycles, setCycles] = useState<QaTestCycle[]>([]);
-  const [acCodesByCase, setAcCodesByCase] = useState<Record<string, string[]>>({});
   const [handoff, setHandoff] = useState<QaHandoff | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [cycleError, setCycleError] = useState<string | null>(null);
   const [workflowSummary, setWorkflowSummary] = useState<QaWorkflowSummary | null>(null);
   const [isLoadingSummary, setIsLoadingSummary] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
@@ -83,6 +82,9 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
   const [activityError, setActivityError] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // A changed Test Case touches only the list, the QA summary and the approval panel. Test cycles and
+  // Developer readiness stay as they are, so activating many drafts stays within the request limit.
+  const [casesKey, setCasesKey] = useState(0);
 
   const parentId = subtask.parentTaskId;
   const canExecute = userRole === 'qa' && subtask.assigneeId === currentUserId;
@@ -180,22 +182,13 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
     if (!activeWorkspaceId) return;
     setActivatingId(execution.testCase.id);
     try {
-      // The list may still be loading its AC, so ask the API before a step QA cannot undo.
-      const [latest] = await testManagementService.listTestCaseVersionCoverage(
-        activeWorkspaceId,
-        execution.testCase.id,
-      );
-      if (latest?.mappedCount === 0) {
-        dispatch(enqueueSnackbar('Pilih AC yang diuji lewat Ubah sebelum mengaktifkan.', 'error'));
-        return;
-      }
       await testManagementService.updateTestCase(activeWorkspaceId, execution.testCase.id, {
         status: 'active',
         qaSubtaskId: subtask.id,
       });
       dispatch(enqueueSnackbar('Test Case diaktifkan dan siap dijalankan', 'success'));
       await startIfTodo();
-      setReloadKey((key) => key + 1);
+      setCasesKey((key) => key + 1);
     } catch (error) {
       dispatch(
         enqueueSnackbar(
@@ -216,7 +209,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
       const removedId = pendingDelete.testCase.id;
       setExecutions((prev) => prev.filter((item) => item.testCase.id !== removedId));
       // The gate panel and QA workflow summary read coverage from the server; refresh them too.
-      setReloadKey((key) => key + 1);
+      setCasesKey((key) => key + 1);
       dispatch(enqueueSnackbar('Test Case dihapus.', 'success'));
       setPendingDelete(null);
     } catch (error) {
@@ -267,63 +260,62 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
 
   useEffect(() => {
     if (!activeWorkspaceId || !parentId) return undefined;
-    const ws = activeWorkspaceId;
     let isCurrent = true;
     setLoadError(null);
-    void (async () => {
-      try {
-        const [workspace, cycleList] = await Promise.all([
-          testManagementService.getTaskTestExecutions(ws, subtask.id),
-          testManagementService.listQaTestCycles(ws, parentId, subtask.id),
-        ]);
+    testManagementService
+      .getTaskTestExecutions(activeWorkspaceId, subtask.id)
+      .then((workspace) => {
         if (!isCurrent) return;
         setExecutions(workspace.executions);
         setHasLoadedCases(true);
-        setCycles(cycleList);
-
-        // Without the trace the AC codes are unknown, which is not the same as "no AC".
-        if (!trace) return;
-        const acById = new Map<string, string>();
-        for (const node of trace.requirements) {
-          for (const criterion of node.acceptanceCriteria) acById.set(criterion.id, criterion.code);
-        }
-        const entries = await Promise.all(
-          workspace.executions.map(async ({ testCase }): Promise<[string, string[]] | null> => {
-            try {
-              const versions = await testManagementService.listTestCaseVersionCoverage(
-                ws,
-                testCase.id,
-              );
-              const version = currentTestCaseVersion(testCase.status, versions);
-              if (!version) return null;
-              const response = await testManagementService.listTestCaseVersionAcceptanceCriteria(
-                ws,
-                testCase.id,
-                version.id,
-              );
-              const codes = response.mappings
-                .filter((mapping) => mapping.mappingStatus === 'mapped')
-                .map((mapping) => acById.get(mapping.acceptanceCriterionId))
-                .filter((code): code is string => Boolean(code));
-              return [testCase.id, codes];
-            } catch {
-              return null;
-            }
-          }),
-        );
-        if (isCurrent) {
-          setAcCodesByCase(Object.fromEntries(entries.filter((entry) => entry !== null)));
-        }
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         if (isCurrent) {
           setLoadError(error instanceof Error ? error.message : 'Test Case tidak dapat dimuat.');
         }
-      }
-    })();
+      });
     return () => {
       isCurrent = false;
     };
-  }, [activeWorkspaceId, parentId, subtask.id, trace, reloadKey]);
+  }, [activeWorkspaceId, parentId, subtask.id, reloadKey, casesKey]);
+
+  useEffect(() => {
+    if (!activeWorkspaceId || !parentId) return undefined;
+    let isCurrent = true;
+    setCycleError(null);
+    testManagementService
+      .listQaTestCycles(activeWorkspaceId, parentId, subtask.id)
+      .then((cycleList) => {
+        if (isCurrent) setCycles(cycleList);
+      })
+      .catch((error: unknown) => {
+        if (isCurrent) {
+          setCycleError(error instanceof Error ? error.message : 'Siklus uji tidak dapat dimuat.');
+        }
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeWorkspaceId, parentId, subtask.id, reloadKey]);
+
+  // The codes come from the trace. Until it is loaded a mapped AC has no code yet, so the key stays
+  // out: "unknown" is not the same as "no AC".
+  const acCodesByCase = useMemo(() => {
+    const codeById = new Map(
+      (trace?.requirements ?? []).flatMap((node) =>
+        node.acceptanceCriteria.map((criterion) => [criterion.id, criterion.code] as const),
+      ),
+    );
+    const codesByCase: Record<string, string[]> = {};
+    for (const { testCase, acceptanceCriterionIds } of executions) {
+      if (!acceptanceCriterionIds) continue;
+      const codes = acceptanceCriterionIds
+        .map((id) => codeById.get(id))
+        .filter((code): code is string => Boolean(code));
+      if (acceptanceCriterionIds.length === 0 || codes.length > 0) codesByCase[testCase.id] = codes;
+    }
+    return codesByCase;
+  }, [trace, executions]);
 
   // Pesan serah-terima: subtask pelaksana terbaru yang sudah masuk review QA.
   useEffect(() => {
@@ -422,7 +414,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
 
   useEffect(() => {
     void loadWorkflowSummary();
-  }, [loadWorkflowSummary, reloadKey]);
+  }, [loadWorkflowSummary, reloadKey, casesKey]);
 
   const here = `${location.pathname}${location.search}`;
   const returnTo = useMemo(() => {
@@ -435,12 +427,12 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
 
   return (
     <>
-      {loadError && (
+      {(loadError ?? cycleError) && (
         <p
           role="alert"
           className="mx-auto mb-4 max-w-5xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
         >
-          {loadError}
+          {loadError ?? cycleError}
         </p>
       )}
       <QaSubtaskWorkView
@@ -526,7 +518,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
               qaWorkflowSummary={workflowSummary}
               isQaWorkflowSummaryLoading={isLoadingSummary}
               qaWorkflowSummaryError={summaryError}
-              refreshToken={reloadKey}
+              refreshToken={reloadKey + casesKey}
               onDataChanged={() => void loadWorkflowSummary()}
             />
           ) : undefined
@@ -552,7 +544,7 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
           onImportComplete={() => {
             dispatch(enqueueSnackbar('Impor spreadsheet selesai', 'success'));
             void startIfTodo();
-            setReloadKey((key) => key + 1);
+            setCasesKey((key) => key + 1);
           }}
         />
       )}
