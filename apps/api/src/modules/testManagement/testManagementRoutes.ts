@@ -78,22 +78,22 @@ testManagementRoutes.get(
 );
 testManagementRoutes.post(
   '/workspaces/:workspaceId/test-cases/import/preview',
-  requireWorkspaceMember(),
+  requireWorkspaceMember(['qa']),
   previewTestCaseImport,
 );
 testManagementRoutes.post(
   '/workspaces/:workspaceId/test-cases/import/google-sheet',
-  requireWorkspaceMember(),
+  requireWorkspaceMember(['qa']),
   fetchGoogleSheetForImport,
 );
 testManagementRoutes.post(
   '/workspaces/:workspaceId/test-cases/import/row-requirement',
-  requireWorkspaceMember(),
+  requireWorkspaceMember(['qa']),
   updateTestCaseImportRowRequirement,
 );
 testManagementRoutes.post(
   '/workspaces/:workspaceId/test-cases/import/commit',
-  requireWorkspaceMember(),
+  requireWorkspaceMember(['qa']),
   commitTestCaseImport,
 );
 testManagementRoutes.get(

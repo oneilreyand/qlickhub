@@ -82,7 +82,6 @@ describe('TestCaseImportWizardModal', () => {
         isOpen
         onClose={vi.fn()}
         workspaceId="10000000-0000-4000-8000-000000000003"
-        userRole="qa"
         onImportComplete={vi.fn()}
       />,
     );
@@ -110,7 +109,6 @@ describe('TestCaseImportWizardModal', () => {
         isOpen
         onClose={vi.fn()}
         workspaceId="10000000-0000-4000-8000-000000000003"
-        userRole="qa"
         onImportComplete={vi.fn()}
       />,
     );
@@ -148,7 +146,6 @@ describe('TestCaseImportWizardModal', () => {
         isOpen
         onClose={vi.fn()}
         workspaceId="10000000-0000-4000-8000-000000000003"
-        userRole="qa"
         qaSubtaskId="10000000-0000-4000-8000-000000000009"
         onImportComplete={vi.fn()}
       />,
@@ -192,7 +189,6 @@ describe('TestCaseImportWizardModal', () => {
         isOpen
         onClose={vi.fn()}
         workspaceId="10000000-0000-4000-8000-000000000003"
-        userRole="qa"
         onImportComplete={vi.fn()}
       />,
     );
@@ -243,7 +239,6 @@ describe('TestCaseImportWizardModal', () => {
         isOpen
         onClose={vi.fn()}
         workspaceId="10000000-0000-4000-8000-000000000003"
-        userRole="qa"
         qaSubtaskId="10000000-0000-4000-8000-000000000009"
         onImportComplete={vi.fn()}
       />,
@@ -269,5 +264,37 @@ describe('TestCaseImportWizardModal', () => {
     );
     expect(await screen.findByRole('button', { name: 'Impor 1 Baris Valid' })).toBeEnabled();
     expect(screen.queryByLabelText('Ganti Requirement baris 2')).not.toBeInTheDocument();
+  });
+
+  it('lets QA update existing Test Cases and explains drafts, retests, and blank cells', async () => {
+    vi.mocked(testManagementService.previewImport).mockResolvedValue(preview());
+    vi.mocked(testManagementService.commitImport).mockRejectedValue(new Error('berhenti di sini'));
+    render(
+      <TestCaseImportWizardModal
+        isOpen
+        onClose={vi.fn()}
+        workspaceId="10000000-0000-4000-8000-000000000003"
+        qaSubtaskId="10000000-0000-4000-8000-000000000004"
+        onImportComplete={vi.fn()}
+      />,
+    );
+    fireEvent.change(document.querySelector('input[type="file"]')!, {
+      target: { files: [csvFile()] },
+    });
+
+    expect(await screen.findByText(/Test Case baru masuk sebagai draf/)).toBeInTheDocument();
+    expect(screen.queryByText(/perlu diuji ulang/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Perbarui yang Sudah Ada' }));
+    expect(screen.getByText(/perlu diuji ulang/)).toBeInTheDocument();
+    expect(screen.getByText(/Sel kosong tidak menghapus/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Impor 1 Baris Valid/ }));
+    await waitFor(() =>
+      expect(testManagementService.commitImport).toHaveBeenCalledWith(
+        '10000000-0000-4000-8000-000000000003',
+        expect.objectContaining({ mode: 'update' }),
+      ),
+    );
   });
 });

@@ -69,15 +69,16 @@ export function assertCanUpdateTestCase(
   );
 }
 
-export function assertCanImportTestCases(
-  role: WorkspaceRole,
-  mode: 'create_only' | 'update' = 'create_only',
-): void {
-  if (role === 'owner' || role === 'admin' || role === 'po') return;
-  if (role === 'qa' && mode === 'create_only') return;
-  throw new Error(
-    'FORBIDDEN: QA may import Test Cases as drafts using create-only mode; update import is planner-only.',
-  );
+/** ADR-058: QA owns Test Case definitions, so only QA imports them, in either mode. */
+export function assertCanImportTestCases(role: WorkspaceRole): void {
+  if (role === 'qa') return;
+  throw new Error('FORBIDDEN: Hanya QA yang dapat mengimpor Test Case.');
+}
+
+/** Import history stays readable for planners, who oversee the Workspace. */
+export function assertCanReadTestCaseImports(role: WorkspaceRole): void {
+  if (role === 'owner' || role === 'admin' || role === 'po' || role === 'qa') return;
+  throw new Error('FORBIDDEN: Hanya QA, PO, Admin, dan Owner yang dapat melihat riwayat impor.');
 }
 
 export function assertCanExecuteTestRun(role: WorkspaceRole): void {

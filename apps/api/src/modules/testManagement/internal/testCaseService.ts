@@ -421,8 +421,12 @@ export async function createTestCase(
     const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
     assertCanCreateTestCase(membership.role);
 
-    let effectiveStatus: 'draft' | 'active' = 'draft';
-
+    // ADR-058: a new Test Case has no Acceptance Criterion yet, so it always starts as a draft.
+    if (input.status && input.status !== 'draft') {
+      throw new Error(
+        'FORBIDDEN: Test Case baru selalu berstatus draf. Pilih Acceptance Criterion yang diuji, lalu aktifkan.',
+      );
+    }
     if (input.qaSubtaskId) {
       const scopeResult = await validateQaDirectScope({
         workspaceId: input.workspaceId,
@@ -434,15 +438,6 @@ export async function createTestCase(
       if (!scopeResult.valid) {
         throw new Error(`UNPROCESSABLE_ENTITY: ${scopeResult.errors.join('; ')}`);
       }
-      effectiveStatus = 'active';
-    } else if (membership.role === 'qa' && input.status && input.status !== 'draft') {
-      throw new Error(
-        'FORBIDDEN: QA can create only draft Test Cases and may submit them for review; only Product Owner, Admin, or Owner can publish or archive.',
-      );
-    } else if (input.status && input.status !== 'draft') {
-      throw new Error(
-        'BAD_REQUEST: New Test Cases must start as draft and follow the review lifecycle.',
-      );
     }
 
     const requirements = await RequirementModel.findAll({
@@ -473,7 +468,7 @@ export async function createTestCase(
         description: input.description || null,
         testType: input.testType,
         priority: input.priority || 'medium',
-        status: effectiveStatus,
+        status: 'draft',
         preconditions: input.preconditions || null,
         steps: input.steps,
         expectedResult: input.expectedResult || null,
@@ -501,11 +496,9 @@ export async function createTestCase(
         workspaceId: input.workspaceId,
         testCaseId: created.id,
         revision: 1,
-        lifecycleStatus: effectiveStatus,
+        lifecycleStatus: 'draft',
         definitionSnapshot: snapshotTestCase(created, requirementIds),
         authoredBy: actorId,
-        publishedBy: effectiveStatus === 'active' ? actorId : null,
-        publishedAt: effectiveStatus === 'active' ? new Date() : null,
         origin: 'native_revision',
       },
       { transaction },
@@ -517,17 +510,13 @@ export async function createTestCase(
         testCaseId: created.id,
         testCaseVersionId: version.id,
         actorId,
-        action:
-          effectiveStatus === 'active'
-            ? 'test_case_revision_status_changed'
-            : 'test_case_revision_created',
+        action: 'test_case_revision_created',
         metadata: {
           requirementIds,
           status: created.status,
           priority: created.priority,
           criticalRisk: created.criticalRisk,
           externalReference: created.externalReference,
-          autoActivated: effectiveStatus === 'active',
           ...(options?.auditMetadata ?? {}),
         },
       },
@@ -545,220 +534,224 @@ export async function updateTestCase(
   input: UpdateTestCaseInput,
   options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<TestCase> {
-  const directActivation = await sequelize.transaction(async (transaction) => {
-    const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
-    const testCase = await TestCaseModel.findOne({
-      where: { id: input.testCaseId, workspaceId: input.workspaceId },
+  const { outboxIds } = await sequelize.transaction((transaction) =>
+    applyTestCaseUpdate(actorId, input, transaction, options),
+  );
+
+  void reliableNotificationOutboxService.dispatch(outboxIds);
+
+  return getTestCase(input.workspaceId, input.testCaseId, actorId);
+}
+
+/**
+ * One Test Case change inside the caller's transaction: authorization, revision rules, criterion
+ * mappings, and activity. The edit endpoint and spreadsheet update import share it (ADR-058).
+ */
+export async function applyTestCaseUpdate(
+  actorId: string,
+  input: UpdateTestCaseInput,
+  transaction: Transaction,
+  options?: { auditMetadata?: Record<string, unknown> },
+): Promise<{ outboxIds: string[] }> {
+  const membership = await requireActiveMember(input.workspaceId, actorId, transaction);
+  const testCase = await TestCaseModel.findOne({
+    where: { id: input.testCaseId, workspaceId: input.workspaceId },
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!testCase) {
+    throw new Error('NOT_FOUND: Test Case not found in this workspace.');
+  }
+
+  const previousStatus = testCase.status;
+  const definitionChanges = hasDefinitionChanges(input);
+
+  if (definitionChanges && input.status !== undefined && input.status !== previousStatus) {
+    throw new Error(
+      'BAD_REQUEST: Create or update a draft revision before submitting a separate lifecycle transition.',
+    );
+  }
+
+  if (input.externalReference && input.externalReference !== testCase.externalReference) {
+    const existingRef = await TestCaseModel.findOne({
+      where: {
+        workspaceId: input.workspaceId,
+        externalReference: input.externalReference,
+        id: { [Op.ne]: input.testCaseId },
+      },
       transaction,
-      lock: transaction.LOCK.UPDATE,
     });
-    if (!testCase) {
-      throw new Error('NOT_FOUND: Test Case not found in this workspace.');
-    }
-
-    const previousStatus = testCase.status;
-    const definitionChanges = hasDefinitionChanges(input);
-
-    if (definitionChanges && input.status !== undefined && input.status !== previousStatus) {
+    if (existingRef) {
       throw new Error(
-        'BAD_REQUEST: Create or update a draft revision before submitting a separate lifecycle transition.',
+        `CONFLICT: External reference "${input.externalReference}" already exists in this workspace.`,
       );
     }
+  }
 
-    if (input.externalReference && input.externalReference !== testCase.externalReference) {
-      const existingRef = await TestCaseModel.findOne({
-        where: {
-          workspaceId: input.workspaceId,
-          externalReference: input.externalReference,
-          id: { [Op.ne]: input.testCaseId },
-        },
-        transaction,
-      });
-      if (existingRef) {
-        throw new Error(
-          `CONFLICT: External reference "${input.externalReference}" already exists in this workspace.`,
-        );
-      }
+  const updates: Partial<TestCaseModel> = {};
+  if (input.title !== undefined) updates.title = input.title;
+  if (input.description !== undefined) updates.description = input.description || null;
+  if (input.testType !== undefined) updates.testType = input.testType;
+  if (input.priority !== undefined) updates.priority = input.priority;
+  if (input.status !== undefined) updates.status = input.status;
+  if (input.preconditions !== undefined) updates.preconditions = input.preconditions || null;
+  if (input.steps !== undefined) updates.steps = input.steps;
+  if (input.expectedResult !== undefined) updates.expectedResult = input.expectedResult || null;
+  if (input.testData !== undefined) updates.testData = input.testData || null;
+  if (input.scenarioKind !== undefined) updates.scenarioKind = input.scenarioKind;
+  if (input.criticalRisk !== undefined) updates.criticalRisk = input.criticalRisk;
+  if (input.externalReference !== undefined)
+    updates.externalReference = input.externalReference || null;
+
+  const currentRequirementLinks = await TestCaseRequirementModel.findAll({
+    where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
+    attributes: ['requirementId'],
+    transaction,
+  });
+  let requirementIds = currentRequirementLinks.map((link) => link.requirementId);
+
+  let latestVersion = await TestCaseVersionModel.findOne({
+    where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
+    order: [['revision', 'DESC']],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+  });
+  if (!latestVersion) {
+    // DATA-005: Deterministically heal unversioned Test Cases (e.g. from intake or legacy persistence)
+    latestVersion = await TestCaseVersionModel.create(
+      {
+        workspaceId: input.workspaceId,
+        testCaseId: testCase.id,
+        revision: 1,
+        lifecycleStatus: testCase.status,
+        definitionSnapshot: snapshotTestCase(testCase, requirementIds),
+        authoredBy: testCase.createdBy || actorId,
+        publishedBy: testCase.status === 'active' ? testCase.createdBy || actorId : null,
+        publishedAt: testCase.status === 'active' ? testCase.createdAt || new Date() : null,
+        origin: 'legacy_backfill',
+      },
+      { transaction },
+    );
+  }
+
+  if (input.requirementIds) {
+    const uniqueReqIds = [...new Set(input.requirementIds)];
+    const reqs = await RequirementModel.findAll({
+      where: { workspaceId: input.workspaceId, id: uniqueReqIds },
+      transaction,
+    });
+    if (reqs.length !== uniqueReqIds.length) {
+      throw new Error('BAD_REQUEST: Every Requirement must belong to this workspace.');
     }
 
-    const updates: Partial<TestCaseModel> = {};
-    if (input.title !== undefined) updates.title = input.title;
-    if (input.description !== undefined) updates.description = input.description || null;
-    if (input.testType !== undefined) updates.testType = input.testType;
-    if (input.priority !== undefined) updates.priority = input.priority;
-    if (input.status !== undefined) updates.status = input.status;
-    if (input.preconditions !== undefined) updates.preconditions = input.preconditions || null;
-    if (input.steps !== undefined) updates.steps = input.steps;
-    if (input.expectedResult !== undefined) updates.expectedResult = input.expectedResult || null;
-    if (input.testData !== undefined) updates.testData = input.testData || null;
-    if (input.scenarioKind !== undefined) updates.scenarioKind = input.scenarioKind;
-    if (input.criticalRisk !== undefined) updates.criticalRisk = input.criticalRisk;
-    if (input.externalReference !== undefined)
-      updates.externalReference = input.externalReference || null;
-
-    const currentRequirementLinks = await TestCaseRequirementModel.findAll({
+    await TestCaseRequirementModel.destroy({
       where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
-      attributes: ['requirementId'],
       transaction,
     });
-    let requirementIds = currentRequirementLinks.map((link) => link.requirementId);
 
-    let latestVersion = await TestCaseVersionModel.findOne({
-      where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
-      order: [['revision', 'DESC']],
+    await TestCaseRequirementModel.bulkCreate(
+      uniqueReqIds.map((reqId) => ({
+        workspaceId: input.workspaceId,
+        testCaseId: input.testCaseId,
+        requirementId: reqId,
+        linkedBy: actorId,
+      })),
+      { transaction },
+    );
+    requirementIds = uniqueReqIds;
+  }
+
+  let qaActivationSubtask: TaskModel | null = null;
+  const requiresQaScopeValidation =
+    membership.role === 'qa' &&
+    ((previousStatus === 'draft' && input.status === 'active') ||
+      (previousStatus === 'active' && definitionChanges));
+
+  if (requiresQaScopeValidation) {
+    if (input.qaSubtaskId) {
+      const scopeResult = await validateQaDirectScope({
+        workspaceId: input.workspaceId,
+        actorId,
+        requirementIds,
+        qaSubtaskId: input.qaSubtaskId,
+        transaction,
+      });
+      if (!scopeResult.valid) {
+        throw new Error(`UNPROCESSABLE_ENTITY: ${scopeResult.errors.join('; ')}`);
+      }
+      qaActivationSubtask = scopeResult.qaSubtask;
+    } else if (previousStatus === 'draft' && input.status === 'active') {
+      // Direct activation without explicit qaSubtaskId attempts single-feature scope discovery
+      const scopeResult = await validateQaDirectScope({
+        workspaceId: input.workspaceId,
+        actorId,
+        requirementIds,
+        transaction,
+      });
+      if (!scopeResult.valid) {
+        throw new Error(`UNPROCESSABLE_ENTITY: ${scopeResult.errors.join('; ')}`);
+      }
+      qaActivationSubtask = scopeResult.qaSubtask;
+    }
+  }
+  assertCanUpdateTestCase(
+    membership.role,
+    previousStatus,
+    input.status,
+    definitionChanges,
+    Boolean(qaActivationSubtask),
+  );
+
+  // ADR-057: once a revision is active its AC mapping is frozen, so an unmapped Test Case could
+  // never count as coverage. Applies to every role that may activate.
+  if (input.status === 'active' && previousStatus !== 'active') {
+    const mappedCriteria = await TestCaseVersionAcceptanceCriterionModel.count({
+      where: {
+        workspaceId: input.workspaceId,
+        testCaseVersionId: latestVersion.id,
+        mappingStatus: 'mapped',
+      },
       transaction,
-      lock: transaction.LOCK.UPDATE,
     });
-    if (!latestVersion) {
-      // DATA-005: Deterministically heal unversioned Test Cases (e.g. from intake or legacy persistence)
-      latestVersion = await TestCaseVersionModel.create(
-        {
-          workspaceId: input.workspaceId,
-          testCaseId: testCase.id,
-          revision: 1,
-          lifecycleStatus: testCase.status,
-          definitionSnapshot: snapshotTestCase(testCase, requirementIds),
-          authoredBy: testCase.createdBy || actorId,
-          publishedBy: testCase.status === 'active' ? testCase.createdBy || actorId : null,
-          publishedAt: testCase.status === 'active' ? testCase.createdAt || new Date() : null,
-          origin: 'legacy_backfill',
-        },
-        { transaction },
+    if (mappedCriteria === 0) {
+      throw new Error(
+        'UNPROCESSABLE_ENTITY: Pilih minimal satu Acceptance Criterion yang diuji sebelum mengaktifkan Test Case.',
       );
     }
+  }
 
-    if (input.requirementIds) {
-      const uniqueReqIds = [...new Set(input.requirementIds)];
-      const reqs = await RequirementModel.findAll({
-        where: { workspaceId: input.workspaceId, id: uniqueReqIds },
-        transaction,
-      });
-      if (reqs.length !== uniqueReqIds.length) {
-        throw new Error('BAD_REQUEST: Every Requirement must belong to this workspace.');
-      }
+  await testCase.update(updates, { transaction });
 
-      await TestCaseRequirementModel.destroy({
+  let activityAction:
+    'test_case_updated' | 'test_case_revision_created' | 'test_case_revision_status_changed';
+  let activityVersionId: string;
+
+  if (definitionChanges) {
+    if (previousStatus === 'active') {
+      const runCount = await TestRunModel.count({
         where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
         transaction,
       });
 
-      await TestCaseRequirementModel.bulkCreate(
-        uniqueReqIds.map((reqId) => ({
-          workspaceId: input.workspaceId,
-          testCaseId: input.testCaseId,
-          requirementId: reqId,
-          linkedBy: actorId,
-        })),
-        { transaction },
-      );
-      requirementIds = uniqueReqIds;
-    }
-
-    let qaActivationSubtask: TaskModel | null = null;
-    const requiresQaScopeValidation =
-      membership.role === 'qa' &&
-      ((previousStatus === 'draft' && input.status === 'active') ||
-        (previousStatus === 'active' && definitionChanges));
-
-    if (requiresQaScopeValidation) {
-      if (input.qaSubtaskId) {
-        const scopeResult = await validateQaDirectScope({
-          workspaceId: input.workspaceId,
-          actorId,
-          requirementIds,
-          qaSubtaskId: input.qaSubtaskId,
-          transaction,
-        });
-        if (!scopeResult.valid) {
-          throw new Error(`UNPROCESSABLE_ENTITY: ${scopeResult.errors.join('; ')}`);
-        }
-        qaActivationSubtask = scopeResult.qaSubtask;
-      } else if (previousStatus === 'draft' && input.status === 'active') {
-        // Direct activation without explicit qaSubtaskId attempts single-feature scope discovery
-        const scopeResult = await validateQaDirectScope({
-          workspaceId: input.workspaceId,
-          actorId,
-          requirementIds,
-          transaction,
-        });
-        if (!scopeResult.valid) {
-          throw new Error(`UNPROCESSABLE_ENTITY: ${scopeResult.errors.join('; ')}`);
-        }
-        qaActivationSubtask = scopeResult.qaSubtask;
-      }
-    }
-    assertCanUpdateTestCase(
-      membership.role,
-      previousStatus,
-      input.status,
-      definitionChanges,
-      Boolean(qaActivationSubtask),
-    );
-
-    // ADR-057: once a revision is active its AC mapping is frozen, so an unmapped Test Case could
-    // never count as coverage. Applies to every role that may activate.
-    if (input.status === 'active' && previousStatus !== 'active') {
-      const mappedCriteria = await TestCaseVersionAcceptanceCriterionModel.count({
-        where: {
-          workspaceId: input.workspaceId,
-          testCaseVersionId: latestVersion.id,
-          mappingStatus: 'mapped',
-        },
-        transaction,
-      });
-      if (mappedCriteria === 0) {
-        throw new Error(
-          'UNPROCESSABLE_ENTITY: Pilih minimal satu Acceptance Criterion yang diuji sebelum mengaktifkan Test Case.',
+      if (runCount === 0) {
+        // Belum pernah dijalankan → ubah langsung revisi aktif.
+        // Hanya definitionSnapshot yang berubah: authoredBy/publishedBy/publishedAt tetap
+        // milik revisi asli (dijaga trigger validate_test_case_version_update). Editor
+        // dicatat lewat TestCaseActivity (actorId) di bawah.
+        await latestVersion.update(
+          { definitionSnapshot: snapshotTestCase(testCase, requirementIds) },
+          { transaction },
         );
-      }
-    }
-
-    await testCase.update(updates, { transaction });
-
-    let activityAction:
-      'test_case_updated' | 'test_case_revision_created' | 'test_case_revision_status_changed';
-    let activityVersionId: string;
-
-    if (definitionChanges) {
-      if (previousStatus === 'active') {
-        const runCount = await TestRunModel.count({
-          where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },
-          transaction,
-        });
-
-        if (runCount === 0) {
-          // Belum pernah dijalankan → ubah langsung revisi aktif.
-          // Hanya definitionSnapshot yang berubah: authoredBy/publishedBy/publishedAt tetap
-          // milik revisi asli (dijaga trigger validate_test_case_version_update). Editor
-          // dicatat lewat TestCaseActivity (actorId) di bawah.
-          await latestVersion.update(
-            { definitionSnapshot: snapshotTestCase(testCase, requirementIds) },
-            { transaction },
-          );
-          activityAction = 'test_case_updated';
-          activityVersionId = latestVersion.id;
-        } else {
-          // Sudah pernah dijalankan → buat revisi baru (revision+1, active, publishedBy=QA), salin mapping AC, revisi lama tidak diubah
-          const revision = await createRevisionWithCopiedMappings({
-            workspaceId: input.workspaceId,
-            testCase,
-            requirementIds,
-            latestVersion,
-            lifecycleStatus: 'active',
-            actorId,
-            transaction,
-          });
-          activityAction = 'test_case_revision_created';
-          activityVersionId = revision.id;
-        }
+        activityAction = 'test_case_updated';
+        activityVersionId = latestVersion.id;
       } else {
-        // previousStatus === 'draft' -> creates new draft revision
+        // Sudah pernah dijalankan → buat revisi baru (revision+1, active, publishedBy=QA), salin mapping AC, revisi lama tidak diubah
         const revision = await createRevisionWithCopiedMappings({
           workspaceId: input.workspaceId,
           testCase,
           requirementIds,
           latestVersion,
-          lifecycleStatus: 'draft',
+          lifecycleStatus: 'active',
           actorId,
           transaction,
         });
@@ -766,97 +759,106 @@ export async function updateTestCase(
         activityVersionId = revision.id;
       }
     } else {
-      const requestedStatus = input.status || previousStatus;
-      if (requestedStatus === previousStatus) {
-        throw new Error('BAD_REQUEST: No Test Case definition or lifecycle change was provided.');
-      }
-
-      const requiresImmutableLifecycleRevision =
-        (previousStatus === 'draft' && requestedStatus === 'active') ||
-        (previousStatus === 'active' && requestedStatus === 'draft');
-      if (requiresImmutableLifecycleRevision) {
-        const revision = await createRevisionWithCopiedMappings({
-          workspaceId: input.workspaceId,
-          testCase,
-          requirementIds,
-          latestVersion,
-          lifecycleStatus: requestedStatus,
-          actorId,
-          transaction,
-        });
-        activityVersionId = revision.id;
-      } else {
-        await latestVersion.update(
-          requestedStatus === 'active'
-            ? { lifecycleStatus: 'active', publishedBy: actorId, publishedAt: new Date() }
-            : requestedStatus === 'draft'
-              ? { lifecycleStatus: 'draft', publishedBy: null, publishedAt: null }
-              : { lifecycleStatus: requestedStatus },
-          { transaction },
-        );
-        activityVersionId = latestVersion.id;
-      }
-      activityAction = 'test_case_revision_status_changed';
-    }
-
-    await TestCaseActivityModel.create(
-      {
+      // previousStatus === 'draft' -> creates new draft revision
+      const revision = await createRevisionWithCopiedMappings({
         workspaceId: input.workspaceId,
-        testCaseId: input.testCaseId,
-        testCaseVersionId: activityVersionId,
+        testCase,
+        requirementIds,
+        latestVersion,
+        lifecycleStatus: 'draft',
         actorId,
-        action: activityAction,
-        metadata: {
-          previousStatus,
-          newStatus: input.status || previousStatus,
-          updatedFields: Object.keys(updates),
-          revisionId: activityVersionId,
-          ...(options?.auditMetadata ?? {}),
-        },
+        transaction,
+      });
+      activityAction = 'test_case_revision_created';
+      activityVersionId = revision.id;
+    }
+  } else {
+    const requestedStatus = input.status || previousStatus;
+    if (requestedStatus === previousStatus) {
+      throw new Error('BAD_REQUEST: No Test Case definition or lifecycle change was provided.');
+    }
+
+    const requiresImmutableLifecycleRevision =
+      (previousStatus === 'draft' && requestedStatus === 'active') ||
+      (previousStatus === 'active' && requestedStatus === 'draft');
+    if (requiresImmutableLifecycleRevision) {
+      const revision = await createRevisionWithCopiedMappings({
+        workspaceId: input.workspaceId,
+        testCase,
+        requirementIds,
+        latestVersion,
+        lifecycleStatus: requestedStatus,
+        actorId,
+        transaction,
+      });
+      activityVersionId = revision.id;
+    } else {
+      await latestVersion.update(
+        requestedStatus === 'active'
+          ? { lifecycleStatus: 'active', publishedBy: actorId, publishedAt: new Date() }
+          : requestedStatus === 'draft'
+            ? { lifecycleStatus: 'draft', publishedBy: null, publishedAt: null }
+            : { lifecycleStatus: requestedStatus },
+        { transaction },
+      );
+      activityVersionId = latestVersion.id;
+    }
+    activityAction = 'test_case_revision_status_changed';
+  }
+
+  await TestCaseActivityModel.create(
+    {
+      workspaceId: input.workspaceId,
+      testCaseId: input.testCaseId,
+      testCaseVersionId: activityVersionId,
+      actorId,
+      action: activityAction,
+      metadata: {
+        previousStatus,
+        newStatus: input.status || previousStatus,
+        updatedFields: Object.keys(updates),
+        revisionId: activityVersionId,
+        ...(options?.auditMetadata ?? {}),
       },
-      { transaction },
-    );
+    },
+    { transaction },
+  );
 
-    if (!qaActivationSubtask || previousStatus !== 'draft' || input.status !== 'active') {
-      return { outboxIds: [] as string[] };
-    }
-    if (!qaActivationSubtask.parentTaskId) {
-      throw new Error('CONFLICT: Assigned QA Subtask must belong to a root Feature.');
-    }
-    const featureTaskId = qaActivationSubtask.parentTaskId;
+  if (!qaActivationSubtask || previousStatus !== 'draft' || input.status !== 'active') {
+    return { outboxIds: [] };
+  }
+  if (!qaActivationSubtask.parentTaskId) {
+    throw new Error('CONFLICT: Assigned QA Subtask must belong to a root Feature.');
+  }
+  const featureTaskId = qaActivationSubtask.parentTaskId;
 
-    const poMembers = await WorkspaceMemberModel.findAll({
-      where: { workspaceId: input.workspaceId, role: 'po' },
-      attributes: ['userId'],
-      transaction,
-    });
-    const outboxIds = await reliableNotificationOutboxService.enqueue(
-      `test-case-activated:${testCase.id}:${activityVersionId}`,
-      poMembers
-        .map((member) => member.userId)
-        .filter((userId) => userId !== actorId)
-        .map((userId) => ({
-          userId,
-          workspaceId: input.workspaceId,
-          taskId: featureTaskId,
-          actorId,
-          type: 'status_change' as const,
-          title: 'Test Case siap dijalankan',
-          message: `QA mengaktifkan Test Case "${testCase.title}" untuk pengujian Feature ini.`,
-          payload: {
-            testCaseId: testCase.id,
-            featureTaskId,
-            action: 'test_case_activated',
-          },
-        })),
-      transaction,
-    );
-    return { outboxIds };
+  const poMembers = await WorkspaceMemberModel.findAll({
+    where: { workspaceId: input.workspaceId, role: 'po' },
+    attributes: ['userId'],
+    transaction,
   });
-
-  void reliableNotificationOutboxService.dispatch(directActivation.outboxIds);
-
-  return getTestCase(input.workspaceId, input.testCaseId, actorId);
+  const outboxIds = await reliableNotificationOutboxService.enqueue(
+    `test-case-activated:${testCase.id}:${activityVersionId}`,
+    poMembers
+      .map((member) => member.userId)
+      .filter((userId) => userId !== actorId)
+      .map((userId) => ({
+        userId,
+        workspaceId: input.workspaceId,
+        taskId: featureTaskId,
+        actorId,
+        type: 'status_change' as const,
+        title: 'Test Case siap dijalankan',
+        message: `QA mengaktifkan Test Case "${testCase.title}" untuk pengujian Feature ini.`,
+        payload: {
+          testCaseId: testCase.id,
+          featureTaskId,
+          action: 'test_case_activated',
+        },
+      })),
+    transaction,
+  );
+  return { outboxIds };
 }
 
 export async function validateTestCaseScope(

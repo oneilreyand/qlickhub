@@ -573,7 +573,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
 
       const res = await fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
         body: JSON.stringify({
           fileName: 'test_cases_batch_1.csv',
           fileContent: csvContent,
@@ -689,7 +689,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
     test('Commit import with tampered contentHash is rejected (400 Bad Request)', async () => {
       const res = await fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
         body: JSON.stringify({
           importSessionId,
           contentHash: 'f'.repeat(64), // Tampered hash
@@ -700,18 +700,33 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       assert.strictEqual(res.status, 400);
     });
 
-    test('QA cannot commit a planner-owned import session', async () => {
-      const res = await fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
-        body: JSON.stringify({
-          importSessionId,
-          contentHash: validContentHash,
-          mode: 'create_only',
-        }),
-      });
-
-      assert.strictEqual(res.status, 403);
+    test('PO cannot preview, correct, fetch, or commit an import (403)', async () => {
+      const calls: Array<[string, unknown]> = [
+        [
+          'preview',
+          { fileName: 'po.csv', fileContent: 'Title,Requirement Code\nPO,REQ-INTAKE-001' },
+        ],
+        [
+          'row-requirement',
+          { importSessionId, requirementCode: 'REQ-INTAKE-001', sourceRowNumbers: [2] },
+        ],
+        ['google-sheet', { url: 'https://docs.google.com/spreadsheets/d/abc/edit' }],
+        ['commit', { importSessionId, contentHash: validContentHash, mode: 'create_only' }],
+        ['commit', { importSessionId, contentHash: validContentHash, mode: 'update' }],
+      ];
+      for (const [path, body] of calls) {
+        const res = await fetch(
+          `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/${path}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+            body: JSON.stringify(body),
+          },
+        );
+        assert.strictEqual(res.status, 403, path);
+      }
+      const session = await TestCaseImportModel.findByPk(importSessionId);
+      assert.strictEqual(session?.status, 'in_progress');
     });
 
     test('QA imports an owned create-only session as drafts', async () => {
@@ -788,10 +803,10 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       assert.strictEqual(imported?.scenarioKind, 'edge');
     });
 
-    test('PO commits import in create_only mode creates draft cases and records audit', async () => {
+    test('QA commits import in create_only mode creates draft cases and records audit', async () => {
       const res = await fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+        headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
         body: JSON.stringify({
           importSessionId,
           contentHash: validContentHash,
@@ -819,7 +834,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId,
             contentHash: validContentHash,
@@ -847,7 +862,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             fileName: 'race_test.csv',
             fileContent: newCsv,
@@ -862,7 +877,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       const [res1, res2, res3] = await Promise.all([
         fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: raceSessionId,
             contentHash: raceContentHash,
@@ -871,7 +886,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         }),
         fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: raceSessionId,
             contentHash: raceContentHash,
@@ -880,7 +895,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         }),
         fetch(`${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: raceSessionId,
             contentHash: raceContentHash,
@@ -902,19 +917,19 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       assert.strictEqual(d3.result.createdRows, 2);
     });
 
-    test('PO can commit import in update mode to idempotently update existing Test Cases', async () => {
+    test('QA can commit import in update mode to update existing Test Cases', async () => {
       const updateCsv = [
         'Test Case ID,Title,Requirement Code,Steps,Expected Result,Test Data,Priority,Scenario Kind,Test Type,Preconditions',
-        'TC-IMP-001,Updated Title by PO,REQ-INTAKE-001,"1. Enter CVV\n2. Pay",Expected result,Data,low,negative,manual,None',
+        'TC-IMP-001,Updated Title by QA,REQ-INTAKE-001,"1. Enter CVV\n2. Pay",Expected result,Data,low,negative,manual,None',
       ].join('\n');
 
       const previewRes = await fetch(
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
-            fileName: 'po_update.csv',
+            fileName: 'qa_update.csv',
             fileContent: updateCsv,
           }),
         },
@@ -925,7 +940,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: previewData.preview.importSessionId,
             contentHash: previewData.preview.contentHash,
@@ -941,7 +956,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
       const updatedCase = await TestCaseModel.findOne({
         where: { workspaceId: workspaceA.id, externalReference: 'TC-IMP-001' },
       });
-      assert.strictEqual(updatedCase?.title, 'Updated Title by PO');
+      assert.strictEqual(updatedCase?.title, 'Updated Title by QA');
       assert.strictEqual(updatedCase?.priority, 'low');
     });
 
@@ -1292,7 +1307,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             fileName: 'inactive_req_test.csv',
             fileContent: csvContent,
@@ -1316,7 +1331,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: previewData.preview.importSessionId,
             contentHash: previewData.preview.contentHash,
@@ -1344,7 +1359,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             fileName: 'invalid_fields.csv',
             fileContent: csvContent,
@@ -1361,7 +1376,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: previewData.preview.importSessionId,
             contentHash: previewData.preview.contentHash,
@@ -1491,7 +1506,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({ fileName: 'expired.csv', fileContent: csvContent }),
         },
       );
@@ -1506,7 +1521,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
         `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
           body: JSON.stringify({
             importSessionId: previewData.preview.importSessionId,
             contentHash: previewData.preview.contentHash,
@@ -1737,7 +1752,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
           `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/preview`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+            headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
             body: JSON.stringify({ fileName: 'new_case.csv', fileContent: csvContent }),
           },
         );
@@ -1748,7 +1763,7 @@ describe('Test Case Intake & Evidence HTTP API Integration Tests (QA-INTAKE-EVID
           `${baseUrl}/workspaces/${workspaceA.id}/test-cases/import/commit`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Cookie: poCookie },
+            headers: { 'Content-Type': 'application/json', Cookie: qaCookie },
             body: JSON.stringify({
               importSessionId: previewData.preview.importSessionId,
               contentHash: previewData.preview.contentHash,

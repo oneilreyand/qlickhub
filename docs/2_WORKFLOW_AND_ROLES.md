@@ -419,8 +419,9 @@ stateDiagram-v2
   QA assignee mengaktifkan draf hanya bila seluruh Requirement Test Case berada pada root Feature
   QA Subtask yang ditugaskan kepadanya. Aktivasi mencatat audit dan mengirim notifikasi persisten ke
   PO; backend menolak scope legacy atau scope yang tidak dapat dibuktikan.
-- Test Case yang dibuat QA assignee dari QA Subtask miliknya langsung `active` bila scope terbukti;
-  bila tidak, pembuatan ditolak dengan syarat yang kurang ([ADR-032](adr/ADR-032-AUTO-READINESS-BASELINE-AND-QA-TEST-CASE-LIFECYCLE.md)).
+- Setiap Test Case baru berstatus draf, dari form, impor, API, maupun MCP
+  ([ADR-058](adr/ADR-058-QA-ONLY-TEST-CASE-IMPORT.md)). Bila dibuat dari QA Subtask yang scope-nya tidak
+  terbukti, pembuatan ditolak dengan syarat yang kurang.
 - Pembuat QA atau PO/Admin/Owner dapat menghapus Test Case yang belum pernah memiliki Test Run;
   penghapusan dicatat di activity Feature. Test Case yang pernah dijalankan hanya dapat diarsipkan.
 - QA assignee dapat mengedit Test Case `active` dalam scope QA Subtask-nya. Versi yang belum pernah
@@ -458,6 +459,10 @@ stateDiagram-v2
   menyelesaikan subtask QA; QA Sign-off mengikuti §7.
 
 ### C. Alur Wizard Impor Spreadsheet (CSV / XLSX)
+
+Hanya QA yang mengimpor ([ADR-058](adr/ADR-058-QA-ONLY-TEST-CASE-IMPORT.md)). Baris baru masuk sebagai draf.
+Mode perbarui memakai aturan halaman ubah: Test Case yang sudah dijalankan mendapat revisi baru dan perlu
+diuji ulang, sel kosong tidak mengubah isi, dan baris yang isinya sama dilewati.
 
 ```mermaid
 graph TD

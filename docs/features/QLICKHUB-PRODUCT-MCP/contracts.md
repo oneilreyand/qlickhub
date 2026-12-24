@@ -73,7 +73,7 @@ endpoint relatif terhadap `/v1/workspaces/:workspaceId` kecuali diawali `/v1`. B
 | list_test_cases, get_test_case, list_test_runs    | Read  | v2    | `GET /test-cases`, `/test-cases/:id`, `/test-cases/:id/runs`                                   |
 | get_task_test_executions, list_test_case_versions | Read  | P8b   | `GET /tasks/:taskId/test-executions`, `GET /test-cases/:id/versions` (`testCaseVersionId`)     |
 | create_qa_test_cycle                              | Write | v3    | `POST /qa-test-cycles` (membuat cycle aktif QA + `ensureAutoBaseline` bila perlu)              |
-| create_test_case                                  | Write | v3    | `POST /test-cases` (`draft`, atau `active` langsung dengan `qaSubtaskId`)                      |
+| create_test_case                                  | Write | v3    | `POST /test-cases` (selalu `draft`, ADR-058)                      |
 | start_test_run, record_test_result                | Write | v3    | `POST /test-cases/:id/runs`, `/runs/:runId/results` (menyegel Evidence Manifest + auto retest) |
 | add_test_evidence_link                            | Write | v3    | `POST /test-cases/:id/runs/:runId/evidence-links` (suplemen manifest append-only + `reason`)   |
 | update_subtask_status                             | Write | v3    | `PATCH /tasks/:taskId/status` (aturan QA executor/reviewer)                                    |

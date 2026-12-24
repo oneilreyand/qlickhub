@@ -5,6 +5,7 @@ import {
   assertCanCreateTestCase,
   assertCanExecuteTestRun,
   assertCanImportTestCases,
+  assertCanReadTestCaseImports,
   assertCanManageTestCaseDefinition,
   assertCanReadTestManagement,
   assertCanUpdateTestCase,
@@ -76,12 +77,16 @@ describe('Test Management Policy Unit Tests', () => {
     );
   });
 
-  test('allows QA create-only imports but keeps update import planner-only', () => {
-    assert.doesNotThrow(() => assertCanImportTestCases('po'));
-    assert.doesNotThrow(() => assertCanImportTestCases('admin'));
-    assert.doesNotThrow(() => assertCanImportTestCases('owner'));
+  test('lets only QA import Test Cases, while planners keep reading the import history', () => {
     assert.doesNotThrow(() => assertCanImportTestCases('qa'));
-    assert.throws(() => assertCanImportTestCases('qa', 'update'), /update import is planner-only/);
-    assert.throws(() => assertCanImportTestCases('dev'), /update import is planner-only/);
+    for (const role of ['owner', 'admin', 'po', 'dev', 'support'] as const) {
+      assert.throws(() => assertCanImportTestCases(role), /FORBIDDEN: Hanya QA/);
+    }
+    for (const role of ['owner', 'admin', 'po', 'qa'] as const) {
+      assert.doesNotThrow(() => assertCanReadTestCaseImports(role));
+    }
+    for (const role of ['dev', 'support'] as const) {
+      assert.throws(() => assertCanReadTestCaseImports(role), /FORBIDDEN/);
+    }
   });
 });

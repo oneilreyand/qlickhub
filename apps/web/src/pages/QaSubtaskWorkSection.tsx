@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type {
-  WorkspaceRole,
   ParentTaskDeliveryTrace,
   QaTestCycle,
   QaWorkflowSummary,
@@ -541,7 +540,6 @@ export const QaSubtaskWorkSection: React.FC<QaSubtaskWorkSectionProps> = ({
           isOpen={isImportOpen}
           onClose={() => setIsImportOpen(false)}
           workspaceId={activeWorkspaceId}
-          userRole={userRole as WorkspaceRole}
           qaSubtaskId={subtask.id}
           onImportComplete={() => {
             dispatch(enqueueSnackbar('Impor spreadsheet selesai', 'success'));

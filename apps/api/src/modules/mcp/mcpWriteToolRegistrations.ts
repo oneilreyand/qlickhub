@@ -511,7 +511,7 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
     name: 'create_test_case',
     title: 'Create Test Case',
     description:
-      'Create a QA Test Case linked to one or more Requirements; pass qaSubtaskId to auto-activate within your assigned QA Subtask scope, or omit for draft. Require explicit user confirmation before calling.',
+      'Create a draft QA Test Case linked to one or more Requirements. To run it, map its Acceptance Criteria with update_test_case_version_ac, then set status active with update_test_case. Require explicit user confirmation before calling.',
     annotations: WRITE_NON_IDEMPOTENT,
     schema: {
       type: 'object',
@@ -525,7 +525,7 @@ const MCP_WRITE_TOOL_SPECS: readonly WriteToolSpec[] = [
           maxItems: 100,
           description: 'Linked Requirement ids',
         },
-        qaSubtaskId: UUID_PROP('Optional assigned QA Subtask id to auto-activate directly'),
+        qaSubtaskId: UUID_PROP('Optional assigned QA Subtask id; Requirements must be in its scope'),
         externalReference: NULLABLE_STRING_PROP(100, 'Optional external Test Case key'),
         description: NULLABLE_STRING_PROP(10000, 'Optional Test Case description'),
         testType: {

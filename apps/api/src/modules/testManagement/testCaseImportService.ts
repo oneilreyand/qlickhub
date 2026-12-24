@@ -9,6 +9,7 @@ import type {
   TestCaseImportRowError,
   UpdateImportRowRequirementInput,
   UpdateImportRowRequirementResponse,
+  UpdateTestCaseInput,
 } from '@qlick/contracts';
 
 import { MAX_IMPORT_ROWS } from '@qlick/contracts';
@@ -26,7 +27,11 @@ import {
   TestCaseVersionModel,
   UserModel,
 } from '../../db/models/index.js';
-import { assertCanImportTestCases } from '../../policies/testManagementPolicy.js';
+import {
+  assertCanImportTestCases,
+  assertCanReadTestCaseImports,
+} from '../../policies/testManagementPolicy.js';
+import { applyTestCaseUpdate } from './internal/testCaseService.js';
 import { snapshotTestCase } from './testManagementService.js';
 import {
   computeContentHash,
@@ -59,6 +64,15 @@ function normalizePriorityAlias(value: string): string {
 }
 
 const SESSION_TTL_MS = 3600 * 1000; // 1 hour
+
+type DefaultedField = 'priority' | 'scenarioKind' | 'testType';
+
+/** Staged row; `defaultedFields` were blank in the sheet, so an update must not overwrite them. */
+type StagedImportRow = TestCaseImportDryRunRow & { defaultedFields?: DefaultedField[] };
+
+type RowUpdateOutcome = { kind: 'updated' } | { kind: 'skipped' | 'failed'; reason: string };
+
+const REFUSED_ROW_ERROR = /^(?:FORBIDDEN|BAD_REQUEST|CONFLICT|UNPROCESSABLE_ENTITY): /;
 
 class TestCaseImportService {
   getTemplateCsv(): string {
@@ -127,7 +141,7 @@ class TestCaseImportService {
     actorId: string,
     qaSubtaskId: string,
     transaction?: Transaction,
-  ): Promise<{ featureId: string; requirementIds: Set<string> }> {
+  ): Promise<{ requirementIds: Set<string> }> {
     const qaSubtask = await TaskModel.findOne({
       where: { workspaceId, id: qaSubtaskId },
       transaction,
@@ -154,7 +168,79 @@ class TestCaseImportService {
       attributes: ['requirementId'],
       transaction,
     });
-    return { featureId, requirementIds: new Set(taskLinks.map((link) => link.requirementId)) };
+    return { requirementIds: new Set(taskLinks.map((link) => link.requirementId)) };
+  }
+
+  /** Only filled cells change the Test Case; a row without a real change is skipped. */
+  private async updateFromRow(params: {
+    actorId: string;
+    existingCase: TestCaseModel;
+    payload: StagedImportRow;
+    resolvedReqId: string;
+    importId: string;
+    qaSubtaskId?: string;
+    transaction: Transaction;
+  }): Promise<RowUpdateOutcome> {
+    const { actorId, existingCase, payload, resolvedReqId, transaction } = params;
+    const { workspaceId } = existingCase;
+    const isFilled = (field: DefaultedField) => !payload.defaultedFields?.includes(field);
+
+    const changes: Partial<UpdateTestCaseInput> = {};
+    if (payload.title !== existingCase.title) changes.title = payload.title;
+    if (isFilled('testType') && payload.testType !== existingCase.testType) {
+      changes.testType = payload.testType;
+    }
+    if (isFilled('priority') && payload.priority !== existingCase.priority) {
+      changes.priority = payload.priority;
+    }
+    if (isFilled('scenarioKind') && payload.scenarioKind !== existingCase.scenarioKind) {
+      changes.scenarioKind = payload.scenarioKind;
+    }
+    for (const field of ['preconditions', 'expectedResult', 'testData'] as const) {
+      const value = payload[field];
+      if (value && value !== existingCase[field]) changes[field] = value;
+    }
+    if (
+      payload.steps.length > 0 &&
+      JSON.stringify(payload.steps) !== JSON.stringify(existingCase.steps)
+    ) {
+      changes.steps = payload.steps;
+    }
+
+    const links = await TestCaseRequirementModel.findAll({
+      where: { workspaceId, testCaseId: existingCase.id },
+      attributes: ['requirementId'],
+      transaction,
+    });
+    const requirementIds = links.map((link) => link.requirementId);
+    if (!requirementIds.includes(resolvedReqId)) {
+      changes.requirementIds = [...requirementIds, resolvedReqId];
+    }
+
+    if (Object.keys(changes).length === 0) {
+      return { kind: 'skipped', reason: 'Dilewati: isinya sama dengan Test Case yang ada.' };
+    }
+
+    try {
+      await sequelize.transaction({ transaction }, (savepoint) =>
+        applyTestCaseUpdate(
+          actorId,
+          {
+            workspaceId,
+            testCaseId: existingCase.id,
+            qaSubtaskId: params.qaSubtaskId,
+            ...changes,
+          },
+          savepoint,
+          { auditMetadata: { importId: params.importId, source: 'spreadsheet_import' } },
+        ),
+      );
+      return { kind: 'updated' };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (!REFUSED_ROW_ERROR.test(message)) throw error;
+      return { kind: 'failed', reason: message.replace(REFUSED_ROW_ERROR, '') };
+    }
   }
 
   async previewImport(
@@ -225,6 +311,7 @@ class TestCaseImportService {
 
     const seenExtRefsInFile = new Set<string>();
     const dryRunRows: TestCaseImportDryRunRow[] = [];
+    const defaultedFieldsByRow = new Map<number, DefaultedField[]>();
     let validCount = 0;
     let invalidCount = 0;
     let duplicateCount = 0;
@@ -348,6 +435,12 @@ class TestCaseImportService {
       if (isValid) validCount++;
       else invalidCount++;
 
+      const defaultedFields: DefaultedField[] = [];
+      if (!rawPriority) defaultedFields.push('priority');
+      if (!rawScenario) defaultedFields.push('scenarioKind');
+      if (!rawType) defaultedFields.push('testType');
+      defaultedFieldsByRow.set(row.rowNumber, defaultedFields);
+
       dryRunRows.push({
         sourceRowNumber: row.rowNumber,
         externalReference: extRef,
@@ -402,6 +495,7 @@ class TestCaseImportService {
             parsedPayload: {
               ...row,
               sheetName: selectedSheet,
+              defaultedFields: defaultedFieldsByRow.get(row.sourceRowNumber) ?? [],
             },
             outcome: row.isValid ? (row.isDuplicate ? 'skipped' : 'created') : 'failed',
             validationErrors: row.validationErrors.length > 0 ? row.validationErrors : null,
@@ -545,7 +639,7 @@ class TestCaseImportService {
     const result = await sequelize.transaction(
       async (transaction): Promise<TestCaseImportResult | 'expired'> => {
         const membership = await requireActiveMember(workspaceId, actorId, transaction);
-        assertCanImportTestCases(membership.role, mode);
+        assertCanImportTestCases(membership.role);
 
         // Verify server-side staged session with row lock
 
@@ -626,7 +720,7 @@ class TestCaseImportService {
           }),
           TestCaseModel.findAll({
             where: { workspaceId },
-            attributes: ['id', 'externalReference', 'status'],
+            ...(mode === 'update' ? {} : { attributes: ['id', 'externalReference', 'status'] }),
             transaction,
           }),
         ]);
@@ -647,7 +741,6 @@ class TestCaseImportService {
           ? await this.loadQaScope(workspaceId, actorId, input.qaSubtaskId, transaction)
           : null;
         const scopedReqIds = qaScope ? qaScope.requirementIds : null;
-        const qaTargetFeatureId = qaScope ? qaScope.featureId : null;
 
         const stagedRows = await TestCaseImportRowModel.findAll({
           where: { importId: importSessionId },
@@ -662,7 +755,7 @@ class TestCaseImportService {
         const errors: TestCaseImportRowError[] = [];
 
         for (const stagedRow of stagedRows) {
-          const payload = (stagedRow.parsedPayload || {}) as TestCaseImportDryRunRow;
+          const payload = (stagedRow.parsedPayload || {}) as StagedImportRow;
           const extRef = (payload.externalReference || '').trim() || null;
           const title = (payload.title || '').trim();
           const reqCode = (payload.requirementCode || '').trim();
@@ -782,115 +875,40 @@ class TestCaseImportService {
                 { transaction },
               );
             } else {
-              // mode === 'update'
-              await existingCase.update(
-                {
-                  title,
-                  testType,
-                  priority,
-                  scenarioKind,
-                  preconditions: payload.preconditions || null,
-                  steps: payload.steps || [],
-                  expectedResult: payload.expectedResult || null,
-                  testData: payload.testData || null,
-                },
-                { transaction },
-              );
-
-              // Ensure requirement link exists
-              const existingReqLink = await TestCaseRequirementModel.findOne({
-                where: {
-                  workspaceId,
-                  testCaseId: existingCase.id,
-                  requirementId: resolvedReqId,
-                },
+              // Reuse the edit rules: an executed active Test Case gets a new revision that needs a
+              // retest. A savepoint keeps one refused row from undoing the others.
+              const outcome = await this.updateFromRow({
+                actorId,
+                existingCase,
+                payload,
+                resolvedReqId,
+                importId: stagedImport.id,
+                qaSubtaskId: input.qaSubtaskId,
                 transaction,
               });
-              if (!existingReqLink) {
-                await TestCaseRequirementModel.create(
-                  {
-                    workspaceId,
-                    testCaseId: existingCase.id,
-                    requirementId: resolvedReqId,
-                    linkedBy: actorId,
-                  },
-                  { transaction },
-                );
-              }
-
-              const latestVersion = await TestCaseVersionModel.findOne({
-                where: { workspaceId, testCaseId: existingCase.id },
-                order: [['revision', 'DESC']],
-                transaction,
-                lock: transaction.LOCK.UPDATE,
-              });
-
-              const allLinks = await TestCaseRequirementModel.findAll({
-                where: { workspaceId, testCaseId: existingCase.id },
-                attributes: ['requirementId'],
-                transaction,
-              });
-              const allReqIds = [
-                ...new Set([...allLinks.map((l) => l.requirementId), resolvedReqId]),
-              ];
-
-              let versionId: string;
-              if (!latestVersion) {
-                const backfilled = await TestCaseVersionModel.create(
-                  {
-                    workspaceId,
-                    testCaseId: existingCase.id,
-                    revision: 1,
-                    lifecycleStatus: existingCase.status,
-                    definitionSnapshot: snapshotTestCase(existingCase, allReqIds),
-                    authoredBy: actorId,
-                    origin: 'legacy_backfill',
-                  },
-                  { transaction },
-                );
-                versionId = backfilled.id;
+              if (outcome.kind === 'failed') {
+                failedRows++;
+                errors.push({
+                  rowNumber: stagedRow.sourceRowNumber,
+                  externalReference: extRef,
+                  error: outcome.reason,
+                });
+              } else if (outcome.kind === 'skipped') {
+                skippedRows++;
               } else {
-                const revision = await TestCaseVersionModel.create(
-                  {
-                    workspaceId,
-                    testCaseId: existingCase.id,
-                    revision: latestVersion.revision + 1,
-                    lifecycleStatus: 'draft',
-                    definitionSnapshot: snapshotTestCase(existingCase, allReqIds),
-                    authoredBy: actorId,
-                    supersedesVersionId: latestVersion.id,
-                    origin: 'native_revision',
-                  },
-                  { transaction },
-                );
-                versionId = revision.id;
+                updatedRows++;
               }
-
-              updatedRows++;
               await stagedRow.update(
                 {
-                  outcome: 'updated',
-                  validationErrors: null,
+                  outcome: outcome.kind,
+                  validationErrors: outcome.kind === 'updated' ? null : [outcome.reason],
                   testCaseId: existingCase.id,
-                },
-                { transaction },
-              );
-
-              await TestCaseActivityModel.create(
-                {
-                  workspaceId,
-                  testCaseId: existingCase.id,
-                  testCaseVersionId: versionId,
-                  actorId,
-                  action: 'test_case_updated',
-                  metadata: { importId: stagedImport.id, source: 'spreadsheet_import' },
                 },
                 { transaction },
               );
             }
           } else {
-            // Create new Test Case (active canonical state within QA scope, or draft otherwise)
-            const effectiveStatus = qaTargetFeatureId ? 'active' : 'draft';
+            // ADR-058: imported rows carry no Acceptance Criterion, so they start as drafts.
             const createdCase = await TestCaseModel.create(
               {
                 workspaceId,
@@ -899,7 +917,7 @@ class TestCaseImportService {
                 description: null,
                 testType,
                 priority,
-                status: effectiveStatus,
+                status: 'draft',
                 preconditions: payload.preconditions || null,
                 steps: payload.steps || [],
                 expectedResult: payload.expectedResult || null,
@@ -930,11 +948,9 @@ class TestCaseImportService {
                 workspaceId,
                 testCaseId: createdCase.id,
                 revision: 1,
-                lifecycleStatus: effectiveStatus,
+                lifecycleStatus: 'draft',
                 definitionSnapshot: snapshotTestCase(createdCase, [resolvedReqId]),
                 authoredBy: actorId,
-                publishedBy: effectiveStatus === 'active' ? actorId : null,
-                publishedAt: effectiveStatus === 'active' ? new Date() : null,
                 origin: 'native_revision',
               },
               { transaction },
@@ -1015,7 +1031,7 @@ class TestCaseImportService {
 
   async listImportAudits(workspaceId: string, actorId: string): Promise<TestCaseImportAudit[]> {
     const membership = await requireActiveMember(workspaceId, actorId);
-    assertCanImportTestCases(membership.role);
+    assertCanReadTestCaseImports(membership.role);
 
     const imports = await TestCaseImportModel.findAll({
       where: { workspaceId },
@@ -1053,7 +1069,7 @@ class TestCaseImportService {
     actorId: string,
   ): Promise<string> {
     const membership = await requireActiveMember(workspaceId, actorId);
-    assertCanImportTestCases(membership.role);
+    assertCanReadTestCaseImports(membership.role);
 
     const importRecord = await TestCaseImportModel.findOne({
       where: { id: importId, workspaceId },
