@@ -535,9 +535,17 @@ Hasil retest kontekstual dan Retest Attempt-nya (Bug `verified` atau `reopened`)
 transaksi (ADR-041), sehingga retest tidak dapat tertinggal setengah jadi. Hanya QA yang ditugaskan
 pada subtask QA asal Bug yang dapat memulai retest.
 
+**Bug tanpa Test Run asal ([ADR-059](adr/ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md), berlaku sejak
+BUG-VERIFY-WITH-EVIDENCE P1 rilis).** Temuan Developer, bug production, bug dari tiket, dan bug yang dicatat
+tanpa Test Run diverifikasi QA lewat Bug Verification: hasil, environment, dan minimal satu gambar atau video
+yang tersegel. Yang berhak adalah QA yang ditugaskan di Feature itu; bila Feature tidak punya QA Subtask yang
+ditugaskan, QA mana pun di Workspace. Jalur ini tidak membuat atau mengganti siklus uji, dan tindak lanjut bug
+production (`QA-012`) tetap wajib lengkap sebelum `verified`.
+
 Setiap Bug menampilkan timeline tanpa menyalin ulang blob evidence: Result asal → evidence triage →
 Resolution Event Developer → Retest Attempt 1..n. Retest Attempt wajib menunjuk Result baru dalam
-scope/kandidat yang sama atau cycle pengganti yang sah, beserta Evidence Manifest. Result `passed`
+scope/kandidat yang sama atau cycle pengganti yang sah, beserta Evidence Manifest; untuk Bug tanpa Test Run
+asal, Retest Attempt menunjuk Bug Verification. Result `passed`
 membuat outcome `verified`; `failed` atau `blocked` membuat `reopened`; `skipped` tidak dapat
 menutup Bug. Pembuatan attempt dan perubahan status terjadi dalam satu transaksi sehingga Developer
 tidak pernah dapat menutup Bug sendiri atau QA tidak dapat memverifikasi tanpa bukti retest.

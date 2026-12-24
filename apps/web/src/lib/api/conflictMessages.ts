@@ -83,7 +83,7 @@ const CONFLICT_MESSAGES: ReadonlyArray<readonly [fragment: string, message: stri
   ],
   [
     'contextual retest requires the originating test case and revision to remain active',
-    'Test Case asal Bug ini sudah tidak aktif, jadi retest otomatis tidak bisa dibuat. Aktifkan kembali Test Case itu atau catat retest manual.',
+    'Test Case asal Bug ini sudah tidak aktif, jadi retest belum bisa dimulai. Aktifkan kembali Test Case itu dulu.',
   ],
   [
     'the originating test case revision is outside the matching test cycle baseline',
@@ -107,7 +107,7 @@ const CONFLICT_MESSAGES: ReadonlyArray<readonly [fragment: string, message: stri
   ],
   [
     'legacy bug evidence has no deterministic scoped run for contextual retest',
-    'Bug lama ini tidak punya run uji asal, jadi retest otomatis tidak bisa dibuat. Catat retest secara manual.',
+    'Bug ini tidak berasal dari hasil uji, jadi belum bisa di-retest. Statusnya tetap Menunggu retest.',
   ],
   [
     'originating run does not belong to this bug feature',

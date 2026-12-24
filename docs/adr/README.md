@@ -67,3 +67,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-056](ADR-056-ROLE-WORKLOAD.md)                                           | Role workload: work still left ÷ capacity still left (Accepted)        |
 | [ADR-057](ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md)                         | A Test Case needs a mapped AC before it is active (Accepted)           |
 | [ADR-058](ADR-058-QA-ONLY-TEST-CASE-IMPORT.md)                                | Only QA imports Test Cases; new Test Cases start as drafts (Accepted)  |
+| [ADR-059](ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md)                    | Bugs without a Test Result are verified with evidence (Accepted)       |
