@@ -36,7 +36,7 @@ When documents conflict, use this priority: explicit user instruction → securi
 - Treat PostgreSQL through Sequelize as the default. Use parameterized raw SQL only for `pgvector`, indexes, analytics, or PostgreSQL-specific needs.
 - Enforce authorization in backend policy/services. UI visibility is not authorization.
 - Never expose `DATABASE_URL`, JWT secrets, Google Drive service-account credentials, or AI keys to the browser.
-- Keep the Stitch design contract intact: Inter, primary brand lime `#B1E743` (with `#141413` charcoal text, a WCAG AAA-verified pair), emerald `#10B981`, amber `#F59E0B`, neutral `#64748B`, sidebar navy `#0B1C30`, 16px cards, accessible dark mode, and the WCAG 2.2 AA baseline defined in the UI SSoT.
+- Keep the Stitch design contract intact: Inter, primary calm blue `#8DB4DA` (with `#141413` charcoal text, a WCAG AAA-verified pair; components still name it `#B1E743`, see [ADR-060](docs/adr/ADR-060-CALM-BLUE-ACCENT.md)), emerald `#10B981`, amber `#F59E0B`, neutral `#64748B`, sidebar navy `#0B1C30`, 16px cards, accessible dark mode, and the WCAG 2.2 AA baseline defined in the UI SSoT.
 
 ## Documentation compliance
 
