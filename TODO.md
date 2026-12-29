@@ -43,6 +43,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINING_WORK_PHASES_PLAN.md) (2026-12-23).
 
+- [ ] **Blocked** (Claude — 2026-12-30) — **CALM-BLUE-ACCENT: warna utama menjadi biru teduh dan teks sekunder lebih terbaca, menanggapi keluhan sakit mata.** Menunggu review dan label `owner-approved`. [Quick Card](docs/plans/quick/CALM-BLUE-ACCENT.md), [ADR-060](docs/adr/ADR-060-CALM-BLUE-ACCENT.md).
+      Layer: PRD=N/A, BE=N/A, FE=In progress.
+
 - [ ] **Blocked** (Claude — 2026-12-29) — **WORKSPACE-PERMANENT-DELETE: hapus permanen Workspace, Requirement, dan Test Case berhasil lengkap atau ditolak dengan alasan.** Quick Card disetujui Owner 2026-12-29; PR #294 menunggu CI, review, dan label `owner-approved`. [Quick Card](docs/plans/quick/WORKSPACE-PERMANENT-DELETE.md). Policies: `AUTH-007`, `DATA-003`, `DATA-004`, `TEST-001`, `SDLC-001`.
       Layer: PRD=N/A, BE=In progress, FE=In progress.
 

@@ -108,9 +108,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           theme: isDark ? 'dark' : 'neutral',
           themeVariables: {
             fontFamily: 'Inter, sans-serif',
-            primaryColor: '#B1E743',
+            primaryColor: '#8DB4DA',
             primaryTextColor: '#141413',
-            primaryBorderColor: '#3F6212',
+            primaryBorderColor: '#1F4E79',
             lineColor: isDark ? '#94A3B8' : '#475569',
           },
         });

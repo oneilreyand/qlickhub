@@ -1,5 +1,5 @@
 /*
- * TRIAL: replaces the brand lime with a calm blue in the generated CSS, in both themes.
+ * ADR-060: replaces the brand lime with a calm blue in the generated CSS, in both themes.
  * Class names in components stay the same (bg-[#B1E743] renders blue). Status colors are untouched.
  * To undo it: delete this file and its entry in postcss.config.js.
  */
