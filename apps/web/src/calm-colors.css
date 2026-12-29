@@ -84,3 +84,8 @@ html.dark {
 .text-\[10px\] {
   font-size: 11px;
 }
+
+/* Chart lines set lime as an SVG attribute; postcss.calm-blue.js turns --color-brand blue. */
+[stroke='#B1E743'] {
+  stroke: var(--color-brand);
+}
