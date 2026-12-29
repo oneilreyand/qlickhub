@@ -87,7 +87,7 @@ function getPriorityBadge(priority: Task['priority']) {
       );
     case 'medium':
       return (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300">
           Medium
         </span>
       );
@@ -111,13 +111,13 @@ function getDeliveryAreaBadge(area?: DeliveryArea | null) {
       );
     case 'backend':
       return (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
           <Layers className="h-2.5 w-2.5" /> BE
         </span>
       );
     case 'qa':
       return (
-        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border border-[#B1E743]/50 shrink-0">
+        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
           <Bug className="h-2.5 w-2.5" /> QA
         </span>
       );
@@ -525,11 +525,11 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   const getTaskBarStyle = (task: Task) => {
     switch (task.status) {
       case 'done':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs';
-      case 'in_review':
-        return 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs ring-1 ring-amber-600/40';
-      case 'in_progress':
         return 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs';
+      case 'in_review':
+        return 'bg-amber-400 hover:bg-amber-500 text-[#141413] shadow-xs ring-1 ring-amber-600/40';
+      case 'in_progress':
+        return 'bg-blue-300 hover:bg-blue-400 text-[#141413] shadow-xs';
       case 'canceled':
         return 'bg-stone-400 hover:bg-stone-500 text-stone-900 line-through opacity-70';
       case 'todo':
@@ -542,23 +542,14 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   const getSubtaskBarStyle = (st: Task) => {
     const health = calculateSubtaskScheduleHealth(st, today);
     if (health.status === 'completed') {
-      return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs';
+      return 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs';
     }
     if (health.status === 'at_risk') {
-      return 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs ring-1 ring-amber-600/40';
+      return 'bg-amber-400 hover:bg-amber-500 text-[#141413] shadow-xs ring-1 ring-amber-600/40';
     }
-    switch (st.deliveryArea) {
-      case 'frontend':
-      case 'mobile':
-      case 'fullstack':
-        return 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs';
-      case 'backend':
-        return 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs';
-      case 'qa':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs';
-      default:
-        return 'bg-stone-500 hover:bg-stone-600 text-white shadow-xs';
-    }
+    return st.status === 'in_progress'
+      ? 'bg-blue-300 hover:bg-blue-400 text-[#141413] shadow-xs'
+      : 'bg-stone-500 hover:bg-stone-600 text-white shadow-xs dark:bg-stone-600 dark:hover:bg-stone-500';
   };
 
   if (isLoading) {
@@ -749,7 +740,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                     className="w-full h-10 px-3 flex items-center justify-between bg-stone-50/50 dark:bg-stone-900/40 hover:bg-stone-100 dark:hover:bg-stone-800/60 text-left transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <Folder className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                      <Folder className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400 shrink-0" />
                       <span
                         className="text-xs font-bold text-stone-800 dark:text-stone-200 truncate"
                         title={group.name}
@@ -1004,7 +995,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                                   {task.status === 'done' ? (
                                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                                   ) : isOverdue ? (
-                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-200" />
+                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                                   ) : (
                                     <Clock className="h-3.5 w-3.5 shrink-0 opacity-80" />
                                   )}
@@ -1101,7 +1092,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
                                           >
                                             <div className="flex items-center gap-1 min-w-0 pr-0.5 overflow-hidden">
                                               {isSubOverdue ? (
-                                                <AlertTriangle className="h-2.5 w-2.5 shrink-0 text-amber-200" />
+                                                <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
                                               ) : health.status === 'completed' ? (
                                                 <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
                                               ) : (

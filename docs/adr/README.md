@@ -69,3 +69,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-058](ADR-058-QA-ONLY-TEST-CASE-IMPORT.md)                                | Only QA imports Test Cases; new Test Cases start as drafts (Accepted)  |
 | [ADR-059](ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md)                    | Bugs without a Test Result are verified with evidence (Accepted)       |
 | [ADR-060](ADR-060-CALM-BLUE-ACCENT.md)                                        | Calm blue replaces lime as the accent color (Accepted)                 |
+| [ADR-061](ADR-061-THREE-STATUS-COLORS.md)                                     | Three colors: blue, amber, rose; areas are neutral (Accepted)          |

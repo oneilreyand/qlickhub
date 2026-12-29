@@ -68,7 +68,7 @@ export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
         );
       case 'backend':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
             <Layers className="h-3.5 w-3.5" /> BE
           </span>
         );
@@ -86,7 +86,7 @@ export const SubtaskSummaryRow: React.FC<SubtaskSummaryRowProps> = ({
         );
       case 'qa':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border border-[#B1E743]/50 shrink-0">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
             <Bug className="h-3.5 w-3.5" /> QA
           </span>
         );

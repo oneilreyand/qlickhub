@@ -1,3 +1,21 @@
+import colors from 'tailwindcss/colors';
+
+// ADR-061: blue is the only accent. Amber means "needs attention", rose means "problem", stone is
+// neutral. The other Tailwind families point at one of those four, so no class can add a new hue.
+const calmBlue = {
+  50: '#F3F8FD',
+  100: '#E8F1FA',
+  200: '#C9DFF2',
+  300: '#A9C8E6',
+  400: '#8DB4DA',
+  500: '#5B8FC4',
+  600: '#3B6EA5',
+  700: '#2B5A8A',
+  800: '#1F4E79',
+  900: '#193E61',
+  950: '#17293B',
+};
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -24,7 +42,7 @@ export default {
           900: '#3F6212',
           950: '#1A2E05',
         },
-        success: '#10B981',
+        success: calmBlue[600],
         warning: '#F59E0B',
         neutral: '#64748B',
         sidebar: '#0B1C30',
@@ -44,28 +62,26 @@ export default {
           700: '#222938',
           600: '#323B4E',
         },
-        violet: {
-          500: '#8B5CF6',
-          600: '#7C3AED',
-        },
-        indigo: {
-          500: '#6366F1',
-          600: '#4F46E5',
-        },
-        emerald: {
-          500: '#10B981',
-          600: '#059669',
-        },
+        blue: calmBlue,
+        emerald: calmBlue,
+        green: calmBlue,
+        lime: calmBlue,
+        sky: calmBlue,
+        indigo: calmBlue,
+        cyan: colors.stone,
+        teal: colors.stone,
+        purple: colors.stone,
+        violet: colors.stone,
+        orange: colors.amber,
+        yellow: colors.amber,
+        red: colors.rose,
         amber: {
           500: '#F59E0B',
         },
         rose: {
           500: '#F43F5E',
         },
-        slate: {
-          850: '#1E293B',
-          900: '#0F172A',
-        },
+        slate: { ...colors.stone, 850: colors.stone[800] },
       },
       borderRadius: {
         '2xl': '16px',

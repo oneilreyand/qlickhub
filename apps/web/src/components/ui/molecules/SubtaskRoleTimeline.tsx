@@ -207,7 +207,7 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
         );
       case 'backend':
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold uppercase bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
             <Layers className="h-3.5 w-3.5" /> BE
           </span>
         );
@@ -225,7 +225,7 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
         );
       case 'qa':
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold uppercase bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] border border-[#B1E743]/50 shrink-0">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-bold uppercase bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">
             <Bug className="h-3.5 w-3.5" /> QA
           </span>
         );
@@ -238,28 +238,19 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
     }
   };
 
-  const getRoleBarStyle = (area?: DeliveryArea | null, healthStatus?: string) => {
+  const getBarStyle = (status: Task['status'], healthStatus?: string) => {
     if (healthStatus === 'delayed') {
       return 'bg-rose-500 hover:bg-rose-600 text-white shadow-xs ring-1 ring-rose-600/50';
     }
     if (healthStatus === 'completed') {
-      return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs';
+      return 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs';
     }
     if (healthStatus === 'at_risk') {
-      return 'bg-amber-500 hover:bg-amber-600 text-white shadow-xs ring-1 ring-amber-600/50';
+      return 'bg-amber-400 hover:bg-amber-500 text-[#141413] shadow-xs ring-1 ring-amber-600/50';
     }
-    switch (area) {
-      case 'frontend':
-      case 'mobile':
-      case 'fullstack':
-        return 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs';
-      case 'backend':
-        return 'bg-amber-600 hover:bg-amber-700 text-white shadow-xs';
-      case 'qa':
-        return 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs';
-      default:
-        return 'bg-stone-600 hover:bg-stone-700 text-white shadow-xs';
-    }
+    return status === 'in_progress'
+      ? 'bg-blue-300 hover:bg-blue-400 text-[#141413] shadow-xs'
+      : 'bg-stone-500 hover:bg-stone-600 text-white shadow-xs dark:bg-stone-600 dark:hover:bg-stone-500';
   };
 
   const filteredSubtasks = useMemo(() => {
@@ -460,16 +451,16 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
                   <div className="flex items-start justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       {stage.role === 'po' && (
-                        <FileCode2 className="h-4 w-4 text-stone-700 dark:text-[#B1E743] shrink-0" />
+                        <FileCode2 className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                       )}
                       {stage.role === 'backend' && (
-                        <Layers className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                        <Layers className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                       )}
                       {stage.role === 'frontend' && (
-                        <Code2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                        <Code2 className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                       )}
                       {stage.role === 'qa' && (
-                        <Bug className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <Bug className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                       )}
                       <span className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">
                         {stage.shortLabel}
@@ -552,13 +543,7 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
                   onClick={() =>
                     setActiveRoleFilter(
                       tab.id as
-                        | 'all'
-                        | 'po'
-                        | 'backend'
-                        | 'frontend'
-                        | 'mobile'
-                        | 'fullstack'
-                        | 'qa',
+                        'all' | 'po' | 'backend' | 'frontend' | 'mobile' | 'fullstack' | 'qa',
                     )
                   }
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex items-center gap-1 ${
@@ -575,19 +560,16 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
 
             <div className="flex items-center gap-3 text-xs font-medium text-stone-500 dark:text-stone-400 flex-wrap">
               <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> BE
+                <span className="h-2.5 w-2.5 rounded-full bg-stone-500 dark:bg-stone-600" /> Belum
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-sky-500" /> FE
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-300" /> Dikerjakan
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-purple-500" /> MOB
+                <span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Selesai
               </span>
               <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-cyan-500" /> FS
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> QA
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> Berisiko
               </span>
               <span className="flex items-center gap-1">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500" /> Terlambat
@@ -727,17 +709,17 @@ export const SubtaskRoleTimeline: React.FC<SubtaskRoleTimelineProps> = ({
                             style={pos}
                             role="img"
                             aria-label={`${st.title}. ${st.deliveryArea?.toUpperCase() || 'SUBTASK'}. ${formatShortDate(st.startDate)} sampai ${formatShortDate(st.dueDate)}. ${health.label}.`}
-                            className={`absolute h-7 rounded-lg px-2 flex items-center text-xs font-semibold transition-all duration-150 z-10 hover:scale-[1.01] hover:z-30 ${getRoleBarStyle(
-                              st.deliveryArea,
+                            className={`absolute h-7 rounded-lg px-2 flex items-center text-xs font-semibold transition-all duration-150 z-10 hover:scale-[1.01] hover:z-30 ${getBarStyle(
+                              st.status,
                               health.status,
                             )}`}
                             title={`${st.title} (${st.deliveryArea?.toUpperCase() || 'SUBTASK'}) • ${st.startDate || '—'} → ${st.dueDate || '—'} [${health.label}]`}
                           >
                             <div className="flex items-center gap-1.5 min-w-0 truncate">
                               {isOverdue ? (
-                                <AlertCircle className="h-3 w-3 shrink-0 text-white animate-pulse" />
+                                <AlertCircle className="h-3 w-3 shrink-0 animate-pulse" />
                               ) : health.status === 'completed' ? (
-                                <CheckCircle2 className="h-3 w-3 shrink-0 text-white" />
+                                <CheckCircle2 className="h-3 w-3 shrink-0" />
                               ) : (
                                 <Clock className="h-3 w-3 shrink-0 opacity-80" />
                               )}

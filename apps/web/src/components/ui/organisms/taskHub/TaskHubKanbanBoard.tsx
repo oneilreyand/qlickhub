@@ -97,8 +97,8 @@ const STATUS_COLUMNS: KanbanColumnSpec[] = [
   {
     key: 'done',
     label: 'Selesai',
-    topAccent: 'border-t-emerald-500 dark:border-t-emerald-400',
-    dotColor: 'bg-emerald-500 dark:bg-emerald-400',
+    topAccent: 'border-t-blue-600 dark:border-t-blue-600',
+    dotColor: 'bg-blue-600 dark:bg-blue-600',
     statusFilter: 'done',
   },
   {
@@ -120,8 +120,8 @@ const FEATURE_STAGE_COLUMNS: KanbanColumnSpec[] = [
   {
     key: 'prd',
     label: 'PRD',
-    topAccent: 'border-t-amber-500 dark:border-t-amber-400',
-    dotColor: 'bg-amber-500 dark:bg-amber-400',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
+    dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
   {
     key: 'task',
@@ -147,20 +147,20 @@ const SUBTASK_AREA_COLUMNS: KanbanColumnSpec[] = [
   {
     key: 'backend',
     label: 'Backend (BE)',
-    topAccent: 'border-t-amber-500 dark:border-t-amber-400',
-    dotColor: 'bg-amber-500 dark:bg-amber-400',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
+    dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
   {
     key: 'frontend',
     label: 'Frontend (FE)',
-    topAccent: 'border-t-sky-500 dark:border-t-sky-400',
-    dotColor: 'bg-sky-500 dark:bg-sky-400',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
+    dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
   {
     key: 'qa',
     label: 'Quality Assurance (QA)',
-    topAccent: 'border-t-emerald-500 dark:border-t-emerald-400',
-    dotColor: 'bg-emerald-500 dark:bg-emerald-400',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
+    dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
   {
     key: 'mobile',
@@ -171,13 +171,13 @@ const SUBTASK_AREA_COLUMNS: KanbanColumnSpec[] = [
   {
     key: 'fullstack',
     label: 'Fullstack',
-    topAccent: 'border-t-[#B1E743] dark:border-t-[#B1E743]',
-    dotColor: 'bg-[#B1E743]',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
+    dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
   {
     key: 'other',
     label: 'Lainnya',
-    topAccent: 'border-t-stone-300 dark:border-t-stone-600',
+    topAccent: 'border-t-stone-400 dark:border-t-stone-500',
     dotColor: 'bg-stone-400 dark:bg-stone-500',
   },
 ];
@@ -515,7 +515,7 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
                         {folderName && (
                           <span className="inline-flex max-w-[110px] items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-600 dark:bg-stone-800 dark:text-stone-300">
                             <Folder
-                              className="h-2.5 w-2.5 shrink-0 text-amber-500"
+                              className="h-2.5 w-2.5 shrink-0 text-stone-500 dark:text-stone-400"
                               aria-hidden="true"
                             />
                             <span className="truncate">{folderName}</span>

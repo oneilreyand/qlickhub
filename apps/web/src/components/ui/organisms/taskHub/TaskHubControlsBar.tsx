@@ -122,7 +122,9 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
               aria-pressed={viewMode === 'timeline'}
               role="tab"
               aria-selected={viewMode === 'timeline'}
-              leftIcon={<CalendarRange className="h-3.5 w-3.5 text-amber-500" />}
+              leftIcon={
+                <CalendarRange className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
+              }
               className={`min-h-0 -mb-px rounded-none border-b-2 px-3 py-2 text-xs font-bold hover:bg-transparent dark:hover:bg-transparent ${
                 viewMode === 'timeline'
                   ? 'border-[#B1E743] text-stone-900 dark:text-white'
@@ -139,7 +141,10 @@ export const TaskHubControlsBar: React.FC<TaskHubControlsBarProps> = ({
           />
 
           <div className="mb-1 flex min-w-0 items-center gap-1.5 rounded-lg bg-stone-100/80 px-2 py-1 text-xs dark:bg-stone-800/70">
-            <Folder className="h-3.5 w-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+            <Folder
+              className="h-3.5 w-3.5 shrink-0 text-stone-500 dark:text-stone-400"
+              aria-hidden="true"
+            />
             <span className="sr-only">Cakupan Folder</span>
             <h2 className="max-w-[180px] truncate text-xs font-bold text-stone-800 dark:text-stone-100">
               {selectedFolderName}

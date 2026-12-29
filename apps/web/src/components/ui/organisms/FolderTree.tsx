@@ -205,7 +205,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
             }`}
           >
             <Folder
-              className={`h-4 w-4 shrink-0 ${isUnfiledSelected ? 'text-[#141413]' : 'text-amber-500'}`}
+              className={`h-4 w-4 shrink-0 ${isUnfiledSelected ? 'text-[#141413]' : 'text-stone-500 dark:text-stone-400'}`}
             />
             <span className="ml-2 truncate">Tanpa Folder</span>
           </button>
@@ -250,7 +250,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
                         }`}
                       >
                         <Folder
-                          className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[#141413] dark:text-[#141413]' : 'text-amber-500'}`}
+                          className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[#141413] dark:text-[#141413]' : 'text-stone-500 dark:text-stone-400'}`}
                         />
                         <span className="truncate block min-w-0 flex-1">{folder.name}</span>
                       </button>

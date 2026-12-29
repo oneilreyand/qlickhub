@@ -34,45 +34,45 @@ const AREA_META: Array<{
     key: 'backend',
     label: 'Backend',
     shortLabel: 'BE',
-    barClass: 'bg-amber-500 dark:bg-amber-400',
+    barClass: 'bg-blue-600 dark:bg-blue-400',
     badgeClass:
-      'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+      'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
     icon: <Layers className="h-3.5 w-3.5" aria-hidden="true" />,
   },
   {
     key: 'frontend',
     label: 'Frontend',
     shortLabel: 'FE',
-    barClass: 'bg-sky-500 dark:bg-sky-400',
+    barClass: 'bg-blue-600 dark:bg-blue-400',
     badgeClass:
-      'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
+      'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
     icon: <Code2 className="h-3.5 w-3.5" aria-hidden="true" />,
   },
   {
     key: 'mobile',
     label: 'Mobile',
     shortLabel: 'MOB',
-    barClass: 'bg-purple-500 dark:bg-purple-400',
+    barClass: 'bg-blue-600 dark:bg-blue-400',
     badgeClass:
-      'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800',
+      'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
     icon: <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />,
   },
   {
     key: 'fullstack',
     label: 'Fullstack',
     shortLabel: 'FS',
-    barClass: 'bg-[#7CB518] dark:bg-[#B1E743]',
+    barClass: 'bg-blue-600 dark:bg-blue-400',
     badgeClass:
-      'bg-[#F1F9DC] text-[#3F6212] border-[#B1E743]/50 dark:bg-[#253014] dark:text-[#B1E743] dark:border-[#B1E743]/40',
+      'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
     icon: <Cpu className="h-3.5 w-3.5" aria-hidden="true" />,
   },
   {
     key: 'qa',
     label: 'QA',
     shortLabel: 'QA',
-    barClass: 'bg-emerald-500 dark:bg-emerald-400',
+    barClass: 'bg-blue-600 dark:bg-blue-400',
     badgeClass:
-      'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+      'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
     icon: <Bug className="h-3.5 w-3.5" aria-hidden="true" />,
   },
 ];
@@ -104,15 +104,15 @@ export const SubtaskProgressCharts: React.FC<SubtaskProgressChartsProps> = ({
         id: 'done',
         label: 'Selesai',
         value: doneCount,
-        strokeClass: 'stroke-[#7CB518] dark:stroke-[#B1E743]',
-        dotClass: 'bg-[#7CB518] dark:bg-[#B1E743]',
+        strokeClass: 'stroke-blue-600 dark:stroke-blue-400',
+        dotClass: 'bg-blue-600 dark:bg-blue-400',
       },
       {
         id: 'in_progress',
         label: 'Dikerjakan',
         value: progressCount,
-        strokeClass: 'stroke-sky-500 dark:stroke-sky-400',
-        dotClass: 'bg-sky-500 dark:bg-sky-400',
+        strokeClass: 'stroke-blue-300 dark:stroke-blue-700',
+        dotClass: 'bg-blue-300 dark:bg-blue-700',
       },
       {
         id: 'review',
@@ -241,14 +241,14 @@ export const SubtaskProgressCharts: React.FC<SubtaskProgressChartsProps> = ({
           <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
             <li className="flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 truncate">
-                <span className="h-2 w-2 rounded-full bg-[#7CB518] dark:bg-[#B1E743] shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400 shrink-0" />
                 Selesai
               </span>
               <span className="font-mono font-bold text-stone-900 dark:text-stone-100">{done}</span>
             </li>
             <li className="flex items-center justify-between gap-1.5">
               <span className="flex items-center gap-1.5 text-stone-600 dark:text-stone-300 truncate">
-                <span className="h-2 w-2 rounded-full bg-sky-500 shrink-0" />
+                <span className="h-2 w-2 rounded-full bg-blue-300 dark:bg-blue-700 shrink-0" />
                 Dikerjakan
               </span>
               <span className="font-mono font-bold text-stone-900 dark:text-stone-100">

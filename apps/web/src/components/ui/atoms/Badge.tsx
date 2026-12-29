@@ -1,4 +1,5 @@
 import React from 'react';
+import { Check } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
 
 export interface BadgeProps {
@@ -28,7 +29,7 @@ export const Badge: React.FC<BadgeProps> = ({
     brand:
       'bg-[#B1E743]/20 text-[#141413] border-[#B1E743]/50 dark:bg-[#B1E743]/20 dark:text-[#B1E743] dark:border-[#B1E743]/40',
     passed:
-      'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/80 dark:text-emerald-300 dark:border-emerald-800',
+      'bg-[#B1E743] text-[#141413] border-[#B1E743] dark:bg-[#B1E743] dark:text-[#141413] dark:border-[#B1E743]',
     review:
       'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/80 dark:text-amber-300 dark:border-amber-800',
     blocked:
@@ -46,6 +47,8 @@ export const Badge: React.FC<BadgeProps> = ({
         <span className="inline-flex items-center justify-center shrink-0 leading-none">
           {icon}
         </span>
+      ) : variant === 'passed' ? (
+        <Check className="h-3 w-3 shrink-0" strokeWidth={3} aria-hidden="true" />
       ) : (
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
       )}

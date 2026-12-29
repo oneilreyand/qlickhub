@@ -162,19 +162,18 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           label: `FE (${metrics.feTotal})`,
           count: metrics.feTotal,
           icon: <Code2 className="h-3 w-3" aria-hidden="true" />,
-          activeClass: 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200 shadow-xs',
+          activeClass: 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs',
           hoverClass:
-            'text-stone-600 dark:text-stone-400 hover:text-sky-700 dark:hover:text-sky-300',
+            'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
         },
         {
           id: 'backend' as const,
           label: `BE (${metrics.beTotal})`,
           count: metrics.beTotal,
           icon: <Layers className="h-3 w-3" aria-hidden="true" />,
-          activeClass:
-            'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 shadow-xs',
+          activeClass: 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs',
           hoverClass:
-            'text-stone-600 dark:text-stone-400 hover:text-amber-700 dark:hover:text-amber-300',
+            'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
         },
         {
           id: 'mobile' as const,
@@ -190,19 +189,18 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           label: `FS (${metrics.fullstackTotal})`,
           count: metrics.fullstackTotal,
           icon: <Cpu className="h-3 w-3" aria-hidden="true" />,
-          activeClass: 'bg-[#B1E743]/30 text-[#141413] dark:text-[#B1E743] shadow-xs',
+          activeClass: 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs',
           hoverClass:
-            'text-stone-600 dark:text-stone-400 hover:text-[#141413] dark:hover:text-[#B1E743]',
+            'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
         },
         {
           id: 'qa' as const,
           label: `QA (${metrics.qaTotal})`,
           count: metrics.qaTotal,
           icon: <Bug className="h-3 w-3" aria-hidden="true" />,
-          activeClass:
-            'bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 shadow-xs',
+          activeClass: 'bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 shadow-xs',
           hoverClass:
-            'text-stone-600 dark:text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-300',
+            'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100',
         },
       ].filter((chip) => chip.count > 0 || selectedArea === chip.id),
     [metrics, selectedArea],
@@ -274,7 +272,10 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-              <ListTodo className="h-4 w-4 shrink-0 text-stone-700 dark:text-[#B1E743]" aria-hidden="true" />
+              <ListTodo
+                className="h-4 w-4 shrink-0 text-stone-700 dark:text-[#B1E743]"
+                aria-hidden="true"
+              />
               <span>Subtask Langsung ({subtasks.length})</span>
             </span>
             <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">

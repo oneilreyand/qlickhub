@@ -203,7 +203,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
       return {
         label: role.toUpperCase(),
         classes:
-          'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 font-extrabold',
+          'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-extrabold',
       };
     }
 
@@ -211,7 +211,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
       return {
         label: 'QA',
         classes:
-          'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80 font-extrabold',
+          'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-extrabold',
       };
     }
 
@@ -220,20 +220,20 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
         return {
           label: 'BE DEV',
           classes:
-            'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80 font-extrabold',
+            'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-extrabold',
         };
       }
       if (specialty === 'frontend') {
         return {
           label: 'FE DEV',
           classes:
-            'bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800/80 font-extrabold',
+            'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-extrabold',
         };
       }
       return {
         label: specialty ? `${specialty.toUpperCase()} DEV` : 'DEV',
         classes:
-          'bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300 border border-sky-200 dark:border-sky-800/80 font-extrabold',
+          'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-extrabold',
       };
     }
 

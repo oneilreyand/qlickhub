@@ -67,7 +67,7 @@ const priorityGroups: { priority: Task['priority']; label: string }[] = [
 
 const GROUP_ACCENTS: Record<string, { dot: string; borderLeft: string; pill: string }> = {
   in_progress: {
-    dot: 'bg-amber-400 dark:bg-[#B1E743]',
+    dot: 'bg-[#B1E743] dark:bg-[#B1E743]',
     borderLeft: 'border-l-[#B1E743] dark:border-l-[#B1E743]',
     pill: 'bg-[#F1F9DC] text-[#3F6212] ring-[#B1E743]/50 dark:bg-[#253014] dark:text-[#B1E743] dark:ring-[#B1E743]/40',
   },
@@ -82,9 +82,9 @@ const GROUP_ACCENTS: Record<string, { dot: string; borderLeft: string; pill: str
     pill: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
   },
   done: {
-    dot: 'bg-emerald-500 dark:bg-emerald-400',
-    borderLeft: 'border-l-emerald-500 dark:border-l-emerald-400',
-    pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800',
+    dot: 'bg-blue-800',
+    borderLeft: 'border-l-blue-600 dark:border-l-blue-400',
+    pill: 'bg-[#B1E743] text-[#141413] ring-[#B1E743] dark:bg-[#B1E743] dark:text-[#141413] dark:ring-[#B1E743]',
   },
   canceled: {
     dot: 'bg-stone-300 dark:bg-stone-600',
@@ -102,9 +102,9 @@ const GROUP_ACCENTS: Record<string, { dot: string; borderLeft: string; pill: str
     pill: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800',
   },
   medium: {
-    dot: 'bg-sky-500 dark:bg-sky-400',
-    borderLeft: 'border-l-sky-500 dark:border-l-sky-400',
-    pill: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800',
+    dot: 'bg-stone-500 dark:bg-stone-400',
+    borderLeft: 'border-l-stone-500 dark:border-l-stone-400',
+    pill: 'bg-stone-100 text-stone-700 ring-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:ring-stone-700',
   },
   low: {
     dot: 'bg-stone-400 dark:bg-stone-500',
@@ -126,7 +126,7 @@ function getGroupAccent(key: string) {
 function getStatusDotClass(status: TaskStatus) {
   switch (status) {
     case 'done':
-      return 'bg-emerald-500 dark:bg-emerald-400';
+      return 'bg-blue-600 dark:bg-blue-600';
     case 'in_progress':
       return 'bg-[#B1E743] dark:bg-[#B1E743]';
     case 'in_review':
@@ -484,7 +484,7 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                                   <span className="inline-flex max-w-[140px] items-center gap-1 rounded-full bg-stone-100 px-2 py-0.5 font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
-                                    <Folder className="h-3 w-3 shrink-0 text-amber-500" />
+                                    <Folder className="h-3 w-3 shrink-0 text-stone-500 dark:text-stone-400" />
                                     <span className="truncate">{folderName}</span>
                                   </span>
                                   <FeaturePlanningStageBadge task={task} />
