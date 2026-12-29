@@ -1,6 +1,6 @@
 # QUICK — WORKSPACE-PERMANENT-DELETE Hapus permanen tidak lagi gagal di tengah
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui
 **WRA:** 4/16 — data (penghapusan permanen, tanpa migrasi), satu modul API; contract, layar, dan izin tidak berubah
 **Applicable Policy IDs:** `AUTH-007`, `DATA-003`, `DATA-004`, `TEST-001`, `SDLC-001`
 
@@ -35,10 +35,10 @@
 
 - Task / baseline: WORKSPACE-PERMANENT-DELETE @ `b3791dff`
 - Path yang diizinkan: daftar di atas
-- Urutan aksi: edit → test di salinan terpisah. Push, PR, dan merge menunggu persetujuan Owner
+- Urutan aksi: edit → test di salinan terpisah → push → PR draf; merge menunggu Owner
 - Masa berlaku dan stop condition: sampai draf diserahkan
 
-**Disetujui:** izin membuat draf oleh Owner melalui chat, 2026-12-29. Kartu ini belum disetujui.
+**Disetujui:** Owner melalui chat, 2026-12-29. Mencakup push dan PR draf; merge menunggu label `owner-approved`.
 
 ## Hasil
 
@@ -46,5 +46,5 @@
 - Tiga salinan database uji: 1.204 dari 1.204 Workspace terhapus, tidak ada record tersisa.
 - Suite API penuh dalam empat bagian: 1.035 lulus, 1 gagal. Yang gagal `dataApiLockdownMigration.test.ts`: tabel `requirement_code_renames` sesaat tanpa RLS karena test migrasi lain. Terjadi juga pada kode `main` tanpa perubahan ini, dan lulus bila dijalankan sendiri.
 - Suite web 1.216 lulus; E2E 4 lulus (desktop dan ponsel); typecheck, lint, build, docs:check, docs:completeness exit 0.
-- PR dan tier: belum ada.
+- PR: #294 (draf), Tier 2 karena mengubah Architecture.
 - Gap: Google Drive sungguhan dan Production belum diuji. Bila commit database gagal setelah storage dibersihkan, lampiran tetap hilang; ini sudah diterima ADR-008. Belum ada verifikasi independen.
