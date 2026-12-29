@@ -448,7 +448,7 @@ export const OverviewStoreDashboard: React.FC = () => {
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                   />
                   <path
-                    className="text-[#B1E743]"
+                    className="text-emerald-500"
                     strokeDasharray={`${releaseDash}, ${remainingReleaseDash}`}
                     strokeWidth="4.5"
                     strokeLinecap="round"
@@ -492,7 +492,7 @@ export const OverviewStoreDashboard: React.FC = () => {
               </div>
               <div className="flex items-center justify-between text-stone-600 dark:text-stone-400">
                 <span className="flex items-center gap-1.5 font-medium">
-                  <span className="h-2 w-2 rounded-full bg-[#B1E743]" /> Selesai (Done)
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" /> Selesai (Done)
                 </span>
                 <span className="font-bold text-stone-900 dark:text-stone-200">
                   {completedTasks} ({completionRate}%)
@@ -562,7 +562,7 @@ export const OverviewStoreDashboard: React.FC = () => {
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400" /> In Review
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#B1E743]" /> Done
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Done
               </span>
             </div>
           </div>
@@ -618,8 +618,8 @@ export const OverviewStoreDashboard: React.FC = () => {
                             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />{' '}
                             {bar.inReview} In Review
                           </span>
-                          <span className="flex items-center gap-1.5 text-[#B1E743]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#B1E743]" /> {bar.done}{' '}
+                          <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> {bar.done}{' '}
                             Selesai
                           </span>
                         </div>
@@ -632,7 +632,7 @@ export const OverviewStoreDashboard: React.FC = () => {
                       style={{ height: `${minDisplayHeight}px` }}
                     >
                       {bar.done > 0 && (
-                        <div className="bg-[#B1E743] w-full" style={{ flex: bar.done }} />
+                        <div className="bg-emerald-500 w-full" style={{ flex: bar.done }} />
                       )}
                       {bar.inReview > 0 && (
                         <div className="bg-amber-400 w-full" style={{ flex: bar.inReview }} />

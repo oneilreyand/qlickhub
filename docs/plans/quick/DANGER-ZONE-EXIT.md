@@ -29,14 +29,15 @@
 
 - Task / baseline: DANGER-ZONE-EXIT @ `cde90827`
 - Path yang diizinkan: daftar di atas, `TODO.md`, dan status Quick Card WORKSPACE-PERMANENT-DELETE
-- Urutan aksi: edit → test di salinan terpisah; push dan PR menunggu persetujuan Owner
+- Urutan aksi: edit → test di salinan terpisah; push → PR draf; merge menunggu Owner
 - Masa berlaku dan stop condition: sampai draf diserahkan
 
-**Disetujui:** Owner melalui chat, 2026-12-30. Belum mencakup push, PR, atau merge.
+**Disetujui:** Owner melalui chat, 2026-12-30. Mencakup push dan PR draf; merge menunggu Owner.
 
 ## Hasil
 
 - Gagal di `cde90827`, lulus sesudah perubahan: test komponen AC-1, dan E2E AC-1 di desktop dan ponsel. Test AC-2 menjaga perilaku yang sudah benar dan lulus di keduanya. AC-3 hanya dijalankan pada kode baru, karena di kode lama test berhenti di AC-1.
 - E2E `workspace-permanent-delete.spec.ts` 4 lulus (desktop dan ponsel). Pemeriksaan nama Workspace yang tersisa kini di halaman Pengaturan, karena Owner tidak lagi berada di sana setelah menghapus.
 - Suite web 1.218 lulus; `npm run validate` dan build web exit 0. Suite API tidak dijalankan karena API tidak berubah.
-- Gap: belum di-push, belum ada PR atau CI, belum diuji di Production, dan belum ada verifikasi independen.
+- PR: #296 (draf), Tier 1.
+- Gap: belum diuji di Production dan belum ada verifikasi independen.

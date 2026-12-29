@@ -7,6 +7,7 @@ import { ThemeProvider } from './lib/theme/ThemeContext';
 import { ErrorBoundary } from './components/ui/organisms/ErrorBoundary';
 import { cleanLegacyAuthStorage } from './lib/storage/browserStorage';
 import './index.css';
+import './calm-colors.css';
 
 // Wipe legacy PII and auth credentials from localStorage on startup
 cleanLegacyAuthStorage();

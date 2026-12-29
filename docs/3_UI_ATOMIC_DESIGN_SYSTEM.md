@@ -116,7 +116,7 @@ graph TD
     classDef shell fill:#0B1C30,stroke:#0B1C30,color:#FFFFFF;
     classDef panelL fill:#F8FAFC,stroke:#CBD5E1,stroke-width:2px,color:#0F172A;
     classDef panelC fill:#FFFFFF,stroke:#94A3B8,stroke-width:2px,color:#0F172A;
-    classDef panelR fill:#F8FAFC,stroke:#B1E743,stroke-width:2px,color:#0F172A;
+    classDef panelR fill:#F8FAFC,stroke:#8DB4DA,stroke-width:2px,color:#0F172A;
 
     class HeaderBlock shell;
     class LeftPanel panelL;
@@ -149,7 +149,7 @@ graph TD
 ```mermaid
 graph LR
     subgraph Tokens["Stitch Design Tokens (apps/web/tailwind.config.js)"]
-        Lime["Brand Lime: #B1E743\n(Contrast Text: #141413 Charcoal)"]
+        Accent["Calm Blue: #8DB4DA\n(Contrast Text: #141413 Charcoal)"]
         Navy["Sidebar Navy: #0B1C30\n(Contrast Text: #FFFFFF)"]
         Emerald["Success / Pass: #10B981"]
         Amber["Warning / In Review: #F59E0B"]
@@ -163,12 +163,12 @@ graph LR
         Keyboard["Full Keyboard Focus Outline"]
     end
 
-    Lime --> WCAG
+    Accent --> WCAG
     Navy --> WCAG
     Tokens --> Touch
     Tokens --> Keyboard
 
-    classDef limeToken fill:#B1E743,stroke:#84CC16,stroke-width:2px,color:#141413;
+    classDef accentToken fill:#8DB4DA,stroke:#6896C4,stroke-width:2px,color:#141413;
     classDef navyToken fill:#0B1C30,stroke:#1E293B,stroke-width:2px,color:#FFFFFF;
     classDef emToken fill:#10B981,stroke:#059669,stroke-width:2px,color:#141413;
     classDef amToken fill:#F59E0B,stroke:#D97706,stroke-width:2px,color:#141413;
@@ -176,7 +176,7 @@ graph LR
     classDef slToken fill:#64748B,stroke:#475569,stroke-width:2px,color:#FFFFFF;
     classDef a11y fill:#F1F5F9,stroke:#334155,stroke-width:2px,color:#0F172A;
 
-    class Lime limeToken;
+    class Accent accentToken;
     class Navy navyToken;
     class Emerald emToken;
     class Amber amToken;
@@ -187,9 +187,13 @@ graph LR
 
 Baseline Qlick Hub adalah **WCAG 2.2 AA** untuk teks normal (`>= 4.5:1`) dan kontras non-teks
 yang relevan. AAA (`>= 7:1`) hanya boleh diklaim pada pasangan yang telah diverifikasi, misalnya
-lime `#B1E743` dengan charcoal `#141413`, navy `#0B1C30` dengan putih, emerald `#10B981` dengan
+biru teduh `#8DB4DA` dengan charcoal `#141413`, navy `#0B1C30` dengan putih, emerald `#10B981` dengan
 charcoal, dan amber `#F59E0B` dengan charcoal. Warna bukan satu-satunya pembawa status: label,
 ikon, dan nama aksesibel tetap wajib tersedia.
+
+Warna utama adalah biru teduh ([ADR-060](adr/ADR-060-CALM-BLUE-ACCENT.md)). Komponen masih menulis kelas
+lama seperti `bg-[#B1E743]`; `apps/web/postcss.calm-blue.js` mengubah nilainya menjadi biru saat build.
+Status selesai memakai emerald, bukan warna utama.
 
 ### Kontrak tema dan gate pencegahan regresi
 
@@ -214,7 +218,7 @@ regresi, bukan pengganti inspeksi kontras dan browser pada kedua tema.
 
 | Komponen         | File Path                  | Penggunaan & Varian                                                                            |
 | :--------------- | :------------------------- | :--------------------------------------------------------------------------------------------- |
-| `Button`         | `atoms/Button.tsx`         | Varian: `primary` (`#B1E743`), `secondary`, `danger`, `ghost`, `link`. Size: `sm`, `md`, `lg`. |
+| `Button`         | `atoms/Button.tsx`         | Varian: `primary` (`#8DB4DA`), `secondary`, `danger`, `ghost`, `link`. Size: `sm`, `md`, `lg`. |
 | `IconButton`     | `atoms/IconButton.tsx`     | Tombol aksi ikon dengan ukuran minimum 44px dan `aria-label`.                                  |
 | `Badge`          | `atoms/Badge.tsx`          | Badge status atau hitungan numerik.                                                            |
 | `Input`          | `atoms/Input.tsx`          | Field input teks standar dengan state error dan helper text.                                   |
