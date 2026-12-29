@@ -46,5 +46,6 @@
 - Tiga salinan database uji: 1.204 dari 1.204 Workspace terhapus, tidak ada record tersisa.
 - Suite API penuh dalam empat bagian: 1.035 lulus, 1 gagal. Yang gagal `dataApiLockdownMigration.test.ts`: tabel `requirement_code_renames` sesaat tanpa RLS karena test migrasi lain. Terjadi juga pada kode `main` tanpa perubahan ini, dan lulus bila dijalankan sendiri.
 - Suite web 1.216 lulus; E2E 4 lulus (desktop dan ponsel); typecheck, lint, build, docs:check, docs:completeness exit 0.
-- PR: #294 (draf), Tier 2 karena mengubah Architecture.
-- Gap: Google Drive sungguhan dan Production belum diuji. Bila commit database gagal setelah storage dibersihkan, lampiran tetap hilang; ini sudah diterima ADR-008. Belum ada verifikasi independen.
+- PR: #294, Tier 2 karena mengubah Architecture; di Production sejak 2026-12-29 (`cde90827`).
+- Production, 2026-12-30 lewat layar sebagai Owner: Workspace uji berisi folder, tiket, Requirement, Feature, dua Subtask, dan komentar diarsipkan lalu terhapus; Workspace lain tidak berubah. Uji ini menemukan RFA-188 ([DANGER-ZONE-EXIT](DANGER-ZONE-EXIT.md)).
+- Gap: folder Google Drive berisi berkas belum dibuktikan terhapus, karena layar tidak punya unggah lampiran. Bila commit database gagal setelah storage dibersihkan, lampiran tetap hilang; ini sudah diterima ADR-008. Belum ada verifikasi independen.

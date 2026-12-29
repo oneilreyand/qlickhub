@@ -459,7 +459,12 @@ describe('WorkspaceSettingsPage Loading and Initial Refresh Guard', () => {
 
 const LocationProbe = () => {
   const location = useLocation();
-  return <output data-testid="location">{location.search}</output>;
+  return (
+    <>
+      <output data-testid="location">{location.search}</output>
+      <output data-testid="pathname">{location.pathname}</output>
+    </>
+  );
 };
 
 function renderSettings(store = createMockStore(), entry = '/workspaces/settings') {
@@ -550,5 +555,64 @@ describe('WorkspaceSettingsPage tabs (MEMBER-ACCESS-HUB P6)', () => {
     expect(await screen.findByText(/mengubah peran menjadi Developer untuk/i)).toBeInTheDocument();
     expect(screen.getByText(/membatalkan undangan/i)).toBeInTheDocument();
     expect(workspaceService.getMembershipActivities).toHaveBeenCalledWith('ws-1');
+  });
+});
+
+describe('WorkspaceSettingsPage after permanent deletion (DANGER-ZONE-EXIT)', () => {
+  const survivingWorkspace: WorkspaceItem = {
+    ...mockActiveWorkspace,
+    id: 'ws-tersisa',
+    name: 'Workspace Tersisa',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(workspaceService.getWorkspaces).mockResolvedValue([
+      mockArchivedWorkspace,
+      survivingWorkspace,
+    ]);
+    vi.mocked(workspaceService.getMembers).mockResolvedValue(mockMembers);
+    vi.mocked(workspaceService.getQaAssuranceRollout).mockImplementation(
+      () => new Promise(() => {}),
+    );
+  });
+
+  async function confirmDeletion() {
+    const store = createMockStore(mockArchivedWorkspace);
+    renderSettings(store, '/workspaces/settings?tab=bahaya');
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Hapus Permanen' }));
+    const modal = screen.getByRole('dialog');
+    fireEvent.change(within(modal).getByRole('textbox'), {
+      target: { value: mockArchivedWorkspace.name },
+    });
+    await act(async () => {
+      fireEvent.click(within(modal).getByRole('button', { name: 'Hapus Permanen' }));
+    });
+    return store;
+  }
+
+  it('leaves the danger zone for Task Hub instead of offering to archive the next Workspace', async () => {
+    vi.mocked(workspaceService.deleteWorkspace).mockResolvedValue({
+      workspaceId: mockArchivedWorkspace.id,
+      deleted: true,
+    });
+
+    const store = await confirmDeletion();
+
+    expect(store.getState().workspace.activeWorkspaceId).toBe(survivingWorkspace.id);
+    expect(screen.getByTestId('pathname')).toHaveTextContent(/^\/work$/);
+    expect(screen.getByTestId('location')).toHaveTextContent('?tab=tasks');
+  });
+
+  it('stays in the danger zone of the same Workspace when deletion fails', async () => {
+    vi.mocked(workspaceService.deleteWorkspace).mockRejectedValue(new Error('Gagal dihapus.'));
+
+    const store = await confirmDeletion();
+
+    expect(store.getState().workspace.activeWorkspaceId).toBe(mockArchivedWorkspace.id);
+    expect(screen.getByTestId('pathname')).toHaveTextContent('/workspaces/settings');
+    expect(screen.getByTestId('location')).toHaveTextContent('?tab=bahaya');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
