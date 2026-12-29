@@ -43,6 +43,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINING_WORK_PHASES_PLAN.md) (2026-12-23).
 
+- [ ] **Blocked** (Claude — 2026-12-29) — **WORKSPACE-PERMANENT-DELETE: hapus permanen Workspace, Requirement, dan Test Case berhasil lengkap atau ditolak dengan alasan.** Draf dan test siap; menunggu persetujuan Owner untuk PR. [Quick Card](docs/plans/quick/WORKSPACE-PERMANENT-DELETE.md). Policies: `AUTH-007`, `DATA-003`, `DATA-004`, `TEST-001`, `SDLC-001`.
+      Layer: PRD=N/A, BE=In progress, FE=In progress.
+
 - [ ] **In progress** (Claude — 2026-12-23) — **SINGLE-TEST-CASE-SOURCE: Test Case hanya bersumber dari Test Case QA; jalur tulis lama di API dan MCP dihapus, dan sisa datanya menjadi draf QA.** G0–G3 disetujui Owner 2026-12-23. [Feature](docs/features/SINGLE-TEST-CASE-SOURCE/README.md). P1 di Production sejak 2026-12-23 (#283). P2 (draf bisa memilih AC, aktivasi wajib punya AC; [ADR-057](docs/adr/ADR-057-ACTIVE-TEST-CASE-NEEDS-CRITERIA.md)) di Production sejak 2026-12-23 (#285, #286). P3 (impor hanya untuk QA, Test Case baru selalu draf; [ADR-058](docs/adr/ADR-058-QA-ONLY-TEST-CASE-IMPORT.md)) menunggu PR. Sisa: merge P3, lalu notifikasi QA dan perbaikan arsip (REMAINING-WORK 1.3). Policies: `QA-001`, `QA-002`, `AI-020`.
       Layer: PRD=Done, BE=In progress, FE=In progress.
 

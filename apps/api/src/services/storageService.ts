@@ -216,15 +216,16 @@ export class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAda
   }
 
   async deleteWorkspace(workspaceId: string): Promise<void> {
-    const folderId = await this.findWorkspaceFolderId(workspaceId);
-    if (!folderId) return;
+    this.workspaceFolderIds.delete(workspaceId);
+    // Simultaneous first uploads can leave more than one folder with this name (RFA-153).
+    const folderIds = await this.listWorkspaceFolderIds(workspaceId, 1000);
     const drive = await this.getDrive();
-    try {
-      await drive.files.delete({ fileId: folderId, supportsAllDrives: true });
-    } catch (error: unknown) {
-      if ((error as { code?: number })?.code !== 404) throw error;
-    } finally {
-      this.workspaceFolderIds.delete(workspaceId);
+    for (const fileId of folderIds) {
+      try {
+        await drive.files.delete({ fileId, supportsAllDrives: true });
+      } catch (error: unknown) {
+        if ((error as { code?: number })?.code !== 404) throw error;
+      }
     }
   }
 
@@ -232,6 +233,12 @@ export class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAda
     const cached = this.workspaceFolderIds.get(workspaceId);
     if (cached) return cached;
 
+    const [folderId = null] = await this.listWorkspaceFolderIds(workspaceId, 1);
+    if (folderId) this.workspaceFolderIds.set(workspaceId, folderId);
+    return folderId;
+  }
+
+  private async listWorkspaceFolderIds(workspaceId: string, limit: number): Promise<string[]> {
     const drive = await this.getDrive();
     const folderName = `workspace-${workspaceId}`;
     const query = [
@@ -242,14 +249,12 @@ export class GoogleDriveAttachmentStorageAdapter implements AttachmentStorageAda
     ].join(' and ');
     const existing = await drive.files.list({
       q: query,
-      pageSize: 1,
+      pageSize: limit,
       fields: 'files(id)',
       supportsAllDrives: true,
       includeItemsFromAllDrives: true,
     });
-    const folderId = existing.data.files?.[0]?.id || null;
-    if (folderId) this.workspaceFolderIds.set(workspaceId, folderId);
-    return folderId;
+    return (existing.data.files ?? []).flatMap((file) => (file.id ? [file.id] : []));
   }
 
   private async getWorkspaceFolderId(workspaceId: string): Promise<string> {

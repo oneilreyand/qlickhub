@@ -35,6 +35,10 @@ const CONFLICT_MESSAGES: ReadonlyArray<readonly [fragment: string, message: stri
     'Test Case ini sudah pernah dijalankan sehingga tidak bisa dihapus. Nonaktifkan Test Case bila tidak dipakai lagi.',
   ],
   [
+    'test case tidak dapat dihapus karena dipakai sebagai tindak lanjut bug production',
+    'Test Case ini dipakai sebagai tindak lanjut Bug production. Ganti dulu Test Case tindak lanjut di Bug itu, lalu hapus lagi.',
+  ],
+  [
     'external reference',
     'Kode referensi eksternal ini sudah dipakai Test Case lain di Workspace ini. Gunakan kode lain.',
   ],
@@ -128,6 +132,19 @@ const CONFLICT_MESSAGES: ReadonlyArray<readonly [fragment: string, message: stri
   [
     'only a verified bug can be reopened this way',
     'Hanya Bug yang sudah terverifikasi yang bisa dibuka kembali dengan cara ini.',
+  ],
+  // Permanent deletion (DATA-003, DATA-004)
+  [
+    'permanent deletion is allowed only when every selected requirement is linked exclusively',
+    'Ada Requirement yang juga dipakai di Task atau Subtask lain. Lepaskan dari sana dulu, atau tandai tidak berlaku.',
+  ],
+  [
+    'permanent deletion cannot remove requirements used by delivery history',
+    'Requirement ini sudah dipakai Test Case, Bug, Baseline Kesiapan, atau Temuan, jadi tidak bisa dihapus permanen. Tandai tidak berlaku saja.',
+  ],
+  [
+    'workspace must be archived before permanent deletion',
+    'Arsipkan Workspace dulu sebelum menghapusnya secara permanen.',
   ],
   // QA Sign-off and Release Decision
   [

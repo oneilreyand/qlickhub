@@ -7,6 +7,7 @@ import {
   TaskActivityModel,
   RequirementTestCaseModel,
   TestCaseRequirementModel,
+  TestCaseVersionAcceptanceCriterionModel,
   BugModel,
   FeatureReadinessBaselineRequirementModel,
   RequirementFindingModel,
@@ -755,7 +756,23 @@ class RequirementService {
           transaction,
         });
 
+        const criteria = await AcceptanceCriterionModel.findAll({
+          where: { workspaceId, requirementId: { [Op.in]: input.requirementIds } },
+          attributes: ['id'],
+          transaction,
+        });
+        const coveringTestCaseVersions = await TestCaseVersionAcceptanceCriterionModel.count({
+          where: {
+            workspaceId,
+            acceptanceCriterionId: { [Op.in]: criteria.map((criterion) => criterion.id) },
+          },
+          distinct: true,
+          col: 'testCaseVersionId',
+          transaction,
+        });
+
         if (
+          coveringTestCaseVersions > 0 ||
           legacyTestCases > 0 ||
           canonicalTestCases > 0 ||
           bugs > 0 ||
@@ -763,7 +780,7 @@ class RequirementService {
           requirementFindings > 0
         ) {
           throw new Error(
-            `CONFLICT: Permanent deletion cannot remove Requirements used by delivery history (${legacyTestCases} legacy Test Case reference(s), ${canonicalTestCases} Test Case mapping(s), ${bugs} Bug reference(s), ${readinessBaselines} readiness baseline reference(s), ${requirementFindings} Requirement finding(s)). Mark them as deprecated instead.`,
+            `CONFLICT: Permanent deletion cannot remove Requirements used by delivery history (${legacyTestCases} legacy Test Case reference(s), ${canonicalTestCases} Test Case mapping(s), ${coveringTestCaseVersions} Test Case version(s) covering its Acceptance Criteria, ${bugs} Bug reference(s), ${readinessBaselines} readiness baseline reference(s), ${requirementFindings} Requirement finding(s)). Mark them as deprecated instead.`,
           );
         }
 
