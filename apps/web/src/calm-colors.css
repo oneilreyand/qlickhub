@@ -1,0 +1,86 @@
+/*
+ * TRIAL: calmer colors, after a complaint that the UI strains the eyes.
+ *
+ * Loaded after index.css and only overrides the utilities below; no component is changed.
+ * To undo it: delete this file and its import in main.tsx.
+ *
+ * Grays are the existing stone palette. The new color is a muted lime #a9c46c
+ * (hover #98b35c), dark mode only. Light mode keeps the brand lime #B1E743.
+ * Light rules use :where() so they keep the utility's own specificity and hover:/dark: still win.
+ */
+
+/* Dark: soften near-white text and turn down lime text. */
+.dark {
+  --color-foreground: theme('colors.stone.200');
+  --color-brand-ink: #a9c46c;
+}
+
+html.dark {
+  color: var(--color-foreground);
+}
+
+.dark .dark\:text-white,
+.dark .dark\:text-stone-100 {
+  color: var(--color-foreground);
+}
+
+.dark :where(.text-\[\#B1E743\]),
+.dark .dark\:text-\[\#B1E743\],
+.dark .dark\:hover\:text-\[\#B1E743\]:hover,
+.dark .group:hover .dark\:group-hover\:text-\[\#B1E743\] {
+  color: var(--color-brand-ink);
+}
+
+/* Dark: turn down lime fills and solid lime borders (primary button, active menu, highlighted card). */
+:where(.dark) .bg-\[\#B1E743\],
+:where(.dark) .bg-brand-500,
+.dark .dark\:bg-\[\#B1E743\],
+.dark .pill-nav-active {
+  background-color: var(--color-brand-ink);
+}
+
+.dark .hover\:bg-\[\#9ed434\]:hover,
+.dark .dark\:hover\:bg-\[\#9ed434\]:hover {
+  background-color: #98b35c;
+}
+
+:where(.dark) .border-\[\#B1E743\],
+.dark .dark\:border-\[\#B1E743\] {
+  border-color: var(--color-brand-ink);
+}
+
+:where(.dark) .border-l-\[\#B1E743\],
+.dark .dark\:border-l-\[\#B1E743\] {
+  border-left-color: var(--color-brand-ink);
+}
+
+/* Dark: secondary text from 3.6:1 to 6.9:1 on cards. */
+.dark .dark\:text-stone-500 {
+  color: theme('colors.stone.400');
+}
+
+/* Light: secondary text from 2.5:1 to 4.8:1 on white, except on surfaces that are dark in both themes. */
+:where(html:not(.dark))
+  .text-stone-400:not(
+    :where(
+      .bg-stone-800,
+      .bg-stone-800 *,
+      .bg-stone-900,
+      .bg-stone-900 *,
+      .bg-stone-950,
+      .bg-stone-950 *,
+      .bg-\[\#141413\],
+      .bg-\[\#141413\] *,
+      .bg-\[\#1C1A19\],
+      .bg-\[\#1C1A19\] *
+    )
+  ) {
+  color: theme('colors.stone.500');
+}
+
+/* Both: no text below 11px. */
+.text-\[8px\],
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 11px;
+}
