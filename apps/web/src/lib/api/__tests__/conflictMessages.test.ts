@@ -34,6 +34,24 @@ describe('conflict messages (UX-POLISH-AUDIT UXP-2)', () => {
     expect(message).not.toMatch(/EVIDENCE_MISSING|BUG_OPEN/);
   });
 
+  it.each([
+    [
+      'CONFLICT: Test Case tidak dapat dihapus karena dipakai sebagai tindak lanjut Bug production (1 Bug). Ganti dulu Test Case tindak lanjut di Bug itu.',
+      /tindak lanjut Bug production/,
+    ],
+    [
+      'CONFLICT: Permanent deletion cannot remove Requirements used by delivery history (0 legacy Test Case reference(s), 1 Test Case mapping(s)). Mark them as deprecated instead.',
+      /tidak bisa dihapus permanen/,
+    ],
+    [
+      'CONFLICT: Permanent deletion is allowed only when every selected Requirement is linked exclusively to this task.',
+      /Task atau Subtask lain/,
+    ],
+    ['CONFLICT: Workspace must be archived before permanent deletion.', /Arsipkan Workspace dulu/],
+  ])('explains why a permanent deletion is refused: %s', (serverMessage, expected) => {
+    expect(getHumanReadableApiErrorMessage(409, 'CONFLICT', serverMessage)).toMatch(expected);
+  });
+
   it('keeps the generic text for an unknown conflict', () => {
     expect(getHumanReadableApiErrorMessage(409, 'CONFLICT', 'CONFLICT: Something new.')).toMatch(
       /telah berubah atau masih digunakan/,

@@ -23,6 +23,7 @@ import {
   TaskRequirementModel,
   TestCaseActivityModel,
   TestCaseImportRowModel,
+  BugModel,
   TestCaseModel,
   TestCaseRequirementModel,
   TestCaseVersionAcceptanceCriterionModel,
@@ -908,6 +909,16 @@ export async function deleteTestCase(
     if (testRunCount > 0 || qrisCount > 0) {
       throw new Error(
         'CONFLICT: Test Case tidak dapat dihapus karena sudah memiliki riwayat eksekusi pengujian.',
+      );
+    }
+
+    const followedUpBugs = await BugModel.count({
+      where: { workspaceId, followUpTestCaseId: testCaseId },
+      transaction,
+    });
+    if (followedUpBugs > 0) {
+      throw new Error(
+        `CONFLICT: Test Case tidak dapat dihapus karena dipakai sebagai tindak lanjut Bug production (${followedUpBugs} Bug). Ganti dulu Test Case tindak lanjut di Bug itu.`,
       );
     }
 

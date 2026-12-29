@@ -1,49 +1,10 @@
 import { Op } from 'sequelize';
 import { sequelize } from '../../../db/sequelize.js';
 import {
-  AcceptanceCriterionModel,
-  AuthSecurityEventModel,
-  BugActivityModel,
-  BugEvidenceLinkModel,
-  BugModel,
-  FeatureReadinessBaselineModel,
-  FeatureReadinessBaselineRequirementModel,
-  FeatureReadinessReviewModel,
-  FolderActivityModel,
-  NotificationModel,
-  QaDocumentModel,
-  QaDocumentVersionModel,
-  QaSignOffCancellationModel,
-  QaSignOffModel,
   QaAssuranceRolloutSettingsModel,
-  ReleaseDecisionCancellationModel,
-  ReleaseDecisionModel,
-  RequirementFindingClarificationModel,
-  RequirementFindingModel,
-  RequirementFindingStatusEventModel,
-  RequirementFindingTriageDecisionModel,
-  RequirementFindingTriagePositionModel,
-  RequirementModel,
-  RequirementTestCaseModel,
-  TaskActivityModel,
   TaskAttachmentModel,
-  TaskCommentMentionModel,
-  TaskCommentModel,
-  TaskCreationPermissionModel,
-  TaskDocumentModel,
   TaskModel,
-  TaskRequirementModel,
-  TestCaseActivityModel,
-  TestCaseImportModel,
-  TestCaseModel,
-  TestCaseRequirementModel,
-  TestResultEvidenceLinkModel,
-  TestResultEvidenceModel,
-  TestResultEvidenceManifestModel,
-  TestResultModel,
-  TestRunModel,
   UserModel,
-  WorkFolderModel,
   WorkspaceMemberModel,
   WorkspaceMemberSpecialtyModel,
   WorkspaceMembershipActivityModel,
@@ -52,6 +13,7 @@ import {
 import { CreateWorkspaceInput, UpdateWorkspaceInput } from '@qlick/contracts';
 import { canCreateWorkspace } from '../../../policies/workspacePolicy.js';
 import { storageService } from '../../../services/storageService.js';
+import { deleteWorkspaceRecords } from './workspaceRecords.js';
 
 function slugify(text: string): string {
   return text
@@ -289,7 +251,9 @@ export async function permanentlyDeleteWorkspace(
       transaction,
     });
 
-    // Cleanup is performed before commit. A failure throws and rolls back database deletion.
+    // Database first: a rejected delete must never cost the Workspace its files. Storage comes last
+    // but before commit, so a storage failure still rolls every record back (ADR-008).
+    await deleteWorkspaceRecords(workspaceId, transaction);
     await storageService.deleteWorkspace(
       workspaceId,
       attachments.map((attachment) => ({
@@ -298,105 +262,6 @@ export async function permanentlyDeleteWorkspace(
         providerFileId: attachment.providerFileId ?? null,
       })),
     );
-    await AuthSecurityEventModel.destroy({ where: { workspaceId }, transaction });
-
-    // This migration-preservation table intentionally uses RESTRICT and has no Sequelize model.
-    await sequelize.query(
-      'DELETE FROM legacy_requirement_test_case_migrations WHERE workspace_id = :workspaceId',
-      { replacements: { workspaceId }, transaction },
-    );
-
-    // Remove restricted children explicitly before the Workspace root. The remaining direct
-    // Workspace foreign keys use the canonical cascade graph.
-    await ReleaseDecisionCancellationModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await ReleaseDecisionModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await QaSignOffCancellationModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await QaSignOffModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await BugEvidenceLinkModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await BugActivityModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await BugModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestResultEvidenceLinkModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestResultEvidenceModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestResultEvidenceManifestModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await TestCaseActivityModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestResultModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestRunModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestCaseRequirementModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await RequirementTestCaseModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestCaseImportModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TestCaseModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await RequirementFindingStatusEventModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await RequirementFindingTriageDecisionModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await RequirementFindingTriagePositionModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await RequirementFindingClarificationModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await RequirementFindingModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await FeatureReadinessBaselineRequirementModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await FeatureReadinessBaselineModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await FeatureReadinessReviewModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskDocumentModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await QaDocumentVersionModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await QaDocumentModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskCommentMentionModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskCommentModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskActivityModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskAttachmentModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskRequirementModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await AcceptanceCriterionModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await TaskModel.update(
-      { parentTaskId: null },
-      { where: { workspaceId }, transaction, paranoid: false },
-    );
-    await TaskModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await RequirementModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await FolderActivityModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await WorkFolderModel.update({ parentFolderId: null }, { where: { workspaceId }, transaction });
-    await WorkFolderModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await NotificationModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await WorkspaceMemberSpecialtyModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await TaskCreationPermissionModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await WorkspaceMembershipActivityModel.destroy({
-      where: { workspaceId },
-      transaction,
-      force: true,
-    });
-    await WorkspaceMemberModel.destroy({ where: { workspaceId }, transaction, force: true });
-    await workspace.destroy({ force: true, transaction });
 
     return { workspaceId, deleted: true as const };
   });

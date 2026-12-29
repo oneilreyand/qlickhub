@@ -192,8 +192,8 @@ Jadwal parent/child mengikuti [Workflow — Jadwal Subtask dalam Feature](2_WORK
 - Hanya Planner dengan membership aktif (`owner`, `admin`, `po`) yang dapat menjalankannya melalui
   backend terotentikasi dengan konfirmasi eksplisit.
 - Requirement yang dipilih wajib sedang tertaut ke Task konteks dan tidak boleh tertaut ke Task atau
-  Subtask lain, Test Case legacy/kanonikal, Bug, baseline kesiapan, atau Temuan Requirement. Satu
-  dependency saja menggagalkan seluruh batch.
+  Subtask lain, Test Case legacy/kanonikal, versi Test Case yang mencakup Kriteria Penerimaannya, Bug,
+  baseline kesiapan, atau Temuan Requirement. Satu dependency saja menggagalkan seluruh batch.
 - Transaksi menghapus link pada Task konteks, Acceptance Criteria milik Requirement, dan Requirement,
   lalu menyimpan ringkasan kode/judul pada Task Activity. Hasil pengujian dan histori delivery tidak
   pernah dihapus oleh jalur ini.
@@ -295,8 +295,12 @@ graph TD
   persis. Aksi tidak dapat dibatalkan.
 - Penghapusan menghapus seluruh record milik Workspace dan direktori attachment pada storage,
   sementara akun pengguna tetap dipertahankan.
-- Backend mengunci dan memvalidasi Workspace di dalam transaksi. Kegagalan cleanup storage
-  membatalkan penghapusan database dan tidak boleh dilaporkan sebagai sukses.
+- Backend mengunci dan memvalidasi Workspace di dalam transaksi. Record database dihapus lebih dulu
+  dan storage terakhir sebelum commit: penghapusan yang ditolak database tidak pernah menyentuh
+  attachment. Kegagalan cleanup storage membatalkan penghapusan database dan tidak boleh dilaporkan
+  sebagai sukses.
+- Tabel yang dihapus dibaca dari skema (semua yang punya `workspace_id`), bukan dari daftar tertulis,
+  sehingga tabel baru ikut terhapus.
 - Keputusan dan pengecualian retensi audit ini dijelaskan dalam
   [ADR-008](adr/ADR-008-WORKSPACE-PERMANENT-DELETION.md).
 
