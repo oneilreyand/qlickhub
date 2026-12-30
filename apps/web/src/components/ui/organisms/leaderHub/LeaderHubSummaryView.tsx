@@ -139,6 +139,7 @@ export const LeaderHubSummaryView: React.FC<LeaderHubSummaryViewProps> = ({
       <EmptyState
         icon={<LayoutDashboard className="h-6 w-6" />}
         title="Belum ada Feature aktif"
+        illustration="pipeline"
         description="Ringkasan muncul setelah ada Feature yang berjalan di workspace dan periode yang dipilih."
       />
     );

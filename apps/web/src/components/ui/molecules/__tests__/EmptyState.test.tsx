@@ -5,21 +5,19 @@ import { describe, expect, it } from 'vitest';
 import { EmptyState } from '../EmptyState';
 
 describe('EmptyState', () => {
-  it('keeps the illustration visible across light and dark themes', () => {
-    render(
+  it('shows the illustration instead of the icon and leaves naming to the title', () => {
+    const { container } = render(
       <EmptyState
         icon={<CheckCircle2 data-testid="empty-state-icon" />}
         title="Nothing pending"
         description="There is no work requiring attention."
-        illustrationSrc="https://example.com/empty.png"
-        illustrationAlt="Empty queue illustration"
+        illustration="all-done"
       />,
     );
 
-    expect(screen.getByRole('img', { name: 'Empty queue illustration' })).not.toHaveClass(
-      'dark:hidden',
-    );
+    expect(container.querySelector('svg.ill')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.queryByTestId('empty-state-icon')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Nothing pending' })).toBeInTheDocument();
   });
 
   it('keeps the supplied icon visible when no illustration exists', () => {

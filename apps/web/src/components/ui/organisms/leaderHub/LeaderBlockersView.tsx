@@ -205,6 +205,7 @@ export const LeaderBlockersView: React.FC<LeaderBlockersViewProps> = ({
               <EmptyState
                 icon={<CheckCircle2 className="h-6 w-6" />}
                 title="Tidak ada hambatan terbuka"
+                illustration="clear-road"
                 description="Hambatan yang dibuka di detail Subtask akan muncul di sini sampai diselesaikan."
               />
             </div>

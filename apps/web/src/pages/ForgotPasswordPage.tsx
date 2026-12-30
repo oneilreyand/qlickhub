@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { authService } from '../lib/api/authService';
-import { Mail, ArrowLeft, Send, CheckCircle2 } from 'lucide-react';
+import { Mail, ArrowLeft, Send } from 'lucide-react';
 import { Alert } from '../components/ui/atoms/Alert';
 import { Button } from '../components/ui/atoms/Button';
 import { Input } from '../components/ui/atoms/Input';
 import { AuthLayoutTemplate } from '../components/ui/templates/AuthLayoutTemplate';
+import { Illustration } from '../components/ui/atoms/Illustration';
 
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -24,7 +25,9 @@ export const ForgotPasswordPage: React.FC = () => {
       await authService.forgotPassword(email.trim());
       setIsSubmitted(true);
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Gagal meminta tautan atur ulang. Coba lagi.');
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Gagal meminta tautan atur ulang. Coba lagi.',
+      );
     } finally {
       setIsLoading(false);
     }
@@ -46,16 +49,15 @@ export const ForgotPasswordPage: React.FC = () => {
 
       {isSubmitted ? (
         <div className="space-y-6 py-2 text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/60">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
+          <Illustration name="sent" />
           <div className="space-y-1.5">
             <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">
               Periksa kotak masuk Anda
             </h3>
             <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed max-w-xs mx-auto">
-              Jika akun untuk <strong className="text-stone-700 dark:text-stone-200">{email}</strong>{' '}
-              tersedia, kami telah mengirimkan tautan atur ulang kata sandi.
+              Jika akun untuk{' '}
+              <strong className="text-stone-700 dark:text-stone-200">{email}</strong> tersedia, kami
+              telah mengirimkan tautan atur ulang kata sandi.
             </p>
           </div>
           <div className="pt-2">

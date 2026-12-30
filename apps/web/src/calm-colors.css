@@ -75,6 +75,11 @@ html.dark {
   color: theme('colors.stone.500');
 }
 
+/* Light: warning text from 3.2:1 to 5:1 on white. */
+:where(html:not(.dark)) .text-amber-600 {
+  color: theme('colors.amber.700');
+}
+
 /* Both: no text below 11px. */
 .text-\[8px\],
 .text-\[9px\],

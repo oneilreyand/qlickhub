@@ -342,6 +342,7 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
       <EmptyState
         icon={<Layers3 className="h-6 w-6" />}
         title="Tidak ada Feature"
+        illustration="tasks"
         description="Ubah filter atau pilih folder lain untuk memilih scope Kanban."
       />
     );
@@ -748,6 +749,7 @@ export const TaskHubKanbanBoard: React.FC<TaskHubKanbanBoardProps> = ({
             <EmptyState
               icon={<Layers3 className="h-6 w-6" />}
               title="Belum ada subtask"
+              illustration="subtasks"
               description="Feature ini belum memiliki subtask pada halaman data yang tersedia."
             />
           ) : (

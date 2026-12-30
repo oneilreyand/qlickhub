@@ -75,6 +75,7 @@ export const BugHubList: React.FC<BugHubListProps> = ({
       <EmptyState
         icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
         title={emptyTitle}
+        illustration="no-bugs"
         description={emptyDescription}
       />
     );

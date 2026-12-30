@@ -103,6 +103,7 @@ export const TaskDeepLinkPage: React.FC = () => {
     return (
       <ErrorBoundaryFallback
         title="Task tidak ditemukan (404)"
+        illustration="lost"
         description="Task ini tidak ada di Workspace yang diminta atau sudah dihapus."
         resetErrorBoundary={reload}
         showHomeButton

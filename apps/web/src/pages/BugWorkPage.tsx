@@ -333,6 +333,7 @@ export const BugWorkPage: React.FC = () => {
     return (
       <ErrorBoundaryFallback
         title="Bug tidak ditemukan (404)"
+        illustration="lost"
         description="Bug ini tidak ada di Workspace aktif atau sudah dihapus."
         resetErrorBoundary={reload}
         showHomeButton

@@ -1,12 +1,14 @@
 import React from 'react';
 import { Button } from '../atoms/Button';
+import { Illustration, type IllustrationName } from '../atoms/Illustration';
 
 export interface EmptyStateProps {
+  /** Shown when there is no `illustration`; use it for panels inside a page. */
   icon: React.ReactNode;
   title: string;
   description: string;
-  illustrationSrc?: string;
-  illustrationAlt?: string;
+  /** For a whole page or tab that is empty. The title already names the state. */
+  illustration?: IllustrationName;
   actionLabel?: string;
   onAction?: () => void;
 }
@@ -15,19 +17,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   icon,
   title,
   description,
-  illustrationSrc,
-  illustrationAlt = '',
+  illustration,
   actionLabel,
   onAction,
 }) => {
   return (
     <div className="flex flex-col items-center justify-center rounded-[24px] border border-dashed border-stone-200 bg-stone-50/50 p-8 text-center sm:p-12 dark:border-stone-800 dark:bg-stone-900/40">
-      {illustrationSrc ? (
-        <img
-          src={illustrationSrc}
-          alt={illustrationAlt}
-          className="h-32 w-auto max-w-full object-contain sm:h-40"
-        />
+      {illustration ? (
+        <Illustration name={illustration} />
       ) : (
         <div
           aria-hidden="true"

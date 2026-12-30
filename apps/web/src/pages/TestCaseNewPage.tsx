@@ -201,6 +201,7 @@ export const TestCaseNewPage: React.FC = () => {
       <ErrorBoundaryFallback
         error={failure ? new Error(failure.message) : undefined}
         title={failure?.status === 404 ? 'Subtask tidak ditemukan (404)' : 'Halaman tidak tersedia'}
+        illustration={failure?.status === 404 ? 'lost' : 'error'}
         description="Subtask uji tidak dapat dimuat. Coba lagi, atau kembali ke Tugas Saya."
         resetErrorBoundary={reload}
         showHomeButton

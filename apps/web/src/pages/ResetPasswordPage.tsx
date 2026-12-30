@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authService } from '../lib/api/authService';
-import { Lock, ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Lock, ArrowRight, AlertTriangle } from 'lucide-react';
 import { Alert } from '../components/ui/atoms/Alert';
 import { Button } from '../components/ui/atoms/Button';
 import { Input } from '../components/ui/atoms/Input';
 import { AuthLayoutTemplate } from '../components/ui/templates/AuthLayoutTemplate';
+import { Illustration } from '../components/ui/atoms/Illustration';
 
 export const ResetPasswordPage: React.FC = () => {
   const location = useLocation();
@@ -113,9 +114,7 @@ export const ResetPasswordPage: React.FC = () => {
 
       {isSuccess ? (
         <div className="space-y-6 py-2 text-center">
-          <div className="mx-auto w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900/60">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
+          <Illustration name="sent" />
           <div className="space-y-1.5">
             <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">
               Kata Sandi Berhasil Diatur Ulang

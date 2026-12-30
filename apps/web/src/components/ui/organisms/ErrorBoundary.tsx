@@ -3,13 +3,15 @@ import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Card } from '../atoms/Card';
 import { Button } from '../atoms/Button';
 import { isRouteChunkLoadError } from '../../../lib/routeChunkRecovery';
-import { Illustration } from '../atoms/Illustration';
+import { Illustration, type IllustrationName } from '../atoms/Illustration';
 
 export interface ErrorBoundaryFallbackProps {
   error?: Error | null;
   resetErrorBoundary?: () => void;
   title?: string;
   description?: string;
+  /** `lost` for a page or record that does not exist. */
+  illustration?: Extract<IllustrationName, 'error' | 'lost'>;
   showHomeButton?: boolean;
   /** Where the home button goes; a Support member's home is the ticket list (ADR-049). */
   homeHref?: string;
@@ -22,6 +24,7 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
   resetErrorBoundary,
   title = 'Terjadi Kesalahan',
   description = 'Terjadi kendala saat menampilkan bagian ini. Coba muat ulang atau kembali ke Work Hub.',
+  illustration = 'error',
   showHomeButton = true,
   homeHref = '/work',
   homeLabel = 'Kembali ke Work Hub',
@@ -46,7 +49,12 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4 sm:p-6 lg:p-8 animate-fadeIn">
       <Card className="w-full max-w-xl p-8 sm:p-10 text-center border-stone-200/80 shadow-md space-y-6">
-        <Illustration name="error" title="Ilustrasi kesalahan" />
+        <Illustration
+          name={illustration}
+          title={
+            illustration === 'lost' ? 'Ilustrasi halaman tidak ditemukan' : 'Ilustrasi kesalahan'
+          }
+        />
 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-[11px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900">
