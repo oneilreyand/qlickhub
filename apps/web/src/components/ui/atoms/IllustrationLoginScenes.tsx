@@ -33,7 +33,7 @@ const Tick: React.FC<{ x: number; y: number; r?: number }> = ({ x, y, r = 16 }) 
 );
 const Doc: React.FC<{ x: number; y: number; w: number; h: number }> = ({ x, y, w, h }) => (
   <g transform={`translate(${x} ${y})`}>
-    <rect width={w} height={h} rx="5" className="fill-stone-100" />
+    <rect width={w} height={h} rx="5" className="fill-foreground" />
     <path
       d={`M8 13h${w - 18}M8 22h${w - 16}M8 31h${w - 24}`}
       strokeWidth="3.5"
@@ -220,7 +220,7 @@ const Night = () => {
         <rect x="92" y="112" width="416" height="280" rx="20" />
       </clipPath>
       <g clipPath={`url(#${clipId})`}>
-        <circle cx="430" cy="176" r="34" className="fill-stone-100" />
+        <circle cx="430" cy="176" r="34" className="fill-foreground" />
         <circle cx="416" cy="168" r="30" className="fill-brand-900" />
         <g className="fill-white/80">
           {[
@@ -356,7 +356,7 @@ const Launch = () => (
           <path d="M203 104l-16 20v20l18-8zM241 104l16 20v20l-18-8z" className={ACCENT} />
           <path
             d="M222 24c17 16 22 38 22 62 0 22-3 44-8 60h-28c-5-16-8-38-8-60 0-24 5-46 22-62z"
-            className="fill-stone-100"
+            className="fill-foreground"
           />
           <path d="M222 24c9 8 14 18 18 30h-36c4-12 9-22 18-30z" className={ACCENT} />
           <circle

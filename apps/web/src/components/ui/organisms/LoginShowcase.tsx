@@ -18,6 +18,7 @@ const prefersReducedMotion = () =>
 /**
  * The drawings on the login panel, one at a time. It moves on by itself, so it always has a pause
  * button (WCAG 2.2.2), holds while pointed at or focused, and starts paused for reduced motion.
+ * The panel is navy in both themes, hence the `dark` tokens.
  */
 export const LoginShowcase: React.FC = () => {
   const [active, setActive] = useState(0);
@@ -44,7 +45,7 @@ export const LoginShowcase: React.FC = () => {
     <section
       aria-roledescription="karusel"
       aria-label="Tentang Qlick Hub"
-      className="flex min-h-0 flex-1 flex-col"
+      className="dark flex min-h-0 flex-1 flex-col"
       onMouseEnter={() => setIsHeld(true)}
       onMouseLeave={() => setIsHeld(false)}
       onFocus={() => setIsHeld(true)}
@@ -83,7 +84,9 @@ export const LoginShowcase: React.FC = () => {
           >
             <span
               className={`h-1.5 rounded-full transition-all ${
-                index === active ? 'w-8 bg-brand-500' : 'w-4 bg-white/40 group-hover:bg-white/70'
+                index === active
+                  ? 'w-8 bg-brand-500'
+                  : 'w-4 bg-muted-foreground group-hover:bg-foreground'
               }`}
             />
           </button>
@@ -92,7 +95,7 @@ export const LoginShowcase: React.FC = () => {
           type="button"
           onClick={() => setIsPlaying((value) => !value)}
           aria-label={isPlaying ? 'Jeda gambar' : 'Putar gambar'}
-          className="grid h-11 w-11 place-items-center rounded-xl text-white/70 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+          className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
         >
           {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
         </button>
