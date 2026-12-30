@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSlidingIndicator } from '../../../lib/hooks/useSlidingIndicator';
 
 export interface TabItem {
   id: string;
@@ -27,6 +28,11 @@ export const Tabs: React.FC<TabsProps> = ({
   ariaLabel = 'Navigasi tab',
   className = '',
 }) => {
+  const { containerRef, indicatorRef } = useSlidingIndicator<HTMLElement, HTMLDivElement>(
+    activeTabId,
+    '[aria-selected="true"]',
+    'x',
+  );
   const tabRefs = React.useRef(new Map<string, HTMLButtonElement>());
 
   React.useEffect(() => {
@@ -140,10 +146,13 @@ export const Tabs: React.FC<TabsProps> = ({
   if (variant === 'pills') {
     return (
       <div
+        ref={(node) => {
+          containerRef.current = node;
+        }}
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"
-        className="flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-stone-200/80 bg-white/80 p-1.5 shadow-xs dark:border-stone-800 dark:bg-stone-900/80 sm:inline-flex sm:w-auto sm:rounded-full"
+        className="relative flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-stone-200/80 bg-white/80 p-1.5 shadow-xs dark:border-stone-800 dark:bg-stone-900/80 sm:inline-flex sm:w-auto sm:rounded-full"
       >
         {tabs.map((tab, index) => {
           const isActive = tab.id === activeTabId;
@@ -158,7 +167,7 @@ export const Tabs: React.FC<TabsProps> = ({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`flex min-h-[44px] shrink-0 items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:focus-visible:ring-stone-600 ${
+              className={`relative z-[1] flex min-h-[44px] shrink-0 items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:focus-visible:ring-stone-600 ${
                 isActive
                   ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
                   : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100 dark:text-stone-400 dark:hover:text-stone-100 dark:hover:bg-stone-800'
@@ -193,6 +202,11 @@ export const Tabs: React.FC<TabsProps> = ({
             </button>
           );
         })}
+        <div
+          ref={indicatorRef}
+          aria-hidden="true"
+          className="slide-indicator bottom-1.5 left-0 top-1.5 rounded-full bg-[#B1E743] shadow-xs dark:bg-[#B1E743]"
+        />
       </div>
     );
   }
@@ -200,7 +214,10 @@ export const Tabs: React.FC<TabsProps> = ({
   return (
     <div className="border-b border-stone-200 dark:border-stone-800">
       <nav
-        className="-mb-px flex space-x-6 overflow-x-auto"
+        ref={(node) => {
+          containerRef.current = node;
+        }}
+        className="relative -mb-px flex space-x-6 overflow-x-auto"
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"
@@ -218,7 +235,7 @@ export const Tabs: React.FC<TabsProps> = ({
               tabIndex={isActive ? 0 : -1}
               onClick={() => onChange(tab.id)}
               onKeyDown={(event) => handleKeyDown(event, index)}
-              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 px-1 text-xs font-semibold transition-all ${
+              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 px-1 text-xs font-semibold transition-colors ${
                 isActive
                   ? 'border-[#B1E743] text-stone-900 font-bold dark:border-[#B1E743] dark:text-[#B1E743]'
                   : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-700 dark:text-stone-400 dark:hover:border-stone-700 dark:hover:text-stone-200'
@@ -241,6 +258,11 @@ export const Tabs: React.FC<TabsProps> = ({
             </button>
           );
         })}
+        <div
+          ref={indicatorRef}
+          aria-hidden="true"
+          className="slide-indicator !ml-0 bottom-0 left-0 h-0.5 bg-[#B1E743] dark:bg-[#B1E743]"
+        />
       </nav>
     </div>
   );

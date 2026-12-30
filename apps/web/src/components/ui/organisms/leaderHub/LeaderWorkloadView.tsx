@@ -83,7 +83,7 @@ const LevelButtons: React.FC<{
           aria-pressed={isActive}
           aria-label={`${LEADER_LOAD_LEVEL_LABEL[key]}: ${names.length} orang`}
           onClick={() => onChange(isActive ? null : key)}
-          className={`flex min-w-0 cursor-pointer flex-col justify-start rounded-2xl border bg-white p-3 text-left shadow-xs hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-4 dark:bg-[#1C1A19] ${
+          className={`flex min-w-0 cursor-pointer flex-col justify-start rounded-2xl border bg-white card-lift p-3 text-left shadow-xs hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 sm:p-4 dark:bg-[#1C1A19] ${
             isActive
               ? 'border-stone-900 ring-1 ring-stone-900 dark:border-white dark:ring-white'
               : 'border-stone-200/80 dark:border-stone-800/80'

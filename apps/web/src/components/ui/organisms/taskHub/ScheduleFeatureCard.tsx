@@ -94,7 +94,7 @@ export const ScheduleFeatureCard: React.FC<ScheduleFeatureCardProps> = ({
       type="button"
       onClick={() => onSelect(task)}
       aria-label={`Buka Feature ${task.title}`}
-      className="flex h-full w-full flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 text-left transition hover:border-stone-300 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B1E743] dark:border-stone-800 dark:bg-[#1C1A19] dark:hover:border-stone-700"
+      className="flex h-full w-full flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white card-lift p-4 text-left hover:border-stone-300 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B1E743] dark:border-stone-800 dark:bg-[#1C1A19] dark:hover:border-stone-700"
     >
       <span className="flex w-full items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5">

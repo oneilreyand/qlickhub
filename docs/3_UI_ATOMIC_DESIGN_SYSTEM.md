@@ -79,7 +79,7 @@ detail selesai, blueprint 3-panel di bawahnya tetap menggambarkan kode yang berj
 ```mermaid
 graph TD
     subgraph Shell["AppLayout (≥1024px)"]
-        Side["Sidebar tetap (240px)\nLogo · Workspace\nWorkspace ini: Beranda · Task Hub · Tugas Saya\nSemua workspace: Leader Hub · Bug & Tiket · Laporan Saya\nKelola: Tim & Akses · Pengaturan Workspace\nFolder · Profil"]
+        Side["Sidebar (rel 56px, melebar 240px)\nLogo · Workspace\nWorkspace ini: Beranda · Task Hub · Tugas Saya\nSemua workspace: Leader Hub · Bug & Tiket · Laporan Saya\nKelola: Tim & Akses · Pengaturan Workspace\nFolder · Profil"]
         subgraph Content["Area konten"]
             Header["Header 80px: breadcrumb · cari · aksi utama"]
             Page["Halaman: Task Hub · Detail Feature (stepper Plan · PRD · Task · Apply)\nDetail kerjaan per peran · Test Case · Rilis"]
@@ -94,6 +94,13 @@ graph TD
   pemilih workspace, **Semua workspace** membaca seluruh workspace yang boleh dilihat, **Kelola**
   berisi orang dan pengaturan. Owner/Admin tidak melihat Beranda dan mulai dari Leader Hub; satu
   menu "Bug & Tiket" mencakup `/bugs` dan `/tickets`; Galeri Komponen hanya di build development.
+- Di desktop dengan mouse, Sidebar beristirahat sebagai rel ikon 56px dan melebar menjadi 240px **di
+  atas** konten saat di-hover, saat fokus keyboard, atau saat pemilih workspace terbuka
+  (UI-LIGHT-MOTION). Tombol sematkan membuatnya tetap terbuka (tersimpan per browser). Task Hub dan
+  halaman Feature selalu memakai Sidebar penuh karena memuat folder; layar sentuh juga penuh.
+- Gerak UI cukup CSS, 100–250ms, tanpa library: `useSlidingIndicator` untuk penanda menu/tab aktif
+  dan `.card-lift` hanya untuk kartu yang bisa diklik. Semua gerak baru wajib berhenti pada
+  `prefers-reduced-motion`.
 - `Drawer` hanya untuk tugas kecil dan mandiri (pemilih folder di HP, form singkat).
 - Warna dan tema tetap dari token Stitch dan kontrak tema (§4, ADR-034).
 
