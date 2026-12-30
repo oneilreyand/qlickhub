@@ -11,12 +11,7 @@ import type { ApiClientError, RateLimitInfo } from '../lib/api/apiClient';
 import { useAppDispatch } from '../store/hooks';
 import { setSessionUser } from '../store/authSlice';
 import { clearOnboardingDismissed } from '../lib/storage/browserStorage';
-
-const LOGIN_HERO_IMAGE_BASE_URL = 'https://res.cloudinary.com/dxgnzhn8l/image/upload/f_auto,q_auto';
-const LOGIN_HERO_IMAGE_PATH = '/v1787848938/ChatGPT_Image_Aug_19_2026_03_01_47_PM.png';
-const loginHeroImageUrl = (width: number) =>
-  `${LOGIN_HERO_IMAGE_BASE_URL},w_${width}${LOGIN_HERO_IMAGE_PATH}`;
-const loginHeroImageSrcSet = `${loginHeroImageUrl(768)} 768w, ${loginHeroImageUrl(1200)} 1200w, ${loginHeroImageUrl(1600)} 1600w`;
+import { Illustration } from '../components/ui/atoms/Illustration';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -76,18 +71,10 @@ export const LoginPage: React.FC = () => {
 
   const heroNode = (
     <div className="hidden lg:flex lg:w-1/2 relative bg-sidebar flex-col justify-between p-10 xl:p-14 overflow-hidden">
-      {/* Background Image with Ambient Gradient Overlay */}
       <div className="absolute inset-0 z-0">
-        <img
-          src={loginHeroImageUrl(1200)}
-          srcSet={loginHeroImageSrcSet}
-          sizes="(min-width: 1280px) 50vw, (min-width: 1024px) 50vw, 100vw"
-          alt="QA Management Platform Illustration"
-          className="w-full h-full object-cover object-center transform transition-transform duration-700 hover:scale-105"
-        />
-        {/* Subtle multi-layer gradient overlays for contrast & deep readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-stone-950/95 via-stone-950/40 to-stone-950/20" />
-        <div className="absolute inset-0 bg-gradient-to-r from-stone-950/50 via-transparent to-stone-950/30" />
+        <Illustration name="delivery" title="Alur kerja dari requirement sampai rilis" />
+        {/* Keeps the pitch at the bottom readable on top of the drawing */}
+        <div className="absolute inset-0 bg-gradient-to-t from-sidebar from-25% to-transparent to-60%" />
       </div>
 
       {/* Top Branding Pill */}
@@ -113,11 +100,11 @@ export const LoginPage: React.FC = () => {
         </h1>
 
         <p className="text-xs xl:text-sm text-stone-300 leading-relaxed">
-          Satukan requirement, handoff subtask lintas peran (PO ➔ Dev ➔ QA), pemantauan delivery, dan
-          diskusi tim dalam satu workspace.
+          Satukan requirement, handoff subtask lintas peran (PO ➔ Dev ➔ QA), pemantauan delivery,
+          dan diskusi tim dalam satu workspace.
         </p>
 
-        <div className="pt-2 flex items-center gap-4 text-xs font-semibold text-stone-400">
+        <div className="pt-2 flex items-center gap-4 text-xs font-semibold text-stone-300">
           <span className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-primary" />
             Pengelolaan Task & Sprint
@@ -132,15 +119,9 @@ export const LoginPage: React.FC = () => {
   );
 
   const mobileBannerNode = (
-    <div className="lg:hidden w-full max-w-md mb-4 sm:mb-6 rounded-2xl overflow-hidden shadow-lg border border-stone-200/80 dark:border-stone-800 relative h-36 sm:h-44 shrink-0">
-      <img
-        src={loginHeroImageUrl(768)}
-        srcSet={loginHeroImageSrcSet}
-        sizes="100vw"
-        alt="Platform Qlick Hub"
-        className="w-full h-full object-cover object-center"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-stone-950/90 via-stone-950/40 to-transparent flex items-end p-4">
+    <div className="lg:hidden w-full max-w-md mb-4 sm:mb-6 rounded-2xl overflow-hidden bg-sidebar shadow-lg border border-stone-200/80 dark:border-stone-800 relative h-36 sm:h-44 shrink-0">
+      <Illustration name="delivery-wide" title="Platform Qlick Hub" />
+      <div className="absolute inset-0 bg-gradient-to-t from-sidebar to-transparent to-60% flex items-end p-4">
         <div className="flex items-center gap-2.5">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground font-black text-base shadow-sm">
             Q
@@ -181,8 +162,8 @@ export const LoginPage: React.FC = () => {
           icon={<AlertTriangle className="h-4 w-4 text-amber-500" />}
           title="Sesi Tergantikan"
         >
-          Batas sesi bersamaan untuk akun ini telah tercapai atau login baru telah menggantikan
-          sesi ini.
+          Batas sesi bersamaan untuk akun ini telah tercapai atau login baru telah menggantikan sesi
+          ini.
         </Alert>
       )}
 
@@ -192,8 +173,8 @@ export const LoginPage: React.FC = () => {
           icon={<AlertTriangle className="h-4 w-4 text-amber-500" />}
           title="Sesi Habis Karena Tidak Aktif"
         >
-          Anda telah keluar otomatis karena tidak ada aktivitas selama beberapa waktu. Silakan
-          masuk kembali untuk melanjutkan.
+          Anda telah keluar otomatis karena tidak ada aktivitas selama beberapa waktu. Silakan masuk
+          kembali untuk melanjutkan.
         </Alert>
       )}
 

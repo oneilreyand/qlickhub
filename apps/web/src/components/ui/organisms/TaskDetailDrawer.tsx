@@ -84,7 +84,6 @@ import {
   TaskDetailSpecsTab,
   TaskDetailActivityTab,
   TaskDeleteConfirmationModal,
-  EMPTY_ACTIVITY_ILLUSTRATION_URL,
 } from './taskDetail';
 
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
@@ -105,14 +104,6 @@ import { fetchMembers } from '../../../store/workspaceSlice';
 import { useRealtimeEvents } from '../../../hooks/useRealtimeEvents';
 import type { ReleaseReadinessViewState } from '../../../lib/hooks/useReleaseReadinessMap';
 import { summarizeFeatureBugs } from '../../../lib/utils/bugLabels';
-
-export const EMPTY_DISCUSSION_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024196/ChatGPT_Image_Aug_18_2026_10_33_27_AM.png';
-
-export const EMPTY_SUBTASKS_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png';
-
-export { EMPTY_ACTIVITY_ILLUSTRATION_URL };
 
 const PAGE_SIZE = 50;
 
@@ -1351,7 +1342,6 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       title="Diskusi Task"
       placeholder={showFeatureSplitRail ? 'Tulis pesan atau mention tim…' : undefined}
       showMentionChips={true}
-      emptyIllustrationUrl={EMPTY_DISCUSSION_ILLUSTRATION_URL}
       isLoading={isLoadingComments}
       error={commentsError || undefined}
       onRetry={() => void loadComments()}
@@ -1560,7 +1550,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
       <div className="space-y-4">
         {prdQaCardNode}
         {featureSpec ? (
-          <FeatureSpecPlanRail spec={featureSpec} onOpenPrd={() => handleTabChange('prd-summary')} />
+          <FeatureSpecPlanRail
+            spec={featureSpec}
+            onOpenPrd={() => handleTabChange('prd-summary')}
+          />
         ) : (
           <FeaturePlanRail
             hasIdea={Boolean(task.description?.trim())}

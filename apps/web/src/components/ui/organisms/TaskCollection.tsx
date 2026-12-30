@@ -19,6 +19,7 @@ import {
   getTaskPicInfo,
   type TaskHubMemberInfo,
 } from './taskHub/taskHubUtils';
+import { Illustration } from '../atoms/Illustration';
 
 export type TaskCollectionGroupBy = 'status' | 'folder' | 'priority';
 
@@ -929,25 +930,9 @@ export const TaskCollection: React.FC<TaskCollectionProps> = ({
   );
 };
 
-export const EMPTY_TASKS_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787027457/ChatGPT_Image_Aug_18_2026_11_30_28_AM.png';
-
 const Empty = () => (
   <div className="space-y-4 px-4 py-10 text-center sm:py-12">
-    <div className="flex justify-center">
-      <img
-        src={EMPTY_TASKS_ILLUSTRATION_URL}
-        alt="Ilustrasi tidak ada Task di Task Hub"
-        className="mx-auto h-auto max-h-60 w-full max-w-[260px] object-contain drop-shadow-xs transition-transform duration-300 hover:scale-[1.02] dark:hidden sm:max-h-72 sm:max-w-[320px] md:max-w-[380px]"
-        loading="lazy"
-      />
-      <div className="hidden items-center justify-center py-2 dark:flex">
-        <div className="relative grid h-20 w-20 place-items-center rounded-3xl border border-stone-800 bg-stone-900 shadow-inner">
-          <div className="pointer-events-none absolute inset-0 rounded-3xl bg-[#B1E743]/10 blur-xl" />
-          <Folder className="h-9 w-9 text-[#B1E743]" />
-        </div>
-      </div>
-    </div>
+    <Illustration name="tasks" title="Ilustrasi tidak ada Task di Task Hub" />
     <div className="space-y-1">
       <p className="text-sm font-bold text-stone-900 dark:text-stone-100 sm:text-base">
         Task tidak ditemukan

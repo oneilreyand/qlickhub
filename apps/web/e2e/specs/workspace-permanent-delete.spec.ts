@@ -110,9 +110,16 @@ test('Owner archives and permanently deletes a Workspace with a Subtask and an a
   expect(await TaskModel.count({ where: { workspaceId: target.id }, paranoid: false })).toBe(0);
   expect(await TaskAttachmentModel.count({ where: { workspaceId: target.id } })).toBe(0);
 
+  // DANGER-ZONE-EXIT: the next Workspace must not be offered for archiving right away, and Back must
+  // not return to its danger zone.
+  await expect(page).toHaveURL(/\/work\?tab=tasks/);
+  await expect(page.getByRole('button', { name: 'Arsipkan Workspace' })).toHaveCount(0);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/tab=bahaya/);
+
   // The app moves on to the remaining Workspace and stays usable after a reload.
-  await page.reload();
-  await expect(page.getByText(kept.name).filter({ visible: true }).first()).toBeVisible();
+  await page.goto('/workspaces/settings');
+  await expect(page.getByRole('heading', { name: kept.name })).toBeVisible();
   await expect(page.getByText(target.name)).toHaveCount(0);
 });
 

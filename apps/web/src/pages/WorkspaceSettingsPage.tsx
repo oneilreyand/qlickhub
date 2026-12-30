@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import {
   fetchWorkspaces,
@@ -63,6 +63,7 @@ export const WorkspaceSettingsPage: React.FC = () => {
   const [isDeletingWorkspace, setIsDeletingWorkspace] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const loadQaAssuranceRollout = useCallback(async (workspaceId: string) => {
     setIsQaAssuranceRolloutLoading(true);
@@ -183,6 +184,8 @@ export const WorkspaceSettingsPage: React.FC = () => {
       dispatch(enqueueSnackbar('Workspace dihapus permanen.', 'success'));
       setDeleteWorkspaceName('');
       setIsDeleteWorkspaceModalOpen(false);
+      // The next Workspace is active now; its danger zone must not be what the Owner lands on.
+      navigate('/work?tab=tasks', { replace: true });
     } catch (err) {
       dispatch(
         enqueueSnackbar(err instanceof Error ? err.message : 'Workspace gagal dihapus.', 'error'),

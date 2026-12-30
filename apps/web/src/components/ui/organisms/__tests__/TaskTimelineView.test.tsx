@@ -103,12 +103,8 @@ describe('TaskTimelineView', () => {
   it('renders empty message and illustration when tasks array is empty and not loading', () => {
     render(<TaskTimelineView tasks={[]} isLoading={false} onSelect={vi.fn()} />);
     expect(screen.getByText('Tidak ada Task pada tampilan ini')).toBeInTheDocument();
-    const img = screen.getByAltText('Ilustrasi tidak ada Task di timeline');
+    const img = screen.getByRole('img', { name: 'Ilustrasi tidak ada Task di timeline' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute(
-      'src',
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787027457/ChatGPT_Image_Aug_18_2026_11_30_28_AM.png',
-    );
   });
 
   it('renders scheduled tasks in folder groups and supports time scale switching', () => {

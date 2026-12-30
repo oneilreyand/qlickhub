@@ -155,6 +155,143 @@
   }
 }
 
+/*
+ * Motion of atoms/Illustration.tsx. Each part returns to rest within about five seconds (WCAG 2.2.2)
+ * and moves again while the drawing is hovered. Parts turn around their own SVG origin.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .ill-float {
+    animation: ill-float 2.5s ease-in-out 2;
+  }
+  .ill-wave {
+    animation: ill-wave 1.25s ease-in-out 4;
+  }
+  .ill-scratch {
+    animation: ill-scratch 0.8s ease-in-out 6;
+  }
+  .ill-nod {
+    animation: ill-nod 2.5s ease-in-out 2;
+  }
+  .ill-sweep {
+    animation: ill-sweep 2.5s ease-in-out 2;
+  }
+  .ill-pulse {
+    animation: ill-pulse 1.25s ease-in-out 4;
+  }
+  .ill-shake {
+    animation: ill-shake 1.6s ease-in-out 3;
+  }
+  .ill-spark {
+    animation: ill-spark 1.25s ease-in-out 4;
+  }
+  .ill-steam {
+    animation: ill-steam 2.5s ease-in-out 2;
+  }
+  .ill-turn {
+    animation: ill-turn 5s linear 1;
+  }
+  .ill-type {
+    animation: ill-type 0.4s ease-in-out 12;
+  }
+  .ill-dot {
+    animation: ill-dot 1.1s ease-in-out 4;
+  }
+  .ill-blink {
+    animation: ill-blink 2.5s linear 2;
+  }
+  .ill-late {
+    animation-delay: 0.3s;
+  }
+  .ill:hover [class*='ill-'] {
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes ill-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes ill-wave {
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes ill-scratch {
+  50% {
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes ill-nod {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes ill-sweep {
+  30% {
+    transform: rotate(-6deg);
+  }
+  70% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes ill-pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+@keyframes ill-shake {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(-5deg);
+  }
+  20%,
+  40% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes ill-spark {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes ill-steam {
+  50% {
+    opacity: 0.3;
+    transform: translateY(-4px);
+  }
+}
+@keyframes ill-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ill-type {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes ill-dot {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes ill-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
 /* LEADER-PIPELINE-HUB P11 "Unduh PDF": while the team report prints, only its print copy shows. */
 @media print {
   body[data-printing='team-report'] * {

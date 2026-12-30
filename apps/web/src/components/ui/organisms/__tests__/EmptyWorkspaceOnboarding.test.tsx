@@ -3,10 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import {
-  EmptyWorkspaceOnboarding,
-  CREATE_WORKSPACE_ILLUSTRATION_URL,
-} from '../EmptyWorkspaceOnboarding';
+import { EmptyWorkspaceOnboarding } from '../EmptyWorkspaceOnboarding';
 import authReducer from '../../../../store/authSlice';
 import workspaceReducer from '../../../../store/workspaceSlice';
 import uiReducer from '../../../../store/uiSlice';
@@ -43,12 +40,8 @@ describe('EmptyWorkspaceOnboarding Organism', () => {
   it('renders buat workspace illustration image and welcome message for admin/lead/po roles', () => {
     renderWithProviders(<EmptyWorkspaceOnboarding />, 'admin');
 
-    const img = screen.getByAltText('Ilustrasi membuat workspace');
+    const img = screen.getByRole('img', { name: 'Ilustrasi membuat workspace' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', CREATE_WORKSPACE_ILLUSTRATION_URL);
-    expect(CREATE_WORKSPACE_ILLUSTRATION_URL).toBe(
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787020941/create_workspace.png',
-    );
 
     expect(
       screen.getByRole('heading', { name: /buat workspace pertama Anda/i }),

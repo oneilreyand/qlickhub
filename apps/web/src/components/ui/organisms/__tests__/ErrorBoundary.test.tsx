@@ -1,11 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import {
-  ErrorBoundary,
-  ErrorBoundaryFallback,
-  ERROR_BOUNDARY_ILLUSTRATION_URL,
-} from '../ErrorBoundary';
+import { ErrorBoundary, ErrorBoundaryFallback } from '../ErrorBoundary';
 
 const ProblemChild: React.FC<{ shouldThrow?: boolean }> = ({ shouldThrow }) => {
   if (shouldThrow) {
@@ -15,17 +11,13 @@ const ProblemChild: React.FC<{ shouldThrow?: boolean }> = ({ shouldThrow }) => {
 };
 
 describe('ErrorBoundary & ErrorBoundaryFallback Organism', () => {
-  it('renders illustration with the correct 404 image url', () => {
+  it('renders illustration and the given copy', () => {
     render(
       <ErrorBoundaryFallback title="Custom Error Title" description="Custom error description" />,
     );
 
-    const img = screen.getByAltText('Ilustrasi kesalahan');
+    const img = screen.getByRole('img', { name: 'Ilustrasi kesalahan' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', ERROR_BOUNDARY_ILLUSTRATION_URL);
-    expect(ERROR_BOUNDARY_ILLUSTRATION_URL).toBe(
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787020942/404.png',
-    );
     expect(screen.getByText('Custom Error Title')).toBeInTheDocument();
     expect(screen.getByText('Custom error description')).toBeInTheDocument();
   });
@@ -41,11 +33,7 @@ describe('ErrorBoundary & ErrorBoundaryFallback Organism', () => {
     );
 
     expect(screen.getByText('Terjadi Kesalahan')).toBeInTheDocument();
-    const img = screen.getByAltText('Ilustrasi kesalahan');
-    expect(img).toHaveAttribute(
-      'src',
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787020942/404.png',
-    );
+    expect(screen.getByRole('img', { name: 'Ilustrasi kesalahan' })).toBeInTheDocument();
 
     spy.mockRestore();
   });
