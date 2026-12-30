@@ -43,6 +43,9 @@ Workspace → Folder → Feature / Story (root Task)
 
 Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINING_WORK_PHASES_PLAN.md) (2026-12-23).
 
+- [ ] **In progress** (Claude — 2026-12-30) — **SVG-ILLUSTRATIONS: ilustrasi baru bertokoh dan bergerak dalam SVG, searah dengan warna biru.** Menunggu review dan merge Owner. [Quick Card](docs/plans/quick/SVG-ILLUSTRATIONS.md).
+      Layer: PRD=N/A, BE=In progress, FE=In progress.
+
 - [ ] **Blocked** (Claude — 2026-12-30) — **CALM-BLUE-ACCENT: warna utama menjadi biru teduh dan teks sekunder lebih terbaca, menanggapi keluhan sakit mata.** Menunggu review dan label `owner-approved`. [Quick Card](docs/plans/quick/CALM-BLUE-ACCENT.md), [ADR-060](docs/adr/ADR-060-CALM-BLUE-ACCENT.md).
       Layer: PRD=N/A, BE=N/A, FE=In progress.
 

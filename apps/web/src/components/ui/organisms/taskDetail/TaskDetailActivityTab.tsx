@@ -19,9 +19,7 @@ import { Button } from '../../atoms/Button';
 import { Skeleton } from '../../atoms/Skeleton';
 import { Alert } from '../../atoms/Alert';
 import { TaskStatusBadge, type TaskStatusInput } from '../../molecules/TaskStatusBadge';
-
-export const EMPTY_ACTIVITY_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png';
+import { Illustration } from '../../atoms/Illustration';
 
 function formatRelativeTime(dateStr: string): string {
   const date = new Date(dateStr);
@@ -550,20 +548,7 @@ export const TaskDetailActivityTab: React.FC<TaskDetailActivityTabProps> = ({
         </Alert>
       ) : activities.length === 0 ? (
         <div className="py-10 sm:py-12 px-4 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 space-y-4 animate-fadeIn">
-          <div className="flex justify-center">
-            <img
-              src={EMPTY_ACTIVITY_ILLUSTRATION_URL}
-              alt="Belum ada aktivitas"
-              className="dark:hidden w-full max-w-[260px] sm:max-w-[320px] md:max-w-[380px] h-auto max-h-60 sm:max-h-72 object-contain mx-auto transition-transform duration-300 hover:scale-[1.03] drop-shadow-xs"
-              loading="lazy"
-            />
-            <div className="hidden dark:flex items-center justify-center py-2">
-              <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-stone-900 border border-stone-800 shadow-inner">
-                <div className="absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg pointer-events-none" />
-                <History className="h-7 w-7 text-[#B1E743]" />
-              </div>
-            </div>
-          </div>
+          <Illustration name="activity" title="Belum ada aktivitas" />
           <div className="space-y-1">
             <p className="text-xs sm:text-sm text-stone-700 dark:text-stone-200 font-bold">
               Belum ada aktivitas

@@ -3,9 +3,7 @@ import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Card } from '../atoms/Card';
 import { Button } from '../atoms/Button';
 import { isRouteChunkLoadError } from '../../../lib/routeChunkRecovery';
-
-export const ERROR_BOUNDARY_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787020942/404.png';
+import { Illustration } from '../atoms/Illustration';
 
 export interface ErrorBoundaryFallbackProps {
   error?: Error | null;
@@ -48,20 +46,7 @@ export const ErrorBoundaryFallback: React.FC<ErrorBoundaryFallbackProps> = ({
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-4 sm:p-6 lg:p-8 animate-fadeIn">
       <Card className="w-full max-w-xl p-8 sm:p-10 text-center border-stone-200/80 shadow-md space-y-6">
-        <div className="flex justify-center">
-          <img
-            src={ERROR_BOUNDARY_ILLUSTRATION_URL}
-            alt="Ilustrasi kesalahan"
-            className="dark:hidden w-full max-w-[280px] sm:max-w-[360px] md:max-w-[420px] h-auto max-h-64 sm:max-h-76 object-contain mx-auto transition-transform duration-300 hover:scale-[1.02] drop-shadow-xs"
-            loading="lazy"
-          />
-          <div className="hidden dark:flex items-center justify-center py-4">
-            <div className="relative grid h-20 w-20 place-items-center rounded-3xl bg-amber-950/40 border border-amber-800/60 shadow-inner">
-              <div className="absolute inset-0 rounded-3xl bg-amber-500/10 blur-xl pointer-events-none" />
-              <AlertTriangle className="h-9 w-9 text-amber-400" />
-            </div>
-          </div>
-        </div>
+        <Illustration name="error" title="Ilustrasi kesalahan" />
 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-[11px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900">

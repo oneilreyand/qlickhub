@@ -24,6 +24,8 @@ export default {
           900: '#3F6212',
           950: '#1A2E05',
         },
+        // Illustration characters only (atoms/Character.tsx)
+        skin: { light: '#F2C6A8', deep: '#B97A56', hair: '#6F4B3A' },
         success: '#10B981',
         warning: '#F59E0B',
         neutral: '#64748B',

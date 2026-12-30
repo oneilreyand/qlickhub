@@ -28,11 +28,7 @@ describe('EmailService', () => {
     const options: SendEmailOptions = sentOptions;
     assert.strictEqual(options.to, 'invitee@example.com');
     assert.strictEqual(options.subject, "You've been invited to Core Platform, Analytics Hub");
-    assert.ok(
-      options.html.includes(
-        'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1788252213/ChatGPT_Image_Sep_1_2026_03_43_08_PM.png',
-      ),
-    );
+    assert.ok(/src="[^"]+\/email\/workspace-invitation\.png"/.test(options.html));
     assert.ok(options.html.includes('Alice Admin'));
     assert.ok(options.html.includes('DEV'));
     assert.ok(options.html.includes('Core Platform'));

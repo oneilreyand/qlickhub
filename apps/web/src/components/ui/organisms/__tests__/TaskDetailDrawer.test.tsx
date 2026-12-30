@@ -1071,12 +1071,8 @@ describe('TaskDetailDrawer UI Component', () => {
       await screen.findByText(/Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!/i),
     ).toBeInTheDocument();
 
-    const img = screen.getByAltText('Belum ada pesan diskusi');
+    const img = screen.getByRole('img', { name: 'Belum ada pesan diskusi' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute(
-      'src',
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024196/ChatGPT_Image_Aug_18_2026_10_33_27_AM.png',
-    );
   });
 
   test('renders empty subtasks illustration when task has no subtasks', async () => {
@@ -1092,12 +1088,8 @@ describe('TaskDetailDrawer UI Component', () => {
       await screen.findByText(/Belum ada Subtask yang dibuat di bawah Task ini./i),
     ).toBeInTheDocument();
 
-    const img = screen.getByAltText('Belum ada Subtask');
+    const img = screen.getByRole('img', { name: 'Belum ada Subtask' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute(
-      'src',
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png',
-    );
   });
 
   test('renders empty activity illustration when task has no activities', async () => {
@@ -1118,12 +1110,8 @@ describe('TaskDetailDrawer UI Component', () => {
 
     expect(await screen.findByText(/Belum ada aktivitas/i)).toBeInTheDocument();
 
-    const img = screen.getByAltText('Belum ada aktivitas');
+    const img = screen.getByRole('img', { name: 'Belum ada aktivitas' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute(
-      'src',
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png',
-    );
   });
 
   test('preserves user draft input and active tab when task object reference updates for the same task id', async () => {

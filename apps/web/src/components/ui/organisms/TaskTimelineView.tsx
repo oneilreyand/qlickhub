@@ -25,9 +25,7 @@ import {
   diffDays,
   normalizeDateStr,
 } from '../../../lib/utils/scheduleHealth';
-
-export const EMPTY_TASKS_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787027457/ChatGPT_Image_Aug_18_2026_11_30_28_AM.png';
+import { Illustration } from '../atoms/Illustration';
 
 export type TimeScale = 'day' | 'week' | 'month';
 
@@ -579,20 +577,7 @@ export const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({
   if (tasks.length === 0) {
     return (
       <div className="py-10 sm:py-12 px-4 text-center space-y-4">
-        <div className="flex justify-center">
-          <img
-            src={EMPTY_TASKS_ILLUSTRATION_URL}
-            alt="Ilustrasi tidak ada Task di timeline"
-            className="dark:hidden w-full max-w-[260px] sm:max-w-[320px] md:max-w-[380px] h-auto max-h-60 sm:max-h-72 object-contain mx-auto transition-transform duration-300 hover:scale-[1.02] drop-shadow-xs"
-            loading="lazy"
-          />
-          <div className="hidden dark:flex items-center justify-center py-2">
-            <div className="relative grid h-20 w-20 place-items-center rounded-3xl bg-stone-900 border border-stone-800 shadow-inner">
-              <div className="absolute inset-0 rounded-3xl bg-[#B1E743]/10 blur-xl pointer-events-none" />
-              <Clock className="h-9 w-9 text-[#B1E743]" />
-            </div>
-          </div>
-        </div>
+        <Illustration name="tasks" title="Ilustrasi tidak ada Task di timeline" />
         <div className="space-y-1">
           <p className="text-sm sm:text-base font-bold text-stone-900 dark:text-stone-100">
             Tidak ada Task pada tampilan ini

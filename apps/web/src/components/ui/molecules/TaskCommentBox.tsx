@@ -22,9 +22,7 @@ import { Skeleton } from '../atoms/Skeleton';
 import { Alert } from '../atoms/Alert';
 import { DiscussionMediaRenderer } from './DiscussionMediaRenderer';
 import { Modal } from './Modal';
-
-export const EMPTY_DISCUSSION_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024196/ChatGPT_Image_Aug_18_2026_10_33_27_AM.png';
+import { Illustration } from '../atoms/Illustration';
 
 export interface TaskCommentBoxProps {
   comments?: TaskComment[];
@@ -48,7 +46,6 @@ export interface TaskCommentBoxProps {
   isLoading?: boolean;
   error?: string | null;
   onRetry?: () => void;
-  emptyIllustrationUrl?: string;
   hasMore?: boolean;
   onLoadMore?: () => void;
   isLoadingMore?: boolean;
@@ -71,7 +68,6 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
   isLoading = false,
   error = null,
   onRetry,
-  emptyIllustrationUrl = EMPTY_DISCUSSION_ILLUSTRATION_URL,
   hasMore = false,
   onLoadMore,
   isLoadingMore = false,
@@ -99,11 +95,6 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
     target: 'comment' | 'reply';
   } | null>(null);
   const [mediaLinkUrl, setMediaLinkUrl] = useState('');
-  const [emptyIllustrationFailed, setEmptyIllustrationFailed] = useState(false);
-
-  useEffect(() => {
-    setEmptyIllustrationFailed(false);
-  }, [emptyIllustrationUrl]);
 
   const [replyParentId, setReplyParentId] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
@@ -621,39 +612,11 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
                 compact ? 'space-y-2.5 px-3 py-5' : 'space-y-4 rounded-2xl px-4 py-10 sm:py-12'
               }`}
             >
-              <div className="flex justify-center">
-                {emptyIllustrationUrl && !emptyIllustrationFailed && !compact ? (
-                  <img
-                    src={emptyIllustrationUrl}
-                    alt="Belum ada pesan diskusi"
-                    className="dark:hidden w-full max-w-[260px] sm:max-w-[320px] md:max-w-[380px] h-auto max-h-60 sm:max-h-72 object-contain mx-auto transition-transform duration-300 hover:scale-[1.03] drop-shadow-xs"
-                    loading="lazy"
-                    onError={() => setEmptyIllustrationFailed(true)}
-                  />
-                ) : null}
-                <div
-                  className={
-                    compact || emptyIllustrationFailed || !emptyIllustrationUrl
-                      ? 'flex items-center justify-center py-1'
-                      : 'hidden dark:flex items-center justify-center py-2'
-                  }
-                >
-                  <div
-                    className={`relative grid place-items-center rounded-2xl border border-stone-200 bg-stone-100 shadow-inner dark:border-stone-800 dark:bg-stone-900 ${
-                      compact ? 'h-11 w-11' : 'h-16 w-16'
-                    }`}
-                  >
-                    <div className="pointer-events-none absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg" />
-                    <MessageSquare
-                      className={
-                        compact
-                          ? 'h-5 w-5 text-stone-700 dark:text-[#B1E743]'
-                          : 'h-7 w-7 text-stone-700 dark:text-[#B1E743]'
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
+              <Illustration
+                name="discussion"
+                title="Belum ada pesan diskusi"
+                className={compact ? 'max-w-[180px] sm:max-w-[180px]' : undefined}
+              />
               <p className="mx-auto max-w-sm text-xs leading-relaxed font-medium text-stone-600 dark:text-stone-300">
                 Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!
               </p>
@@ -1776,29 +1739,7 @@ export const TaskCommentBox: React.FC<TaskCommentBoxProps> = ({
       ) : rootComments.length === 0 ? (
         /* Empty Discussion State */
         <div className="py-10 sm:py-12 px-4 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 space-y-4 animate-fadeIn">
-          <div className="flex justify-center">
-            {emptyIllustrationUrl && !emptyIllustrationFailed ? (
-              <img
-                src={emptyIllustrationUrl}
-                alt="Belum ada pesan diskusi"
-                className="dark:hidden w-full max-w-[260px] sm:max-w-[320px] md:max-w-[380px] h-auto max-h-60 sm:max-h-72 object-contain mx-auto transition-transform duration-300 hover:scale-[1.03] drop-shadow-xs"
-                loading="lazy"
-                onError={() => setEmptyIllustrationFailed(true)}
-              />
-            ) : null}
-            <div
-              className={
-                emptyIllustrationFailed || !emptyIllustrationUrl
-                  ? 'flex items-center justify-center py-2'
-                  : 'hidden dark:flex items-center justify-center py-2'
-              }
-            >
-              <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-inner">
-                <div className="absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg pointer-events-none" />
-                <MessageSquare className="h-7 w-7 text-stone-700 dark:text-[#B1E743]" />
-              </div>
-            </div>
-          </div>
+          <Illustration name="discussion" title="Belum ada pesan diskusi" />
           <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-medium max-w-sm mx-auto leading-relaxed">
             Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!
           </p>
