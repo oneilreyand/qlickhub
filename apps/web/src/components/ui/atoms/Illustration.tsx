@@ -15,6 +15,7 @@ import {
   Plus,
   TINT,
 } from './IllustrationParts';
+import { loginScenes, type LoginSceneName } from './IllustrationLoginScenes';
 import { stateScenes, type StateSceneName } from './IllustrationStateScenes';
 
 export type IllustrationName =
@@ -27,8 +28,7 @@ export type IllustrationName =
   | 'discussion'
   | 'invitation'
   | StateSceneName
-  | 'delivery'
-  | 'delivery-wide';
+  | LoginSceneName;
 
 export interface IllustrationProps {
   name: IllustrationName;
@@ -37,7 +37,8 @@ export interface IllustrationProps {
   className?: string;
 }
 
-const scenes: Record<Exclude<IllustrationName, 'delivery' | 'delivery-wide'>, React.ReactNode> = {
+const scenes: Record<IllustrationName, React.ReactNode> = {
+  ...loginScenes,
   ...stateScenes,
   // Two teammates putting the first Workspace together.
   workspace: (
@@ -332,87 +333,17 @@ const scenes: Record<Exclude<IllustrationName, 'delivery' | 'delivery-wide'>, Re
   ),
 };
 
-const STEP_CARD = 'fill-white/10 stroke-white/25';
-const STEP_ICONS = {
-  requirement: 'M-10-14h13l8 8v20h-21zM-4 1h9M-4 8h9',
-  build: 'M-6-10l-10 10 10 10M6-10l10 10-10 10',
-  verify: 'M0-16l14 5v10c0 9-6 14-14 18-8-4-14-9-14-18v-10zM-6 0l4 5 8-9',
-};
-
-const StepCard: React.FC<{
-  x: number;
-  y: number;
-  step: keyof typeof STEP_ICONS;
-  late?: boolean;
-}> = ({ x, y, step, late }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <g className={late ? 'ill-float ill-late' : 'ill-float'}>
-      <rect width="196" height="80" rx="18" strokeWidth="2" className={STEP_CARD} />
-      <rect x="16" y="16" width="48" height="48" rx="14" className={ACCENT} />
-      <rect x="80" y="26" width="90" height="10" rx="5" className="fill-white/70" />
-      <rect x="80" y="46" width="58" height="8" rx="4" className="fill-white/30" />
-      <path
-        d={STEP_ICONS[step]}
-        transform="translate(40 40) scale(.9)"
-        strokeWidth="4"
-        className={INK}
-      />
-    </g>
-  </g>
-);
-
-const Coder: React.FC<{ x: number; y: number; scale: number }> = ({ x, y, scale }) => (
-  <>
-    <Character x={x} y={y} scale={scale} hair="short" shirt="accent" look={0} glasses>
-      <g transform="translate(-16 14)">
-        <g className="ill-type">
-          <Arm elbow={[-13, 24]} hand={[2, 36]} shirt="accent" skin="light" />
-        </g>
-      </g>
-      <g transform="translate(16 14)">
-        <g className="ill-type ill-late">
-          <Arm elbow={[13, 24]} hand={[-2, 36]} shirt="accent" skin="light" />
-        </g>
-      </g>
-    </Character>
-    <g transform={`translate(${x} ${y + 60 * scale}) scale(${scale})`}>
-      <Laptop x={0} y={0} />
-      <rect x="-150" y="2" width="300" height="5" rx="2.5" className="fill-brand-700" />
-    </g>
-  </>
-);
-
-/** Always on the navy login panel, so the caller renders it with the dark tokens in both themes. */
-const DeliveryScene: React.FC<{ wide: boolean }> = ({ wide }) =>
-  wide ? (
-    <>
-      <circle cx="430" cy="110" r="150" className="fill-brand-500/10" />
-      <StepCard x={36} y={34} step="requirement" />
-      <Coder x={430} y={108} scale={1.9} />
-    </>
-  ) : (
-    <>
-      <circle cx="300" cy="370" r="230" className="fill-brand-500/10" />
-      <StepCard x={36} y={170} step="requirement" />
-      <StepCard x={352} y={130} step="build" late />
-      <StepCard x={392} y={262} step="verify" />
-      <Coder x={290} y={360} scale={2.45} />
-    </>
-  );
-
 /**
  * Qlick Hub's own drawings, as inline SVG so they follow the Light/Dark tokens and need no request.
  * They never carry text or status; the copy next to them does. Motion is in index.css (`ill-*`): it
  * runs for about five seconds, continues while hovered, and is off for `prefers-reduced-motion`.
  */
 export const Illustration: React.FC<IllustrationProps> = ({ name, title, className }) => {
-  const isDelivery = name === 'delivery' || name === 'delivery-wide';
-  const viewBox = name === 'delivery' ? '0 0 600 800' : isDelivery ? '0 0 600 245' : '0 0 320 200';
+  const isLogin = name in loginScenes;
 
   return (
     <svg
-      viewBox={viewBox}
-      preserveAspectRatio={isDelivery ? 'xMidYMid slice' : 'xMidYMid meet'}
+      viewBox={isLogin ? '0 95 600 460' : '0 0 320 200'}
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -421,15 +352,11 @@ export const Illustration: React.FC<IllustrationProps> = ({ name, title, classNa
       aria-hidden={title ? undefined : true}
       className={twMerge(
         'ill',
-        isDelivery ? 'dark h-full w-full' : 'mx-auto h-auto w-full max-w-[280px] sm:max-w-[340px]',
+        isLogin ? 'dark h-full w-full' : 'mx-auto h-auto w-full max-w-[280px] sm:max-w-[340px]',
         className,
       )}
     >
-      {name === 'delivery' || name === 'delivery-wide' ? (
-        <DeliveryScene wide={name === 'delivery-wide'} />
-      ) : (
-        scenes[name]
-      )}
+      {scenes[name]}
     </svg>
   );
 };

@@ -202,9 +202,20 @@
   .ill-fly {
     animation: ill-fly 2.5s ease-in-out 2;
   }
+  .ill-dash {
+    animation: ill-dash 1.25s linear 4;
+  }
+  .ill-drag {
+    animation: ill-drag 5s ease-in-out 1;
+  }
+  .ill-rise {
+    animation: ill-rise 5s ease-in-out 1;
+  }
   .ill-late {
     animation-delay: 0.3s;
   }
+  /* The login carousel has a pause button, so its drawings may keep moving. */
+  .ill-playing [class*='ill-'],
   .ill:hover [class*='ill-'] {
     animation-iteration-count: infinite;
   }
@@ -213,6 +224,30 @@
 @keyframes ill-float {
   50% {
     transform: translateY(-5px);
+  }
+}
+.ill-paused [class*='ill-'] {
+  animation-play-state: paused;
+}
+
+@keyframes ill-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes ill-drag {
+  15%,
+  85% {
+    transform: translate(0, 0);
+  }
+  40%,
+  60% {
+    transform: translate(96px, -40px);
+  }
+}
+@keyframes ill-rise {
+  50% {
+    transform: translateY(-26px);
   }
 }
 @keyframes ill-fly {
