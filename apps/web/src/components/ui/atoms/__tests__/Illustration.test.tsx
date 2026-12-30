@@ -14,8 +14,8 @@ describe('Illustration Atom', () => {
     expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('keeps the login drawing on the dark tokens in both themes', () => {
-    render(<Illustration name="delivery" title="Alur kerja" />);
+  it('keeps the login drawings on the dark tokens in both themes', () => {
+    render(<Illustration name="login-team" title="Alur kerja" />);
     expect(screen.getByRole('img', { name: 'Alur kerja' })).toHaveClass('dark');
   });
 });

@@ -43,8 +43,11 @@ Workspace → Folder → Feature / Story (root Task)
 
 Urutan pengerjaan semua item di bawah ada di [REMAINING-WORK](docs/plans/REMAINING_WORK_PHASES_PLAN.md) (2026-12-23).
 
-- [ ] **In progress** (Claude — 2026-12-30) — **STATE-ILLUSTRATIONS: delapan ilustrasi baru untuk halaman kosong, 404, dan email terkirim.** Menunggu review dan merge Owner. [Quick Card](docs/plans/quick/STATE-ILLUSTRATIONS.md).
+- [ ] **In progress** (Claude — 2026-12-31) — **LOGIN-CAROUSEL: empat ilustrasi login yang bergantian dan bergerak.** Menunggu review dan merge Owner. [Quick Card](docs/plans/quick/LOGIN-CAROUSEL.md).
       Layer: PRD=N/A, BE=N/A, FE=In progress.
+
+- [ ] **In progress** (Claude — 2026-12-30) — **STATE-ILLUSTRATIONS: delapan ilustrasi baru untuk halaman kosong, 404, dan email terkirim.** Merge PR #299 dan tayang di Production 2026-12-31. Sisa: Tugas Saya kosong dan Leader Hub dilihat di Production. [Quick Card](docs/plans/quick/STATE-ILLUSTRATIONS.md).
+      Layer: PRD=N/A, BE=N/A, FE=Done.
 
 - [ ] **In progress** (Claude — 2026-12-30) — **SVG-ILLUSTRATIONS: ilustrasi baru bertokoh dan bergerak dalam SVG, searah dengan warna biru.** Merge PR #298 2026-12-30. Sisa: email undangan dicoba ke kotak masuk sungguhan. [Quick Card](docs/plans/quick/SVG-ILLUSTRATIONS.md).
       Layer: PRD=N/A, BE=Done, FE=Done.

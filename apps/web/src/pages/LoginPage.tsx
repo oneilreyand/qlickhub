@@ -12,6 +12,7 @@ import { useAppDispatch } from '../store/hooks';
 import { setSessionUser } from '../store/authSlice';
 import { clearOnboardingDismissed } from '../lib/storage/browserStorage';
 import { Illustration } from '../components/ui/atoms/Illustration';
+import { LoginShowcase } from '../components/ui/organisms/LoginShowcase';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -70,13 +71,7 @@ export const LoginPage: React.FC = () => {
   };
 
   const heroNode = (
-    <div className="hidden lg:flex lg:w-1/2 relative bg-sidebar flex-col justify-between p-10 xl:p-14 overflow-hidden">
-      <div className="absolute inset-0 z-0">
-        <Illustration name="delivery" title="Alur kerja dari requirement sampai rilis" />
-        {/* Keeps the pitch at the bottom readable on top of the drawing */}
-        <div className="absolute inset-0 bg-gradient-to-t from-sidebar from-25% to-transparent to-60%" />
-      </div>
-
+    <div className="hidden lg:flex lg:w-1/2 relative bg-sidebar flex-col gap-4 p-10 xl:p-14 overflow-hidden">
       {/* Top Branding Pill */}
       <div className="relative z-10 flex items-center gap-3">
         <div className="grid h-11 w-11 place-items-center rounded-2xl bg-primary text-primary-foreground font-black text-xl shadow-lg shadow-primary/20">
@@ -87,6 +82,8 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-stone-300 font-medium">Hub Pengelolaan Task & Kolaborasi</p>
         </div>
       </div>
+
+      <LoginShowcase />
 
       {/* Bottom Hero Pitch */}
       <div className="relative z-10 space-y-4 max-w-lg">
@@ -120,8 +117,12 @@ export const LoginPage: React.FC = () => {
 
   const mobileBannerNode = (
     <div className="lg:hidden w-full max-w-md mb-4 sm:mb-6 rounded-2xl overflow-hidden bg-sidebar shadow-lg border border-stone-200/80 dark:border-stone-800 relative h-36 sm:h-44 shrink-0">
-      <Illustration name="delivery-wide" title="Platform Qlick Hub" />
-      <div className="absolute inset-0 bg-gradient-to-t from-sidebar to-transparent to-60% flex items-end p-4">
+      <Illustration
+        name="login-team"
+        title="Platform Qlick Hub"
+        className="absolute inset-y-0 right-0 w-1/2"
+      />
+      <div className="absolute inset-0 flex items-end p-4">
         <div className="flex items-center gap-2.5">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground font-black text-base shadow-sm">
             Q

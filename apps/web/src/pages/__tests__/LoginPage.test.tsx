@@ -43,14 +43,14 @@ describe('LoginPage Component', () => {
 
     // Both responsive hero illustrations remain visible in light and dark themes.
     const desktopHeroImage = screen.getByRole('img', {
-      name: 'Alur kerja dari requirement sampai rilis',
+      name: 'PO, Developer, dan QA bekerja di satu alur',
     });
     const mobileHeroImage = screen.getByRole('img', { name: 'Platform Qlick Hub' });
     expect(desktopHeroImage).not.toHaveClass('dark:hidden');
     expect(mobileHeroImage).not.toHaveClass('dark:hidden');
     expect(screen.queryByTestId('login-dark-mode-icon-desktop')).not.toBeInTheDocument();
     expect(screen.queryByTestId('login-dark-mode-icon-mobile')).not.toBeInTheDocument();
-    expect(desktopHeroImage.parentElement?.parentElement).toHaveClass('bg-sidebar');
+    expect(desktopHeroImage.closest('.bg-sidebar')).toBeInTheDocument();
 
     // Checks header & copy
     expect(screen.getByText('Selamat Datang Kembali')).toBeInTheDocument();
