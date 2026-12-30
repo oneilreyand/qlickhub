@@ -12,10 +12,11 @@ Tiap phase satu PR Tier 2 yang dapat di-revert sendiri, dengan integration test 
 
 ## 1. Peta phase
 
-| Phase | Isi                                                                                                                           | AC               | Bergantung |
-| ----- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------- | ---------- |
-| 1     | ADR-043, `AUTH-013`, fungsi bersama + middleware; tautan, Product Brief, dokumen task, aktivitas, acceptance checks, lampiran | AC-1 sampai AC-5 | —          |
-| 2     | Requirement task, delivery trace, catatan rilis/sign-off, readiness, handoff                                                  | AC-6             | Phase 1    |
+| Phase | Isi                                                                                                                           | AC                | Bergantung |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------- |
+| 1     | ADR-043, `AUTH-013`, fungsi bersama + middleware; tautan, Product Brief, dokumen task, aktivitas, acceptance checks, lampiran | AC-1 sampai AC-5  | —          |
+| 2     | Requirement task, delivery trace, catatan rilis/sign-off, readiness, handoff                                                  | AC-6              | Phase 1    |
+| 3     | Isi Feature di pintu tingkat Workspace, MCP, realtime, notifikasi komentar, dan Timeline Tim (ADR-062, K6–K8)                 | AC-7 sampai AC-13 | Phase 2    |
 
 ## 2. Task per phase
 
@@ -34,6 +35,13 @@ Tiap phase satu PR Tier 2 yang dapat di-revert sendiri, dengan integration test 
   (`featureTaskId`); `getTaskTestExecutions` memakai `assertTaskAccessForActor`.
 - FE: tidak ada.
 - QA/Evidence: kasus Phase 2 pada `taskReadAccessIntegration.test.ts`; suite API penuh.
+
+### Phase 3 — Pintu tingkat Workspace
+
+- BE: `featureContentAccess.ts` dan `taskReaderUserIds`; dipakai riwayat, daftar task, Requirement, dokumen,
+  Spec, Test Case, run, siklus, sandbox, keterlacakan, kesiapan rilis, timeline, komentar, dan temuan.
+- FE: tidak ada. Bentuk jawaban tidak berubah.
+- QA/Evidence: `featureContentAccessIntegration.test.ts`; suite API penuh; E2E penuh.
 
 ## 3. Risiko lintas phase
 

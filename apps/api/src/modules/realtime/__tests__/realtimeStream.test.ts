@@ -65,6 +65,17 @@ describe('Realtime SSE & Event Stream Integration Tests', () => {
     );
 
     task = (await TaskModel.findByPk(created.id))!;
+    // Indra works on this Feature, so the comment stream may reach them (AUTH-013, ADR-062).
+    await TaskModel.create({
+      workspaceId: workspace.id,
+      parentTaskId: task.id,
+      deliveryArea: 'qa',
+      title: 'Realtime QA Subtask',
+      status: 'todo',
+      priority: 'medium',
+      reporterId: fajar.id,
+      assigneeId: indra.id,
+    });
   });
 
   after(async () => {

@@ -129,6 +129,22 @@ describe('Requirement finding and cross-role triage HTTP/PostgreSQL integration 
       status: 'todo',
       reporterId: po.id,
     });
+    // Findings belong to people who work on the Feature (AUTH-013, ADR-062).
+    for (const [member, deliveryArea] of [
+      [dev, 'backend'],
+      [qa, 'qa'],
+    ] as const) {
+      await TaskModel.create({
+        workspaceId: workspace.id,
+        parentTaskId: feature.id,
+        deliveryArea,
+        title: `Checkout ${deliveryArea}`,
+        priority: 'high',
+        status: 'todo',
+        reporterId: po.id,
+        assigneeId: member.id,
+      });
+    }
     requirement = await RequirementModel.create({
       workspaceId: workspace.id,
       code: `REQ-FIND-${stamp}`,

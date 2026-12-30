@@ -26,6 +26,10 @@ import {
 } from '@qlick/contracts';
 import { Op } from 'sequelize';
 import {
+  assertFeatureReadable,
+  loadFeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
+import {
   FeatureSpecModel,
   FeatureSpecQuestionModel,
   TaskModel,
@@ -309,9 +313,13 @@ export const featureSpecAiService = {
     specId: string,
     actorId: string,
   ): Promise<FeatureSpecQuestion[]> {
-    await membershipOf(workspaceId, actorId);
+    const membership = await membershipOf(workspaceId, actorId);
     const spec = await FeatureSpecModel.findOne({ where: { id: specId, workspaceId } });
     if (!spec) throw new Error('NOT_FOUND: Feature Spec not found in this workspace.');
+    assertFeatureReadable(
+      await loadFeatureReadScope(workspaceId, actorId, membership.role),
+      spec.featureTaskId,
+    );
     const rows = await FeatureSpecQuestionModel.findAll({
       where: { specId, workspaceId },
       order: [['position', 'ASC']],

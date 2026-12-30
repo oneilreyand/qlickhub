@@ -352,6 +352,8 @@ Keputusan ini dijelaskan dalam
 - Planner (Owner, Admin, PO) membaca semua task di Workspace. Developer dan QA membaca sebuah task beserta data yang melekat padanya hanya bila task itu ditugaskan kepada mereka, mereka pelapornya, atau mereka memegang Subtask di Feature yang sama (`AUTH-013`).
 - Aturan ini berlaku untuk detail task, daftar Subtask, eksekusi tes, tautan referensi, Product Brief, dokumen task, riwayat aktivitas, acceptance checks, lampiran, requirement task, delivery trace, catatan rilis, readiness beserta temuannya, handoff, dan ringkasan alur QA.
 - Membaca diskusi task juga mengikuti aturan ini (keputusan Owner 2026-11-16). Backend menegakkan aturan ini; halaman yang tersembunyi di UI bukan otorisasi (`AUTH-002`). Keputusan tercatat di [ADR-043](adr/ADR-043-TASK-SCOPED-READ-ACCESS.md).
+- Aturan yang sama berlaku untuk isi Feature di route tingkat Workspace dan MCP: riwayat, daftar task, Requirement, dokumen, Feature Spec, Test Case beserta run dan aktivitasnya, siklus uji, sandbox, matriks keterlacakan, dan kesiapan rilis gabungan. Daftar disaring, rincian ditolak 403. Requirement, dokumen, dan Test Case bersama terbaca bila salah satu Feature pemakainya terbaca, tanpa membuka Feature lain; yang tidak dipakai Feature mana pun tetap terbaca. Service baru memakai `featureContentAccess.ts`, bukan pemeriksaan keanggotaan saja.
+- Menulis komentar dan temuan kesiapan mensyaratkan akses baca. Penerima komentar realtime dan notifikasinya dihitung saat dikirim; orang yang disebut tanpa akses hanya diberi tahu bahwa ia disebut. Di Timeline Tim, beban dan tanggal terlihat semua anggota, judul hanya untuk yang berhak ([ADR-062](adr/ADR-062-FEATURE-CONTENT-READ-ACCESS.md)).
 
 ### Anggota & Akses Lintas Workspace
 

@@ -28,6 +28,7 @@ featureReadinessRoutes.get(
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/reviews',
   requireWorkspaceMember(['dev', 'qa']),
+  requireTaskReadAccess('featureTaskId'),
   createFeatureReadinessReview,
 );
 featureReadinessRoutes.post(
@@ -45,16 +46,19 @@ featureReadinessRoutes.get(
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/findings',
   requireWorkspaceMember(),
+  requireTaskReadAccess('featureTaskId'),
   createRequirementFinding,
 );
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/findings/:findingId/clarifications',
   requireWorkspaceMember(),
+  requireTaskReadAccess('featureTaskId'),
   addRequirementFindingClarification,
 );
 featureReadinessRoutes.post(
   '/workspaces/:workspaceId/features/:featureTaskId/readiness/findings/:findingId/triage-positions',
   requireWorkspaceMember(),
+  requireTaskReadAccess('featureTaskId'),
   addRequirementFindingTriagePosition,
 );
 featureReadinessRoutes.post(

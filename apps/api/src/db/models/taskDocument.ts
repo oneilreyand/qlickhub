@@ -28,6 +28,7 @@ export class TaskDocumentModel
   declare linkedBy: string;
   declare readonly createdAt: Date;
   declare document?: import('./qaDocument.js').QaDocumentModel | null;
+  declare task?: import('./task.js').TaskModel | null;
 }
 
 TaskDocumentModel.init(

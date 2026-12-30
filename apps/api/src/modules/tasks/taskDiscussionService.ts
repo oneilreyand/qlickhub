@@ -18,6 +18,8 @@ import {
 import { fcmService } from '../../services/fcmService.js';
 import { realtimeEventBus } from '../../services/realtimeEventBus.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import { notificationService } from '../notifications/notificationService.js';
+import { taskReaderUserIds } from './internal/taskAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 
 interface CommentUserJson {
@@ -80,6 +82,30 @@ function formatCommentFromObject(json: CommentJson, includeReplies = false): Tas
 
 function formatComment(commentInstance: TaskCommentModel): TaskComment {
   return formatCommentFromObject(commentInstance.toJSON() as CommentJson, true);
+}
+
+/**
+ * Sends a comment event to the open streams of people who may read the task right now (AUTH-013,
+ * ADR-062). Membership of the Workspace alone is not enough: the event carries the comment text.
+ */
+async function emitToTaskReaders(
+  workspaceId: string,
+  taskId: string,
+  event: 'discussion:comment_updated' | 'discussion:comment_deleted',
+  data: Record<string, unknown>,
+): Promise<void> {
+  if (realtimeEventBus.getActiveConnectionCount(workspaceId) === 0) return;
+  const task = await TaskModel.findOne({
+    where: { id: taskId, workspaceId },
+    attributes: ['id', 'parentTaskId', 'assigneeId', 'reporterId'],
+  });
+  if (!task) return;
+  realtimeEventBus.emitToWorkspace(
+    workspaceId,
+    event,
+    data,
+    await taskReaderUserIds(workspaceId, task),
+  );
 }
 
 class TaskDiscussionService {
@@ -355,6 +381,7 @@ class TaskDiscussionService {
 
       return {
         formatted: formatComment(createdComment!),
+        task,
         taskTitle: task.title,
         assigneeId: task.assigneeId,
         reporterId: task.reporterId,
@@ -379,19 +406,34 @@ class TaskDiscussionService {
     const candidateIds = Array.from(
       new Set(baseRecipients.filter((id): id is string => Boolean(id && id !== actorId))),
     );
-    // A member moved to Support may still be the assignee or reporter of older Tasks; Support never
-    // receives Task content (ADR-049, AUTH-017).
-    const supportIds = new Set(
-      candidateIds.length === 0
-        ? []
-        : (
-            await WorkspaceMemberModel.findAll({
-              where: { workspaceId, userId: { [Op.in]: candidateIds }, role: 'support' },
-              attributes: ['userId'],
-            })
-          ).map((membership) => membership.userId),
+    // Comment text goes only to people who may read the task now (AUTH-013, ADR-062). That leaves out
+    // former members and Support (ADR-049), even when they are still its assignee or reporter.
+    const readerIds = await taskReaderUserIds(workspaceId, commentResult.task);
+    const readers = new Set(readerIds);
+    const recipientIds = candidateIds.filter((id) => readers.has(id));
+    const mentionedWithoutAccess = [...new Set(commentResult.mentionedUserIds)].filter(
+      (id) => id !== actorId && !readers.has(id),
     );
-    const recipientIds = candidateIds.filter((id) => !supportIds.has(id));
+
+    if (mentionedWithoutAccess.length > 0) {
+      try {
+        const author = await UserModel.findByPk(actorId, { attributes: ['name', 'email'] });
+        // No title, text or link: the person learns about the mention and whom to ask.
+        await notificationService.createBulkNotifications(
+          mentionedWithoutAccess.map((userId) => ({
+            userId,
+            workspaceId,
+            taskId: null,
+            actorId,
+            type: 'mention' as const,
+            title: 'Anda disebut dalam diskusi',
+            message: `${author?.name || author?.email || 'Anggota Workspace'} menyebut Anda di diskusi Feature yang belum bisa Anda buka. Minta PO memberi Subtask di Feature itu bila perlu.`,
+          })),
+        );
+      } catch (err) {
+        console.warn('Failed to notify a mentioned member without task access:', err);
+      }
+    }
 
     if (recipientIds.length > 0) {
       try {
@@ -415,15 +457,20 @@ class TaskDiscussionService {
       }
     }
 
-    // Realtime SSE event dispatch to workspace
+    // Realtime SSE event dispatch to the task's readers
     try {
-      realtimeEventBus.emitToWorkspace(workspaceId, 'discussion:comment_created', {
-        taskId,
-        comment: commentResult.formatted,
-        authorId: actorId,
-        mentionedUserIds: commentResult.mentionedUserIds,
-        isChannel: commentResult.isChannelMention,
-      });
+      realtimeEventBus.emitToWorkspace(
+        workspaceId,
+        'discussion:comment_created',
+        {
+          taskId,
+          comment: commentResult.formatted,
+          authorId: actorId,
+          mentionedUserIds: commentResult.mentionedUserIds,
+          isChannel: commentResult.isChannelMention,
+        },
+        readerIds,
+      );
     } catch (err) {
       console.warn('⚠️ Failed to dispatch realtime discussion comment creation event:', err);
     }
@@ -500,7 +547,7 @@ class TaskDiscussionService {
     });
 
     try {
-      realtimeEventBus.emitToWorkspace(workspaceId, 'discussion:comment_updated', {
+      await emitToTaskReaders(workspaceId, taskId, 'discussion:comment_updated', {
         taskId,
         comment: updated,
       });
@@ -577,7 +624,7 @@ class TaskDiscussionService {
     });
 
     try {
-      realtimeEventBus.emitToWorkspace(workspaceId, 'discussion:comment_deleted', {
+      await emitToTaskReaders(workspaceId, taskId, 'discussion:comment_deleted', {
         taskId,
         commentId,
       });

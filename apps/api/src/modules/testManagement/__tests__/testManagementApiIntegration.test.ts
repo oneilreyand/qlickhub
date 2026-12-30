@@ -539,11 +539,14 @@ describe('Canonical Test Management HTTP API Integration Tests (AGY-3.1)', () =>
     });
     assert.strictEqual(conflictingFinalState.status, 409);
 
-    const readableByDeveloper = await fetch(transactionEndpoint, {
+    // This Developer has no work on the Feature (AUTH-013, ADR-062); the Product Owner reads it.
+    const unrelatedDeveloper = await fetch(transactionEndpoint, {
       headers: { Cookie: devCookie },
     });
-    assert.strictEqual(readableByDeveloper.status, 200);
-    const persistedBody = (await readableByDeveloper.json()) as {
+    assert.strictEqual(unrelatedDeveloper.status, 403);
+    const readableByPlanner = await fetch(transactionEndpoint, { headers: { Cookie: poCookie } });
+    assert.strictEqual(readableByPlanner.status, 200);
+    const persistedBody = (await readableByPlanner.json()) as {
       transaction: { id: string; status: string; testRunId: string; isNonFinancial: boolean };
     };
     assert.strictEqual(persistedBody.transaction.id, createdBody.transaction.id);
@@ -682,9 +685,14 @@ describe('Canonical Test Management HTTP API Integration Tests (AGY-3.1)', () =>
     );
     assert.strictEqual(failResponse.status, 201);
 
-    const historyResponse = await fetch(
+    const unrelatedHistory = await fetch(
       `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${testCaseId}/runs`,
       { headers: { Cookie: devCookie } },
+    );
+    assert.strictEqual(unrelatedHistory.status, 403);
+    const historyResponse = await fetch(
+      `${baseUrl}/workspaces/${workspaceA.id}/test-cases/${testCaseId}/runs`,
+      { headers: { Cookie: poCookie } },
     );
     assert.strictEqual(historyResponse.status, 200);
     const history = (await historyResponse.json()) as {

@@ -13,9 +13,16 @@ import {
 } from '../../db/models/index.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
 import { readableFeatureIdsForActor } from '../tasks/internal/taskAccess.js';
+import {
+  isFeatureReadable,
+  loadFeatureReadScope,
+  readableRequirementIds,
+  type FeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 import { formatDocument } from '../qaDocuments/qaDocumentService.js';
 import {
+  assertRequirementReadable,
   formatAcceptanceCriterion,
   formatRequirement,
 } from '../requirements/requirementService.js';
@@ -113,11 +120,13 @@ function computeDeliveryTraceCounts(params: {
  * of any Feature otherwise: passed / failed (blocked counts as failed) / skipped, or pending when no
  * result exists yet.
  * Draft and archived test cases are excluded: only active cases count as coverage.
+ * `scope` limits the results to Features the reader may see (ADR-062).
  */
 async function loadRequirementTestCases(
   workspaceId: string,
   requirementIds: string[],
   featureTaskId?: string,
+  scope: FeatureReadScope = null,
 ): Promise<RequirementTestCase[]> {
   if (requirementIds.length === 0) return [];
   const links = await TestCaseRequirementModel.findAll({
@@ -133,7 +142,9 @@ async function loadRequirementTestCases(
     TestRunModel.findAll({
       where: {
         workspaceId,
-        ...(featureTaskId ? { featureTaskId } : {}),
+        ...(featureTaskId
+          ? { featureTaskId }
+          : scope && { featureTaskId: { [Op.or]: [null, [...scope]] } }),
         testCaseId: { [Op.in]: testCaseIds },
         status: 'completed',
       },
@@ -617,25 +628,36 @@ export class TraceabilityService {
     requirementId: string,
     actorId: string,
   ): Promise<RequirementTestCase[]> {
-    await requireActiveMember(workspaceId, actorId);
+    const member = await requireActiveMember(workspaceId, actorId);
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
+    await assertRequirementReadable(workspaceId, requirementId, scope);
 
-    return loadRequirementTestCases(workspaceId, [requirementId]);
+    return loadRequirementTestCases(workspaceId, [requirementId], undefined, scope);
   }
 
   async getWorkspaceTraceabilityMatrix(
     workspaceId: string,
     actorId: string,
   ): Promise<WorkspaceTraceabilitySummary> {
-    await requireActiveMember(workspaceId, actorId);
+    const member = await requireActiveMember(workspaceId, actorId);
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
 
-    const requirements = await RequirementModel.findAll({
+    const allRequirements = await RequirementModel.findAll({
       where: { workspaceId },
       order: [['code', 'ASC']],
     });
+    const readable = await readableRequirementIds(
+      workspaceId,
+      allRequirements.map((requirement) => requirement.id),
+      scope,
+    );
+    const requirements = allRequirements.filter((requirement) => readable.has(requirement.id));
     const testCasesByRequirement = new Map<string, RequirementTestCase[]>();
     for (const testCase of await loadRequirementTestCases(
       workspaceId,
       requirements.map((requirement) => requirement.id),
+      undefined,
+      scope,
     )) {
       const list = testCasesByRequirement.get(testCase.requirementId) || [];
       list.push(testCase);
@@ -657,7 +679,7 @@ export class TraceabilityService {
     // Map tasks to requirements
     const reqTasksMap = new Map<string, TaskModel[]>();
     taskReqLinks.forEach((link) => {
-      if (link.task) {
+      if (link.task && isFeatureReadable(scope, link.task.parentTaskId || link.task.id)) {
         const list = reqTasksMap.get(link.requirementId) || [];
         list.push(link.task);
         reqTasksMap.set(link.requirementId, list);
@@ -732,7 +754,14 @@ export class TraceabilityService {
       };
     });
 
-    const totalTasks = await TaskModel.count({ where: { workspaceId } });
+    const totalTasks = await TaskModel.count({
+      where: {
+        workspaceId,
+        ...(scope && {
+          [Op.or]: [{ id: { [Op.in]: [...scope] } }, { parentTaskId: { [Op.in]: [...scope] } }],
+        }),
+      },
+    });
     const passRatePercent =
       testCaseIds.size > 0
         ? Math.round((passedTestCaseIds.size / testCaseIds.size) * 1000) / 10

@@ -389,13 +389,9 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
     }
 
     const wsIds = [primaryWs?.id, archivedWs?.id].filter(Boolean);
-    const userIds = [
-      ownerUser?.id,
-      poUser?.id,
-      devBeUser?.id,
-      qaUser?.id,
-      supportUser?.id,
-    ].filter(Boolean);
+    const userIds = [ownerUser?.id, poUser?.id, devBeUser?.id, qaUser?.id, supportUser?.id].filter(
+      Boolean,
+    );
 
     if (clientId || userIds.length > 0 || createdUids.length > 0) {
       await sequelize.query(
@@ -467,7 +463,11 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
       assert.ok(devMap.has(readName));
       assert.ok(qaMap.has(readName));
       assert.ok(!supportMap.has(readName));
-      assert.equal(devMap.get(readName)?.annotations?.readOnlyHint, true, `${readName} readOnlyHint`);
+      assert.equal(
+        devMap.get(readName)?.annotations?.readOnlyHint,
+        true,
+        `${readName} readOnlyHint`,
+      );
     }
 
     // All 13 P13a write tools are Planner-only, require confirmation, never delete, and ban AI-021 fields
@@ -481,14 +481,24 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
       const tool = poMap.get(writeSpec.name)!;
       assert.equal(tool.annotations?.readOnlyHint, false);
       assert.equal(tool.annotations?.destructiveHint, false);
-      assert.match(tool.description ?? '', /confirmation/i, `${writeSpec.name} description must mention confirmation`);
+      assert.match(
+        tool.description ?? '',
+        /confirmation/i,
+        `${writeSpec.name} description must mention confirmation`,
+      );
       const props = Object.keys(
-        ((tool.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {}),
+        (tool.inputSchema as { properties?: Record<string, unknown> })?.properties ?? {},
       );
       for (const banned of MCP_AGENT_FORBIDDEN_INPUT_FIELDS) {
-        assert.ok(!props.includes(banned), `${writeSpec.name} must not accept AI-021 field ${banned}`);
+        assert.ok(
+          !props.includes(banned),
+          `${writeSpec.name} must not accept AI-021 field ${banned}`,
+        );
       }
-      assert.ok(!props.includes('confirmation'), `${writeSpec.name} must not expose K6 delete confirmation`);
+      assert.ok(
+        !props.includes('confirmation'),
+        `${writeSpec.name} must not expose K6 delete confirmation`,
+      );
     }
 
     // K11: Gemini generator tools are NOT registered
@@ -534,7 +544,11 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
         const u = parseToolJson<Folder>(
           (await client.callTool({
             name: 'update_folder',
-            arguments: { workspaceId: primaryWs.id, folderId: level2.id, name: 'Identity Workstream' },
+            arguments: {
+              workspaceId: primaryWs.id,
+              folderId: level2.id,
+              name: 'Identity Workstream',
+            },
           })) as never,
         );
         const m = parseToolJson<Folder>(
@@ -573,8 +587,7 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
 
     // K4 backend defense-in-depth + archived workspace conflict
     await assert.rejects(
-      () =>
-        createFolderMcp(devBeUser.id, { workspaceId: primaryWs.id, name: 'Dev Blocked' }),
+      () => createFolderMcp(devBeUser.id, { workspaceId: primaryWs.id, name: 'Dev Blocked' }),
       /FORBIDDEN:/,
     );
     await assert.rejects(
@@ -631,6 +644,20 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
     assert.equal(createdSpec.version, 1);
     assert.equal(createdSpec.status, 'plan');
 
+    // Reading follows the Feature (AUTH-013, ADR-062): refused first, allowed once it is theirs.
+    await assert.rejects(
+      () =>
+        listFeatureSpecsMcp(devBeUser.id, {
+          workspaceId: primaryWs.id,
+          featureTaskId: createdSpec.featureTaskId,
+        }),
+      /FORBIDDEN:/,
+    );
+    await TaskModel.update(
+      { assigneeId: devBeUser.id },
+      { where: { id: createdSpec.featureTaskId } },
+    );
+
     // Read parity via Dev MCP + legacy client check
     const listedViaDev = await withMcpClient(
       devBeToken,
@@ -680,6 +707,7 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
     );
     assert.equal(listedQuestions.questions.length, restQuestions.questions.length);
     assert.equal(listedQuestions.questions[0]?.id, seededQ.id);
+    await TaskModel.update({ assigneeId: null }, { where: { id: createdSpec.featureTaskId } });
 
     await assert.rejects(
       () =>
@@ -900,45 +928,42 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
       reporterId: poUser.id,
     });
 
-    const { reqA, updatedReqA, reqB } = await withMcpClient(
-      poToken,
-      async (client) => {
-        const rA = parseToolJson<Requirement>(
-          (await client.callTool({
-            name: 'create_requirement',
-            arguments: {
-              workspaceId: primaryWs.id,
-              code: 'REQ-P13A-01',
-              title: 'Support instant ledger lock',
-              description: 'Initial requirement description',
-              url: 'https://docs.example.com/req-01',
-            },
-          })) as never,
-        );
-        const uA = parseToolJson<Requirement>(
-          (await client.callTool({
-            name: 'update_requirement',
-            arguments: {
-              workspaceId: primaryWs.id,
-              requirementId: rA.id,
-              title: 'Support optimistic ledger lock',
-              status: 'active',
-            },
-          })) as never,
-        );
-        const rB = parseToolJson<Requirement>(
-          (await client.callTool({
-            name: 'create_requirement',
-            arguments: {
-              workspaceId: primaryWs.id,
-              code: 'REQ-P13A-02',
-              title: 'Secondary requirement for bulk unlink',
-            },
-          })) as never,
-        );
-        return { reqA: rA, updatedReqA: uA, reqB: rB };
-      },
-    );
+    const { reqA, updatedReqA, reqB } = await withMcpClient(poToken, async (client) => {
+      const rA = parseToolJson<Requirement>(
+        (await client.callTool({
+          name: 'create_requirement',
+          arguments: {
+            workspaceId: primaryWs.id,
+            code: 'REQ-P13A-01',
+            title: 'Support instant ledger lock',
+            description: 'Initial requirement description',
+            url: 'https://docs.example.com/req-01',
+          },
+        })) as never,
+      );
+      const uA = parseToolJson<Requirement>(
+        (await client.callTool({
+          name: 'update_requirement',
+          arguments: {
+            workspaceId: primaryWs.id,
+            requirementId: rA.id,
+            title: 'Support optimistic ledger lock',
+            status: 'active',
+          },
+        })) as never,
+      );
+      const rB = parseToolJson<Requirement>(
+        (await client.callTool({
+          name: 'create_requirement',
+          arguments: {
+            workspaceId: primaryWs.id,
+            code: 'REQ-P13A-02',
+            title: 'Secondary requirement for bulk unlink',
+          },
+        })) as never,
+      );
+      return { reqA: rA, updatedReqA: uA, reqB: rB };
+    });
 
     // Link reqA & reqB to manualFeature so TaskActivityModel records AC changes and bulk_correct_task_requirements scopes strictly
     await TaskRequirementModel.bulkCreate([
@@ -987,6 +1012,18 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
     assert.equal(ac1.code, 'AC-1');
     assert.equal(updatedAc1.status, 'deprecated');
 
+    await TaskModel.create({
+      workspaceId: primaryWs.id,
+      parentTaskId: manualFeature.id,
+      folderId: primaryFolder.id,
+      deliveryArea: 'backend',
+      title: 'P13a reader subtask',
+      status: 'todo',
+      priority: 'medium',
+      reporterId: poUser.id,
+      assigneeId: devBeUser.id,
+    });
+
     // Read parity: list_requirements, get_requirement, list_acceptance_criteria vs REST
     const [mcpReqs, mcpReqDetail, mcpAcs, restReqs, restReqDetail, restAcs] = await Promise.all([
       withMcpClient(devBeToken, (client) =>
@@ -1010,7 +1047,10 @@ describe('MCP P13a Folders, Feature Specs & Requirements PostgreSQL integration 
           })
           .then((r) => parseToolJson<McpListAcceptanceCriteriaResult>(r as never)),
       ),
-      apiGet<{ requirements: Requirement[] }>(devBeUser, `/workspaces/${primaryWs.id}/requirements`),
+      apiGet<{ requirements: Requirement[] }>(
+        devBeUser,
+        `/workspaces/${primaryWs.id}/requirements`,
+      ),
       apiGet<RequirementDetailResponse>(
         devBeUser,
         `/workspaces/${primaryWs.id}/requirements/${reqA.id}`,

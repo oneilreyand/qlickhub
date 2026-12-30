@@ -8,6 +8,14 @@ import { TestCaseActivityModel } from '../../../db/models/testCaseActivity.js';
 import { WorkFolderModel } from '../../../db/models/workFolder.js';
 import { FolderActivityModel } from '../../../db/models/folderActivity.js';
 import { WorkspaceMembershipActivityModel } from '../../../db/models/workspaceMembershipActivity.js';
+import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
+import { TestRunModel } from '../../../db/models/testRun.js';
+import {
+  isRunReadable,
+  loadFeatureReadScope,
+  readableTestCaseIds,
+} from '../../tasks/internal/featureContentAccess.js';
+import { withoutRelationTarget } from '../../tasks/internal/taskRelations.js';
 import { Op, type WhereOptions } from 'sequelize';
 import {
   WorkspaceActivityQuery,
@@ -112,10 +120,83 @@ function buildWorkspaceActivityItem(params: {
   };
 }
 
+/**
+ * Limits the feed to Features the reader may open (AUTH-013, ADR-062). `null` means no limit. QA reads
+ * every Bug for triage (QA-011); a Developer reads the same Bugs as in the Bug list. Folder and
+ * membership events carry no Feature content.
+ */
+async function loadActivityLimits(
+  workspaceId: string,
+  actorId: string,
+  entityType: WorkspaceActivityQuery['entityType'],
+) {
+  const membership = await WorkspaceMemberModel.findOne({
+    where: { workspaceId, userId: actorId },
+    attributes: ['role'],
+  });
+  const role = membership?.role ?? 'support';
+  const scope = await loadFeatureReadScope(workspaceId, actorId, role);
+  if (scope === null) return null;
+
+  const featureIds = [...scope];
+  const withTestCases = !entityType || entityType === 'test_case';
+  const [tasks, bugs, testCases, runs] = await Promise.all([
+    TaskModel.findAll({
+      where: {
+        workspaceId,
+        [Op.or]: [
+          { id: { [Op.in]: featureIds } },
+          { parentTaskId: { [Op.in]: featureIds } },
+          { assigneeId: actorId },
+          { reporterId: actorId },
+        ],
+      },
+      attributes: ['id'],
+      paranoid: false,
+    }),
+    role === 'qa'
+      ? null
+      : BugModel.findAll({
+          where: {
+            workspaceId,
+            [Op.or]: [
+              { assigneeId: actorId },
+              { createdBy: actorId },
+              { featureTaskId: { [Op.in]: featureIds } },
+            ],
+          },
+          attributes: ['id'],
+        }),
+    withTestCases
+      ? TestCaseModel.findAll({ where: { workspaceId }, attributes: ['id', 'createdBy'] })
+      : [],
+    withTestCases
+      ? TestRunModel.findAll({
+          where: { workspaceId, featureTaskId: { [Op.ne]: null } },
+          attributes: ['id', 'featureTaskId', 'executorId'],
+        })
+      : [],
+  ]);
+  const readableCases = await readableTestCaseIds(workspaceId, testCases, scope, actorId);
+  const hiddenRunIds = runs
+    .filter((run) => !isRunReadable(scope, run, actorId))
+    .map((run) => run.id);
+  return {
+    task: { taskId: { [Op.in]: tasks.map((task) => task.id) } },
+    bug: bugs ? { bugId: { [Op.in]: bugs.map((bug) => bug.id) } } : {},
+    testCase: {
+      testCaseId: { [Op.in]: [...readableCases] },
+      ...(hiddenRunIds.length > 0 && {
+        testRunId: { [Op.or]: [null, { [Op.notIn]: hiddenRunIds }] },
+      }),
+    },
+  };
+}
+
 export async function listWorkspaceActivities(
   workspaceId: string,
   query: WorkspaceActivityQuery,
-  _actorId: string,
+  actorId: string,
 ): Promise<WorkspaceActivityListResponse> {
   const page = query.page || 1;
   const limit = query.limit || 50;
@@ -139,9 +220,12 @@ export async function listWorkspaceActivities(
     limit: limit * page,
   };
 
+  const limits = await loadActivityLimits(workspaceId, actorId, query.entityType);
+
   if (!query.entityType || query.entityType === 'task') {
     const taskActivities = await TaskActivityModel.findAll({
       ...baseQuery,
+      where: { ...baseQuery.where, ...limits?.task },
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: TaskModel, as: 'task', attributes: ['id', 'title'] },
@@ -155,6 +239,7 @@ export async function listWorkspaceActivities(
           entityType: 'task',
           entityId: json.taskId,
           entityTitle: json.task?.title,
+          metadataJson: withoutRelationTarget(json.metadataJson),
         }),
       );
     }
@@ -163,6 +248,7 @@ export async function listWorkspaceActivities(
   if (!query.entityType || query.entityType === 'bug') {
     const bugActivities = await BugActivityModel.findAll({
       ...baseQuery,
+      where: { ...baseQuery.where, ...limits?.bug },
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: BugModel, as: 'bug', attributes: ['id', 'title'] },
@@ -185,6 +271,7 @@ export async function listWorkspaceActivities(
   if (!query.entityType || query.entityType === 'test_case') {
     const testActivities = await TestCaseActivityModel.findAll({
       ...baseQuery,
+      where: { ...baseQuery.where, ...limits?.testCase },
       include: [
         { model: UserModel, as: 'actor', attributes: ['id', 'name', 'email'] },
         { model: TestCaseModel, as: 'testCase', attributes: ['id', 'title'] },

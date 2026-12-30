@@ -25,6 +25,7 @@ import {
   UserModel,
 } from '../../../db/models/index.js';
 import { assertTaskAccessForActor } from './taskAccess.js';
+import { assertFeatureReadable, loadFeatureReadScope } from './featureContentAccess.js';
 import {
   TaskListQuery,
   TaskListQuerySchema,
@@ -36,6 +37,7 @@ import {
   TaskActivityListResponse,
   WorkspaceRole,
 } from '@qlick/contracts';
+import { withoutRelationTarget } from './taskRelations.js';
 import { getTaskScheduleHealth } from './taskScheduleHealth.js';
 import { attachPlanningStages } from './taskPlanningStage.js';
 import { isPlanner } from '../../../policies/shared.js';
@@ -193,6 +195,21 @@ export async function listTasksImpl(
       // In general task queries (without explicit assignee or parent filter), executors default to their own tasks
       where.assigneeId = actorId;
     }
+  }
+
+  // Filters such as `parentTaskId` or `assigneeId` never reach a Feature the reader may not open.
+  if (actorId && (actorRole === 'dev' || actorRole === 'qa')) {
+    const scope = await loadFeatureReadScope(workspaceId, actorId, actorRole);
+    if (query.parentTaskId) assertFeatureReadable(scope, query.parentTaskId);
+    const featureIds = [...scope!];
+    andConditions.push({
+      [Op.or]: [
+        { assigneeId: actorId },
+        { reporterId: actorId },
+        { id: { [Op.in]: featureIds } },
+        { parentTaskId: { [Op.in]: featureIds } },
+      ],
+    });
   }
 
   // Root-only vs parentTaskId vs default
@@ -503,7 +520,7 @@ export async function listTaskActivityImpl(
         actorId: json.actorId || null,
         actorName: actorInfo?.name || actorInfo?.email || 'System',
         action: json.action,
-        metadataJson: json.metadataJson || null,
+        metadataJson: withoutRelationTarget(json.metadataJson),
         createdAt: iso(json.createdAt),
       };
     });
