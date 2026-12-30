@@ -25,7 +25,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref,
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-semibold rounded-xl transition-all focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
+      'inline-flex items-center justify-center font-semibold rounded-xl transition-[color,background-color,border-color,box-shadow,opacity,transform] duration-150 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer';
 
     const sizeStyles =
       variant === 'link'
@@ -57,7 +57,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         ref={ref}
-        className={twMerge(baseStyles, sizeStyles[size], variantStyles[variant], className)}
+        className={twMerge(
+          baseStyles,
+          variant !== 'link' && 'motion-safe:active:scale-[0.98]',
+          sizeStyles[size],
+          variantStyles[variant],
+          className,
+        )}
         disabled={disabled || isLoading}
         {...props}
       >

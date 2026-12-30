@@ -269,7 +269,7 @@ export const OverviewStoreDashboard: React.FC = () => {
       {/* UXP-8 (F10, D3): Tugas Saya langsung di bawah judul, di atas lipatan; banner dihapus. */}
       <Link
         to="/my-tasks"
-        className="group flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white p-5 shadow-xs transition-all hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-800 dark:bg-[#1C1A19]"
+        className="group flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white card-lift p-5 shadow-xs hover:border-[#B1E743] hover:ring-2 hover:ring-[#B1E743]/20 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-stone-400 dark:border-stone-800 dark:bg-[#1C1A19]"
       >
         <div className="flex items-center gap-3">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743]">

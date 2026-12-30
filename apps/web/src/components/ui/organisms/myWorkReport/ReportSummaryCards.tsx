@@ -13,7 +13,7 @@ export const ReportSummaryCards: React.FC<{
         <button
           type="button"
           onClick={() => onSelect(card)}
-          className="flex h-full w-full flex-col items-start gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 text-left sm:p-4 shadow-xs transition-colors hover:border-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B1E743] dark:border-stone-800/80 dark:bg-[#1C1A19] dark:hover:border-stone-600"
+          className="flex h-full w-full flex-col items-start gap-2.5 rounded-2xl border border-stone-200/80 bg-white p-3 text-left sm:p-4 card-lift shadow-xs hover:border-stone-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B1E743] dark:border-stone-800/80 dark:bg-[#1C1A19] dark:hover:border-stone-600"
         >
           <ReportPill pill={card.pill} />
           <span className="text-[32px] font-extrabold leading-none tabular-nums text-stone-900 dark:text-white">
