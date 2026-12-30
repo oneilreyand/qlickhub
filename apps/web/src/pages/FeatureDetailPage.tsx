@@ -117,6 +117,7 @@ export const FeatureDetailPage: React.FC = () => {
     return (
       <ErrorBoundaryFallback
         title="Feature tidak ditemukan (404)"
+        illustration="lost"
         description="Feature ini tidak ada di Workspace aktif atau sudah dihapus."
         resetErrorBoundary={reload}
         showHomeButton

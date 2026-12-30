@@ -369,6 +369,7 @@ export const SubtaskWorkPage: React.FC = () => {
     return (
       <ErrorBoundaryFallback
         title="Subtask tidak ditemukan (404)"
+        illustration="lost"
         description="Subtask ini tidak ada di Workspace aktif atau sudah dihapus."
         resetErrorBoundary={reload}
         showHomeButton

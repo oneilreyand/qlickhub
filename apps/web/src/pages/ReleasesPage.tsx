@@ -101,9 +101,7 @@ export const ReleasesPage: React.FC = () => {
   if (userRole === 'support') {
     return (
       <div className="mx-auto max-w-3xl p-4 sm:p-6">
-        <Alert tone="error">
-          Peran Support tidak memiliki akses ke halaman Rilis produk.
-        </Alert>
+        <Alert tone="error">Peran Support tidak memiliki akses ke halaman Rilis produk.</Alert>
       </div>
     );
   }
@@ -182,6 +180,7 @@ export const ReleasesPage: React.FC = () => {
         <EmptyState
           icon={<Rocket className="h-6 w-6" aria-hidden="true" />}
           title="Belum ada Rilis"
+          illustration="release"
           description="Buat catatan Rilis produk untuk melacak Go/No-Go QA, persetujuan PO, dan gate Q3."
           actionLabel={canCreate ? 'Buat Rilis' : undefined}
           onAction={canCreate ? () => setIsCreateOpen(true) : undefined}

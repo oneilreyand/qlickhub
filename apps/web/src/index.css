@@ -199,6 +199,9 @@
   .ill-blink {
     animation: ill-blink 2.5s linear 2;
   }
+  .ill-fly {
+    animation: ill-fly 2.5s ease-in-out 2;
+  }
   .ill-late {
     animation-delay: 0.3s;
   }
@@ -210,6 +213,11 @@
 @keyframes ill-float {
   50% {
     transform: translateY(-5px);
+  }
+}
+@keyframes ill-fly {
+  50% {
+    transform: translate(9px, -8px) rotate(-4deg);
   }
 }
 @keyframes ill-wave {

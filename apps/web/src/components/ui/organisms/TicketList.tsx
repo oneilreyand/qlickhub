@@ -73,6 +73,7 @@ export const TicketList: React.FC<TicketListProps> = ({
       <EmptyState
         icon={<Inbox className="h-6 w-6" aria-hidden="true" />}
         title={emptyTitle}
+        illustration="no-tickets"
         description="Keluhan dari WhatsApp, email, telepon, atau aplikasi dicatat di sini."
         actionLabel={onCreate ? 'Catat tiket' : undefined}
         onAction={onCreate}

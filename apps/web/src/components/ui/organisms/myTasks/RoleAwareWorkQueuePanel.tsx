@@ -307,6 +307,7 @@ export const RoleAwareWorkQueuePanel: React.FC<RoleAwareWorkQueuePanelProps> = (
         <EmptyState
           icon={<CheckCircle2 className="h-5 w-5" />}
           title={totalItems === 0 ? 'Belum ada pekerjaan' : 'Tidak ada tindakan yang cocok'}
+          illustration={totalItems === 0 ? 'all-done' : 'tasks'}
           description={
             totalItems === 0
               ? developerWithoutSpecialty

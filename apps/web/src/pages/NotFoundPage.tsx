@@ -22,6 +22,7 @@ export const NotFoundPage: React.FC = () => {
   return (
     <ErrorBoundaryFallback
       title="Halaman Tidak Ditemukan (404)"
+      illustration="lost"
       description="Halaman yang Anda cari tidak tersedia, telah dihapus, atau sedang tidak dapat diakses."
       showHomeButton={true}
       homeHref={home.href}

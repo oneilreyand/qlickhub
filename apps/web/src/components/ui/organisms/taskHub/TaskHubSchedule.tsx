@@ -55,6 +55,7 @@ export const TaskHubSchedule: React.FC<TaskHubScheduleProps> = ({
       <EmptyState
         icon={<CalendarDays className="h-6 w-6" />}
         title="Tidak ada jadwal Feature"
+        illustration="tasks"
         description="Ubah filter atau pilih folder lain untuk melihat jadwal."
       />
     );

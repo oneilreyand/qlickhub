@@ -211,6 +211,7 @@ export const LeaderWorkloadView: React.FC<LeaderWorkloadViewProps> = ({
             <EmptyState
               icon={<Users className="h-6 w-6" />}
               title="Belum ada anggota untuk ditampilkan"
+              illustration="workspace"
               description="Developer dan QA muncul di sini, juga Owner, Admin, dan PO yang memegang Subtask."
             />
           ) : (
