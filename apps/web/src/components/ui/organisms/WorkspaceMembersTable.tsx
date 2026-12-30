@@ -12,9 +12,9 @@ import { WorkspaceMemberItem } from '../../../lib/api/workspaceService';
 import { deliveryAreaLabel } from '../../../lib/utils/workLabels';
 
 const roleLabels: Record<string, { label: string; variant: BadgeProps['variant'] }> = {
-  owner: { label: 'Owner', variant: 'passed' },
+  owner: { label: 'Owner', variant: 'brand' },
   admin: { label: 'Admin', variant: 'info' },
-  po: { label: 'Product Owner', variant: 'review' },
+  po: { label: 'Product Owner', variant: 'neutral' },
   dev: { label: 'Developer', variant: 'neutral' },
   qa: { label: 'QA Engineer', variant: 'draft' },
 };
@@ -98,9 +98,7 @@ export const WorkspaceMembersTable: React.FC<WorkspaceMembersTableProps> = ({
           <Select
             aria-label={`Peran ${u?.name || member.userId}`}
             value={member.role}
-            onChange={(e) =>
-              onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)
-            }
+            onChange={(e) => onRoleChange(member.userId, e.target.value as AssignableWorkspaceRole)}
             className="min-h-[36px] py-1 pl-2.5 pr-8 text-xs font-semibold"
           >
             {managerRole === 'owner' && <option value="admin">Admin</option>}

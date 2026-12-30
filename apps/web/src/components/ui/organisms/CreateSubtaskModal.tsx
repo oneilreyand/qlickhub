@@ -265,12 +265,12 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
               onClick={() => setDeliveryArea('frontend')}
               className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
                 deliveryArea === 'frontend'
-                  ? 'border-sky-500 bg-sky-50/80 dark:bg-sky-950/40 text-sky-950 dark:text-sky-200 ring-2 ring-sky-500/20'
+                  ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] ring-2 ring-[#B1E743]/20'
                   : 'border-stone-200 bg-white hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800/60 text-stone-600 dark:text-stone-400'
               }`}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs">
-                <Code2 className="h-4 w-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <Code2 className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                 <span>Frontend</span>
               </div>
               <span className="text-[10px] text-stone-500 dark:text-stone-400">Web UI & State</span>
@@ -282,12 +282,12 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
               onClick={() => setDeliveryArea('backend')}
               className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
                 deliveryArea === 'backend'
-                  ? 'border-amber-500 bg-amber-50/80 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 ring-2 ring-amber-500/20'
+                  ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] ring-2 ring-[#B1E743]/20'
                   : 'border-stone-200 bg-white hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800/60 text-stone-600 dark:text-stone-400'
               }`}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs">
-                <Layers className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <Layers className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                 <span>Backend</span>
               </div>
               <span className="text-[10px] text-stone-500 dark:text-stone-400">API & Database</span>
@@ -299,7 +299,7 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
               onClick={() => setDeliveryArea('mobile')}
               className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex flex-col gap-1 ${
                 deliveryArea === 'mobile'
-                  ? 'border-stone-500 bg-stone-100 dark:bg-stone-800 text-stone-950 dark:text-stone-100 ring-2 ring-stone-500/20'
+                  ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] ring-2 ring-[#B1E743]/20'
                   : 'border-stone-200 bg-white hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800/60 text-stone-600 dark:text-stone-400'
               }`}
             >
@@ -321,7 +321,7 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
               }`}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs">
-                <Cpu className="h-4 w-4 text-[#141413] dark:text-[#B1E743] shrink-0" />
+                <Cpu className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                 <span>Fullstack</span>
               </div>
               <span className="text-[10px] text-stone-500 dark:text-stone-400">End-to-End</span>
@@ -333,12 +333,12 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
               onClick={() => setDeliveryArea('qa')}
               className={`p-2.5 sm:p-3 rounded-xl border text-left transition-all flex flex-col gap-1 col-span-2 sm:col-span-1 md:col-span-1 ${
                 deliveryArea === 'qa'
-                  ? 'border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-200 ring-2 ring-emerald-500/20'
+                  ? 'border-[#B1E743] bg-[#B1E743]/20 text-[#141413] dark:text-[#B1E743] ring-2 ring-[#B1E743]/20'
                   : 'border-stone-200 bg-white hover:bg-stone-50 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800/60 text-stone-600 dark:text-stone-400'
               }`}
             >
               <div className="flex items-center gap-1.5 font-bold text-xs">
-                <Bug className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <Bug className="h-4 w-4 text-stone-600 dark:text-stone-400 shrink-0" />
                 <span>QA Testing</span>
               </div>
               <span className="text-[10px] text-stone-500 dark:text-stone-400">Quality Gate</span>

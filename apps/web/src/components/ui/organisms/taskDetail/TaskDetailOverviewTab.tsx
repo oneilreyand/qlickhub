@@ -724,7 +724,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                       done: subtaskMetrics.feDone,
                       label: 'Frontend',
                       title: 'Lihat subtask Frontend',
-                      icon: <Code2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />,
+                      icon: <Code2 className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />,
                       chipClass:
                         'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60',
                       countClass: 'font-mono font-bold text-sky-700 dark:text-sky-300',
@@ -735,7 +735,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                       done: subtaskMetrics.beDone,
                       label: 'Backend',
                       title: 'Lihat subtask Backend',
-                      icon: <Layers className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />,
+                      icon: <Layers className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />,
                       chipClass:
                         'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60',
                       countClass: 'font-mono font-bold text-amber-700 dark:text-amber-300',
@@ -746,7 +746,9 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                       done: subtaskMetrics.mobileDone,
                       label: 'Mobile',
                       title: 'Lihat subtask Mobile',
-                      icon: <Smartphone className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />,
+                      icon: (
+                        <Smartphone className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />
+                      ),
                       chipClass:
                         'border-stone-200 bg-stone-100 text-stone-800 hover:bg-stone-200/70 dark:border-stone-700 dark:bg-stone-800/60 dark:text-stone-200 dark:hover:bg-stone-800',
                       countClass: 'font-mono font-bold',
@@ -768,7 +770,7 @@ export const TaskDetailOverviewTab: React.FC<TaskDetailOverviewTabProps> = ({
                       done: subtaskMetrics.qaDone,
                       label: 'QA',
                       title: 'Lihat subtask QA Testing',
-                      icon: <Bug className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />,
+                      icon: <Bug className="h-3.5 w-3.5 text-stone-600 dark:text-stone-400" />,
                       chipClass:
                         'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60',
                       countClass: 'font-mono font-bold text-emerald-700 dark:text-emerald-300',

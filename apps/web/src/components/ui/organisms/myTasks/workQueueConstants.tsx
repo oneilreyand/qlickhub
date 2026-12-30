@@ -109,7 +109,7 @@ export const actionLabels: Record<string, string> = {
 };
 
 const workStateCopy = {
-  actionable: { label: 'Siap ditindak', variant: 'passed' as const, action: 'Buka pekerjaan' },
+  actionable: { label: 'Siap ditindak', variant: 'brand' as const, action: 'Buka pekerjaan' },
   blocked: { label: 'Ada prasyarat', variant: 'review' as const, action: 'Lihat prasyarat' },
   read_only: { label: 'Informasi', variant: 'neutral' as const, action: 'Lihat konteks' },
 };

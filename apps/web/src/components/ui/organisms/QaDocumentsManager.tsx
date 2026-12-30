@@ -28,27 +28,27 @@ const docTypeMeta: Record<string, { label: string; badgeClass: string }> = {
   test_plan: {
     label: 'Rencana Pengujian',
     badgeClass:
-      'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800',
+      'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700',
   },
   test_strategy: {
     label: 'Strategi Pengujian',
     badgeClass:
-      'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200 dark:border-purple-800',
+      'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700',
   },
   product_brief: {
     label: 'Ringkasan Produk',
     badgeClass:
-      'bg-[#B1E743]/20 text-[#141413] dark:bg-[#B1E743]/20 dark:text-[#B1E743] border border-[#B1E743]/40 dark:border-[#B1E743]/40',
+      'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700',
   },
   release_report: {
     label: 'Laporan Rilis',
     badgeClass:
-      'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800',
+      'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700',
   },
   qa_guide: {
     label: 'Panduan QA',
     badgeClass:
-      'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200 dark:border-teal-800',
+      'bg-stone-100 text-stone-800 dark:bg-stone-800 dark:text-stone-300 border border-stone-200 dark:border-stone-700',
   },
   default: {
     label: 'Dokumen QA',

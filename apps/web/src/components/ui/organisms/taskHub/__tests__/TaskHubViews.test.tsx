@@ -372,7 +372,7 @@ describe('Task Hub visual views', () => {
     );
 
     expect(await screen.findByText('API Readiness Snapshot')).toBeInTheDocument();
-    expect(screen.getByText('BE')).toHaveClass('bg-amber-100');
+    expect(screen.getByText('BE')).toHaveClass('bg-stone-100');
     expect(screen.getByTitle('PIC: Mandor Reyand')).toBeInTheDocument();
 
     fireEvent.change(

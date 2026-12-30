@@ -151,9 +151,9 @@ graph LR
     subgraph Tokens["Stitch Design Tokens (apps/web/tailwind.config.js)"]
         Accent["Calm Blue: #8DB4DA\n(Contrast Text: #141413 Charcoal)"]
         Navy["Sidebar Navy: #0B1C30\n(Contrast Text: #FFFFFF)"]
-        Emerald["Success / Pass: #10B981"]
+        Done["Selesai / Lulus: #8DB4DA + centang"]
         Amber["Warning / In Review: #F59E0B"]
-        Red["Fail / Bug: #EF4444"]
+        Red["Fail / Bug: #F43F5E"]
         Slate["Neutral / Muted: #64748B"]
     end
 
@@ -170,15 +170,15 @@ graph LR
 
     classDef accentToken fill:#8DB4DA,stroke:#6896C4,stroke-width:2px,color:#141413;
     classDef navyToken fill:#0B1C30,stroke:#1E293B,stroke-width:2px,color:#FFFFFF;
-    classDef emToken fill:#10B981,stroke:#059669,stroke-width:2px,color:#141413;
+    classDef doneToken fill:#8DB4DA,stroke:#6896C4,stroke-width:2px,color:#141413;
     classDef amToken fill:#F59E0B,stroke:#D97706,stroke-width:2px,color:#141413;
-    classDef rdToken fill:#EF4444,stroke:#DC2626,stroke-width:2px,color:#141413;
+    classDef rdToken fill:#F43F5E,stroke:#E11D48,stroke-width:2px,color:#141413;
     classDef slToken fill:#64748B,stroke:#475569,stroke-width:2px,color:#FFFFFF;
     classDef a11y fill:#F1F5F9,stroke:#334155,stroke-width:2px,color:#0F172A;
 
     class Accent accentToken;
     class Navy navyToken;
-    class Emerald emToken;
+    class Done doneToken;
     class Amber amToken;
     class Red rdToken;
     class Slate slToken;
@@ -187,13 +187,20 @@ graph LR
 
 Baseline Qlick Hub adalah **WCAG 2.2 AA** untuk teks normal (`>= 4.5:1`) dan kontras non-teks
 yang relevan. AAA (`>= 7:1`) hanya boleh diklaim pada pasangan yang telah diverifikasi, misalnya
-biru teduh `#8DB4DA` dengan charcoal `#141413`, navy `#0B1C30` dengan putih, emerald `#10B981` dengan
-charcoal, dan amber `#F59E0B` dengan charcoal. Warna bukan satu-satunya pembawa status: label,
+biru teduh `#8DB4DA` dengan charcoal `#141413`, navy `#0B1C30` dengan putih, dan amber `#F59E0B` dengan charcoal. Warna bukan satu-satunya pembawa status: label,
 ikon, dan nama aksesibel tetap wajib tersedia.
 
 Warna utama adalah biru teduh ([ADR-060](adr/ADR-060-CALM-BLUE-ACCENT.md)). Komponen masih menulis kelas
 lama seperti `bg-[#B1E743]`; `apps/web/postcss.calm-blue.js` mengubah nilainya menjadi biru saat build.
-Status selesai memakai emerald, bukan warna utama.
+
+Aplikasi hanya memakai tiga warna selain abu-abu ([ADR-061](adr/ADR-061-THREE-STATUS-COLORS.md)):
+
+- **Biru:** aksi, pilihan aktif, sedang dikerjakan (biru tipis), dan selesai atau lulus (biru penuh dengan centang).
+- **Amber:** perlu perhatian, misalnya menunggu review atau mendekati tenggat.
+- **Rose:** bermasalah, misalnya gagal, terblokir, terlambat, atau aksi hapus.
+
+Area (BE, FE, MOB, FS, QA), role, dan jenis dokumen memakai abu-abu dan dibedakan lewat tulisannya. Keluarga
+warna Tailwind lain diarahkan ke empat warna ini di `apps/web/tailwind.config.js`.
 
 ### Kontrak tema dan gate pencegahan regresi
 

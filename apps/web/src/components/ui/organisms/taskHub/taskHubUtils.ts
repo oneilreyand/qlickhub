@@ -13,16 +13,16 @@ export const AREA_SHORT: Record<DeliveryArea, string> = {
   qa: 'QA',
 };
 
+const NEUTRAL_AREA_BADGE =
+  'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700';
+
+/** Areas differ by their label, not by color; color is reserved for status (ADR-061). */
 export const AREA_BADGE_CLASSES: Record<DeliveryArea, string> = {
-  backend:
-    'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-  frontend:
-    'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
-  qa: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-  mobile:
-    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
-  fullstack:
-    'bg-stone-100 text-stone-700 border-stone-200 dark:bg-stone-800 dark:text-stone-300 dark:border-stone-700',
+  backend: NEUTRAL_AREA_BADGE,
+  frontend: NEUTRAL_AREA_BADGE,
+  qa: NEUTRAL_AREA_BADGE,
+  mobile: NEUTRAL_AREA_BADGE,
+  fullstack: NEUTRAL_AREA_BADGE,
 };
 
 const SHORT_MONTHS_ID = [

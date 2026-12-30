@@ -67,7 +67,7 @@ export const TaskHubHeader: React.FC<TaskHubHeaderProps> = ({
               variant="outline"
               size="sm"
               onClick={onOpenMobileFolders}
-              leftIcon={<Folder className="h-4 w-4 text-amber-500" />}
+              leftIcon={<Folder className="h-4 w-4 text-stone-500 dark:text-stone-400" />}
             >
               Lihat Folder
             </Button>

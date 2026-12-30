@@ -62,7 +62,7 @@ function getActivityIcon(action: string) {
   if (action.includes('date') || action.includes('schedule'))
     return <Calendar className="h-3.5 w-3.5 text-purple-500" />;
   if (action.includes('moved') || action.includes('folder'))
-    return <Folder className="h-3.5 w-3.5 text-amber-500" />;
+    return <Folder className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />;
   if (action.includes('subtask'))
     return <ListTodo className="h-3.5 w-3.5 text-stone-700 dark:text-[#B1E743]" />;
   if (action.includes('requirement') || action.includes('brief') || action.includes('spec'))

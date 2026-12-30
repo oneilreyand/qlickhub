@@ -48,7 +48,7 @@ const RESULT_LABELS: Record<TestResultStatus, string> = {
 const passClass =
   'border-[#D5EAA6] bg-[#F1F9DC] text-[#3F6212] hover:bg-[#E6F3C2] dark:border-[#3A4A1B] dark:bg-[#253014] dark:text-[#B1E743]';
 const failClass =
-  'border-[#F5D9BE] bg-[#FDF3E7] text-[#9A3412] hover:bg-[#FBE7D0] dark:border-[#5A3416] dark:bg-[#33200F] dark:text-[#FDBA74]';
+  'border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-950';
 const neutralClass =
   'border-stone-200 bg-stone-50 text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200';
 
@@ -423,7 +423,7 @@ export const QaSubtaskWorkView: React.FC<QaSubtaskWorkViewProps> = ({
                   Progres Test Case
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge variant="passed" size="sm">
+                  <Badge variant={executionStats.passed > 0 ? 'passed' : 'neutral'} size="sm">
                     {executionStats.passed} Lulus
                   </Badge>
                   {executionStats.failed > 0 && (

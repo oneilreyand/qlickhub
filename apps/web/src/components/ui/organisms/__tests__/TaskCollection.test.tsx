@@ -320,8 +320,8 @@ describe('TaskCollection Organism', () => {
 
     // Auto-expanded: subtask details are visible immediately without clicking chevron
     expect(within(desktopRegion).getByTitle('PIC: Mandor Reyand')).toBeInTheDocument();
-    expect(within(desktopRegion).getByText('BE')).toHaveClass('bg-amber-100');
-    expect(within(desktopRegion).getByText('QA')).toHaveClass('bg-emerald-50');
+    expect(within(desktopRegion).getByText('BE')).toHaveClass('bg-stone-100');
+    expect(within(desktopRegion).getByText('QA')).toHaveClass('bg-stone-100');
 
     // Planner sees "+ Tambah subtask baru..." linked to Feature Task stage
     fireEvent.click(within(desktopRegion).getByRole('button', { name: /Tambah subtask baru/i }));
