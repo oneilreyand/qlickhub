@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Sparkles, RefreshCw, Lock, Building2 } from 'lucide-react';
+import { Plus, Sparkles, RefreshCw, Lock } from 'lucide-react';
 import { Card } from '../atoms/Card';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -10,9 +10,7 @@ import { createWorkspace, fetchWorkspaces } from '../../../store/workspaceSlice'
 import { selectCurrentUserRole } from '../../../store/authSlice';
 import { enqueueSnackbar } from '../../../store/uiSlice';
 import { canCreateWorkspace } from '../../../lib/permissions/workspacePermissions';
-
-export const CREATE_WORKSPACE_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787020941/create_workspace.png';
+import { Illustration } from '../atoms/Illustration';
 
 export const EmptyWorkspaceOnboarding: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -52,7 +50,9 @@ export const EmptyWorkspaceOnboarding: React.FC = () => {
       setDescription('');
       setShowModal(false);
     } catch (err: unknown) {
-      dispatch(enqueueSnackbar(err instanceof Error ? err.message : 'Workspace gagal dibuat.', 'error'));
+      dispatch(
+        enqueueSnackbar(err instanceof Error ? err.message : 'Workspace gagal dibuat.', 'error'),
+      );
     } finally {
       setIsCreating(false);
     }
@@ -61,20 +61,7 @@ export const EmptyWorkspaceOnboarding: React.FC = () => {
   return (
     <div className="py-12 px-4 max-w-2xl mx-auto text-center animate-fadeIn">
       <Card className="p-8 sm:p-12 space-y-6 text-center border-stone-200/80 shadow-md">
-        <div className="flex justify-center">
-          <img
-            src={CREATE_WORKSPACE_ILLUSTRATION_URL}
-            alt="Ilustrasi membuat workspace"
-            className="dark:hidden w-full max-w-[280px] sm:max-w-[360px] md:max-w-[420px] h-auto max-h-64 sm:max-h-76 object-contain mx-auto transition-transform duration-300 hover:scale-[1.02] drop-shadow-xs"
-            loading="lazy"
-          />
-          <div className="hidden dark:flex items-center justify-center py-4">
-            <div className="relative grid h-20 w-20 place-items-center rounded-3xl bg-stone-900 border border-stone-800 shadow-inner">
-              <div className="absolute inset-0 rounded-3xl bg-[#B1E743]/10 blur-xl pointer-events-none" />
-              <Building2 className="h-9 w-9 text-[#B1E743]" />
-            </div>
-          </div>
-        </div>
+        <Illustration name="workspace" title="Ilustrasi membuat workspace" />
 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 dark:bg-stone-800 text-[11px] font-semibold text-stone-600 dark:text-stone-300">

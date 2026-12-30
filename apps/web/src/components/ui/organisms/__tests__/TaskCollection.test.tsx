@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Task } from '@qlick/contracts';
 import { createDeliveryTraceFixture } from '../../../../test/deliveryTraceFixture';
 import { createReleaseReadinessViewState } from '../../../../test/releaseReadinessFixture';
-import { TaskCollection, EMPTY_TASKS_ILLUSTRATION_URL } from '../TaskCollection';
+import { TaskCollection } from '../TaskCollection';
 
 const mockTasks: Task[] = [
   {
@@ -38,12 +38,8 @@ describe('TaskCollection Organism', () => {
   it('renders no tasks illustration and message when task list is empty', () => {
     render(<TaskCollection tasks={[]} folders={[]} isLoading={false} onSelect={vi.fn()} />);
 
-    const imgs = screen.getAllByAltText('Ilustrasi tidak ada Task di Task Hub');
+    const imgs = screen.getAllByRole('img', { name: 'Ilustrasi tidak ada Task di Task Hub' });
     expect(imgs.length).toBeGreaterThanOrEqual(1);
-    expect(imgs[0]).toHaveAttribute('src', EMPTY_TASKS_ILLUSTRATION_URL);
-    expect(EMPTY_TASKS_ILLUSTRATION_URL).toBe(
-      'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787027457/ChatGPT_Image_Aug_18_2026_11_30_28_AM.png',
-    );
     expect(screen.getAllByText('Task tidak ditemukan').length).toBeGreaterThanOrEqual(1);
   });
 

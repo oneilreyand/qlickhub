@@ -28,10 +28,7 @@ import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
 import { Skeleton } from '../atoms/Skeleton';
 import { Alert } from '../atoms/Alert';
-
-export const EMPTY_SUBTASKS_ILLUSTRATION_URL =
-  'https://res.cloudinary.com/dxgnzhn8l/image/upload/v1787024043/ChatGPT_Image_Aug_18_2026_10_33_31_AM.png';
-export const LOCAL_EMPTY_SUBTASKS_ILLUSTRATION_URL = '/illustrations/empty-subtasks.png';
+import { Illustration } from '../atoms/Illustration';
 
 export interface SubtaskListProps {
   subtasks: Task[];
@@ -85,8 +82,6 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
   const [selectedArea, setSelectedArea] = useState<DeliveryArea | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
-  const [emptyIllustrationSrc, setEmptyIllustrationSrc] = useState(EMPTY_SUBTASKS_ILLUSTRATION_URL);
-  const [emptyIllustrationFailed, setEmptyIllustrationFailed] = useState(false);
 
   React.useEffect(() => {
     setExpandedIds([]);
@@ -274,7 +269,10 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="text-xs font-bold text-stone-900 dark:text-stone-100 flex items-center gap-1.5">
-              <ListTodo className="h-4 w-4 shrink-0 text-stone-700 dark:text-[#B1E743]" aria-hidden="true" />
+              <ListTodo
+                className="h-4 w-4 shrink-0 text-stone-700 dark:text-[#B1E743]"
+                aria-hidden="true"
+              />
               <span>Subtask Langsung ({subtasks.length})</span>
             </span>
             <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
@@ -437,35 +435,7 @@ export const SubtaskList: React.FC<SubtaskListProps> = ({
           {/* Subtasks Table-Accordion List / Empty State */}
           {subtasks.length === 0 ? (
             <div className="py-10 sm:py-12 px-4 text-center border border-dashed border-stone-200 dark:border-stone-800 rounded-2xl bg-stone-50/50 dark:bg-stone-900/30 space-y-4 animate-fadeIn">
-              <div className="flex justify-center">
-                {!emptyIllustrationFailed && (
-                  <img
-                    src={emptyIllustrationSrc}
-                    alt="Belum ada Subtask"
-                    className="dark:hidden w-full max-w-[260px] sm:max-w-[320px] md:max-w-[380px] h-auto max-h-60 sm:max-h-72 object-contain mx-auto transition-transform duration-300 hover:scale-[1.03] drop-shadow-xs"
-                    loading="lazy"
-                    onError={() => {
-                      if (emptyIllustrationSrc !== LOCAL_EMPTY_SUBTASKS_ILLUSTRATION_URL) {
-                        setEmptyIllustrationSrc(LOCAL_EMPTY_SUBTASKS_ILLUSTRATION_URL);
-                      } else {
-                        setEmptyIllustrationFailed(true);
-                      }
-                    }}
-                  />
-                )}
-                <div
-                  className={
-                    emptyIllustrationFailed
-                      ? 'flex items-center justify-center py-2'
-                      : 'hidden dark:flex items-center justify-center py-2'
-                  }
-                >
-                  <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-stone-100 dark:bg-stone-900 border border-stone-200 dark:border-stone-800 shadow-inner">
-                    <div className="absolute inset-0 rounded-2xl bg-[#B1E743]/10 blur-lg pointer-events-none" />
-                    <ListTodo className="h-7 w-7 text-stone-700 dark:text-[#B1E743]" />
-                  </div>
-                </div>
-              </div>
+              <Illustration name="subtasks" title="Belum ada Subtask" />
               <p className="text-xs sm:text-sm text-stone-600 dark:text-stone-300 font-medium max-w-sm mx-auto leading-relaxed">
                 Belum ada Subtask yang dibuat di bawah Task ini.
               </p>

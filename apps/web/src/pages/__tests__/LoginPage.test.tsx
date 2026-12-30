@@ -41,15 +41,11 @@ describe('LoginPage Component', () => {
       </Provider>,
     );
 
-    // Both responsive hero images remain visible in light and dark themes.
-    const desktopHeroImage = screen.getByAltText('QA Management Platform Illustration');
-    const mobileHeroImage = screen.getByAltText('Platform Qlick Hub');
-    expect(desktopHeroImage.getAttribute('src')).toContain(
-      'ChatGPT_Image_Aug_19_2026_03_01_47_PM.png',
-    );
-    expect(mobileHeroImage.getAttribute('src')).toContain(
-      'ChatGPT_Image_Aug_19_2026_03_01_47_PM.png',
-    );
+    // Both responsive hero illustrations remain visible in light and dark themes.
+    const desktopHeroImage = screen.getByRole('img', {
+      name: 'Alur kerja dari requirement sampai rilis',
+    });
+    const mobileHeroImage = screen.getByRole('img', { name: 'Platform Qlick Hub' });
     expect(desktopHeroImage).not.toHaveClass('dark:hidden');
     expect(mobileHeroImage).not.toHaveClass('dark:hidden');
     expect(screen.queryByTestId('login-dark-mode-icon-desktop')).not.toBeInTheDocument();

@@ -4,11 +4,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import {
-  SubtaskList,
-  EMPTY_SUBTASKS_ILLUSTRATION_URL,
-  LOCAL_EMPTY_SUBTASKS_ILLUSTRATION_URL,
-} from '../SubtaskList';
+import { SubtaskList } from '../SubtaskList';
 import { taskService } from '../../../../lib/api/taskService';
 import taskReducer from '../../../../store/taskSlice';
 import workspaceReducer from '../../../../store/workspaceSlice';
@@ -195,30 +191,14 @@ describe('SubtaskList Organism Component', () => {
     expect(
       screen.getByText(/Belum ada Subtask yang dibuat di bawah Task ini/i),
     ).toBeInTheDocument();
-    const img = screen.getByAltText('Belum ada Subtask');
+    const img = screen.getByRole('img', { name: 'Belum ada Subtask' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', EMPTY_SUBTASKS_ILLUSTRATION_URL);
 
     const planBtn = screen.getByRole('button', { name: /Rencanakan Subtask Pertama/i });
     expect(planBtn).toBeInTheDocument();
 
     fireEvent.click(planBtn);
     expect(onOpenCreateModal).toHaveBeenCalledTimes(1);
-  });
-
-  it('falls back to local illustration and then fallback icon when image loading fails', () => {
-    renderWithStore(<SubtaskList subtasks={[]} workspaceId="ws-1" />);
-
-    const img = screen.getByAltText('Belum ada Subtask');
-    expect(img).toHaveAttribute('src', EMPTY_SUBTASKS_ILLUSTRATION_URL);
-
-    // Trigger first error -> should fall back to local illustration (Option A)
-    fireEvent.error(img);
-    expect(img).toHaveAttribute('src', LOCAL_EMPTY_SUBTASKS_ILLUSTRATION_URL);
-
-    // Trigger second error -> should fall back to icon (Option C)
-    fireEvent.error(img);
-    expect(screen.queryByAltText('Belum ada Subtask')).not.toBeInTheDocument();
   });
 
   it('expands accordion item when clicking subtask row and reveals inner workspace', async () => {

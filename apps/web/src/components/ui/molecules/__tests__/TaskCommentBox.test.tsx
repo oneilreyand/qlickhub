@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act, within } from '@testing-library/react';
-import { TaskCommentBox, EMPTY_DISCUSSION_ILLUSTRATION_URL } from '../TaskCommentBox';
+import { TaskCommentBox } from '../TaskCommentBox';
 import type { TaskComment } from '@qlick/contracts';
 
 describe('TaskCommentBox Molecule Component', () => {
@@ -548,7 +548,7 @@ describe('TaskCommentBox Molecule Component', () => {
     expect(handleDeleteComment).toHaveBeenCalledWith('comm-1');
   });
 
-  it('renders empty discussion illustration and falls back to default icon when image loading fails in stream variant', () => {
+  it('renders empty discussion illustration when image loading fails in stream variant', () => {
     render(
       <TaskCommentBox
         variant="stream"
@@ -559,20 +559,15 @@ describe('TaskCommentBox Molecule Component', () => {
       />,
     );
 
-    // Initial render: empty illustration img is displayed with valid link
-    const img = screen.getByAltText('Belum ada pesan diskusi');
+    const img = screen.getByRole('img', { name: 'Belum ada pesan diskusi' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', EMPTY_DISCUSSION_ILLUSTRATION_URL);
 
-    // Trigger onError (broken image) -> img unmounts and default icon takes over
-    fireEvent.error(img);
-    expect(screen.queryByAltText('Belum ada pesan diskusi')).not.toBeInTheDocument();
     expect(
       screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!'),
     ).toBeInTheDocument();
   });
 
-  it('renders empty discussion illustration and falls back to default icon in thread variant', () => {
+  it('renders empty discussion illustration in thread variant', () => {
     render(
       <TaskCommentBox
         variant="thread"
@@ -583,32 +578,8 @@ describe('TaskCommentBox Molecule Component', () => {
       />,
     );
 
-    const img = screen.getByAltText('Belum ada pesan diskusi');
+    const img = screen.getByRole('img', { name: 'Belum ada pesan diskusi' });
     expect(img).toBeInTheDocument();
-    expect(img).toHaveAttribute('src', EMPTY_DISCUSSION_ILLUSTRATION_URL);
-
-    // Trigger onError (broken image)
-    fireEvent.error(img);
-    expect(screen.queryByAltText('Belum ada pesan diskusi')).not.toBeInTheDocument();
-  });
-
-  it('renders default icon directly if emptyIllustrationUrl is empty or not provided', () => {
-    render(
-      <TaskCommentBox
-        variant="stream"
-        comments={[]}
-        currentUserId="user-2"
-        members={mockMembers}
-        emptyIllustrationUrl=""
-        onPostComment={vi.fn()}
-      />,
-    );
-
-    // No image tag should be rendered
-    expect(screen.queryByAltText('Belum ada pesan diskusi')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('Belum ada pesan dalam diskusi ini. Mulai percakapan pertama!'),
-    ).toBeInTheDocument();
   });
 
   it('stacks the compact stream composer cleanly with full-width textarea and unified action row', () => {
