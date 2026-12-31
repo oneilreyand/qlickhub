@@ -202,9 +202,20 @@
   .ill-fly {
     animation: ill-fly 2.5s ease-in-out 2;
   }
+  .ill-dash {
+    animation: ill-dash 1.25s linear 4;
+  }
+  .ill-drag {
+    animation: ill-drag 5s ease-in-out 1;
+  }
+  .ill-rise {
+    animation: ill-rise 5s ease-in-out 1;
+  }
   .ill-late {
     animation-delay: 0.3s;
   }
+  /* The login carousel has a pause button, so its drawings may keep moving. */
+  .ill-playing [class*='ill-'],
   .ill:hover [class*='ill-'] {
     animation-iteration-count: infinite;
   }
@@ -213,6 +224,30 @@
 @keyframes ill-float {
   50% {
     transform: translateY(-5px);
+  }
+}
+.ill-paused [class*='ill-'] {
+  animation-play-state: paused;
+}
+
+@keyframes ill-dash {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes ill-drag {
+  15%,
+  85% {
+    transform: translate(0, 0);
+  }
+  40%,
+  60% {
+    transform: translate(96px, -40px);
+  }
+}
+@keyframes ill-rise {
+  50% {
+    transform: translateY(-26px);
   }
 }
 @keyframes ill-fly {
@@ -297,6 +332,133 @@
   }
   95% {
     transform: scaleY(0.1);
+  }
+}
+
+/*
+ * UI-LIGHT-MOTION: small CSS-only motion, no library. All of it stops for people who ask their
+ * device for less motion.
+ */
+@layer components {
+  /* Clickable cards only. */
+  .card-lift {
+    transition:
+      transform 150ms ease-out,
+      border-color 150ms ease-out,
+      box-shadow 150ms ease-out;
+  }
+
+  /* One highlight that slides between menu items or tabs (useSlidingIndicator). */
+  .slide-indicator {
+    position: absolute;
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      width 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+[data-slide='ready'] > .slide-indicator {
+  visibility: visible;
+}
+
+[data-slide='ready'] :is([aria-current='page'], [role='tab'][aria-selected='true']) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+
+/* The highlight carries the shadow; a focus ring is also a box-shadow, so keep that one. */
+[data-slide='ready'] [aria-current='page']:not(:focus-visible),
+[data-slide='ready'] [role='tab'][aria-selected='true']:not(:focus-visible) {
+  box-shadow: none;
+}
+
+.rail-pin {
+  display: none;
+}
+
+/*
+ * Desktop Sidebar rail: 56px at rest, 240px over the page on hover, keyboard focus, or while the
+ * workspace menu is open. Touch screens and browsers without :has() keep the full Sidebar.
+ */
+@media (min-width: 1024px) and (hover: hover) {
+  @supports selector(:has(*)) {
+    .rail-pin {
+      display: inline-flex;
+    }
+
+    .app-rail[data-rail='true'] {
+      width: 3.5rem;
+      z-index: 40;
+    }
+
+    .app-rail-panel,
+    .rail-label,
+    .rail-indicator {
+      transition-duration: 200ms;
+      transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Wait a moment before opening, so passing over the rail does not open it. */
+    .app-rail[data-rail='true'] :is(.app-rail-panel, .rail-label) {
+      transition-delay: 100ms;
+    }
+
+    .app-rail-panel {
+      transition-property: width, box-shadow;
+    }
+
+    .app-rail .rail-label {
+      transition-property: opacity;
+    }
+
+    .app-rail .rail-indicator {
+      width: 14rem;
+    }
+
+    .app-rail[data-rail='true'] .app-rail-panel {
+      box-shadow: 8px 0 24px rgb(0 0 0 / 0.08);
+    }
+
+    .app-rail[data-rail='true']:not(:hover, :has(:focus-visible), :has([data-rail-hold])) {
+      .app-rail-panel {
+        width: 3.5rem;
+        box-shadow: none;
+      }
+
+      .rail-label {
+        opacity: 0;
+      }
+
+      .rail-indicator {
+        width: 2.5rem;
+      }
+
+      .rail-frame {
+        border-color: transparent;
+        background-color: transparent;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-lift:hover {
+    transform: none;
+  }
+
+  .card-lift,
+  .slide-indicator,
+  .app-rail-panel,
+  .app-rail .rail-label {
+    transition: none !important;
   }
 }
 

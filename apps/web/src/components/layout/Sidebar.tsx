@@ -15,6 +15,8 @@ import {
   MessageSquareWarning,
   Bug,
   Rocket,
+  Pin,
+  PinOff,
 } from 'lucide-react';
 import { useAppSelector } from '../../store/hooks';
 import { useAppDispatch } from '../../store/hooks';
@@ -28,6 +30,9 @@ import {
   showsMyReport,
 } from '../../lib/utils/navAccess';
 import { patchTaskHubQueryState } from '../../lib/utils/taskHubQueryState';
+import { isFeaturePath, showsFolderTree } from '../../lib/utils/sidebarRail';
+import { useSlidingIndicator } from '../../lib/hooks/useSlidingIndicator';
+import { IconButton } from '../ui/atoms/IconButton';
 import { FolderTree } from '../ui/organisms/FolderTree';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import {
@@ -39,6 +44,9 @@ import {
 
 interface SidebarProps {
   onCloseMobile?: () => void;
+  isPinned?: boolean;
+  /** Shows the pin button; omit where the Sidebar cannot become a rail. */
+  onTogglePin?: () => void;
 }
 
 /**
@@ -97,7 +105,11 @@ const supportNavItem: NavItem = {
   group: 'workspace',
 };
 
-export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  onCloseMobile,
+  isPinned = false,
+  onTogglePin,
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -125,14 +137,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   const showBeranda = !isManagerRole(userRole);
   // Before the Workspaces are loaded only the account role is known.
   const showMyReport = workspaces.length ? showsMyReport(workspaces) : !isManagerRole(userRole);
-  const isTaskHub =
-    location.pathname === '/work' && new URLSearchParams(location.search).get('tab') === 'tasks';
   // Halaman Feature dan tautan langsung Task adalah bagian dari Task Hub: Sidebar tetap
   // menampilkan folder dan menyorot menu Task Hub.
-  const isFeaturePage =
-    /^\/work\/features\/[^/]+$/.test(location.pathname) ||
-    /^\/projects\/[^/]+\/tasks\/[^/]+$/.test(location.pathname);
-  const showFolders = isTaskHub || isFeaturePage;
+  const isFeaturePage = isFeaturePath(location.pathname);
+  const showFolders = showsFolderTree(location.pathname, location.search);
   const isUnfiledSelected = new URLSearchParams(location.search).get('unfiledOnly') === 'true';
 
   const visibleNavItems =
@@ -191,6 +199,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
     }
   };
 
+  const activePath = visibleNavItems.find(isItemActive)?.path ?? '';
+  const { containerRef: navRef, indicatorRef } = useSlidingIndicator<HTMLElement, HTMLDivElement>(
+    activePath,
+    '[aria-current="page"]',
+    'y',
+  );
+
   const renderNavItem = (item: NavItem) => {
     const Icon = item.icon;
     const isActive = isItemActive(item);
@@ -202,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         onClick={onCloseMobile}
         // Active state follows isItemActive (e.g. Bug & Tiket on /tickets), not only the exact URL.
         aria-current={isActive ? 'page' : undefined}
-        className={`group relative flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 text-xs font-medium transition-colors ${
+        className={`group relative z-[1] flex min-h-[40px] items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium transition-colors ${
           isActive
             ? 'bg-[#B1E743] text-[#141413] font-bold shadow-xs dark:bg-[#B1E743] dark:text-[#141413]'
             : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-stone-800/80 dark:hover:text-white'
@@ -210,7 +225,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
       >
         <div className="inline-flex h-5 w-5 shrink-0 items-center justify-center">
           <Icon
-            className={`h-4 w-4 shrink-0 transition-transform group-hover:scale-105 ${
+            className={`h-4 w-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5 ${
               isActive
                 ? 'text-[#141413] dark:text-[#141413]'
                 : 'text-stone-400 group-hover:text-stone-800 dark:group-hover:text-white'
@@ -218,7 +233,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           />
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center justify-between truncate whitespace-nowrap">
+        <div className="rail-label flex min-w-0 flex-1 items-center justify-between truncate whitespace-nowrap">
           <span className="truncate">{item.name}</span>
           {item.badge && (
             <span
@@ -281,29 +296,41 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
   };
 
   return (
-    <aside className="relative flex h-full w-full flex-col overflow-hidden border-r border-stone-200/80 bg-white/95 backdrop-blur-md text-stone-700 shadow-[0_4px_24px_rgba(0,0,0,0.04)] transition-all duration-300 ease-in-out dark:border-stone-800/80 dark:bg-[#141413] dark:text-stone-300">
+    <aside className="relative flex h-full w-full flex-col overflow-hidden bg-white text-stone-700 dark:bg-[#141413] dark:text-stone-300 lg:w-60">
       {/* Top Header: Matches the h-20 (80px) application header divider. */}
       <div className="shrink-0">
-        <div className="flex h-20 items-center gap-2.5 border-b border-stone-100 px-4 dark:border-stone-800/80">
+        <div className="flex h-20 items-center gap-2.5 border-b border-stone-100 px-3.5 dark:border-stone-800/80">
           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#B1E743] text-[#141413] shadow-xs font-bold">
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <div className="flex flex-col truncate whitespace-nowrap">
+          <div className="rail-label flex flex-1 flex-col truncate whitespace-nowrap">
             <span className="text-sm font-bold tracking-tight text-stone-900 dark:text-white">
               Qlick Hub
             </span>
           </div>
+          {onTogglePin && (
+            <IconButton
+              label="Sematkan sidebar"
+              title={isPinned ? 'Lepas sematan sidebar' : 'Sematkan sidebar'}
+              variant="ghost"
+              aria-pressed={isPinned}
+              onClick={onTogglePin}
+              className="rail-label rail-pin"
+            >
+              {isPinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+            </IconButton>
+          )}
         </div>
       </div>
 
       {/* Workspace selector lives in the Sidebar (ADR-035). */}
-      <div className="shrink-0 px-3 pt-4">
+      <div className="shrink-0 px-2 pt-4">
         <WorkspaceSwitcher onNavigate={onCloseMobile} />
       </div>
 
       {/* Navigation and folder tree share one scroll area so short screens keep every item reachable. */}
       <div className="flex-1 overflow-y-auto overscroll-contain py-4">
-        <nav className="space-y-1.5 px-3" aria-label="Navigasi utama">
+        <nav ref={navRef} className="relative space-y-1.5 px-2" aria-label="Navigasi utama">
           {navGroups.map(({ group, items }, index) => (
             <div
               key={group}
@@ -314,7 +341,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               {userRole !== 'support' && (
                 <div
                   id={`nav-group-${group}`}
-                  className={`px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 ${
+                  className={`rail-label whitespace-nowrap px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500 ${
                     index === 0 ? '' : 'pt-4'
                   }`}
                 >
@@ -324,6 +351,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               {items.map(renderNavItem)}
             </div>
           ))}
+          {/* Behind the links (they carry z-[1]); !mt-0 keeps it out of the list spacing. */}
+          <div
+            ref={indicatorRef}
+            aria-hidden="true"
+            className="slide-indicator rail-indicator inset-x-2 top-0 !mt-0 rounded-xl bg-[#B1E743] shadow-xs dark:bg-[#B1E743]"
+          />
         </nav>
         {showFolders && (
           <div className="mt-4 border-t border-stone-100 px-3 pt-4 dark:border-stone-800/80">

@@ -32,7 +32,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
       aria-label={label}
       title={label}
       className={twMerge(
-        'inline-flex items-center justify-center shrink-0 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center shrink-0 rounded-xl transition-[color,background-color,border-color,transform] duration-150 motion-safe:active:scale-95 focus:outline-none focus:ring-2 focus:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50',
         sizes[size],
         variants[variant],
         className,
