@@ -30,7 +30,6 @@ import {
   WorkspaceMemberModel,
   WorkspaceMemberSpecialtyModel,
   UserModel,
-  TaskCreationPermissionModel,
   RequirementModel,
   TaskRequirementModel,
 } from '../../../db/models/index.js';
@@ -54,7 +53,9 @@ import {
   type TaskAssignmentMode,
   developerSupportsDeliveryArea,
 } from '@qlick/contracts';
+import { hasActiveTaskCreationPermission } from '../../workspaces/internal/workspacePermissions.js';
 import { formatTask } from './taskQuery.js';
+import { holdsQaSubtask } from './qaFeatureScope.js';
 import { assertQaCompletionGate } from '../../releaseDecisions/qaEvidenceCompletionGate.js';
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,13 @@ export async function assertAssigneeBelongsToWorkspace(
   }
 }
 
+/** Finished work keeps the person who did it, on the ordinary update and on release/reassign. */
+export function assertAssignmentOpen(task: TaskModel): void {
+  if (task.status === 'done' || task.status === 'canceled') {
+    throw new Error('CONFLICT: Completed or canceled subtasks cannot change assignment.');
+  }
+}
+
 export async function assertRoleMatchesDeliveryArea(
   workspaceId: string,
   assigneeId: string | null | undefined,
@@ -156,6 +164,11 @@ export async function assertRoleMatchesDeliveryArea(
     deliveryArea === 'fullstack';
   const isQa = deliveryArea === 'qa';
 
+  // FLOW-014: only a QA member can run a QA Subtask (AUTH-009), so no override can help here.
+  if (isQa && targetRole !== 'qa') {
+    throw new Error('BAD_REQUEST: A QA Subtask can only be assigned to a QA member.');
+  }
+
   let isMismatch = false;
   if (isDevArea && !isPlannerRole) {
     // Existing Developer memberships predate specialty persistence. Keep them
@@ -164,8 +177,6 @@ export async function assertRoleMatchesDeliveryArea(
     isMismatch =
       targetRole !== 'dev' ||
       (specialties.length > 0 && !developerSupportsDeliveryArea(specialties, deliveryArea));
-  } else if (isQa && targetRole !== 'qa' && !isPlannerRole) {
-    isMismatch = true;
   }
 
   if (isMismatch && !allowRoleMismatch) {
@@ -295,18 +306,15 @@ export async function createTaskInTransaction(
 
   let hasSpecialPermission = false;
   if (!parentTaskId && !isPlanner(membership.role)) {
-    const perm = await TaskCreationPermissionModel.findOne({
-      where: {
-        workspaceId,
-        userId: actorId,
-        [Op.or]: [{ expiresAt: null }, { expiresAt: { [Op.gt]: new Date() } }],
-      },
-      transaction,
-    });
-    hasSpecialPermission = Boolean(perm);
+    hasSpecialPermission = await hasActiveTaskCreationPermission(workspaceId, actorId, transaction);
   }
 
   assertCanCreateTask(membership.role, actorId, assigneeId, parentTaskId, hasSpecialPermission);
+
+  // FLOW-014: review and completion are reached by working, never by creating.
+  if (parentTaskId && status && ['in_review', 'changes_requested', 'done'].includes(status)) {
+    throw new Error('BAD_REQUEST: A new Subtask starts before review, not in review or done.');
+  }
 
   let targetFolderId = folderId || null;
 
@@ -664,6 +672,10 @@ async function updateTaskInTransaction(
   }
 
   const membership = await getActorMembership(workspaceId, actorId, transaction);
+  const actorIsFeatureQa =
+    membership.role === 'qa' &&
+    task.parentTaskId !== null &&
+    (await holdsQaSubtask(workspaceId, [task.parentTaskId], actorId, transaction));
   assertCanMutateTask(
     membership.role,
     actorId,
@@ -672,6 +684,7 @@ async function updateTaskInTransaction(
       assigneeId: task.assigneeId,
       status: task.status,
       deliveryArea: task.deliveryArea,
+      actorIsFeatureQa,
     },
     input,
   );
@@ -694,6 +707,7 @@ async function updateTaskInTransaction(
       assigneeId: task.assigneeId,
       status: task.status,
       deliveryArea: task.deliveryArea,
+      actorIsFeatureQa,
     },
     input,
   );
@@ -789,6 +803,10 @@ async function updateTaskInTransaction(
     (input.assigneeId !== undefined && input.assigneeId !== task.assigneeId) ||
     (input.deliveryArea !== undefined && input.deliveryArea !== changes['deliveryArea']?.old)
   ) {
+    // FLOW-014: the record of who did finished work changes only after the work is reopened.
+    if (input.assigneeId !== undefined && input.assigneeId !== task.assigneeId) {
+      assertAssignmentOpen(task);
+    }
     const nextAssigneeId = input.assigneeId !== undefined ? input.assigneeId : task.assigneeId;
     await assertAssigneeBelongsToWorkspace(workspaceId, nextAssigneeId, transaction);
     roleCheckResult = await assertRoleMatchesDeliveryArea(

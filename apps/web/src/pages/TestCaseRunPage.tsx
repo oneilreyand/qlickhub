@@ -39,6 +39,7 @@ import { selectCurrentUserId } from '../store/authSlice';
 import { fetchMembers, selectActiveWorkspaceRole } from '../store/workspaceSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
+import { useAssigneeName } from '../lib/hooks/useAssigneeName';
 import { accessDeniedDescription } from '../lib/utils/accessCopy';
 
 type LoadFailure = { status?: number; message: string };
@@ -140,13 +141,8 @@ export const TestCaseRunPage: React.FC = () => {
     if (activeWorkspaceId) void dispatch(fetchMembers(activeWorkspaceId));
   }, [activeWorkspaceId, dispatch]);
 
-  const memberName = useCallback(
-    (userId: string) => {
-      const member = members.find((item) => item.userId === userId);
-      return member?.user?.name || member?.user?.email || 'Developer';
-    },
-    [members],
-  );
+  const nameOf = useAssigneeName();
+  const memberName = useCallback((userId: string) => nameOf(userId) || 'Developer', [nameOf]);
 
   useEffect(() => {
     if (!isReady || !activeWorkspaceId || !testCaseId) return undefined;

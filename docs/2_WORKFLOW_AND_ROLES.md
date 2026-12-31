@@ -216,10 +216,13 @@ legacy tetap transitional dan tidak boleh diklaim telah memenuhi kebijakan ini.
 
 1. **Developer Flow**: Developer menggerakkan subtask dari `todo → in_progress → in_review`.
 2. **QA Execution Flow**: Hanya QA assignee yang menjalankan Subtask QA melalui `todo → in_progress → done`. Membuka ulang `done → in_progress` wajib menyertakan alasan audit. Owner/Admin memerlukan break-glass yang valid; PO selalu ditolak.
-3. **Review Independen**: Anggota QA atau reviewer berwenang mereview Subtask Development pada `in_review`. Jika belum lolos, status dialihkan ke `changes_requested`; Subtask QA tidak memakai self-review.
+3. **Review Independen**: QA yang memegang Subtask QA di Feature itu, atau Planner, mereview Subtask Development pada `in_review` (`AUTH-021`). QA lain ditolak; bila QA-nya berhalangan, Planner mengalihkan Subtask QA itu dulu. Jika belum lolos, status dialihkan ke `changes_requested`; Subtask QA tidak memakai self-review.
+   Kerjaan Developer hanya menjadi `done` atau `changes_requested` dari `in_review`, juga oleh Planner, dan Subtask baru tidak bisa dibuat langsung pada status itu (`FLOW-014`).
 4. **Proteksi Field Perencanaan**: Field estimasi poin, tanggal target rilis, dan tautan Requirement hanya dapat diubah oleh Planner (`owner`, `admin`, `po`).
 5. **Kelengkapan Timeline Task dan Subtask**: Jadwal boleh tidak ditentukan dengan mengosongkan `startDate` dan `dueDate`. Jika jadwal ditentukan, kedua tanggal wajib diisi dan `startDate` tidak boleh melewati `dueDate`. Aturan ini berlaku saat pembuatan maupun perubahan Task dan Subtask serta ditegakkan kembali oleh backend dan database.
 6. **Batas Evidence Gate**: Sampai Test Run memiliki scope Feature yang eksplisit, penyelesaian Subtask QA belum boleh diklaim sebagai bukti readiness. Readiness tetap dihitung backend melalui §7; pemasangan evidence gate pada transisi Subtask QA dilakukan setelah scope Test Run tidak dapat bercampur antar-Feature.
+7. **Pelaksana** (`FLOW-014`): Subtask QA hanya diberikan ke anggota QA. Pelaksana Subtask yang `done` atau `canceled` tidak bisa diganti sampai Subtask-nya dibuka kembali, lewat jalur mana pun.
+8. **Peran anggota** (`AUTH-022`): peran tidak bisa diubah selama orangnya memegang Task atau Bug yang belum selesai; alihkan dulu.
 
 ### Jadwal Subtask dalam Feature
 

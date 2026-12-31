@@ -18,6 +18,7 @@ const person = (id: string, name: string, role: 'admin' | 'qa') => ({
       joinedAt: '2026-12-01T00:00:00.000Z',
       expiresAt: null,
       expired: false,
+      openWorkCount: 0,
     },
   ],
 });

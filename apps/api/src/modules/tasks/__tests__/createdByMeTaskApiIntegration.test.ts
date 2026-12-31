@@ -205,9 +205,9 @@ describe('Created-by-me Task HTTP/PostgreSQL integration', () => {
         deliveryArea: 'frontend',
         assigneeId: dev.id,
         title: 'Assigned implementation Subtask',
-        status: 'done',
       }),
     );
+    await TaskModel.update({ status: 'done' }, { where: { id: assignedSubtask.id } });
     await taskService.createTask(
       ownerA.id,
       CreateTaskSchema.parse({

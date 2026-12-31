@@ -251,8 +251,19 @@ export const TaskCreationPermissionSchema = z.object({
 
 export type TaskCreationPermission = z.infer<typeof TaskCreationPermissionSchema>;
 
+/** K12: someone with work in this Workspace who is no longer an active member. */
+export const FormerAssigneeSchema = z.object({
+  userId: z.string().uuid(),
+  name: z.string(),
+});
+export type FormerAssignee = z.infer<typeof FormerAssigneeSchema>;
+
+/** AUTH-003: length of a permission granted without an end date. */
+export const TASK_CREATION_PERMISSION_DEFAULT_DAYS = 30;
+
 export const GrantTaskCreationPermissionSchema = z.object({
   userId: z.string().uuid(),
+  /** End of the permission; empty or null means the default length, never "no end". */
   expiresAt: z.string().nullable().optional(),
 });
 

@@ -16,6 +16,7 @@ import {
   archiveWorkspace,
   restoreWorkspace,
   deleteWorkspace,
+  getFormerAssignees,
   getWorkspaceMembers,
   addWorkspaceMember,
   updateMemberRole,
@@ -82,6 +83,11 @@ workspaceRoutes.delete(
 
 // Member management
 workspaceRoutes.get('/:workspaceId/members', requireWorkspaceMember(), getWorkspaceMembers);
+workspaceRoutes.get(
+  '/:workspaceId/members/former-assignees',
+  requireWorkspaceMember(),
+  getFormerAssignees,
+);
 workspaceRoutes.post(
   '/:workspaceId/members',
   requireWorkspaceMember(ADMIN_ROLES),

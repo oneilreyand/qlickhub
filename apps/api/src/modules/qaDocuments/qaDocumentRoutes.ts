@@ -68,11 +68,13 @@ qaDocumentRoutes.get(
 qaDocumentRoutes.post(
   '/workspaces/:workspaceId/tasks/:taskId/documents',
   requireWorkspaceMember(['owner', 'admin', 'qa']),
+  requireTaskReadAccess(),
   linkDocumentToTask,
 );
 
 qaDocumentRoutes.delete(
   '/workspaces/:workspaceId/tasks/:taskId/documents/:documentId',
   requireWorkspaceMember(['owner', 'admin', 'qa']),
+  requireTaskReadAccess(),
   unlinkDocumentFromTask,
 );

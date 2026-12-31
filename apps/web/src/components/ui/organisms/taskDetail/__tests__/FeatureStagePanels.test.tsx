@@ -228,7 +228,7 @@ describe('FeaturePrdRail', () => {
 });
 
 describe('FeatureTaskSummary', () => {
-  const members = [{ userId: id(50), user: { name: 'Dina Nur' } }];
+  const assigneeNameOf = (userId?: string | null) => (userId === id(50) ? 'Dina Nur' : undefined);
 
   it('menampilkan root task, subtask dengan label REQ, area, jadwal, dan inisial', () => {
     const onOpenSubtask = vi.fn();
@@ -237,7 +237,7 @@ describe('FeatureTaskSummary', () => {
         task={feature}
         subtasks={[subtaskBe, subtaskFe]}
         trace={trace}
-        members={members}
+        assigneeNameOf={assigneeNameOf}
         isSubtask={false}
         canPlan
         onEditTask={vi.fn()}
@@ -269,7 +269,7 @@ describe('FeatureTaskSummary', () => {
         task={feature}
         subtasks={[]}
         trace={null}
-        members={[]}
+        assigneeNameOf={() => undefined}
         isSubtask={false}
         canPlan={false}
         onEditTask={vi.fn()}
@@ -289,7 +289,7 @@ describe('FeatureTaskSummary', () => {
         task={feature}
         subtasks={[]}
         trace={null}
-        members={[]}
+        assigneeNameOf={() => undefined}
         isSubtask={false}
         canPlan={false}
         canEditDetails={false}

@@ -23,6 +23,7 @@ import { claimableDeliveryAreas } from '../../../policies/taskPolicy.js';
 import { iso } from '../../../utils/dateUtils.js';
 import {
   assertAssigneeBelongsToWorkspace,
+  assertAssignmentOpen,
   assertRoleMatchesDeliveryArea,
   getActorMembership,
   logActivity,
@@ -32,8 +33,6 @@ import { formatTask } from './taskQuery.js';
 import { attachFeatureScheduleConstraints } from './taskFeatureSchedule.js';
 
 type AssignmentChannel = 'claim' | 'release' | 'reassign';
-
-const CLOSED_STATUSES = new Set(['done', 'canceled']);
 
 async function lockSubtask(
   workspaceId: string,
@@ -50,12 +49,6 @@ async function lockSubtask(
     throw new Error('BAD_REQUEST: Only subtasks can be claimed, released, or reassigned.');
   }
   return task;
-}
-
-function assertNotClosed(task: TaskModel): void {
-  if (CLOSED_STATUSES.has(task.status)) {
-    throw new Error('CONFLICT: Completed or canceled subtasks cannot change assignment.');
-  }
 }
 
 function assertExpectedVersion(task: TaskModel, input: TaskAssignmentMutation): void {
@@ -132,7 +125,7 @@ export async function claimTaskImpl(
           : 'FORBIDDEN: This subtask does not match your role or specialty.',
       );
     }
-    assertNotClosed(task);
+    assertAssignmentOpen(task);
     if (task.assignmentMode !== 'open' || task.assigneeId) {
       throw new Error('CONFLICT: This subtask has already been claimed or is no longer open.');
     }
@@ -160,7 +153,7 @@ export async function releaseTaskImpl(
     const membership = await getActorMembership(workspaceId, actorId, transaction);
     assertPlannerRole(membership.role);
     const task = await lockSubtask(workspaceId, taskId, transaction);
-    assertNotClosed(task);
+    assertAssignmentOpen(task);
     if (task.assignmentMode === 'open') {
       throw new Error('CONFLICT: This subtask is already open for claiming.');
     }
@@ -199,7 +192,7 @@ export async function reassignTaskImpl(
     const membership = await getActorMembership(workspaceId, actorId, transaction);
     assertPlannerRole(membership.role);
     const task = await lockSubtask(workspaceId, taskId, transaction);
-    assertNotClosed(task);
+    assertAssignmentOpen(task);
     if (task.assigneeId === input.assigneeId) {
       throw new Error('CONFLICT: This subtask is already assigned to that member.');
     }

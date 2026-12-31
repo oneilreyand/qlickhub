@@ -10,6 +10,7 @@ import { WorkspaceModel } from '../../../db/models/workspace.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { WorkspaceMemberSpecialtyModel } from '../../../db/models/workspaceMemberSpecialty.js';
 import { specialtyValues } from './workspaceMembership.js';
+import { openWorkByMember, openWorkKey } from './memberOpenWork.js';
 import { ADMIN_ROLES } from '../../../policies/shared.js';
 import { iso } from '../../../utils/dateUtils.js';
 
@@ -17,7 +18,7 @@ type MemberWithUser = WorkspaceMemberModel & { user?: UserModel };
 
 /**
  * MEMBER-ACCESS-HUB P1 (ADR-046): who has access to which Workspace, limited to the Workspaces
- * where the actor is Owner or Admin. Three bounded queries, no per-row lookups.
+ * where the actor is Owner or Admin. A fixed number of queries, no per-row lookups.
  */
 export async function getMemberAccessOverview(actorId: string): Promise<MemberAccessOverview> {
   const managed = await WorkspaceMemberModel.findAll({
@@ -30,7 +31,7 @@ export async function getMemberAccessOverview(actorId: string): Promise<MemberAc
   const managedIds = managed.map((row) => row.workspaceId);
   const actorRoleByWorkspace = new Map(managed.map((row) => [row.workspaceId, row.role]));
 
-  const [workspaces, memberships] = await Promise.all([
+  const [workspaces, memberships, openWork] = await Promise.all([
     WorkspaceModel.findAll({
       where: { id: { [Op.in]: managedIds } },
       attributes: ['id', 'name', 'archivedAt'],
@@ -54,6 +55,7 @@ export async function getMemberAccessOverview(actorId: string): Promise<MemberAc
       ],
       order: [['createdAt', 'ASC']],
     }),
+    openWorkByMember(managedIds),
   ]);
 
   const now = Date.now();
@@ -80,6 +82,7 @@ export async function getMemberAccessOverview(actorId: string): Promise<MemberAc
       joinedAt: iso(membership.joinedAt),
       expiresAt: membership.expiresAt ? iso(membership.expiresAt) : null,
       expired: Boolean(membership.expiresAt && new Date(membership.expiresAt).getTime() <= now),
+      openWorkCount: openWork.get(openWorkKey(membership.workspaceId, user.id)) ?? 0,
     });
     people.set(user.id, person);
   }

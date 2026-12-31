@@ -33,6 +33,7 @@ import {
   WorkspaceMemberModel,
 } from '../../../db/models/index.js';
 import { assertTaskAccessForActor } from '../../tasks/internal/taskAccess.js';
+import { assertQaOwnsDraft } from '../../tasks/internal/qaFeatureScope.js';
 import {
   contentForbidden,
   loadFeatureReadScope,
@@ -159,6 +160,19 @@ export async function replaceTestCaseVersionAcceptanceCriteria(
           (value): value is string => typeof value === 'string',
         )
       : [];
+    const testCase = await TestCaseModel.findOne({
+      where: { id: input.testCaseId, workspaceId: input.workspaceId },
+      attributes: ['createdBy'],
+      transaction,
+    });
+    if (!testCase) throw new Error('NOT_FOUND: Test Case not found in this workspace.');
+    await assertQaOwnsDraft(
+      input.workspaceId,
+      { createdBy: testCase.createdBy, requirementIds },
+      actorId,
+      transaction,
+    );
+
     const criteria = await AcceptanceCriterionModel.findAll({
       where: { workspaceId: input.workspaceId, id: uniqueCriterionIds },
       transaction,
@@ -659,6 +673,14 @@ export async function applyTestCaseUpdate(
     transaction,
   });
   let requirementIds = currentRequirementLinks.map((link) => link.requirementId);
+  if (membership.role === 'qa' && previousStatus === 'draft') {
+    await assertQaOwnsDraft(
+      input.workspaceId,
+      { createdBy: testCase.createdBy, requirementIds },
+      actorId,
+      transaction,
+    );
+  }
 
   let latestVersion = await TestCaseVersionModel.findOne({
     where: { workspaceId: input.workspaceId, testCaseId: input.testCaseId },

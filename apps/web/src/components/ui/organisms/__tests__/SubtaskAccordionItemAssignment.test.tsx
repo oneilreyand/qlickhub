@@ -67,9 +67,17 @@ const members = [
   { userId: PO_ID, role: 'po', user: { name: 'Product Owner' } },
 ];
 
-function renderItem(subtask: Task, currentUserId = PO_ID, onSubtaskUpdated = vi.fn()) {
+function renderItem(
+  subtask: Task,
+  currentUserId = PO_ID,
+  onSubtaskUpdated = vi.fn(),
+  formerAssignees: Array<{ userId: string; name: string }> = [],
+) {
   const store = configureStore({
     reducer: { workspace: workspaceReducer, task: taskReducer, ui: uiReducer },
+    preloadedState: {
+      workspace: { ...workspaceReducer(undefined, { type: 'init' }), formerAssignees },
+    },
   });
   render(
     <Provider store={store}>
@@ -152,5 +160,37 @@ describe('SubtaskAccordionItem open assignment (P5g-2)', () => {
         'Subtask baru berubah atau sudah terbuka',
       ),
     );
+  });
+});
+
+describe('SubtaskAccordionItem assignee rules (FLOW-014, K12)', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const assigneeSelect = () =>
+    screen
+      .getAllByRole('combobox')
+      .find((element) => element.textContent?.includes('Belum ditugaskan')) as HTMLSelectElement;
+
+  test('a QA Subtask offers no Planner or Developer', async () => {
+    renderItem({ ...baseSubtask, deliveryArea: 'qa', assigneeId: null });
+    await openDetail();
+    expect(Array.from(assigneeSelect().options).map((option) => option.value)).toEqual(['']);
+  });
+
+  test('finished work keeps its assignee until it is reopened', async () => {
+    renderItem({ ...baseSubtask, status: 'done' });
+    await openDetail();
+    expect(assigneeSelect()).toBeDisabled();
+    expect(screen.getByText(/kembali dulu untuk mengganti pelaksananya/)).toBeInTheDocument();
+  });
+
+  test('work of someone whose access ended still shows their name', async () => {
+    const formerId = '77777777-7777-4777-8777-777777777777';
+    renderItem({ ...baseSubtask, assigneeId: formerId }, PO_ID, vi.fn(), [
+      { userId: formerId, name: 'Rudi' },
+    ]);
+    expect(screen.getAllByText(/Rudi \(tidak aktif\)/).length).toBeGreaterThan(0);
+    await openDetail();
+    expect(assigneeSelect().selectedOptions[0].textContent).toBe('Rudi (tidak aktif)');
   });
 });

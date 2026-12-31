@@ -518,11 +518,14 @@ describe('FCM Push & Persistent In-App Notification API & Triggers', () => {
           deliveryArea: 'qa',
           effort: 's',
           title: 'DF-3 Canceled QA',
-          assigneeId: ownerUser.id,
         }),
       );
-      // Test setup only: planners cannot change QA subtask status through the policy layer.
-      await TaskModel.update({ status: 'canceled' }, { where: { id: canceledQa.id } });
+      // Test setup only: planners cannot change QA subtask status through the policy layer, and a
+      // QA Subtask held by an Owner exists only in records from before FLOW-014.
+      await TaskModel.update(
+        { status: 'canceled', assigneeId: ownerUser.id },
+        { where: { id: canceledQa.id } },
+      );
 
       await taskService.updateTask(devUser.id, workspace.id, devSubtask.id, {
         status: 'in_progress',

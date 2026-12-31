@@ -133,6 +133,23 @@ const CONFLICT_MESSAGES: ReadonlyArray<readonly [fragment: string, message: stri
     'only a verified bug can be reopened this way',
     'Hanya Bug yang sudah terverifikasi yang bisa dibuka kembali dengan cara ini.',
   ],
+  // Assignment, review, and membership (FLOW-014, AUTH-022)
+  [
+    'completed or canceled subtasks cannot change assignment',
+    'Pelaksana Subtask yang sudah selesai atau dibatalkan tidak bisa diganti. Buka kembali Subtask-nya dulu.',
+  ],
+  [
+    'developer work can be approved or returned only while it is in review',
+    'Kerjaan Developer baru bisa disetujui atau dikembalikan setelah dikirim ke QA.',
+  ],
+  [
+    'active work before changing their role',
+    'Anggota ini masih memegang kerjaan. Alihkan atau selesaikan dulu, lalu ubah perannya.',
+  ],
+  [
+    'active work before removal',
+    'Anggota ini masih memegang kerjaan. Alihkan atau selesaikan dulu, lalu keluarkan dari Workspace.',
+  ],
   // Permanent deletion (DATA-003, DATA-004)
   [
     'permanent deletion is allowed only when every selected requirement is linked exclusively',
