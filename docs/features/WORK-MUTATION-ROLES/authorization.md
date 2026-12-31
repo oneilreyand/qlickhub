@@ -1,6 +1,6 @@
 # WORK-MUTATION-ROLES — Authorization
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui
 **Applicable Policy IDs:** AUTH-002, AUTH-003, AUTH-009, AUTH-021, AUTH-022, FLOW-014
 
 | Aksi                                        | Owner, Admin, PO                                        | QA Feature itu    | QA lain                                   | Developer     |

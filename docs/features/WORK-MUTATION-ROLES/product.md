@@ -1,7 +1,7 @@
 # WORK-MUTATION-ROLES — Tahap 2: PRD
 
-**Status:** Menunggu persetujuan
-**Gerbang:** G2 — Owner
+**Status:** Disetujui
+**Gerbang:** G2 — disetujui oleh Owner melalui chat, 2026-12-31
 **Applicable Policy IDs:** SDLC-001, AUTH-003, AUTH-009, AUTH-021, AUTH-022, FLOW-014, QA-001, TEST-001
 
 ## 1. Requirement dan AC

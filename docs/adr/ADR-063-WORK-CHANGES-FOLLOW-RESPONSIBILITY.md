@@ -1,8 +1,8 @@
 # ADR-063 — Work is changed by the person responsible for it
 
-- **Status:** Proposed — berlaku saat PR ini di-merge dengan label `owner-approved`
+- **Status:** Accepted — berlaku saat PR ini di-merge dengan label `owner-approved`
 - **Date:** 2026-12-31
-- **Decision owner:** Owner. K9, K12, dan K13 diputuskan di chat 2026-12-27; draf dikerjakan atas izin Owner 2026-12-31. Butir bertanda † adalah pilihan pelaksana yang menunggu persetujuan Owner
+- **Decision owner:** Owner. K9, K12, dan K13 diputuskan di chat 2026-12-27; butir bertanda † adalah usulan pelaksana dalam ringkasan draf yang disetujui Owner 2026-12-31
 - **Policy IDs:** `AUTH-003`, `AUTH-021`, `AUTH-022`, `FLOW-014`, `AUTH-009`, `QA-001`
 - **Feature:** [WORK-MUTATION-ROLES](../features/WORK-MUTATION-ROLES/README.md)
 - **Melanjutkan:** [ADR-062](ADR-062-FEATURE-CONTENT-READ-ACCESS.md) (membaca). **Memperketat:** [ADR-015](ADR-015-QA-DIRECT-TEST-CASE-ACTIVATION.md) (draf Test Case)

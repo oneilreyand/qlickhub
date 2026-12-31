@@ -1,6 +1,6 @@
 # WORK-MUTATION-ROLES — Contracts
 
-**Status:** Menunggu persetujuan
+**Status:** Disetujui
 **Applicable Policy IDs:** CONTRACT-001, DATA-007
 
 | Item                                                             | Sebelum                                | Sesudah                                                                         |
