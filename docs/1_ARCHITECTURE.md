@@ -270,13 +270,13 @@ graph TD
 
 ### Aturan Delegasi Pembuatan Task
 
-- `owner` atau `admin` dapat memberikan delegasi izin pembuatan parent-Task yang bersifat aktif dan berbatas waktu (_expiring delegation_) kepada anggota `dev` atau `qa`.
+- `owner` atau `admin` dapat memberikan delegasi izin pembuatan parent-Task yang bersifat aktif dan berbatas waktu (_expiring delegation_) kepada anggota `dev` atau `qa`. Tanpa tanggal akhir, izin berlaku 30 hari; izin tidak pernah tanpa batas ([ADR-063](adr/ADR-063-WORK-CHANGES-FOLLOW-RESPONSIBILITY.md)).
 - **Batasan Mutlak**: Delegasi izin ini **hanya** berlaku untuk parent-Task dan **tidak pernah** mengizinkan perencanaan subtask.
 
 ### Kepemilikan Mutasi Pesan Discussion
 
-- Setiap Project Member aktif dapat membaca dan mengirim pesan pada Discussion Task di Workspace
-  yang sama.
+- Membaca dan mengirim pesan pada Discussion Task mengikuti akses baca task itu (`AUTH-013`,
+  [ADR-062](adr/ADR-062-FEATURE-CONTENT-READ-ACCESS.md)).
 - Hanya akun penulis pesan yang sedang terautentikasi (`actorId === authorId`) dapat mengedit atau
   melakukan soft-delete atas pesan tersebut, termasuk pesan utama dan reply.
 - Role Workspace tidak memberi hak moderasi pesan milik akun lain. Owner, Admin, PO, Developer, dan

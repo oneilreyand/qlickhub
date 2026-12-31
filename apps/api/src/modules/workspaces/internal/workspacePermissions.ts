@@ -1,7 +1,29 @@
+import type { Transaction } from 'sequelize';
 import { TaskCreationPermissionModel } from '../../../db/models/taskCreationPermission.js';
 import { WorkspaceMemberModel } from '../../../db/models/workspaceMember.js';
 import { UserModel } from '../../../db/models/user.js';
+import { TASK_CREATION_PERMISSION_DEFAULT_DAYS } from '@qlick/contracts';
 import { iso } from '../../../utils/dateUtils.js';
+
+const DEFAULT_LENGTH_MS = TASK_CREATION_PERMISSION_DEFAULT_DAYS * 86_400_000;
+
+/** A permission from before an end date was required ends after the default length as well. */
+function permissionEnd(permission: { expiresAt: Date | null; updatedAt: Date }): Date {
+  return permission.expiresAt ?? new Date(permission.updatedAt.getTime() + DEFAULT_LENGTH_MS);
+}
+
+/** AUTH-003 (ADR-063): the member may create Features now because of a permission still running. */
+export async function hasActiveTaskCreationPermission(
+  workspaceId: string,
+  userId: string,
+  transaction?: Transaction,
+): Promise<boolean> {
+  const permission = await TaskCreationPermissionModel.findOne({
+    where: { workspaceId, userId },
+    transaction,
+  });
+  return permission !== null && permissionEnd(permission).getTime() > Date.now();
+}
 
 export async function listTaskCreationPermissions(workspaceId: string) {
   const permissions = await TaskCreationPermissionModel.findAll({
@@ -28,7 +50,7 @@ export async function listTaskCreationPermissions(workspaceId: string) {
       workspaceId: json.workspaceId,
       userId: json.userId,
       grantedBy: json.grantedBy,
-      expiresAt: json.expiresAt ? iso(json.expiresAt) : null,
+      expiresAt: iso(permissionEnd(json)),
       user: json.user
         ? {
             id: json.user.id,
@@ -63,7 +85,12 @@ export async function grantTaskCreationPermission(
     throw new Error('NOT_FOUND: User is not a member of this workspace.');
   }
 
-  const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
+  // AUTH-003 (ADR-063): the permission always ends; without a date it ends after 30 days.
+  const now = Date.now();
+  const expiresAt = input.expiresAt ? new Date(input.expiresAt) : new Date(now + DEFAULT_LENGTH_MS);
+  if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= now) {
+    throw new Error('BAD_REQUEST: Akhir izin membuat Task harus berupa waktu yang akan datang.');
+  }
 
   let permission = await TaskCreationPermissionModel.findOne({
     where: { workspaceId, userId: input.userId },

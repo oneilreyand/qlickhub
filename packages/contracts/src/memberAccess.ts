@@ -28,6 +28,8 @@ export const MemberAccessMembershipSchema = z.object({
   expiresAt: z.string().nullable(),
   /** P5: true once `expiresAt` has passed — the person can no longer enter the Workspace. */
   expired: z.boolean(),
+  /** Unfinished Tasks and Bugs this person still holds in this Workspace (K12). */
+  openWorkCount: z.number().int().min(0),
 });
 export type MemberAccessMembership = z.infer<typeof MemberAccessMembershipSchema>;
 

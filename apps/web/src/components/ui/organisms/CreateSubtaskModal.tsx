@@ -10,8 +10,8 @@ import {
   type TaskEffort,
   SUBTASK_EFFORT_REQUIRED_MESSAGE,
   TASK_DESCRIPTION_MAX_LENGTH,
-  developerSupportsDeliveryArea,
 } from '@qlick/contracts';
+import { isEligibleForDeliveryArea } from '../../../lib/utils/assigneeEligibility';
 import { Modal } from '../molecules/Modal';
 import { Input } from '../atoms/Input';
 import { Textarea } from '../atoms/Textarea';
@@ -137,22 +137,7 @@ export const CreateSubtaskModal: React.FC<CreateSubtaskModalProps> = ({
 
   // Filter members strictly based on delivery area
   const filteredMembers = useMemo(() => {
-    return members.filter((m) => {
-      const isPlannerRole = ['owner', 'admin', 'po'].includes(m.role);
-      if (isPlannerRole) return true;
-      if (
-        deliveryArea === 'frontend' ||
-        deliveryArea === 'backend' ||
-        deliveryArea === 'mobile' ||
-        deliveryArea === 'fullstack'
-      ) {
-        return m.role === 'dev' && developerSupportsDeliveryArea(m.specialties || [], deliveryArea);
-      }
-      if (deliveryArea === 'qa') {
-        return m.role === 'qa';
-      }
-      return true;
-    });
+    return members.filter((m) => isEligibleForDeliveryArea(m, deliveryArea));
   }, [members, deliveryArea]);
 
   // When delivery area changes, reset assignee if they are no longer eligible

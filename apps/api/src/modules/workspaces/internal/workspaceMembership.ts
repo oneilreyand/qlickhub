@@ -6,7 +6,6 @@ import { TaskCreationPermissionModel } from '../../../db/models/taskCreationPerm
 import { WorkspaceMembershipActivityModel } from '../../../db/models/workspaceMembershipActivity.js';
 import { WorkspaceMemberSpecialtyModel } from '../../../db/models/workspaceMemberSpecialty.js';
 import { TaskModel } from '../../../db/models/task.js';
-import { BugModel } from '../../../db/models/bug.js';
 import { Op, type Transaction } from 'sequelize';
 import {
   AddWorkspaceMemberInput,
@@ -20,6 +19,7 @@ import { emailService } from '../../../services/emailService.js';
 import { fcmService } from '../../../services/fcmService.js';
 import { createPasswordResetToken } from '../../auth/passwordResetToken.js';
 import { accessEndFor } from './memberExpiry.js';
+import { assertNoOpenWorkForRoleChange, countOpenWork } from './memberOpenWork.js';
 import {
   ADMIN_CHANGE_FORBIDDEN,
   ADMIN_GRANT_FORBIDDEN,
@@ -238,6 +238,9 @@ export async function applyMemberAssignments(
     const wasRemoved = Boolean(existingMember.deletedAt);
     if (wasRemoved || expired) {
       const previousRole = existingMember.role;
+      if (previousRole !== assignment.role) {
+        await assertNoOpenWorkForRoleChange(workspace.id, user.id, transaction);
+      }
       if (wasRemoved) await existingMember.restore({ transaction });
       existingMember.expiresAt = null;
       existingMember.role = assignment.role;
@@ -521,6 +524,9 @@ export async function updateMemberRole(
     }
 
     const previousRole = member.role;
+    if (previousRole !== requestedRole) {
+      await assertNoOpenWorkForRoleChange(workspaceId, targetUserId, transaction);
+    }
     const previousSpecialtyRows = await WorkspaceMemberSpecialtyModel.findAll({
       where: { workspaceId, workspaceMemberId: member.id },
       transaction,
@@ -531,23 +537,22 @@ export async function updateMemberRole(
         ? [...new Set(requestedSpecialties ?? previousSpecialties)].sort()
         : [];
 
-    const activeDevelopmentTasks = await TaskModel.findAll({
-      where: {
-        workspaceId,
-        assigneeId: targetUserId,
-        parentTaskId: { [Op.ne]: null },
-        deliveryArea: { [Op.in]: ['frontend', 'backend', 'mobile', 'fullstack'] },
-        status: { [Op.in]: ['todo', 'in_progress', 'in_review', 'changes_requested'] },
-      },
-      attributes: ['id', 'title', 'deliveryArea'],
-      transaction,
-    });
-    if (requestedRole === 'qa' || requestedRole === 'dev') {
+    // The role stays the same here, so only a removed specialty can leave work without a match.
+    if (previousRole === 'dev' && requestedRole === 'dev') {
+      const activeDevelopmentTasks = await TaskModel.findAll({
+        where: {
+          workspaceId,
+          assigneeId: targetUserId,
+          parentTaskId: { [Op.ne]: null },
+          deliveryArea: { [Op.in]: ['frontend', 'backend', 'mobile', 'fullstack'] },
+          status: { [Op.in]: ['todo', 'in_progress', 'in_review', 'changes_requested'] },
+        },
+        attributes: ['id', 'title', 'deliveryArea'],
+        transaction,
+      });
       const unsupported = activeDevelopmentTasks.filter(
         (task) =>
-          requestedRole !== 'dev' ||
-          !task.deliveryArea ||
-          !developerSupportsDeliveryArea(nextSpecialties, task.deliveryArea),
+          !task.deliveryArea || !developerSupportsDeliveryArea(nextSpecialties, task.deliveryArea),
       );
       if (unsupported.length > 0) {
         throw new Error(
@@ -659,24 +664,11 @@ export async function removeWorkspaceMember(
       );
     }
 
-    const [activeTaskCount, activeBugCount] = await Promise.all([
-      TaskModel.count({
-        where: {
-          workspaceId,
-          assigneeId: targetUserId,
-          status: { [Op.in]: ['todo', 'in_progress', 'in_review', 'changes_requested'] },
-        },
-        transaction,
-      }),
-      BugModel.count({
-        where: {
-          workspaceId,
-          assigneeId: targetUserId,
-          status: { [Op.in]: ['open', 'in_progress', 'resolved', 'reopened'] },
-        },
-        transaction,
-      }),
-    ]);
+    const { tasks: activeTaskCount, bugs: activeBugCount } = await countOpenWork(
+      workspaceId,
+      targetUserId,
+      transaction,
+    );
 
     if (activeTaskCount > 0 || activeBugCount > 0) {
       throw new Error(

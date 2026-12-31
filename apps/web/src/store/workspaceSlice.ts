@@ -7,6 +7,7 @@ import {
   AddWorkspaceMemberInput,
   UpdateMemberRoleInput,
   DeleteWorkspaceInput,
+  FormerAssignee,
 } from '@qlick/contracts';
 import {
   getActiveWorkspaceId as getStoredActiveWorkspaceId,
@@ -17,6 +18,8 @@ interface WorkspaceState {
   workspaces: WorkspaceItem[];
   activeWorkspaceId: string | null;
   members: WorkspaceMemberItem[];
+  /** Names for work held by people who are no longer active members. */
+  formerAssignees?: FormerAssignee[];
   isLoading: boolean;
   isMembersLoading: boolean;
   isInitialized: boolean;
@@ -27,6 +30,7 @@ const initialState: WorkspaceState = {
   workspaces: [],
   activeWorkspaceId: getStoredActiveWorkspaceId(),
   members: [],
+  formerAssignees: [],
   isLoading: false,
   isMembersLoading: false,
   isInitialized: false,
@@ -72,9 +76,18 @@ export const deleteWorkspace = createAsyncThunk(
   },
 );
 
+const fetchFormerAssignees = createAsyncThunk(
+  'workspace/fetchFormerAssignees',
+  async (workspaceId: string) => {
+    return await workspaceService.getFormerAssignees(workspaceId);
+  },
+);
+
 export const fetchMembers = createAsyncThunk(
   'workspace/fetchMembers',
-  async (workspaceId: string) => {
+  async (workspaceId: string, { dispatch }) => {
+    // Names only; when this fails the member list still loads.
+    void dispatch(fetchFormerAssignees(workspaceId));
     return await workspaceService.getMembers(workspaceId);
   },
 );
@@ -185,6 +198,9 @@ const workspaceSlice = createSlice({
       .addCase(fetchMembers.fulfilled, (state, action) => {
         state.isMembersLoading = false;
         state.members = action.payload;
+      })
+      .addCase(fetchFormerAssignees.fulfilled, (state, action) => {
+        if (action.meta.arg === state.activeWorkspaceId) state.formerAssignees = action.payload;
       })
       .addCase(fetchMembers.rejected, (state) => {
         state.isMembersLoading = false;

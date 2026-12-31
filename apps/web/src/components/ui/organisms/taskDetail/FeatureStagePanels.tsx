@@ -718,7 +718,8 @@ export interface FeatureTaskSummaryProps {
   task: Task;
   subtasks: Task[];
   trace: ParentTaskDeliveryTrace | null;
-  members: Array<{ userId: string; user?: { name: string } }>;
+  /** Name of whoever holds a Subtask, including people whose access has ended (K12). */
+  assigneeNameOf: (userId?: string | null) => string | undefined;
   isSubtask: boolean;
   canPlan: boolean;
   /** UXP-5 (F14): false untuk peran baca saja; "Edit detail"/"Kelola" menjadi aksi lihat. */
@@ -733,7 +734,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
   task,
   subtasks,
   trace,
-  members,
+  assigneeNameOf,
   isSubtask,
   canPlan,
   canEditDetails = true,
@@ -743,8 +744,6 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
   onAddSubtask,
 }) => {
   const requirementCodes = (trace?.requirements ?? []).map((node) => node.requirement.code);
-  const memberName = (userId?: string | null) =>
-    members.find((member) => member.userId === userId)?.user?.name;
   const codesFor = (subtaskId: string) =>
     (trace?.requirements ?? [])
       .filter((node) => node.implementingSubtasks.some((item) => item.id === subtaskId))
@@ -803,7 +802,7 @@ export const FeatureTaskSummary: React.FC<FeatureTaskSummaryProps> = ({
             <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
               {subtasks.map((subtask) => {
                 const codes = codesFor(subtask.id);
-                const assignee = memberName(subtask.assigneeId);
+                const assignee = assigneeNameOf(subtask.assigneeId);
                 return (
                   <li key={subtask.id}>
                     <button

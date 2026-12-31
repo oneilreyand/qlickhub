@@ -380,7 +380,7 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
       }),
     );
 
-    await taskService.createTask(
+    const finishedFrontend = await taskService.createTask(
       poUser.id,
       CreateTaskSchema.parse({
         workspaceId: workspace.id,
@@ -388,9 +388,9 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
         deliveryArea: 'frontend',
         title: 'FE 1',
         assigneeId: devUser.id,
-        status: 'done',
       }),
     );
+    await TaskModel.update({ status: 'done' }, { where: { id: finishedFrontend.id } });
 
     await taskService.createTask(
       poUser.id,
@@ -404,7 +404,7 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
       }),
     );
 
-    await taskService.createTask(
+    const finishedQa = await taskService.createTask(
       poUser.id,
       CreateTaskSchema.parse({
         workspaceId: workspace.id,
@@ -412,9 +412,9 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
         deliveryArea: 'qa',
         title: 'QA 1',
         assigneeId: qaUser.id,
-        status: 'done',
       }),
     );
+    await TaskModel.update({ status: 'done' }, { where: { id: finishedQa.id } });
 
     const res = await taskService.listTasks(
       workspace.id,
@@ -462,19 +462,20 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
           ['Kanban BE', 'backend', 'in_review'],
           ['Kanban QA', 'qa', 'done'],
         ] as const
-      ).map(([title, deliveryArea, status]) =>
-        taskService.createTask(
+      ).map(async ([title, deliveryArea, status]) => {
+        const created = await taskService.createTask(
           poUser.id,
           CreateTaskSchema.parse({
             workspaceId: workspace.id,
             parentTaskId: paginationParent.id,
             title,
             deliveryArea,
-            status,
             priority: 'medium',
           }),
-        ),
-      ),
+        );
+        await TaskModel.update({ status }, { where: { id: created.id } });
+        return created;
+      }),
     );
 
     const firstPage = await taskService.listSubtasks(
@@ -572,6 +573,11 @@ describe('Parent / Subtask Service and Policy Integration Tests (ST2)', () => {
     );
 
     // Planner completes the development subtask; QA execution cannot be completed by PO.
+    await assert.rejects(
+      () => taskService.updateTask(poUser.id, workspace.id, subFE.id, { status: 'done' }),
+      /CONFLICT: Developer work can be approved or returned only while it is in review/,
+    );
+    await taskService.updateTask(devUser.id, workspace.id, subFE.id, { status: 'in_review' });
     await taskService.updateTask(poUser.id, workspace.id, subFE.id, { status: 'done' });
     await assert.rejects(
       () => taskService.updateTask(poUser.id, workspace.id, subQA.id, { status: 'done' }),

@@ -15,12 +15,11 @@ import type {
   TaskPriority,
   TaskComment,
   DeliveryArea,
-  DeveloperSpecialty,
   Requirement,
   TaskEffort,
   TaskRequirementLink,
 } from '@qlick/contracts';
-import { developerSupportsDeliveryArea, getTaskScheduleValidationIssue } from '@qlick/contracts';
+import { getTaskScheduleValidationIssue, type DeveloperSpecialty } from '@qlick/contracts';
 import {
   AccordionItem,
   AccordionTrigger,
@@ -41,6 +40,8 @@ import { Alert } from '../atoms/Alert';
 import { Modal } from '../molecules/Modal';
 import { taskService } from '../../../lib/api/taskService';
 import { requirementService } from '../../../lib/api/requirementService';
+import { useAssigneeName } from '../../../lib/hooks/useAssigneeName';
+import { isEligibleForDeliveryArea } from '../../../lib/utils/assigneeEligibility';
 import { useAssignmentConflictPreview } from '../../../lib/hooks/useAssignmentConflictPreview';
 import { AssignmentConflictBanner } from '../molecules/AssignmentConflictBanner';
 import { EffortPicker } from '../molecules/EffortPicker';
@@ -309,14 +310,15 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
     subtask.deliveryArea,
   ]);
 
-  const assigneeMember = members.find((m) => m.userId === subtask.assigneeId);
-  const assigneeName = assigneeMember?.user?.name || assigneeMember?.user?.email;
-
-  const currentAssigneeMember = members.find((m) => m.userId === assigneeId);
-  const currentAssigneeName =
-    currentAssigneeMember?.user?.name ||
-    currentAssigneeMember?.user?.email ||
-    currentAssigneeMember?.userId;
+  const nameFromWorkspace = useAssigneeName();
+  const nameOf = (userId?: string | null) => {
+    const user = members.find((member) => member.userId === userId)?.user;
+    return user?.name || user?.email || nameFromWorkspace(userId);
+  };
+  const assigneeName = nameOf(subtask.assigneeId);
+  const currentAssigneeName = nameOf(assigneeId) || assigneeId || undefined;
+  // FLOW-014: who did finished work changes only after the work is reopened.
+  const isClosed = subtask.status === 'done' || subtask.status === 'canceled';
 
   const {
     preview: conflictPreview,
@@ -336,41 +338,30 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
       Boolean(assigneeId && startDate && dueDate && !scheduleIssue),
   });
 
-  const isMemberEligibleForArea = React.useCallback(
-    (member: { role: string; specialties?: DeveloperSpecialty[] }, area: DeliveryArea) => {
-      if (['owner', 'admin', 'po'].includes(member.role)) return true;
-      if (area === 'frontend' || area === 'backend' || area === 'mobile' || area === 'fullstack') {
-        return (
-          member.role === 'dev' && developerSupportsDeliveryArea(member.specialties || [], area)
-        );
-      }
-      if (area === 'qa') return member.role === 'qa';
-      return true;
-    },
-    [],
-  );
-
   const filteredMembers = React.useMemo(() => {
     const area = deliveryArea || subtask.deliveryArea;
     if (!area) return members;
-    return members.filter((m) => isMemberEligibleForArea(m, area));
-  }, [members, deliveryArea, subtask.deliveryArea, isMemberEligibleForArea]);
+    return members.filter((m) => isEligibleForDeliveryArea(m, area));
+  }, [members, deliveryArea, subtask.deliveryArea]);
 
   // The dropdown must always show the person that Save will send. When the area changes and the
   // selected member no longer fits it, clear the selection instead of keeping a hidden value.
   const handleDeliveryAreaChange = (nextArea: DeliveryArea | '') => {
     setDeliveryArea(nextArea);
     const selected = members.find((m) => m.userId === assigneeId);
-    if (nextArea && selected && !isMemberEligibleForArea(selected, nextArea)) {
+    if (nextArea && selected && !isEligibleForDeliveryArea(selected, nextArea)) {
       setAssigneeId('');
       setAssigneeClearedForArea(nextArea);
     } else {
       setAssigneeClearedForArea(null);
     }
   };
+  const outsideListRole = members.find((m) => m.userId === assigneeId)?.role;
   const selectedAssigneeOutsideList =
     assigneeId && !filteredMembers.some((m) => m.userId === assigneeId)
-      ? members.find((m) => m.userId === assigneeId)
+      ? outsideListRole
+        ? `${currentAssigneeName} (${outsideListRole.toUpperCase()}) — tidak sesuai area`
+        : currentAssigneeName
       : undefined;
 
   // Load comments for this subtask
@@ -808,18 +799,13 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
                         setAssigneeId(e.target.value);
                         setAssigneeClearedForArea(null);
                       }}
-                      disabled={!canMutate || !isPlanner}
+                      disabled={!canMutate || !isPlanner || isClosed}
                     >
                       <option value="">
                         {isOpenAssignment ? 'Terbuka — tersedia untuk diambil' : 'Belum ditugaskan'}
                       </option>
                       {selectedAssigneeOutsideList && (
-                        <option value={selectedAssigneeOutsideList.userId}>
-                          {selectedAssigneeOutsideList.user?.name ||
-                            selectedAssigneeOutsideList.user?.email ||
-                            selectedAssigneeOutsideList.userId}{' '}
-                          ({selectedAssigneeOutsideList.role.toUpperCase()}) — tidak sesuai area
-                        </option>
+                        <option value={assigneeId}>{selectedAssigneeOutsideList}</option>
                       )}
                       {filteredMembers.map((m) => (
                         <option key={m.userId} value={m.userId}>
@@ -827,6 +813,12 @@ export const SubtaskAccordionItem: React.FC<SubtaskAccordionItemProps> = ({
                         </option>
                       ))}
                     </Select>
+                    {isClosed && isPlanner && (
+                      <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                        Subtask sudah {subtask.status === 'done' ? 'selesai' : 'dibatalkan'}. Buka
+                        kembali dulu untuk mengganti pelaksananya.
+                      </p>
+                    )}
                     {assigneeClearedForArea && (
                       <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                         Assignee dikosongkan karena tidak sesuai area{' '}

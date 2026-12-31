@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemberAccessCellModal } from '../MemberAccessCellModal';
 
 const base = {
@@ -47,5 +47,45 @@ describe('MemberAccessCellModal owner-only Admin (AUTH-018)', () => {
     expect(roleOptions()).toContain('admin');
     expect(screen.getByLabelText('Peran')).not.toBeDisabled();
     expect(screen.queryByText('Hanya Owner yang bisa mengubah Admin')).toBeNull();
+  });
+});
+
+describe('MemberAccessCellModal open work (K12, AUTH-022)', () => {
+  const change = (openWorkCount: number) => {
+    render(
+      <MemberAccessCellModal
+        {...base}
+        current={{ role: 'qa', specialties: [] }}
+        openWorkCount={openWorkCount}
+        expiry={{ expiresAt: null, expired: false }}
+        canSetExpiry
+        onSaveExpiry={vi.fn()}
+      />,
+    );
+  };
+
+  it('holds a role change while the person still has work, and says how much', () => {
+    change(3);
+    expect(screen.queryByText('Alihkan kerjaannya dulu')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Peran'), { target: { value: 'support' } });
+    expect(screen.getByText('Alihkan kerjaannya dulu')).toBeInTheDocument();
+    expect(screen.getByText(/masih memegang 3 kerjaan di Payment/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Simpan' })).toBeDisabled();
+  });
+
+  it('allows a role change when no work is open', () => {
+    change(0);
+    fireEvent.change(screen.getByLabelText('Peran'), { target: { value: 'support' } });
+    expect(screen.getByRole('button', { name: 'Simpan' })).toBeEnabled();
+  });
+
+  it('warns about open work but still allows an end date', () => {
+    change(2);
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Hari terakhir akses'), {
+      target: { value: '2027-01-31' },
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('masih memegang 2 kerjaan');
+    expect(screen.getByRole('button', { name: 'Simpan batas' })).toBeEnabled();
   });
 });

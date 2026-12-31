@@ -53,6 +53,29 @@ describe('Task policy', () => {
     );
   });
 
+  test('lets planners approve or return Developer work only from review (FLOW-014)', () => {
+    for (const role of ['owner', 'admin', 'po'] as const) {
+      const from = (status: 'todo' | 'in_progress' | 'changes_requested' | 'in_review') => ({
+        parentTaskId: 'parent-1',
+        assigneeId: anotherUserId,
+        deliveryArea: 'backend' as const,
+        status,
+      });
+      for (const status of ['todo', 'in_progress', 'changes_requested'] as const) {
+        assert.throws(
+          () => assertCanMutateTask(role, qaUserId, from(status), { status: 'done' }),
+          /CONFLICT: Developer work can be approved or returned only while it is in review/,
+        );
+        assert.doesNotThrow(() =>
+          assertCanMutateTask(role, qaUserId, from(status), { status: 'canceled' }),
+        );
+      }
+      assert.doesNotThrow(() =>
+        assertCanMutateTask(role, qaUserId, from('in_review'), { status: 'done' }),
+      );
+    }
+  });
+
   test('keeps QA Subtask planning with planners but reserves status transitions for the assigned QA', () => {
     const qaSubtask = {
       parentTaskId: 'parent-1',
@@ -301,7 +324,7 @@ describe('Task policy', () => {
   });
 
   test('allows QA to review subtasks in review and execute assigned QA subtasks, rejecting invalid reviews and planning fields', () => {
-    // Case 1: QA unassigned CAN review subtask in review (from any delivery area)
+    // Case 1: the QA of the Feature reviews a subtask in review (from any delivery area)
     assert.doesNotThrow(() =>
       assertCanMutateTask(
         'qa',
@@ -311,6 +334,7 @@ describe('Task policy', () => {
           assigneeId: anotherUserId,
           status: 'in_review',
           deliveryArea: 'frontend',
+          actorIsFeatureQa: true,
         },
         {
           status: 'changes_requested',
@@ -327,6 +351,7 @@ describe('Task policy', () => {
           assigneeId: anotherUserId,
           status: 'in_review',
           deliveryArea: 'frontend',
+          actorIsFeatureQa: true,
         },
         {
           status: 'done',
@@ -345,6 +370,7 @@ describe('Task policy', () => {
             assigneeId: anotherUserId,
             status: 'in_review',
             deliveryArea: 'frontend',
+            actorIsFeatureQa: true,
           },
           {
             status: 'changes_requested',
@@ -353,6 +379,29 @@ describe('Task policy', () => {
         ),
       /Review notes are required when requesting changes/,
     );
+
+    // AUTH-021: a QA without a QA Subtask in the Feature reviews nothing there.
+    for (const input of [
+      { status: 'done' as const },
+      { status: 'changes_requested' as const, reviewNotes: 'Notes' },
+      { description: 'Changed' },
+    ]) {
+      assert.throws(
+        () =>
+          assertCanMutateTask(
+            'qa',
+            qaUserId,
+            {
+              parentTaskId: 'parent-1',
+              assigneeId: anotherUserId,
+              status: 'in_review',
+              deliveryArea: 'frontend',
+            },
+            input,
+          ),
+        /FORBIDDEN: Hanya QA yang memegang Subtask QA di Feature ini/,
+      );
+    }
 
     // Case 3: QA assigned to QA subtask can execute lifecycle
     assert.doesNotThrow(() =>
@@ -398,6 +447,7 @@ describe('Task policy', () => {
             assigneeId: anotherUserId,
             status: 'in_progress',
             deliveryArea: 'frontend',
+            actorIsFeatureQa: true,
           },
           { status: 'done' },
         ),

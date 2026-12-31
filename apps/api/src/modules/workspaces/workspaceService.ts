@@ -16,6 +16,7 @@ import {
   setWorkspaceArchived,
   updateWorkspace,
 } from './internal/workspaceLifecycle.js';
+import { getFormerAssignees } from './internal/memberOpenWork.js';
 import {
   getWorkspaceMembers,
   addWorkspaceMember,
@@ -57,6 +58,10 @@ class WorkspaceService {
 
   async getWorkspaceMembers(workspaceId: string) {
     return getWorkspaceMembers(workspaceId);
+  }
+
+  getFormerAssignees(workspaceId: string) {
+    return getFormerAssignees(workspaceId);
   }
 
   async addWorkspaceMember(workspaceId: string, input: AddWorkspaceMemberInput, actorId?: string) {

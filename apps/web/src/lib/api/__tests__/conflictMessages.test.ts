@@ -35,6 +35,19 @@ describe('conflict messages (UX-POLISH-AUDIT UXP-2)', () => {
   });
 
   it.each([
+    ['CONFLICT: Completed or canceled subtasks cannot change assignment.', /Buka kembali Subtask/],
+    [
+      'CONFLICT: Developer work can be approved or returned only while it is in review.',
+      /setelah dikirim ke QA/,
+    ],
+    [
+      "CONFLICT: Reassign or complete this member's active work before changing their role (2 Task assignment(s), 0 Bug assignment(s)).",
+      /lalu ubah perannya/,
+    ],
+    [
+      "CONFLICT: Reassign or complete this member's active work before removal (1 Task assignment(s), 0 Bug assignment(s)).",
+      /lalu keluarkan dari Workspace/,
+    ],
     [
       'CONFLICT: Test Case tidak dapat dihapus karena dipakai sebagai tindak lanjut Bug production (1 Bug). Ganti dulu Test Case tindak lanjut di Bug itu.',
       /tindak lanjut Bug production/,

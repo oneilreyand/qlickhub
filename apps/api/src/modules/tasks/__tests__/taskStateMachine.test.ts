@@ -193,6 +193,17 @@ describe('Task & Subtask State Machine Integration Tests (P0 Remediation)', () =
         status: 'in_progress',
       }),
     );
+    // AUTH-021: the reviewer is the QA of this Feature.
+    await taskService.createTask(
+      poUser.id,
+      CreateTaskSchema.parse({
+        workspaceId: workspace.id,
+        parentTaskId: parentTask.id,
+        deliveryArea: 'qa',
+        title: 'QA Authentication Flow',
+        assigneeId: qaUser.id,
+      }),
+    );
 
     await taskService.updateTask(feDev.id, workspace.id, subtask.id, { status: 'in_review' });
 

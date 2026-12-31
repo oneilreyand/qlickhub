@@ -29,6 +29,8 @@ export interface MemberAccessCellModalProps {
   onRemove: () => void;
   /** MEMBER-ACCESS-HUB P5: current end of access; omitted for non-members. */
   expiry?: { expiresAt: string | null; expired: boolean };
+  /** K12: unfinished Tasks and Bugs this person holds in this Workspace. */
+  openWorkCount?: number;
   /** P5: false when the actor may not limit this person (Admin → Admin). */
   canSetExpiry?: boolean;
   /** P5: last day of access as YYYY-MM-DD, or null to remove the limit. */
@@ -50,6 +52,7 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
   onSave,
   onRemove,
   expiry,
+  openWorkCount = 0,
   canSetExpiry = false,
   onSaveExpiry,
   canManageAdmin = true,
@@ -79,7 +82,10 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
     current !== null &&
     role === current.role &&
     specialties.slice().sort().join(',') === current.specialties.slice().sort().join(',');
-  const canSave = Boolean(role) && !needsSpecialty && !unchanged && !isSaving && !adminLocked;
+  // K12: the API refuses a role change while work is still in this person's name.
+  const roleHeldByWork = current !== null && role !== current.role && openWorkCount > 0;
+  const canSave =
+    Boolean(role) && !needsSpecialty && !unchanged && !isSaving && !adminLocked && !roleHeldByWork;
 
   const toggle = (value: DeveloperSpecialty) =>
     setSpecialties((list) =>
@@ -124,6 +130,13 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
             </option>
           ))}
         </Select>
+
+        {roleHeldByWork && (
+          <Alert tone="warning" title="Alihkan kerjaannya dulu">
+            {personName} masih memegang {openWorkCount} kerjaan di {workspaceName}. Alihkan atau
+            selesaikan dulu, lalu ubah perannya.
+          </Alert>
+        )}
 
         {role === 'dev' && (
           <fieldset>
@@ -173,6 +186,12 @@ export const MemberAccessCellModal: React.FC<MemberAccessCellModalProps> = ({
               Setelah tanggal ini orang tersebut tidak bisa masuk ke workspace, dihitung dengan zona
               waktu workspace. Kosongkan untuk akses tanpa batas.
             </p>
+            {openWorkCount > 0 && expiresOn && (
+              <p role="status" className="text-xs text-amber-700 dark:text-amber-300">
+                {personName} masih memegang {openWorkCount} kerjaan di sini. Alihkan sebelum tanggal
+                itu supaya tidak ada yang terhenti.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"

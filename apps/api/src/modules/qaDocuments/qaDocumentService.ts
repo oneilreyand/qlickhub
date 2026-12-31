@@ -172,7 +172,10 @@ async function assertOwnerIsWorkspaceMember(
   }
 }
 
-export class QaDocumentService {
+export const PRODUCT_BRIEF_OWN_PATH =
+  'BAD_REQUEST: Product Briefs are managed through their task endpoint.';
+
+class QaDocumentService {
   async listWorkspaceDocuments(
     workspaceId: string,
     folderId: string | undefined,
@@ -316,10 +319,10 @@ export class QaDocumentService {
       if (!doc) {
         throw new Error('NOT_FOUND: QA Document not found in this workspace.');
       }
+      // AUTH-021: the Product Brief endpoint also records history and refreshes the baseline.
       if (doc.docType === 'product_brief') {
         assertCanManageProductBrief(member.role);
-        const diagramErrors = inspectPrdDiagrams(input.contentMarkdown).errors;
-        if (diagramErrors.length) throw new Error(`BAD_REQUEST: ${diagramErrors[0]}`);
+        throw new Error(PRODUCT_BRIEF_OWN_PATH);
       }
 
       const nextVersionNumber = doc.currentVersion + 1;
@@ -586,7 +589,7 @@ export class QaDocumentService {
       throw new Error('BAD_REQUEST: QA Document not found or belongs to a different workspace.');
     }
     if (doc.docType === 'product_brief') {
-      throw new Error('BAD_REQUEST: Product Briefs are managed through their task endpoint.');
+      throw new Error(PRODUCT_BRIEF_OWN_PATH);
     }
 
     const existingLink = await TaskDocumentModel.findOne({
@@ -661,6 +664,7 @@ export class QaDocumentService {
     if (!link) {
       throw new Error('NOT_FOUND: Document link not found.');
     }
+    if (link.linkType === 'primary_prd') throw new Error(PRODUCT_BRIEF_OWN_PATH);
 
     await sequelize.transaction(async (transaction) => {
       await link.destroy({ transaction });

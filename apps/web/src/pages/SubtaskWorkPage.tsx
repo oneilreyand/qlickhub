@@ -21,6 +21,7 @@ import { fetchMembers, selectActiveWorkspaceRole } from '../store/workspaceSlice
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { enqueueSnackbar } from '../store/uiSlice';
 import { updateTask } from '../store/taskSlice';
+import { useAssigneeName } from '../lib/hooks/useAssigneeName';
 import { TaskBlockersSection } from '../components/ui/organisms/taskDetail/TaskBlockersSection';
 import { TaskRelationsSection } from '../components/ui/organisms/taskDetail/TaskRelationsSection';
 import { TaskAttachmentsPanel } from '../components/ui/organisms/taskDetail/TaskAttachmentsPanel';
@@ -196,13 +197,7 @@ export const SubtaskWorkPage: React.FC = () => {
   }, [location.state]);
   const returnState = (location.state as { returnState?: unknown } | null)?.returnState;
 
-  const memberName = useCallback(
-    (userId: string) => {
-      const member = members.find((item) => item.userId === userId);
-      return member?.user?.name || member?.user?.email || undefined;
-    },
-    [members],
-  );
+  const memberName = useAssigneeName();
 
   const isPlanner = ['owner', 'admin', 'po'].includes(userRole.toLowerCase());
   const isAssignedDev =

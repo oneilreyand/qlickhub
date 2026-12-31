@@ -113,6 +113,16 @@ describe('QA-KPI-DATA KD-P1 HTTP API Integration Tests', () => {
       deliveryArea: 'backend',
       status: 'in_progress',
     } as never);
+    // AUTH-021: only the QA of the Feature changes its draft Test Cases.
+    await TaskModel.create({
+      workspaceId: workspace.id,
+      parentTaskId: feature.id,
+      title: 'Refund QA',
+      reporterId: users.po.id,
+      assigneeId: users.qa.id,
+      deliveryArea: 'qa',
+      status: 'in_progress',
+    } as never);
     requirement = await RequirementModel.create({
       workspaceId: workspace.id,
       code: `REQ-KPI-${stamp}`,

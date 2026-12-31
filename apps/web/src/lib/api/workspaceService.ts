@@ -7,6 +7,7 @@ import {
   AddWorkspaceMemberInput,
   AddWorkspaceMemberResult,
   DeveloperSpecialty,
+  FormerAssignee,
   UpdateMemberRoleInput,
   WorkspaceRole,
   WorkspaceWithRole,
@@ -101,6 +102,14 @@ export const workspaceService = {
   async getMembers(workspaceId: string): Promise<WorkspaceMemberItem[]> {
     const res = await apiClient<{ data: WorkspaceMemberItem[] }>(
       `/workspaces/${workspaceId}/members`,
+    );
+    return res.data;
+  },
+
+  /** People who still have work here but are no longer active members. */
+  async getFormerAssignees(workspaceId: string): Promise<FormerAssignee[]> {
+    const res = await apiClient<{ data: FormerAssignee[] }>(
+      `/workspaces/${workspaceId}/members/former-assignees`,
     );
     return res.data;
   },

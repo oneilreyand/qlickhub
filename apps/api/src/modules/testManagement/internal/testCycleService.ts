@@ -275,7 +275,7 @@ export async function remindPo(
   options?: { auditMetadata?: Record<string, unknown> },
 ): Promise<RemindPoResponse> {
   const result = await sequelize.transaction(async (transaction) => {
-    await requireActiveMember(workspaceId, actorId, transaction);
+    const membership = await requireActiveMember(workspaceId, actorId, transaction);
     const featureTask = await TaskModel.findOne({
       where: { id: featureTaskId, workspaceId, parentTaskId: null },
       transaction,
@@ -284,6 +284,11 @@ export async function remindPo(
     if (!featureTask) {
       throw new Error('NOT_FOUND: Root Feature task not found in this workspace.');
     }
+    // One reminder a day is shared by the Feature, so someone outside it must not use it up.
+    assertFeatureReadable(
+      await loadFeatureReadScope(workspaceId, actorId, membership.role, transaction),
+      featureTaskId,
+    );
 
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const lastReminder = await TaskActivityModel.findOne({

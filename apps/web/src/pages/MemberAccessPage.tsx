@@ -358,6 +358,7 @@ export const MemberAccessPage: React.FC = () => {
             ? { expiresAt: targetMembership.expiresAt, expired: targetMembership.expired }
             : undefined
         }
+        openWorkCount={targetMembership?.openWorkCount}
         canSetExpiry={
           !targetWorkspace?.archived &&
           targetMembership?.role !== 'owner' &&

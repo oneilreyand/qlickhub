@@ -101,6 +101,8 @@ export function assertCanMutateTask(
     assigneeId?: string | null;
     status?: TaskStatus;
     deliveryArea?: DeliveryArea | null;
+    /** AUTH-021: the actor holds a QA Subtask in this Subtask's Feature. */
+    actorIsFeatureQa?: boolean;
   },
   input: UpdateTaskInput,
 ): void {
@@ -118,6 +120,12 @@ export function assertCanMutateTask(
       );
     }
     if (isSubtask && input.status !== undefined && input.status !== currentStatus) {
+      // FLOW-014: a review outcome needs a review. Starting, returning, canceling stay planning.
+      if (['done', 'changes_requested'].includes(input.status) && currentStatus !== 'in_review') {
+        throw new Error(
+          'CONFLICT: Developer work can be approved or returned only while it is in review.',
+        );
+      }
       // Prevent self-approval even for planners if they are the assignee, unless owner
       if (
         currentStatus === 'in_review' &&
@@ -225,6 +233,12 @@ export function assertCanMutateTask(
       }
 
       return;
+    }
+
+    if (!currentTask.actorIsFeatureQa) {
+      throw new Error(
+        'FORBIDDEN: Hanya QA yang memegang Subtask QA di Feature ini yang dapat meninjau kerjaan Developer.',
+      );
     }
 
     if (currentStatus !== 'in_review') {

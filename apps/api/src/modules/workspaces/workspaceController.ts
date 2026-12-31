@@ -123,6 +123,15 @@ export const getWorkspaceMembers = async (req: AuthenticatedRequest, res: Respon
   }
 };
 
+export const getFormerAssignees = async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const data = await workspaceService.getFormerAssignees(req.params.workspaceId);
+    return res.status(200).json({ data });
+  } catch (error) {
+    return sendProblemDetails(res, error);
+  }
+};
+
 export const addWorkspaceMember = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { workspaceId } = req.params;

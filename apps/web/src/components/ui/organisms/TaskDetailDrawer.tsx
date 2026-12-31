@@ -88,6 +88,7 @@ import {
 
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { updateTask, completeTask } from '../../../store/taskSlice';
+import { useAssigneeName } from '../../../lib/hooks/useAssigneeName';
 import { enqueueSnackbar, addInAppNotification } from '../../../store/uiSlice';
 import { RootState } from '../../../store/store';
 import { selectCurrentUserId } from '../../../store/authSlice';
@@ -245,6 +246,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
   const { activeWorkspaceId, workspaces, members } = useAppSelector(
     (state: RootState) => state.workspace,
   );
+  const assigneeNameOf = useAssigneeName();
   const currentUserId = useAppSelector(selectCurrentUserId);
   const effectiveWorkspaceId = activeWorkspaceId || task?.workspaceId;
   const activeWorkspace =
@@ -1979,7 +1981,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
                         task={task}
                         subtasks={subtasks}
                         trace={traceForPage}
-                        members={members}
+                        assigneeNameOf={assigneeNameOf}
                         isSubtask={isSubtask}
                         canPlan={canPlan && !task.parentTaskId}
                         canEditDetails={canPlan || isSubtask}

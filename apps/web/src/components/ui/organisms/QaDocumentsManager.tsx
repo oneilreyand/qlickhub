@@ -411,15 +411,21 @@ export const QaDocumentsManager: React.FC<QaDocumentsManagerProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {canManageDocs && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      leftIcon={<Edit className="h-3 w-3" />}
-                      onClick={openNewVersionModal}
-                    >
-                      Versi Baru
-                    </Button>
+                  {selectedDocDetails.document.docType === 'product_brief' ? (
+                    <p className="text-xs text-stone-500 dark:text-stone-400">
+                      Ringkasan Produk diubah dari halaman Feature-nya.
+                    </p>
+                  ) : (
+                    canManageDocs && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        leftIcon={<Edit className="h-3 w-3" />}
+                        onClick={openNewVersionModal}
+                      >
+                        Versi Baru
+                      </Button>
+                    )
                   )}
                 </div>
               </div>
