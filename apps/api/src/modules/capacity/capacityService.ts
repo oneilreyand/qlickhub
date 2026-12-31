@@ -1,3 +1,8 @@
+import {
+  isFeatureReadable,
+  loadFeatureReadScope,
+  type FeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { Op } from 'sequelize';
 import type {
   AssignmentConflictItem,
@@ -175,9 +180,9 @@ class CapacityService {
     // Query actor's memberships for cross-workspace redaction
     const actorMemberships = await WorkspaceMemberModel.findAll({
       where: { userId: actorId },
-      attributes: ['workspaceId'],
+      attributes: ['workspaceId', 'role'],
     });
-    const actorWorkspaceIds = new Set(actorMemberships.map((m) => m.workspaceId));
+    const actorRoles = new Map(actorMemberships.map((m) => [m.workspaceId, m.role]));
 
     // Get members of current workspace
     const memberWhere: Record<string, unknown> = {
@@ -238,6 +243,20 @@ class CapacityService {
       ],
     });
 
+    // Load and dates are visible to the whole team; titles follow Feature access (K8, ADR-062).
+    const scopes = new Map<string, FeatureReadScope>();
+    for (const id of new Set(allSubtasks.map((task) => task.workspaceId))) {
+      const role = actorRoles.get(id);
+      if (role && role !== 'support') {
+        scopes.set(id, await loadFeatureReadScope(id, actorId, role));
+      }
+    }
+    const isTitleReadable = (task: TaskModel) => {
+      const scopeOfWorkspace = scopes.get(task.workspaceId);
+      if (scopeOfWorkspace === undefined) return false;
+      return task.assigneeId === actorId || isFeatureReadable(scopeOfWorkspace, task.parentTaskId);
+    };
+
     // Group subtasks by assigneeId
     const subtasksByAssignee = new Map<string, TaskModel[]>();
     for (const task of allSubtasks) {
@@ -262,8 +281,12 @@ class CapacityService {
 
       for (const t of userSubtasks) {
         const isCurrentWorkspace = t.workspaceId === workspaceId;
-        const actorCanAccessWorkspace = actorWorkspaceIds.has(t.workspaceId);
-        const isRedacted = !isCurrentWorkspace && !actorCanAccessWorkspace;
+        const isRedacted = !isTitleReadable(t);
+        const redactedTitle = isCurrentWorkspace
+          ? 'Tugas anggota lain'
+          : 'Tugas Terproteksi (Workspace Lain)';
+        // Inside the Workspace the delivery area is part of the visible load.
+        const deliveryArea = isRedacted && !isCurrentWorkspace ? null : t.deliveryArea;
 
         if (t.startDate && t.dueDate) {
           // Check if the scheduled task overlaps with requested timeline window
@@ -272,8 +295,8 @@ class CapacityService {
             scheduled.push({
               id: t.id,
               workspaceId: t.workspaceId,
-              title: isRedacted ? 'Tugas Terproteksi (Workspace Lain)' : t.title,
-              deliveryArea: isRedacted ? null : t.deliveryArea,
+              title: isRedacted ? redactedTitle : t.title,
+              deliveryArea,
               status: t.status,
               priority: t.priority,
               startDate: t.startDate,
@@ -291,8 +314,8 @@ class CapacityService {
           unscheduled.push({
             id: t.id,
             workspaceId: t.workspaceId,
-            title: isRedacted ? 'Tugas Terproteksi (Workspace Lain)' : t.title,
-            deliveryArea: isRedacted ? null : t.deliveryArea,
+            title: isRedacted ? redactedTitle : t.title,
+            deliveryArea,
             status: t.status,
             priority: t.priority,
             startDate: null,

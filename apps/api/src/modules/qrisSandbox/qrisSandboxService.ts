@@ -10,6 +10,11 @@ import {
   assertCanExecuteTestRun,
   assertCanReadTestManagement,
 } from '../../policies/testManagementPolicy.js';
+import {
+  contentForbidden,
+  isRunReadable,
+  loadFeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 
 const SANDBOX_CANDIDATE_PREFIX = 'sandbox:qris:';
@@ -97,6 +102,14 @@ class QrisSandboxService {
       where: { id: transactionId, workspaceId },
     });
     if (!transaction) throw new Error('NOT_FOUND: QRIS sandbox transaction not found.');
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
+    if (scope !== null) {
+      const run = await TestRunModel.findOne({
+        where: { id: transaction.testRunId, workspaceId },
+        attributes: ['id', 'featureTaskId', 'executorId'],
+      });
+      if (!run || !isRunReadable(scope, run, actorId)) throw contentForbidden();
+    }
     return formatTransaction(transaction);
   }
 

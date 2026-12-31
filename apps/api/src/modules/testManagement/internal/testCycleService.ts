@@ -21,6 +21,10 @@ import {
   assertCanReadTestManagement,
 } from '../../../policies/testManagementPolicy.js';
 import { requireActiveMember } from '../../../db/repositories/workspaceMemberRepository.js';
+import {
+  assertFeatureReadable,
+  loadFeatureReadScope,
+} from '../../tasks/internal/featureContentAccess.js';
 import { evaluateQaCompletionGate } from '../../releaseDecisions/qaEvidenceCompletionGate.js';
 import { reliableNotificationOutboxService } from '../../notifications/reliableNotificationOutboxService.js';
 import { featureReadinessService } from '../../featureReadiness/featureReadinessService.js';
@@ -34,6 +38,10 @@ export async function listQaTestCycles(
 ): Promise<QaTestCycle[]> {
   const membership = await requireActiveMember(workspaceId, actorId);
   assertCanReadTestManagement(membership.role);
+  assertFeatureReadable(
+    await loadFeatureReadScope(workspaceId, actorId, membership.role),
+    query.featureTaskId,
+  );
   const where: Record<string, string> = { workspaceId, featureTaskId: query.featureTaskId };
   if (query.qaSubtaskId) where.qaSubtaskId = query.qaSubtaskId;
   const cycles = await QaTestCycleModel.findAll({
@@ -138,8 +146,8 @@ export async function getQaWorkflowSummary(
 
     const isBaselineSuperseded = Boolean(
       latestBaseline &&
-        cycle.readinessBaselineId &&
-        latestBaseline.id !== cycle.readinessBaselineId,
+      cycle.readinessBaselineId &&
+      latestBaseline.id !== cycle.readinessBaselineId,
     );
 
     const gate = await evaluateQaCompletionGate(
@@ -208,9 +216,7 @@ export async function createQaTestCycle(
     let baseline = initialBaseline;
     if (!featureTask) throw new Error('NOT_FOUND: Root Feature not found in this workspace.');
     if (!qaSubtask) {
-      throw new Error(
-        'FORBIDDEN: Only the assigned QA member may create this Feature Test Cycle.',
-      );
+      throw new Error('FORBIDDEN: Only the assigned QA member may create this Feature Test Cycle.');
     }
     if (!baseline) {
       await featureReadinessService.ensureAutoBaseline(
@@ -310,9 +316,7 @@ export async function remindPo(
       });
     }
 
-    const recipientUserIds = poMembers
-      .map((m) => m.userId)
-      .filter((userId) => userId !== actorId);
+    const recipientUserIds = poMembers.map((m) => m.userId).filter((userId) => userId !== actorId);
 
     const now = new Date();
     const outboxIds = await reliableNotificationOutboxService.enqueue(

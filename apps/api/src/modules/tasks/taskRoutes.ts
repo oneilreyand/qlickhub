@@ -103,14 +103,23 @@ taskRoutes.get(
   requireTaskReadAccess(),
   (req, res, next) => taskController.listTaskComments(req, res, next),
 );
-taskRoutes.post('/:taskId/comments', requireWorkspaceMember(), (req, res, next) =>
-  taskController.createTaskComment(req, res, next),
+taskRoutes.post(
+  '/:taskId/comments',
+  requireWorkspaceMember(),
+  requireTaskReadAccess(),
+  (req, res, next) => taskController.createTaskComment(req, res, next),
 );
-taskRoutes.patch('/:taskId/comments/:commentId', requireWorkspaceMember(), (req, res, next) =>
-  taskController.updateTaskComment(req, res, next),
+taskRoutes.patch(
+  '/:taskId/comments/:commentId',
+  requireWorkspaceMember(),
+  requireTaskReadAccess(),
+  (req, res, next) => taskController.updateTaskComment(req, res, next),
 );
-taskRoutes.delete('/:taskId/comments/:commentId', requireWorkspaceMember(), (req, res, next) =>
-  taskController.deleteTaskComment(req, res, next),
+taskRoutes.delete(
+  '/:taskId/comments/:commentId',
+  requireWorkspaceMember(),
+  requireTaskReadAccess(),
+  (req, res, next) => taskController.deleteTaskComment(req, res, next),
 );
 
 // Task Links (F2 - FEATURE-REFERENCES-MEDIA)

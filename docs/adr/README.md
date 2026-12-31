@@ -70,3 +70,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-059](ADR-059-BUG-VERIFICATION-WITHOUT-TEST-RESULT.md)                    | Bugs without a Test Result are verified with evidence (Accepted)       |
 | [ADR-060](ADR-060-CALM-BLUE-ACCENT.md)                                        | Calm blue replaces lime as the accent color (Accepted)                 |
 | [ADR-061](ADR-061-THREE-STATUS-COLORS.md)                                     | Three colors: blue, amber, rose; areas are neutral (Accepted)          |
+| [ADR-062](ADR-062-FEATURE-CONTENT-READ-ACCESS.md)                             | Feature content follows Feature access on every door (Accepted)        |

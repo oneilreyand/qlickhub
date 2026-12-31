@@ -31,7 +31,7 @@ Selain itu, perencanaan tugas di Qlick Hub menganut prinsip kendali manusia: sis
 
 3. **RBAC & Planning Boundary**:
    - Hak memanggil preview konflik penugasan (`POST /v1/workspaces/:workspaceId/capacity/assignment-preview`) dibatasi hanya untuk perencana (`owner`, `admin`, `po`). Role Developer dan QA ditolak dengan `403 Forbidden` (`AUTH-002`, `FLOW-002`, `AUTH-004`).
-   - Seluruh anggota aktif Workspace berhak membaca Timeline Tim (`GET /v1/workspaces/:workspaceId/capacity/timeline`).
+   - Seluruh anggota aktif Workspace berhak membaca Timeline Tim (`GET /v1/workspaces/:workspaceId/capacity/timeline`). Sejak [ADR-062](ADR-062-FEATURE-CONTENT-READ-ACCESS.md), judul task hanya tampil bagi yang boleh membaca Feature-nya.
 
 4. **Repurposing `/reports`**:
    - Halaman `/reports` dikosongkan dari agregasi analitik lama dan dialihkan sepenuhnya menjadi antarmuka visual **Timeline Tim**. Komponen `TaskReportDashboard` lama tetap dipertahankan di codebase sebagai komponen terisolasi agar tidak merusak ketergantungan lain yang mungkin ada.

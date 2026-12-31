@@ -409,7 +409,7 @@ describe('BUG-SOURCES BI-P1 HTTP API Integration Tests', () => {
     const readiness = await api(
       'GET',
       `/workspaces/${workspace.id}/release-readiness?featureTaskIds=${feature.id}`,
-      cookies.qa,
+      cookies.po,
     );
     assert.strictEqual(readiness.status, 200, JSON.stringify(readiness.json));
     const gates: Array<{ code: string; status: string }> = [];

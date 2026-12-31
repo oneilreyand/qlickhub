@@ -38,6 +38,10 @@ import {
 } from '../../policies/releaseDecisionPolicy.js';
 import { evaluateReadinessGates } from './readinessGateEvaluator.js';
 import { requireActiveMember } from '../../db/repositories/workspaceMemberRepository.js';
+import {
+  assertFeatureReadable,
+  loadFeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 import { assertQaCompletionGate } from './qaEvidenceCompletionGate.js';
 import { reliableNotificationOutboxService } from '../notifications/reliableNotificationOutboxService.js';
@@ -232,8 +236,10 @@ class ReleaseDecisionService {
     actorId: string,
   ): Promise<WorkspaceReleaseReadiness> {
     return sequelize.transaction(async (transaction) => {
-      await requireActiveMember(workspaceId, actorId, transaction);
+      const membership = await requireActiveMember(workspaceId, actorId, transaction);
       const uniqueFeatureTaskIds = [...new Set(featureTaskIds)];
+      const scope = await loadFeatureReadScope(workspaceId, actorId, membership.role, transaction);
+      for (const featureTaskId of uniqueFeatureTaskIds) assertFeatureReadable(scope, featureTaskId);
       const featureTasks = await TaskModel.findAll({
         where: {
           workspaceId,

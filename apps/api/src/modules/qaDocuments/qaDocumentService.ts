@@ -29,6 +29,11 @@ import {
 } from '@qlick/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Transaction, WhereOptions } from 'sequelize';
+import {
+  contentForbidden,
+  loadFeatureReadScope,
+  readableDocumentIds,
+} from '../tasks/internal/featureContentAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 import { MODERN_UUID_PATTERN } from '../../utils/validation.js';
 
@@ -186,7 +191,9 @@ export class QaDocumentService {
       order: [['updatedAt', 'DESC']],
     });
 
-    return docs.map(formatDocument);
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
+    const readable = await readableDocumentIds(workspaceId, docs, scope, actorId);
+    return docs.filter((doc) => readable.has(doc.id)).map(formatDocument);
   }
 
   async getDocumentWithVersions(
@@ -206,6 +213,10 @@ export class QaDocumentService {
     });
     if (!doc) {
       throw new Error('NOT_FOUND: QA Document not found in this workspace.');
+    }
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
+    if (!(await readableDocumentIds(workspaceId, [doc], scope, actorId)).has(doc.id)) {
+      throw contentForbidden();
     }
 
     const versions = await QaDocumentVersionModel.findAll({

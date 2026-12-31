@@ -35,6 +35,8 @@ import {
 import { normalizeEvidenceUrl } from '../evidenceNormalizer.js';
 import { fcmService } from '../../../services/fcmService.js';
 import { requireActiveMember } from '../../../db/repositories/workspaceMemberRepository.js';
+import { isRunReadable, loadFeatureReadScope } from '../../tasks/internal/featureContentAccess.js';
+import { assertTestCaseReadable } from './testCaseService.js';
 import { developerReadinessForOne } from '../developerReadiness.js';
 import { bugService } from '../../bugs/bugService.js';
 import {
@@ -115,9 +117,7 @@ export async function createTestRun(
       );
     }
     if (!cycle || cycle.status !== 'in_progress' || cycle.ownerQaId !== actorId) {
-      throw new Error(
-        'CONFLICT: An in-progress Test Cycle owned by the assigned QA is required.',
-      );
+      throw new Error('CONFLICT: An in-progress Test Cycle owned by the assigned QA is required.');
     }
     if (
       cycle.featureTaskId !== input.featureTaskId ||
@@ -434,10 +434,7 @@ export async function recordTestResult(
         testResultId: result.id,
         sequence: 1,
         kind: 'initial',
-        evidenceSnapshot: buildEvidenceManifestSnapshot(
-          attachments,
-          createdExternalEvidenceLinks,
-        ),
+        evidenceSnapshot: buildEvidenceManifestSnapshot(attachments, createdExternalEvidenceLinks),
         actorId,
         transaction,
       });
@@ -678,13 +675,17 @@ export async function listTestRuns(
   if (!testCase) {
     throw new Error('NOT_FOUND: Test Case not found in this workspace.');
   }
+  const scope = await loadFeatureReadScope(workspaceId, actorId, membership.role);
+  await assertTestCaseReadable(workspaceId, testCase, scope, actorId);
 
   const runs = await TestRunModel.findAll({
     where: { workspaceId, testCaseId },
     include: testRunIncludes,
     order: [['startedAt', 'ASC']],
   });
-  return runs.map((run) => formatRun(run as TestRunWithResult));
+  return runs
+    .filter((run) => isRunReadable(scope, run, actorId))
+    .map((run) => formatRun(run as TestRunWithResult));
 }
 
 export async function listTestCaseActivity(
@@ -699,10 +700,23 @@ export async function listTestCaseActivity(
   if (!testCase) {
     throw new Error('NOT_FOUND: Test Case not found in this workspace.');
   }
+  const scope = await loadFeatureReadScope(workspaceId, actorId, membership.role);
+  await assertTestCaseReadable(workspaceId, testCase, scope, actorId);
 
   const activity = await TestCaseActivityModel.findAll({
     where: { workspaceId, testCaseId },
     order: [['createdAt', 'ASC']],
   });
-  return activity.map(formatActivity);
+  if (scope === null) return activity.map(formatActivity);
+  // Runs of a Feature the reader is not on stay out, including what happened in them.
+  const runs = await TestRunModel.findAll({
+    where: { workspaceId, testCaseId },
+    attributes: ['id', 'featureTaskId', 'executorId'],
+  });
+  const hiddenRunIds = new Set(
+    runs.filter((run) => !isRunReadable(scope, run, actorId)).map((run) => run.id),
+  );
+  return activity
+    .filter((item) => !item.testRunId || !hiddenRunIds.has(item.testRunId))
+    .map(formatActivity);
 }

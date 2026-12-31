@@ -11,6 +11,7 @@ import {
   TestRun,
   UpdateTestCaseInput,
   ValidateTestCaseScopeInput,
+  WorkspaceRole,
 } from '@qlick/contracts';
 
 import { sequelize } from '../../../db/sequelize.js';
@@ -32,6 +33,12 @@ import {
   WorkspaceMemberModel,
 } from '../../../db/models/index.js';
 import { assertTaskAccessForActor } from '../../tasks/internal/taskAccess.js';
+import {
+  contentForbidden,
+  loadFeatureReadScope,
+  readableTestCaseIds,
+  type FeatureReadScope,
+} from '../../tasks/internal/featureContentAccess.js';
 import {
   assertCanCreateTestCase,
   assertCanDeleteTestCase,
@@ -56,6 +63,36 @@ import {
   validateQaDirectScope,
 } from './testManagementValidation.js';
 
+/** AUTH-013 / ADR-062: a Test Case follows the Features its Requirements belong to. */
+export async function assertTestCaseReadable(
+  workspaceId: string,
+  testCase: { id: string; createdBy: string },
+  scope: FeatureReadScope,
+  actorId: string,
+  transaction?: Transaction,
+): Promise<void> {
+  const readable = await readableTestCaseIds(workspaceId, [testCase], scope, actorId, transaction);
+  if (!readable.has(testCase.id)) throw contentForbidden();
+}
+
+async function assertTestCaseIdReadable(
+  workspaceId: string,
+  testCaseId: string,
+  actorId: string,
+  role: WorkspaceRole,
+  transaction?: Transaction,
+): Promise<void> {
+  const scope = await loadFeatureReadScope(workspaceId, actorId, role, transaction);
+  if (scope === null) return;
+  const testCase = await TestCaseModel.findOne({
+    where: { id: testCaseId, workspaceId },
+    attributes: ['id', 'createdBy'],
+    transaction,
+  });
+  // A missing Test Case keeps the caller's own not-found answer.
+  if (testCase) await assertTestCaseReadable(workspaceId, testCase, scope, actorId, transaction);
+}
+
 export async function listTestCaseVersionCoverage(
   workspaceId: string,
   testCaseId: string,
@@ -63,6 +100,7 @@ export async function listTestCaseVersionCoverage(
 ): Promise<TestCaseVersionCoverageSummary[]> {
   const membership = await requireActiveMember(workspaceId, actorId);
   assertCanReadTestManagement(membership.role);
+  await assertTestCaseIdReadable(workspaceId, testCaseId, actorId, membership.role);
   const versions = await TestCaseVersionModel.findAll({
     where: { workspaceId, testCaseId },
     order: [['revision', 'DESC']],
@@ -184,6 +222,7 @@ export async function listTestCaseVersionAcceptanceCriteria(
 ): Promise<TestCaseVersionAcceptanceCriteriaResponse> {
   const membership = await requireActiveMember(workspaceId, actorId, transaction);
   assertCanReadTestManagement(membership.role);
+  await assertTestCaseIdReadable(workspaceId, testCaseId, actorId, membership.role, transaction);
   const version = await TestCaseVersionModel.findOne({
     where: { id: testCaseVersionId, testCaseId, workspaceId },
     transaction,
@@ -387,7 +426,11 @@ export async function listTestCases(
     include: testCaseIncludes,
     order: [['createdAt', 'ASC']],
   });
-  return testCases.map((testCase) => formatTestCase(testCase as TestCaseWithLinks));
+  const scope = await loadFeatureReadScope(workspaceId, actorId, membership.role);
+  const readable = await readableTestCaseIds(workspaceId, testCases, scope, actorId);
+  return testCases
+    .filter((testCase) => readable.has(testCase.id))
+    .map((testCase) => formatTestCase(testCase as TestCaseWithLinks));
 }
 
 export async function getTestCase(
@@ -405,6 +448,12 @@ export async function getTestCase(
   if (!testCase) {
     throw new Error('NOT_FOUND: Test Case not found in this workspace.');
   }
+  await assertTestCaseReadable(
+    workspaceId,
+    testCase,
+    await loadFeatureReadScope(workspaceId, actorId, membership.role),
+    actorId,
+  );
   return formatTestCase(testCase as TestCaseWithLinks);
 }
 

@@ -1,6 +1,7 @@
 import type { WorkspaceRole } from '@qlick/contracts';
-import { Op } from 'sequelize';
-import { TaskModel } from '../../../db/models/index.js';
+import { Op, type Transaction } from 'sequelize';
+import { TaskModel, WorkspaceMemberModel } from '../../../db/models/index.js';
+import { PLANNER_ROLES } from '../../../policies/shared.js';
 import { assertCanAccessTask } from '../../../policies/taskPolicy.js';
 
 type AccessCheckedTask = {
@@ -53,6 +54,7 @@ export async function requireTask(workspaceId: string, taskId: string): Promise<
 export async function readableFeatureIdsForActor(
   workspaceId: string,
   actorId: string,
+  transaction?: Transaction,
 ): Promise<string[]> {
   const [features, subtasks] = await Promise.all([
     TaskModel.findAll({
@@ -62,10 +64,12 @@ export async function readableFeatureIdsForActor(
         [Op.or]: [{ assigneeId: actorId }, { reporterId: actorId }],
       },
       attributes: ['id'],
+      transaction,
     }),
     TaskModel.findAll({
       where: { workspaceId, parentTaskId: { [Op.ne]: null }, assigneeId: actorId },
       attributes: ['parentTaskId'],
+      transaction,
     }),
   ]);
   return [
@@ -74,4 +78,38 @@ export async function readableFeatureIdsForActor(
       ...subtasks.map((subtask) => subtask.parentTaskId).filter((id): id is string => Boolean(id)),
     ]),
   ];
+}
+
+/**
+ * The people a task's content may be delivered to right now: every Planner of the Workspace, plus
+ * the active Developer/QA members who may read the task under AUTH-013. It is resolved when the
+ * content is sent, so someone who was removed or moved to Support since they connected is left out.
+ */
+export async function taskReaderUserIds(
+  workspaceId: string,
+  task: AccessCheckedTask,
+): Promise<string[]> {
+  const [members, subtasks] = await Promise.all([
+    WorkspaceMemberModel.findAll({ where: { workspaceId }, attributes: ['userId', 'role'] }),
+    TaskModel.findAll({
+      where: {
+        workspaceId,
+        parentTaskId: task.parentTaskId || task.id,
+        assigneeId: { [Op.ne]: null },
+      },
+      attributes: ['assigneeId'],
+    }),
+  ]);
+  const involved = new Set([
+    task.assigneeId,
+    task.reporterId,
+    ...subtasks.map((subtask) => subtask.assigneeId),
+  ]);
+  return members
+    .filter(
+      ({ userId, role }) =>
+        (PLANNER_ROLES as readonly string[]).includes(role) ||
+        ((role === 'dev' || role === 'qa') && involved.has(userId)),
+    )
+    .map(({ userId }) => userId);
 }

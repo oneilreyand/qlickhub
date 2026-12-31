@@ -81,6 +81,25 @@ describe('Feature Spec service (P5a: AC-5.1, AC-5.2, AC-5.3, AC-5.7)', () => {
     });
   }
 
+  /** Reading a Spec follows the Feature (AUTH-013, ADR-062): give both a Subtask on it. */
+  async function putTeamOnFeature(featureTaskId: string) {
+    for (const [member, deliveryArea] of [
+      [dev, 'backend'],
+      [qa, 'qa'],
+    ] as const) {
+      await TaskModel.create({
+        workspaceId: workspace.id,
+        parentTaskId: featureTaskId,
+        deliveryArea,
+        title: `Subtask ${deliveryArea}`,
+        status: 'todo',
+        priority: 'medium',
+        reporterId: po.id,
+        assigneeId: member.id,
+      });
+    }
+  }
+
   test('AC-5.1: PO creates a Feature and Spec version 1 in the Plan stage', async () => {
     const spec = await createSpec();
     assert.strictEqual(spec.version, 1);
@@ -119,7 +138,7 @@ describe('Feature Spec service (P5a: AC-5.1, AC-5.2, AC-5.3, AC-5.7)', () => {
     assert.strictEqual(await TaskModel.count({ where: { workspaceId: workspace.id, title } }), 0);
   });
 
-  test('AC-5.7: Developer and QA cannot create or save; every member can read', async () => {
+  test('AC-5.7: Developer and QA cannot create or save; only people on the Feature read', async () => {
     const spec = await createSpec('Akses Spec');
     for (const actor of [dev, qa]) {
       await assert.rejects(
@@ -141,6 +160,13 @@ describe('Feature Spec service (P5a: AC-5.1, AC-5.2, AC-5.3, AC-5.7)', () => {
         }),
         /^Error: FORBIDDEN:/,
       );
+      await assert.rejects(
+        featureSpecService.getById(workspace.id, spec.id, actor.id),
+        /^Error: FORBIDDEN:/,
+      );
+    }
+    await putTeamOnFeature(spec.featureTaskId);
+    for (const actor of [dev, qa]) {
       const read = await featureSpecService.getById(workspace.id, spec.id, actor.id);
       assert.strictEqual(read.id, spec.id);
     }
@@ -360,6 +386,7 @@ describe('Feature Spec service (P5a: AC-5.1, AC-5.2, AC-5.3, AC-5.7)', () => {
         updatedBy: po.id,
       }),
     );
+    await putTeamOnFeature(spec.featureTaskId);
     const listed = await featureSpecService.list(workspace.id, dev.id, {
       featureTaskId: spec.featureTaskId,
     });

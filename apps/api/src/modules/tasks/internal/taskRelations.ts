@@ -35,6 +35,18 @@ const TASK_ATTRS = [
 
 type TaskLike = Pick<TaskModel, (typeof TASK_ATTRS)[number]>;
 
+/**
+ * The other task of a relation may sit in a Workspace or Feature the reader cannot open, so activity
+ * never carries its id (AUTH-016, ADR-062). The relation panel shows it to those who may read it.
+ */
+export function withoutRelationTarget(
+  metadata: Record<string, unknown> | null | undefined,
+): Record<string, unknown> | null {
+  if (!metadata) return null;
+  const { targetTaskId: _targetTaskId, ...rest } = metadata;
+  return rest;
+}
+
 /** Readers' Workspace roles, loaded once per request. */
 export async function loadActorRoles(actorId: string): Promise<Map<string, string>> {
   const rows = await WorkspaceMemberModel.findAll({

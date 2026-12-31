@@ -34,6 +34,13 @@ import {
   BulkCorrectTaskRequirementsResponse,
 } from '@qlick/contracts';
 import { Op } from 'sequelize';
+import {
+  contentForbidden,
+  isFeatureReadable,
+  loadFeatureReadScope,
+  readableRequirementIds,
+  type FeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { iso } from '../../utils/dateUtils.js';
 
 function unwrapJson(
@@ -143,6 +150,16 @@ function generateAutoRequirementCode(url?: string | null): string {
   return `${prefix}-${timeSuffix}${randomSuffix}`;
 }
 
+/** AUTH-013 / ADR-062: a Requirement follows the Features that use it. */
+export async function assertRequirementReadable(
+  workspaceId: string,
+  requirementId: string,
+  scope: FeatureReadScope,
+): Promise<void> {
+  const readable = await readableRequirementIds(workspaceId, [requirementId], scope);
+  if (!readable.has(requirementId)) throw contentForbidden();
+}
+
 class RequirementService {
   async listWorkspaceRequirements(workspaceId: string, actorId: string): Promise<Requirement[]> {
     const member = await requireActiveMember(workspaceId, actorId);
@@ -153,7 +170,14 @@ class RequirementService {
       order: [['code', 'ASC']],
     });
 
-    return requirements.map(formatRequirement);
+    const readable = await readableRequirementIds(
+      workspaceId,
+      requirements.map((requirement) => requirement.id),
+      await loadFeatureReadScope(workspaceId, actorId, member.role),
+    );
+    return requirements
+      .filter((requirement) => readable.has(requirement.id))
+      .map(formatRequirement);
   }
 
   async getRequirementDetail(
@@ -171,6 +195,8 @@ class RequirementService {
     if (!requirement) {
       throw new Error('NOT_FOUND: Requirement not found in this workspace.');
     }
+    const scope = await loadFeatureReadScope(workspaceId, actorId, member.role);
+    await assertRequirementReadable(workspaceId, requirementId, scope);
 
     const links = await TaskRequirementModel.findAll({
       where: { workspaceId, requirementId },
@@ -183,7 +209,12 @@ class RequirementService {
       order: [['sequence', 'ASC']],
     });
 
-    const linkedTasks = links.map((l) => {
+    // A shared Requirement lists only the Features this reader may open.
+    const readableLinks = links.filter(
+      ({ task }) =>
+        scope === null || (task && isFeatureReadable(scope, task.parentTaskId || task.id)),
+    );
+    const linkedTasks = readableLinks.map((l) => {
       const task = l.task;
       return {
         taskId: l.taskId,
@@ -214,6 +245,12 @@ class RequirementService {
     if (!requirement) {
       throw new Error('NOT_FOUND: Requirement not found in this workspace.');
     }
+
+    await assertRequirementReadable(
+      workspaceId,
+      requirementId,
+      await loadFeatureReadScope(workspaceId, actorId, member.role),
+    );
 
     const acceptanceCriteria = await AcceptanceCriterionModel.findAll({
       where: { workspaceId, requirementId },

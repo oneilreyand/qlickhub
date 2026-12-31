@@ -569,6 +569,19 @@ describe('FCM Push & Persistent In-App Notification API & Triggers', () => {
         }),
       );
 
+      // The mentioned Developer works on this Feature, so the text may reach them (ADR-062).
+      await taskService.createTask(
+        ownerUser.id,
+        CreateTaskSchema.parse({
+          workspaceId: workspace.id,
+          parentTaskId: task.id,
+          deliveryArea: 'backend',
+          effort: 'm',
+          title: 'Payment Integration Backend',
+          assigneeId: devUser.id,
+        }),
+      );
+
       // QA user posts comment on task mentioning dev and owner
       await taskDiscussionService.createTaskComment(qaUser.id, workspace.id, task.id, {
         body: 'Found an edge case with multi-currency tokens @dev',

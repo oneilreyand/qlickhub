@@ -45,6 +45,10 @@ import {
   getActorMembership,
   logActivity,
 } from '../tasks/internal/taskLifecycle.js';
+import {
+  assertFeatureReadable,
+  loadFeatureReadScope,
+} from '../tasks/internal/featureContentAccess.js';
 import { formatTask } from '../tasks/internal/taskQuery.js';
 import {
   persistReviewedDraftInTransaction,
@@ -593,12 +597,16 @@ export const featureSpecService = {
 
   async getById(workspaceId: string, specId: string, actorId: string): Promise<FeatureSpec> {
     return sequelize.transaction(async (transaction) => {
-      await getActorMembership(workspaceId, actorId, transaction);
+      const membership = await getActorMembership(workspaceId, actorId, transaction);
       const spec = await FeatureSpecModel.findOne({
         where: { id: specId, workspaceId },
         transaction,
       });
       if (!spec) throw new Error('NOT_FOUND: Feature Spec not found in this workspace.');
+      assertFeatureReadable(
+        await loadFeatureReadScope(workspaceId, actorId, membership.role, transaction),
+        spec.featureTaskId,
+      );
       return toResource(spec, transaction);
     });
   },
@@ -609,11 +617,15 @@ export const featureSpecService = {
     filter: { featureTaskId?: string } = {},
   ): Promise<FeatureSpec[]> {
     return sequelize.transaction(async (transaction) => {
-      await getActorMembership(workspaceId, actorId, transaction);
+      const membership = await getActorMembership(workspaceId, actorId, transaction);
+      const scope = await loadFeatureReadScope(workspaceId, actorId, membership.role, transaction);
+      if (filter.featureTaskId) assertFeatureReadable(scope, filter.featureTaskId);
       const specs = await FeatureSpecModel.findAll({
         where: {
           workspaceId,
-          ...(filter.featureTaskId ? { featureTaskId: filter.featureTaskId } : {}),
+          ...(filter.featureTaskId
+            ? { featureTaskId: filter.featureTaskId }
+            : scope && { featureTaskId: { [Op.in]: [...scope] } }),
         },
         order: [['updatedAt', 'DESC']],
         limit: 50,

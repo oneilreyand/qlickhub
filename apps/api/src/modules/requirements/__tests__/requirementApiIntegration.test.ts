@@ -972,12 +972,18 @@ describe('Requirement HTTP API Integration Tests (AGY-1.1 and AGY-1.2)', () => {
     assert.strictEqual(updatedCriterion.id, firstCriterionId);
     assert.strictEqual(updatedCriterion.code, 'AC-1');
 
-    const devListResponse = await fetch(
+    // This Developer has no work on the Feature that uses the Requirement (AUTH-013, ADR-062).
+    const unrelatedDevResponse = await fetch(
       `${baseUrl}/workspaces/${workspace1.id}/requirements/${requirement.id}/acceptance-criteria`,
       { headers: { Cookie: devCookie } },
     );
-    assert.strictEqual(devListResponse.status, 200);
-    const devList = ((await devListResponse.json()) as any).acceptanceCriteria;
+    assert.strictEqual(unrelatedDevResponse.status, 403);
+    const poListResponse = await fetch(
+      `${baseUrl}/workspaces/${workspace1.id}/requirements/${requirement.id}/acceptance-criteria`,
+      { headers: { Cookie: poCookie } },
+    );
+    assert.strictEqual(poListResponse.status, 200);
+    const devList = ((await poListResponse.json()) as any).acceptanceCriteria;
     assert.deepStrictEqual(
       devList.map((criterion: any) => criterion.sequence),
       [1, 2, 3],

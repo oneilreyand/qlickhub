@@ -117,6 +117,25 @@ describe('Feature Spec AI Plan service (P5b: AC-5.4, AC-5.7)', () => {
     });
   }
 
+  /** Reading a Spec follows the Feature (AUTH-013, ADR-062): give both a Subtask on it. */
+  async function putTeamOnFeature(featureTaskId: string) {
+    for (const [member, deliveryArea] of [
+      [dev, 'backend'],
+      [qa, 'qa'],
+    ] as const) {
+      await TaskModel.create({
+        workspaceId: workspace.id,
+        parentTaskId: featureTaskId,
+        deliveryArea,
+        title: `Subtask ${deliveryArea}`,
+        status: 'todo',
+        priority: 'medium',
+        reporterId: po.id,
+        assigneeId: member.id,
+      });
+    }
+  }
+
   async function answerAll(specId: string) {
     const questions = await featureSpecAiService.listQuestions(workspace.id, specId, po.id);
     for (const question of questions) {
@@ -145,6 +164,7 @@ describe('Feature Spec AI Plan service (P5b: AC-5.4, AC-5.7)', () => {
       ],
     };
     await featureSpecAiService.generateQuestions(po.id, workspace.id, spec.id);
+    await putTeamOnFeature(spec.featureTaskId);
     const stored = await featureSpecAiService.listQuestions(workspace.id, spec.id, dev.id);
     assert.deepStrictEqual(
       stored.map((q) => q.text),
@@ -152,7 +172,7 @@ describe('Feature Spec AI Plan service (P5b: AC-5.4, AC-5.7)', () => {
     );
   });
 
-  test('AC-5.7: Developer and QA cannot ask the AI or answer; every member can read the questions', async () => {
+  test('AC-5.7: Developer and QA cannot ask the AI or answer; only people on the Feature read the questions', async () => {
     const spec = await createSpec();
     const questions = await featureSpecAiService.generateQuestions(po.id, workspace.id, spec.id);
     for (const actor of [dev, qa]) {
@@ -177,6 +197,13 @@ describe('Feature Spec AI Plan service (P5b: AC-5.4, AC-5.7)', () => {
         }),
         /FORBIDDEN/,
       );
+      await assert.rejects(
+        featureSpecAiService.listQuestions(workspace.id, spec.id, actor.id),
+        /FORBIDDEN/,
+      );
+    }
+    await putTeamOnFeature(spec.featureTaskId);
+    for (const actor of [dev, qa]) {
       const visible = await featureSpecAiService.listQuestions(workspace.id, spec.id, actor.id);
       assert.strictEqual(visible.length, 3);
     }
