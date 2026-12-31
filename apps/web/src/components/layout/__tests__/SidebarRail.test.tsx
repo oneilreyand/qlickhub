@@ -45,9 +45,11 @@ describe('Sidebar rail (UI-LIGHT-MOTION)', () => {
     expect(rail(renderAt('/my-tasks').container)).toHaveAttribute('data-rail', 'false');
   });
 
-  it('keeps the full Sidebar, without a pin, where the folder tree is shown', () => {
+  it('behaves the same on Task Hub, where the folders open together with the Sidebar', () => {
     const { container } = renderAt('/work?tab=tasks');
+    expect(rail(container)).toHaveAttribute('data-rail', 'true');
+    expect(screen.getByRole('navigation', { name: 'Hierarki folder' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sematkan sidebar' }));
     expect(rail(container)).toHaveAttribute('data-rail', 'false');
-    expect(screen.queryByRole('button', { name: 'Sematkan sidebar' })).not.toBeInTheDocument();
   });
 });

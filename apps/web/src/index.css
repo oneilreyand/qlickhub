@@ -385,37 +385,40 @@
 }
 
 /*
- * Desktop Sidebar rail: 56px at rest, 240px over the page on hover, keyboard focus, or while the
- * workspace menu is open. Touch screens and browsers without :has() keep the full Sidebar.
+ * Desktop Sidebar rail: 56px at rest, 240px on hover, keyboard focus, or while the workspace menu
+ * is open, on every page. It stays in the page flow, so the content narrows instead of being
+ * covered. Touch screens and browsers without :has() keep the full Sidebar.
  */
+:root {
+  /* Where a Drawer that keeps the Sidebar visible starts. */
+  --app-sidebar-width: 15rem;
+}
+
+.rail-hint {
+  opacity: 0;
+}
+
 @media (min-width: 1024px) and (hover: hover) {
   @supports selector(:has(*)) {
+    :root:has(.app-rail[data-rail='true']) {
+      --app-sidebar-width: 3.5rem;
+    }
+
     .rail-pin {
       display: inline-flex;
     }
 
-    .app-rail[data-rail='true'] {
-      width: 3.5rem;
-      z-index: 40;
-    }
-
-    .app-rail-panel,
-    .rail-label,
-    .rail-indicator {
+    .app-rail,
+    .app-rail :is(.rail-label, .rail-hint, .rail-indicator) {
       transition-duration: 200ms;
       transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Wait a moment before opening, so passing over the rail does not open it. */
-    .app-rail[data-rail='true'] :is(.app-rail-panel, .rail-label) {
-      transition-delay: 100ms;
+    .app-rail {
+      transition-property: width;
     }
 
-    .app-rail-panel {
-      transition-property: width, box-shadow;
-    }
-
-    .app-rail .rail-label {
+    .app-rail :is(.rail-label, .rail-hint) {
       transition-property: opacity;
     }
 
@@ -423,18 +426,21 @@
       width: 14rem;
     }
 
-    .app-rail[data-rail='true'] .app-rail-panel {
-      box-shadow: 8px 0 24px rgb(0 0 0 / 0.08);
+    /* Wait a moment, so passing over the rail does not move the page. */
+    .app-rail[data-rail='true'],
+    .app-rail[data-rail='true'] :is(.rail-label, .rail-hint) {
+      transition-delay: 100ms;
     }
 
     .app-rail[data-rail='true']:not(:hover, :has(:focus-visible), :has([data-rail-hold])) {
-      .app-rail-panel {
-        width: 3.5rem;
-        box-shadow: none;
-      }
+      width: 3.5rem;
 
       .rail-label {
         opacity: 0;
+      }
+
+      .rail-hint {
+        opacity: 1;
       }
 
       .rail-indicator {
@@ -456,8 +462,8 @@
 
   .card-lift,
   .slide-indicator,
-  .app-rail-panel,
-  .app-rail .rail-label {
+  .app-rail,
+  .app-rail :is(.rail-label, .rail-hint) {
     transition: none !important;
   }
 }

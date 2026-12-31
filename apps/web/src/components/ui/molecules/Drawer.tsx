@@ -166,7 +166,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       {/* Backdrop */}
       <div
         className={`fixed ${preserveAppHeader ? 'top-20' : 'top-0'} inset-x-0 bottom-0 ${
-          preserveAppSidebar ? 'lg:left-60' : ''
+          preserveAppSidebar ? 'lg:left-[var(--app-sidebar-width)]' : ''
         } bg-[#22201F]/40 backdrop-blur-xs transition-opacity duration-300 ease-in-out dark:bg-black/70 ${
           isBackdropVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
@@ -178,7 +178,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       {preserveAppSidebar && (
         <div
           data-testid="drawer-sidebar-cover"
-          className="fixed inset-y-0 left-0 hidden w-60 lg:block"
+          className="fixed inset-y-0 left-0 hidden w-[var(--app-sidebar-width)] lg:block"
           onClick={handleInitiateClose}
           aria-hidden="true"
         />
@@ -187,7 +187,7 @@ export const Drawer: React.FC<DrawerProps> = ({
       {/* Container anchored to the right edge with justify-end so it extends strictly from right to left */}
       <div
         className={`fixed ${preserveAppHeader ? 'top-20' : 'inset-y-0'} bottom-0 right-0 ${
-          preserveAppSidebar ? 'lg:left-60' : ''
+          preserveAppSidebar ? 'lg:left-[var(--app-sidebar-width)]' : ''
         } flex justify-end max-w-full pointer-events-none transition-[padding] duration-300 ease-in-out ${
           isFullScreen ? 'pl-0' : 'sm:pl-10 pl-0'
         }`}

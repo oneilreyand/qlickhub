@@ -153,8 +153,8 @@ describe('Drawer', () => {
     const backdrop = overlayRoot.firstElementChild;
     const container = screen.getByRole('dialog').parentElement as HTMLElement;
 
-    expect(backdrop).toHaveClass('lg:left-60');
-    expect(container).toHaveClass('lg:left-60');
+    expect(backdrop).toHaveClass('lg:left-[var(--app-sidebar-width)]');
+    expect(container).toHaveClass('lg:left-[var(--app-sidebar-width)]');
 
     fireEvent.click(screen.getByTestId('drawer-sidebar-cover'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -168,6 +168,8 @@ describe('Drawer', () => {
     );
 
     expect(screen.queryByTestId('drawer-sidebar-cover')).not.toBeInTheDocument();
-    expect(screen.getByRole('dialog').parentElement).not.toHaveClass('lg:left-60');
+    expect(screen.getByRole('dialog').parentElement).not.toHaveClass(
+      'lg:left-[var(--app-sidebar-width)]',
+    );
   });
 });
