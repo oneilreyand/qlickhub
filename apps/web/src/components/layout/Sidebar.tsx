@@ -15,6 +15,7 @@ import {
   MessageSquareWarning,
   Bug,
   Rocket,
+  Folder,
   Pin,
   PinOff,
 } from 'lucide-react';
@@ -45,7 +46,7 @@ import {
 interface SidebarProps {
   onCloseMobile?: () => void;
   isPinned?: boolean;
-  /** Shows the pin button; omit where the Sidebar cannot become a rail. */
+  /** Shows the pin button; omit in the phone drawer, where there is no rail. */
   onTogglePin?: () => void;
 }
 
@@ -359,30 +360,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
         </nav>
         {showFolders && (
-          <div className="mt-4 border-t border-stone-100 px-3 pt-4 dark:border-stone-800/80">
-            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400 dark:text-stone-500">
-              Folder workspace
-            </p>
-            <div className="pr-0.5">
-              <FolderTree
-                folders={folders}
-                selectedFolderId={selectedFolderId || null}
-                isUnfiledSelected={isUnfiledSelected}
-                // Jumlah berasal dari daftar Task Hub; di halaman Feature yang dibuka langsung
-                // daftar itu belum dimuat, jadi angka disembunyikan daripada menampilkan 0.
-                totalTasks={
-                  isFeaturePage && workspaceFeatureCount === 0 ? undefined : workspaceFeatureCount
-                }
-                isLoading={isFolderLoading}
-                error={folderError}
-                userRole={activeWorkspace?.role}
-                onSelectFolder={handleSelectFolder}
-                onSelectUnfiled={handleSelectUnfiled}
-                onCreateFolder={handleCreateFolder}
-                onRenameFolder={handleRenameFolder}
-                onArchiveFolder={handleArchiveFolder}
-                onRetry={() => activeWorkspaceId && dispatch(fetchFolderTree(activeWorkspaceId))}
-              />
+          <div className="relative mt-4 border-t border-stone-100 pt-4 dark:border-stone-800/80">
+            {/* On the rail only this icon hints at the folders. */}
+            <Folder
+              className="rail-hint pointer-events-none absolute left-5 top-4 h-4 w-4 text-stone-400"
+              aria-hidden="true"
+            />
+            <div className="rail-label px-3">
+              <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-stone-400 dark:text-stone-500">
+                Folder workspace
+              </p>
+              <div className="pr-0.5">
+                <FolderTree
+                  folders={folders}
+                  selectedFolderId={selectedFolderId || null}
+                  isUnfiledSelected={isUnfiledSelected}
+                  // Jumlah berasal dari daftar Task Hub; di halaman Feature yang dibuka langsung
+                  // daftar itu belum dimuat, jadi angka disembunyikan daripada menampilkan 0.
+                  totalTasks={
+                    isFeaturePage && workspaceFeatureCount === 0 ? undefined : workspaceFeatureCount
+                  }
+                  isLoading={isFolderLoading}
+                  error={folderError}
+                  userRole={activeWorkspace?.role}
+                  onSelectFolder={handleSelectFolder}
+                  onSelectUnfiled={handleSelectUnfiled}
+                  onCreateFolder={handleCreateFolder}
+                  onRenameFolder={handleRenameFolder}
+                  onArchiveFolder={handleArchiveFolder}
+                  onRetry={() => activeWorkspaceId && dispatch(fetchFolderTree(activeWorkspaceId))}
+                />
+              </div>
             </div>
           </div>
         )}

@@ -7,7 +7,7 @@ export function isFeaturePath(pathname: string): boolean {
   );
 }
 
-/** Pages where the Sidebar shows the folder tree, so it stays open instead of becoming a rail. */
+/** Pages where the Sidebar also shows the folder tree. */
 export function showsFolderTree(pathname: string, search: string): boolean {
   const isTaskHub = pathname === '/work' && new URLSearchParams(search).get('tab') === 'tasks';
   return isTaskHub || isFeaturePath(pathname);

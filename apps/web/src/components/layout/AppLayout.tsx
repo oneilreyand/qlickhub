@@ -18,11 +18,7 @@ import { SessionTimeoutModal } from '../auth/SessionTimeoutModal';
 import { RoleOnboardingModal } from '../ui/organisms/RoleOnboardingModal';
 import { CommandPaletteModal } from '../ui/molecules/CommandPaletteModal';
 import { isOnboardingDismissed } from '../../lib/storage/browserStorage';
-import {
-  readSidebarPinned,
-  showsFolderTree,
-  writeSidebarPinned,
-} from '../../lib/utils/sidebarRail';
+import { readSidebarPinned, writeSidebarPinned } from '../../lib/utils/sidebarRail';
 import { ErrorBoundary } from '../ui/organisms/ErrorBoundary';
 
 const EMPTY_TASKS: Task[] = [];
@@ -40,8 +36,6 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
   const showOnboardingModal = useAppSelector(selectShowOnboardingModal);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [sidebarPinned, setSidebarPinned] = useState(readSidebarPinned);
-  // Pages with the folder tree always keep the full Sidebar; elsewhere it rests as an icon rail.
-  const needsFullSidebar = showsFolderTree(location.pathname, location.search);
 
   const toggleSidebarPinned = () => {
     writeSidebarPinned(!sidebarPinned);
@@ -130,17 +124,12 @@ export const AppLayoutContent: React.FC<AppLayoutProps> = ({ children }) => {
         </div>
       )}
 
-      {/* The rail widens over the page on hover or keyboard focus (index.css); the page never reflows. */}
+      {/* An icon rail until hover or keyboard focus widens it (index.css); the page makes room. */}
       <aside
-        className="app-rail hidden h-screen w-60 shrink-0 lg:sticky lg:top-0 lg:block"
-        data-rail={!sidebarPinned && !needsFullSidebar}
+        className="app-rail hidden h-screen w-60 shrink-0 overflow-hidden border-r border-stone-200/80 bg-white dark:border-stone-800/80 dark:bg-[#141413] lg:sticky lg:top-0 lg:block"
+        data-rail={!sidebarPinned}
       >
-        <div className="app-rail-panel h-full w-60 overflow-hidden border-r border-stone-200/80 bg-white dark:border-stone-800/80 dark:bg-[#141413]">
-          <Sidebar
-            isPinned={sidebarPinned}
-            onTogglePin={needsFullSidebar ? undefined : toggleSidebarPinned}
-          />
-        </div>
+        <Sidebar isPinned={sidebarPinned} onTogglePin={toggleSidebarPinned} />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
