@@ -31,11 +31,17 @@ test.beforeAll(async () => {
   });
 });
 
+/** Null while a page is still loading, so expect.poll keeps waiting instead of failing at once. */
 const edges = (page: Page) =>
-  page.evaluate(() => ({
-    sidebar: Math.round(document.querySelector('.app-rail')!.getBoundingClientRect().right),
-    content: Math.round(document.querySelector('main')!.getBoundingClientRect().left),
-  }));
+  page.evaluate(() => {
+    const sidebar = document.querySelector('.app-rail');
+    const content = document.querySelector('main');
+    if (!sidebar || !content) return null;
+    return {
+      sidebar: Math.round(sidebar.getBoundingClientRect().right),
+      content: Math.round(content.getBoundingClientRect().left),
+    };
+  });
 
 test('the Sidebar rests at 56px and the page makes room when it opens', async ({
   page,
