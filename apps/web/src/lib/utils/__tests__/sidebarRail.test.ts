@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe('sidebarRail', () => {
-  it('keeps the full Sidebar only on pages with the folder tree', () => {
+  it('shows the folder tree only on Task Hub and Feature pages', () => {
     expect(showsFolderTree('/work', '?tab=tasks')).toBe(true);
     expect(showsFolderTree('/work/features/feat-1', '')).toBe(true);
     expect(showsFolderTree('/projects/p-1/tasks/t-1', '')).toBe(true);

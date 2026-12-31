@@ -94,10 +94,10 @@ graph TD
   pemilih workspace, **Semua workspace** membaca seluruh workspace yang boleh dilihat, **Kelola**
   berisi orang dan pengaturan. Owner/Admin tidak melihat Beranda dan mulai dari Leader Hub; satu
   menu "Bug & Tiket" mencakup `/bugs` dan `/tickets`; Galeri Komponen hanya di build development.
-- Di desktop dengan mouse, Sidebar beristirahat sebagai rel ikon 56px dan melebar menjadi 240px **di
-  atas** konten saat di-hover, saat fokus keyboard, atau saat pemilih workspace terbuka
-  (UI-LIGHT-MOTION). Tombol sematkan membuatnya tetap terbuka (tersimpan per browser). Task Hub dan
-  halaman Feature selalu memakai Sidebar penuh karena memuat folder; layar sentuh juga penuh.
+- Di desktop dengan mouse, Sidebar beristirahat sebagai rel ikon 56px di **semua** halaman dan melebar
+  menjadi 240px saat di-hover, saat fokus keyboard, atau saat pemilih workspace terbuka. Konten ikut
+  menyempit, tidak tertutup (SIDEBAR-RAIL-CONSISTENT). Folder Task Hub dan Feature muncul saat Sidebar
+  terbuka. Tombol sematkan membuatnya tetap terbuka (tersimpan per browser); layar sentuh selalu penuh.
 - Gerak UI cukup CSS, 100–250ms, tanpa library: `useSlidingIndicator` untuk penanda menu/tab aktif
   dan `.card-lift` hanya untuk kartu yang bisa diklik. Semua gerak baru wajib berhenti pada
   `prefers-reduced-motion`.
