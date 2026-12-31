@@ -19,7 +19,7 @@ const asDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 export const shortDate = (isoDate: string) => formatter.format(asDate(isoDate));
 
 /** "22–24 Des", or "30 Des – 2 Jan" when the month changes. */
-function dateRange(from: string, to: string): string {
+export function dateRange(from: string, to: string): string {
   if (from === to) return shortDate(from);
   return from.slice(0, 7) === to.slice(0, 7)
     ? `${asDate(from).getUTCDate()}–${shortDate(to)}`

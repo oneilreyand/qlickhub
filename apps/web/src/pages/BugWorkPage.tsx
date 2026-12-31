@@ -383,9 +383,31 @@ export const BugWorkPage: React.FC = () => {
     }));
 
   return (
-    <div className="space-y-4">
-      {canTriage && (
-        <div className="mx-auto max-w-4xl">
+    <BugWorkView
+      bug={bug}
+      history={history}
+      reporterName={bug.createdBy ? memberName(bug.createdBy) : undefined}
+      canFix={canFix}
+      canRetest={canRetest}
+      retestUnavailableReason={hasRetestOrigin ? null : RETEST_NEEDS_TEST_RESULT}
+      canReopen={canReopen}
+      reopenReason={reopenReason}
+      isBusy={isBusy}
+      error={actionError}
+      onBack={() => navigate(returnTo, { state: returnState })}
+      backLabel={getBackLabel(returnTo, 'Tugas Saya')}
+      onOpenFeature={() =>
+        navigate(`/work/features/${bug.featureTaskId}`, {
+          state: { returnTo: `${location.pathname}${location.search}` },
+        })
+      }
+      onStart={handleStart}
+      onResolve={handleResolve}
+      onStartRetest={handleStartRetest}
+      onReopen={handleReopen}
+      onSetScope={canSetScope ? handleSetScope : undefined}
+      triagePanel={
+        canTriage && (
           <BugTriagePanel
             source={bug.source}
             estimatedSeverity={bug.severity}
@@ -396,34 +418,10 @@ export const BugWorkPage: React.FC = () => {
             error={actionError}
             onSubmit={handleTriage}
           />
-        </div>
-      )}
-      <BugWorkView
-        bug={bug}
-        history={history}
-        reporterName={bug.createdBy ? memberName(bug.createdBy) : undefined}
-        canFix={canFix}
-        canRetest={canRetest}
-        retestUnavailableReason={hasRetestOrigin ? null : RETEST_NEEDS_TEST_RESULT}
-        canReopen={canReopen}
-        reopenReason={reopenReason}
-        isBusy={isBusy}
-        error={actionError}
-        onBack={() => navigate(returnTo, { state: returnState })}
-        backLabel={getBackLabel(returnTo, 'Tugas Saya')}
-        onOpenFeature={() =>
-          navigate(`/work/features/${bug.featureTaskId}`, {
-            state: { returnTo: `${location.pathname}${location.search}` },
-          })
-        }
-        onStart={handleStart}
-        onResolve={handleResolve}
-        onStartRetest={handleStartRetest}
-        onReopen={handleReopen}
-        onSetScope={canSetScope ? handleSetScope : undefined}
-      />
-      {isProductionBug && (
-        <div className="mx-auto max-w-4xl">
+        )
+      }
+      followUpPanel={
+        isProductionBug && (
           <ProductionBugFollowUpPanel
             bug={bug}
             testCases={followUpTestCases}
@@ -432,8 +430,8 @@ export const BugWorkPage: React.FC = () => {
             error={actionError}
             onSave={handleSaveFollowUp}
           />
-        </div>
-      )}
-    </div>
+        )
+      }
+    />
   );
 };

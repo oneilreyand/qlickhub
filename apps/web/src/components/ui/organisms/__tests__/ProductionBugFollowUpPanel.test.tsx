@@ -71,19 +71,22 @@ describe('ProductionBugFollowUpPanel', () => {
 
     const saveBtn = screen.getByRole('button', { name: 'Simpan tindak lanjut' });
     expect(saveBtn).toBeDisabled();
+    expect(saveBtn).toHaveAccessibleDescription('Pilih penyebab lolos untuk menyimpan.');
 
-    fireEvent.change(screen.getByLabelText('Penyebab lolos'), {
+    fireEvent.change(screen.getByLabelText('Penyebab lolos (wajib)'), {
       target: { value: 'no_test_case' },
     });
     expect(saveBtn).toBeDisabled();
+    expect(saveBtn).toHaveAccessibleDescription('Pilih Test Case tindak lanjut untuk menyimpan.');
 
     fireEvent.change(screen.getByLabelText(/Test Case tindak lanjut/), {
       target: { value: '66666666-6666-4666-8666-666666666666' },
     });
-    fireEvent.change(screen.getByLabelText('Jumlah user terdampak'), {
+    fireEvent.change(screen.getByLabelText('Jumlah user terdampak (opsional)'), {
       target: { value: '42' },
     });
     expect(saveBtn).not.toBeDisabled();
+    expect(screen.queryByText(/untuk menyimpan\.$/)).toBeNull();
 
     fireEvent.click(saveBtn);
     expect(onSave).toHaveBeenCalledWith({

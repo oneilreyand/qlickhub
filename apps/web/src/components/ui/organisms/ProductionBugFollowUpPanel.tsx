@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { ClipboardCheck } from 'lucide-react';
 import {
   BUG_ESCAPE_CAUSE_LABELS,
   BugEscapeCauseSchema,
@@ -72,8 +71,7 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
   const requiresNote = escapeCause === 'other';
   const parsedCount =
     affectedUserCount.trim() === '' ? null : Number.parseInt(affectedUserCount.trim(), 10);
-  const countInvalid =
-    parsedCount !== null && (Number.isNaN(parsedCount) || parsedCount < 0);
+  const countInvalid = parsedCount !== null && (Number.isNaN(parsedCount) || parsedCount < 0);
 
   const isComplete =
     Boolean(bug.escapeCause) &&
@@ -81,13 +79,14 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
       Boolean(bug.followUpTestCaseId)) &&
     (bug.escapeCause !== 'other' || Boolean(bug.escapeCauseNote?.trim()));
 
-  const canSubmit =
-    canEdit &&
-    !isBusy &&
-    Boolean(escapeCause) &&
-    !countInvalid &&
-    (!requiresTestCase || Boolean(followUpTestCaseId)) &&
-    (!requiresNote || escapeCauseNote.trim().length > 0);
+  const saveBlocker = !escapeCause
+    ? 'Pilih penyebab lolos untuk menyimpan.'
+    : requiresTestCase && !followUpTestCaseId
+      ? 'Pilih Test Case tindak lanjut untuk menyimpan.'
+      : requiresNote && !escapeCauseNote.trim()
+        ? 'Tulis catatan penyebab lolos untuk menyimpan.'
+        : null;
+  const canSubmit = canEdit && !isBusy && !countInvalid && !saveBlocker;
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -106,14 +105,13 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
     '—';
 
   return (
-    <Card className="space-y-4 p-4 sm:p-5" aria-labelledby="production-bug-follow-up-title">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-0.5">
+    <Card className="min-w-0 space-y-4 p-5" aria-labelledby="production-bug-follow-up-title">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-0.5">
           <h2
             id="production-bug-follow-up-title"
-            className="flex items-center gap-2 text-sm font-bold text-stone-900 dark:text-stone-100"
+            className="text-base font-bold text-stone-900 dark:text-stone-100"
           >
-            <ClipboardCheck className="h-4 w-4 text-emerald-500" aria-hidden="true" />
             Tindak lanjut bug produksi
           </h2>
           <p className="text-xs text-stone-600 dark:text-stone-400">
@@ -161,7 +159,7 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
               id="bug-escape-cause"
-              label="Penyebab lolos"
+              label="Penyebab lolos (wajib)"
               value={escapeCause}
               onChange={(event) => setEscapeCause(event.target.value as BugEscapeCause | '')}
               required
@@ -176,7 +174,7 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
 
             <Input
               id="bug-affected-users"
-              label="Jumlah user terdampak"
+              label="Jumlah user terdampak (opsional)"
               type="number"
               min={0}
               step={1}
@@ -184,6 +182,7 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
               value={affectedUserCount}
               onChange={(event) => setAffectedUserCount(event.target.value)}
               placeholder="Contoh: 120"
+              className="bg-white"
             />
           </div>
 
@@ -211,6 +210,7 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
             value={escapeCauseNote}
             onChange={(event) => setEscapeCauseNote(event.target.value)}
             placeholder="Jelaskan akar masalah lolos ke produksi atau alasan lainnya."
+            className="bg-white"
             required={requiresNote}
           />
 
@@ -220,12 +220,21 @@ export const ProductionBugFollowUpPanel: React.FC<ProductionBugFollowUpPanelProp
             </p>
           )}
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            {saveBlocker && (
+              <p
+                id="bug-follow-up-blocker"
+                className="text-xs text-stone-600 max-sm:w-full dark:text-stone-400"
+              >
+                {saveBlocker}
+              </p>
+            )}
             <Button
               type="submit"
               variant="primary"
               isLoading={isBusy}
               disabled={!canSubmit}
+              aria-describedby={saveBlocker ? 'bug-follow-up-blocker' : undefined}
               className="min-h-10 w-full sm:w-auto"
             >
               Simpan tindak lanjut

@@ -271,8 +271,9 @@ describe('LeaderWorkloadView (ROLE-WORKLOAD WL-2)', () => {
     expect(fixes).toHaveTextContent('Bug Critical, 3 hari kerja');
     fireEvent.click(within(fixes).getByRole('button', { name: 'Saldo ganda' }));
     expect(onOpenBug).toHaveBeenCalledWith(BUG);
-    const overdue = within(dialog).getByText('Lewat tenggat');
-    expect(overdue.closest('li')).toHaveTextContent('API refund');
+    const overdue = within(dialog).getByRole('region', { name: 'Subtask lewat tenggat (1)' });
+    expect(overdue).toHaveTextContent('API refund');
+    expect(within(dialog).queryByRole('region', { name: /^Subtask terjadwal/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole('button', { name: 'API refund' }));
     expect(onOpenSubtask).toHaveBeenCalledWith(SUBTASK);
     expect(dialog).toHaveTextContent('3 kerjaan lain di workspace yang tidak ditampilkan di sini');
