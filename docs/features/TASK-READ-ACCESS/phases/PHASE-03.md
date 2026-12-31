@@ -11,7 +11,7 @@
 - Persetujuan: Owner, chat 2026-12-27 (K6–K8) dan 2026-12-31 "ok jalankan yang sudah kita rencanakan".
 - Path: `apps/api/src/modules/**` yang disebut di §2 beserta test-nya, `taskDocument.ts` (tipe relasi),
   `featureSpecPolicy.ts` (komentar), `docs/**` terkait, `TODO.md`.
-- Urutan: aturan → test gagal → perubahan → test. Push, PR, merge, dan Production belum disetujui.
+- Urutan: aturan → test gagal → perubahan → test. Push dan PR draf disetujui 2026-12-31; merge menunggu Owner.
 - WRA: 6/16 — layer 1, authorization 2, ketersinggungan 2, validasi 1; tanpa migrasi atau perubahan kontrak.
 
 ## 2. Log perubahan
@@ -37,4 +37,4 @@ tidak diubah (ADR-062).
 
 ## 5. Hasil
 
-Kandidat lokal teruji; belum ada PR, CI, verifikasi independen, atau rilis.
+Kandidat teruji dalam PR draf; belum ada verifikasi independen atau rilis.

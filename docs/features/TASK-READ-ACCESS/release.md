@@ -10,7 +10,7 @@
 | ----- | ----------------------------- | ---- | ----------------------------------------------------------------------------------------------------- | ------------------------- |
 | 1     | #124 (`cb8d23be`, 2026-11-12) | 2    | `docs/adr/**`, `docs/1_ARCHITECTURE.md`, `docs/POLICY_REGISTRY.md`, `apps/api/src/http/middleware/**` | ya                        |
 | 2     | belum dibuat                  | 2    | `docs/adr/**`, `docs/1_ARCHITECTURE.md`                                                               | ya                        |
-| 3     | belum dibuat                  | 2    | `docs/adr/**`, `docs/1_ARCHITECTURE.md`, `docs/POLICY_REGISTRY.md`, `apps/api/src/policies/**`        | ya                        |
+| 3     | PR draf                       | 2    | `docs/adr/**`, `docs/1_ARCHITECTURE.md`, `docs/POLICY_REGISTRY.md`, `apps/api/src/policies/**`        | ya                        |
 
 Tanpa migrasi. Rollback: revert PR.
 
