@@ -101,7 +101,7 @@ function renderPage(role = 'dev') {
       },
     },
   });
-  render(
+  return render(
     <Provider store={store}>
       <MemoryRouter initialEntries={[`/work/subtasks/${subtaskId}`]}>
         <Routes>
@@ -265,6 +265,74 @@ describe('SubtaskWorkPage', () => {
     });
     renderPage();
     expect(await screen.findByRole('checkbox')).toBeChecked();
+  });
+
+  const showAs = (values: Partial<Task>) =>
+    mocks.getTask.mockImplementation((_w: string, id: string) =>
+      Promise.resolve(id === subtaskId ? { ...subtask, ...values } : parent),
+    );
+
+  it('starts the fix of returned work through in_progress (RFA-191)', async () => {
+    showAs({ status: 'changes_requested', reviewNotes: 'Spasi di depan NIK' });
+    mocks.updateTask.mockResolvedValue({ ...subtask, status: 'in_progress' });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Mulai perbaikan' }));
+    await waitFor(() =>
+      expect(mocks.updateTask).toHaveBeenCalledWith(workspaceId, subtaskId, {
+        status: 'in_progress',
+      }),
+    );
+  });
+
+  it.each(['po', 'admin', 'owner'])('lets %s approve work in review (RFA-190)', async (role) => {
+    showAs({ status: 'in_review', assigneeId: 'other-dev' });
+    mocks.updateTask.mockResolvedValue({ ...subtask, status: 'done' });
+    renderPage(role);
+    fireEvent.click(await screen.findByRole('button', { name: 'Setujui' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, setujui' }));
+    await waitFor(() =>
+      expect(mocks.updateTask).toHaveBeenCalledWith(workspaceId, subtaskId, { status: 'done' }),
+    );
+  });
+
+  it.each([
+    ['done', 'in_progress'],
+    ['canceled', 'todo'],
+  ] as const)('reopens %s work as %s with the reason (RFA-190)', async (from, to) => {
+    showAs({ status: from, assigneeId: 'other-dev' });
+    mocks.updateTask.mockResolvedValue({ ...subtask, status: to });
+    renderPage('po');
+    fireEvent.click(await screen.findByRole('button', { name: 'Buka kembali' }));
+    fireEvent.change(screen.getByLabelText(/Alasan dibuka kembali/), {
+      target: { value: 'Ganti pelaksana' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Buka kembali Subtask' }));
+    await waitFor(() =>
+      expect(mocks.updateTask).toHaveBeenCalledWith(workspaceId, subtaskId, {
+        status: to,
+        reviewNotes: 'Ganti pelaksana',
+      }),
+    );
+  });
+
+  it('blocks self-approval for PO and Admin, as the server does', async () => {
+    showAs({ status: 'in_review' });
+    for (const role of ['po', 'admin']) {
+      const { unmount } = renderPage(role);
+      expect(await screen.findByText(/harus disetujui orang lain/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Setujui' })).not.toBeInTheDocument();
+      unmount();
+    }
+    renderPage('owner');
+    expect(await screen.findByRole('button', { name: 'Setujui' })).toBeInTheDocument();
+  });
+
+  it.each(['dev', 'qa'])('shows no Planner decision to %s', async (role) => {
+    showAs({ status: 'in_review' });
+    renderPage(role);
+    expect(await screen.findByRole('heading', { name: 'Menunggu review QA' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Setujui' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Minta perbaikan' })).not.toBeInTheDocument();
   });
 
   it('is read-only for a developer who is not assigned', async () => {

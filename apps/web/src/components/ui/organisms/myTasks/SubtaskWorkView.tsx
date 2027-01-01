@@ -127,6 +127,8 @@ export interface SubtaskWorkViewProps {
   /** Panel tambahan bergaya ClickUp (Relasi/Hambatan & Lampiran) di area kiri. */
   attachmentsSlot?: React.ReactNode;
   relationsSlot?: React.ReactNode;
+  /** Keputusan Planner (setujui, minta perbaikan, buka kembali); kosong untuk peran lain. */
+  reviewSlot?: React.ReactNode;
 }
 
 /**
@@ -171,6 +173,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   onLoadActivity,
   attachmentsSlot,
   relationsSlot,
+  reviewSlot,
 }) => {
   const requirementNodes = useMemo(
     () =>
@@ -212,15 +215,20 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
   const stepLabel = (index: number) =>
     isRevision && index === currentIndex ? 'Perlu perbaikan' : FLOW[index].label;
   const reviewerName = subtask.reviewedBy ? resolveMemberName?.(subtask.reviewedBy) : undefined;
-  const canStart = canChangeStatus && subtask.status === 'todo';
-  const canSend =
-    canChangeStatus && (subtask.status === 'in_progress' || subtask.status === 'changes_requested');
+  // FLOW-001: kerjaan yang dikembalikan dimulai lagi dulu (changes_requested → in_progress), baru dikirim.
+  const canStart = canChangeStatus && (subtask.status === 'todo' || isRevision);
+  const canSend = canChangeStatus && subtask.status === 'in_progress';
+  const reviewNote = subtask.reviewNotes?.trim();
+  const showReviewNote = ['todo', 'in_progress'].includes(subtask.status) && Boolean(reviewNote);
   const showCriteria = () =>
     document
       .getElementById('subtask-ac-section')
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const nextStepText =
-    subtask.status === 'todo'
+  const nextStepText = isRevision
+    ? canStart
+      ? 'baca catatannya, lalu mulai perbaikan.'
+      : 'menunggu Developer memperbaiki.'
+    : subtask.status === 'todo'
       ? canStart
         ? 'mulai kerjakan subtask ini.'
         : 'menunggu Developer mulai mengerjakan.'
@@ -347,6 +355,24 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
         </section>
       )}
 
+      {showReviewNote && (
+        <section
+          aria-labelledby="subtask-review-note-title"
+          className="rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800/70 dark:bg-amber-950/30"
+        >
+          <h2
+            id="subtask-review-note-title"
+            className="text-sm font-bold text-amber-900 dark:text-amber-200"
+          >
+            Catatan peninjau
+          </h2>
+          <FormattedText
+            content={reviewNote!}
+            className="mt-1 text-sm text-amber-950 dark:text-amber-100"
+          />
+        </section>
+      )}
+
       <div className="space-y-3 rounded-2xl border border-stone-200/80 bg-white p-3 dark:border-stone-800 dark:bg-[#1C1A19]">
         <ol aria-label="Status subtask" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
           {FLOW.map((step, index) => {
@@ -385,7 +411,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
           </p>
           {canStart ? (
             <Button variant="primary" size="sm" isLoading={isUpdatingStatus} onClick={onStart}>
-              Mulai dikerjakan
+              {isRevision ? 'Mulai perbaikan' : 'Mulai dikerjakan'}
             </Button>
           ) : canSend && criteria.length > 0 ? (
             <button
@@ -616,7 +642,7 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
         {(canSend || subtask.status === 'in_review') && (
           <SubtaskHandoffCard
             state={subtask.status === 'in_review' ? 'in_review' : 'ready'}
-            isRevision={isRevision}
+            isRevision={showReviewNote}
             checkedCount={checkedCount}
             totalCriteria={criteria.length}
             isActorAssignee={isActorAssignee}
@@ -627,6 +653,8 @@ export const SubtaskWorkView: React.FC<SubtaskWorkViewProps> = ({
             onShowCriteria={showCriteria}
           />
         )}
+
+        {reviewSlot}
 
         {testExecutions !== undefined && (
           <DeveloperTestCasesSection

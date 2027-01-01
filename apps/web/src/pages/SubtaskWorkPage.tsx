@@ -6,11 +6,13 @@ import type {
   ParentTaskDeliveryTrace,
   SubtaskAcceptanceCheck,
   TaskComment,
+  TaskStatus,
 } from '@qlick/contracts';
 import { Skeleton } from '../components/ui/atoms/Skeleton';
 import { AccessRestricted } from '../components/ui/organisms/AccessRestricted';
 import { ErrorBoundaryFallback } from '../components/ui/organisms/ErrorBoundary';
 import { QaSubtaskWorkSection } from './QaSubtaskWorkSection';
+import { SubtaskReviewCard } from '../components/ui/organisms/myTasks/SubtaskReviewCard';
 import { SubtaskWorkView } from '../components/ui/organisms/myTasks/SubtaskWorkView';
 import { useTaskWithParent } from '../lib/hooks/useTaskWithParent';
 import { taskService } from '../lib/api/taskService';
@@ -256,15 +258,20 @@ export const SubtaskWorkPage: React.FC = () => {
   };
 
   const changeStatus = async (
-    status: 'in_progress' | 'in_review',
+    status: TaskStatus,
     successMessage: string,
-    handoffMessage?: string,
+    options: { handoffMessage?: string; reviewNotes?: string } = {},
   ) => {
     if (!activeWorkspaceId || !task) return;
+    const { handoffMessage, reviewNotes } = options;
     setIsUpdatingStatus(true);
     try {
       await dispatch(
-        updateTask({ workspaceId: activeWorkspaceId, taskId: task.id, input: { status } }),
+        updateTask({
+          workspaceId: activeWorkspaceId,
+          taskId: task.id,
+          input: reviewNotes ? { status, reviewNotes } : { status },
+        }),
       ).unwrap();
       dispatch(enqueueSnackbar(successMessage, 'success'));
       if (status === 'in_review' && handoffMessage) {
@@ -466,9 +473,16 @@ export const SubtaskWorkPage: React.FC = () => {
               },
             });
         }}
-        onStart={() => void changeStatus('in_progress', 'Subtask mulai dikerjakan')}
+        onStart={() =>
+          void changeStatus(
+            'in_progress',
+            task.status === 'changes_requested' ? 'Perbaikan dimulai' : 'Subtask mulai dikerjakan',
+          )
+        }
         onSendToQa={(message) =>
-          void changeStatus('in_review', 'Subtask dikirim ke QA untuk diverifikasi', message)
+          void changeStatus('in_review', 'Subtask dikirim ke QA untuk diverifikasi', {
+            handoffMessage: message,
+          })
         }
         onPostComment={postComment}
         onUpdateComment={updateComment}
@@ -486,6 +500,30 @@ export const SubtaskWorkPage: React.FC = () => {
         onLoadActivity={(page = 1, append = false) => void loadActivity(page, append)}
         attachmentsSlot={attachmentsContent}
         relationsSlot={relationsContent}
+        reviewSlot={
+          isPlanner ? (
+            <SubtaskReviewCard
+              key={task.status}
+              status={task.status}
+              // The server lets only the Owner approve their own work (assertCanMutateTask).
+              canApprove={!isActorAssignee || userRole.toLowerCase() === 'owner'}
+              isSaving={isUpdatingStatus}
+              onApprove={() => void changeStatus('done', 'Subtask disetujui')}
+              onRequestChanges={(reviewNotes) =>
+                void changeStatus('changes_requested', 'Subtask dikembalikan ke Developer', {
+                  reviewNotes,
+                })
+              }
+              onReopen={(reviewNotes) =>
+                void changeStatus(
+                  task.status === 'canceled' ? 'todo' : 'in_progress',
+                  'Subtask dibuka kembali',
+                  { reviewNotes },
+                )
+              }
+            />
+          ) : undefined
+        }
       />
       {activeWorkspaceId && userRole === 'dev' && parentTask && (
         <div className="mx-auto mt-4 max-w-[1360px]">

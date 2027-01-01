@@ -399,6 +399,38 @@ describe('Work mutations follow responsibility (AUTH-021, FLOW-014, ADR-063)', (
     assert.strictEqual(subtask.assigneeId, users.dev3.id);
   });
 
+  test('FLOW-001 returned work goes back to review only after the Developer starts the fix (RFA-191)', async () => {
+    const subtask = await createSubtask({ assigneeId: users.dev.id, status: 'in_review' });
+    const path = `/tasks/${subtask.id}`;
+    await expectStatus('po', 200, 'PATCH', path, {
+      status: 'changes_requested',
+      reviewNotes: 'Tolak NIK dengan spasi di depan',
+    });
+    await expectStatus('dev', 403, 'PATCH', path, { status: 'in_review' });
+    await expectStatus('dev', 200, 'PATCH', path, { status: 'in_progress' });
+    await expectStatus('dev', 200, 'PATCH', path, { status: 'in_review' });
+    await subtask.reload();
+    // The note stays on the Subtask so the Developer and the reviewer can read it while it is fixed.
+    assert.strictEqual(subtask.reviewNotes, 'Tolak NIK dengan spasi di depan');
+  });
+
+  test('FLOW-014 a Planner reopens finished and canceled work with a reason (RFA-190)', async () => {
+    for (const [from, to] of [
+      ['done', 'in_progress'],
+      ['canceled', 'todo'],
+    ] as const) {
+      const subtask = await createSubtask({ assigneeId: users.dev.id, status: from });
+      await expectStatus('dev', 403, 'PATCH', `/tasks/${subtask.id}`, { status: to });
+      await expectStatus('po', 200, 'PATCH', `/tasks/${subtask.id}`, {
+        status: to,
+        reviewNotes: 'Ganti pelaksana',
+      });
+      await subtask.reload();
+      assert.strictEqual(subtask.status, to);
+      assert.strictEqual(subtask.reviewNotes, 'Ganti pelaksana');
+    }
+  });
+
   test('AC-6 only a QA member can be given a QA Subtask (RFA-033)', async () => {
     const subtask = await createSubtask({ deliveryArea: 'qa', assigneeId: users.qa.id });
     for (const key of ['po', 'admin', 'owner', 'dev']) {
