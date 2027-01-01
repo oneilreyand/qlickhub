@@ -72,3 +72,4 @@ the decision history, then follow its links to the canonical rule and implementa
 | [ADR-061](ADR-061-THREE-STATUS-COLORS.md)                                     | Three colors: blue, amber, rose; areas are neutral (Accepted)          |
 | [ADR-062](ADR-062-FEATURE-CONTENT-READ-ACCESS.md)                             | Feature content follows Feature access on every door (Accepted)        |
 | [ADR-063](ADR-063-WORK-CHANGES-FOLLOW-RESPONSIBILITY.md)                      | Work is changed by the person responsible for it                       |
+| [ADR-064](ADR-064-TEST-CASE-WITH-EVERY-CHANGE.md)                             | Every application change names its Test Cases (Accepted)               |

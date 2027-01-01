@@ -177,6 +177,49 @@ test('runtime change is authorized by an approved Breakdown or approved quick ca
   );
 });
 
+test('a runtime change names its Test Case or says why none is needed (TEST-002)', () => {
+  const ids = new Set(['AKS-01']);
+  const errorsFor = (line, extra = {}) =>
+    evaluateChanges(
+      [
+        { status: 'M', file: 'apps/web/src/x.tsx' },
+        { status: 'M', file: 'docs/plans/quick/FIX-1.md' },
+        ...Object.keys(extra).map((file) => ({ status: 'M', file })),
+      ],
+      read({ 'docs/plans/quick/FIX-1.md': `${quick('Disetujui')}\n${line}\n`, ...extra }),
+      ids,
+    ).errors;
+
+  assert.match(errorsFor('')[0], /must state "\*\*Test Case:\*\*/);
+  assert.match(errorsFor('**Test Case:** AKS-99')[0], /AKS-99, which is not in/);
+  assert.match(errorsFor('**Test Case:** Tidak perlu')[0], /without a reason/);
+  assert.deepEqual(errorsFor('**Test Case:** AKS-01'), []);
+  assert.deepEqual(errorsFor('**Test Case:** Tidak perlu — hanya berkas test yang berubah.'), []);
+  // The card of older work may be touched in the same PR without answering again.
+  assert.deepEqual(
+    errorsFor('**Test Case:** AKS-01', { 'docs/plans/quick/OLD.md': quick('Selesai') }),
+    [],
+  );
+
+  const feature = (testing) =>
+    evaluateChanges(
+      [
+        { status: 'M', file: 'apps/web/src/x.tsx' },
+        { status: 'M', file: 'docs/features/DEMO/testing.md' },
+      ],
+      read({
+        'docs/features/DEMO/README.md': tracker(
+          ['Selesai', 'Selesai', 'Selesai', 'Disetujui'],
+          ['a', 'b', 'c', 'Owner 2026-10-13'],
+        ),
+        'docs/features/DEMO/testing.md': testing,
+      }),
+      ids,
+    ).errors;
+  assert.match(feature('# Test')[0], /docs\/features\/DEMO\/testing\.md must state/);
+  assert.deepEqual(feature('**Test Case:** AKS-01'), []);
+});
+
 test('a new single-file Feature Card is rejected', () => {
   const { errors } = evaluateChanges(
     [{ status: 'A', file: 'docs/features/NEW_THING.md' }],

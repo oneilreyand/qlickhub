@@ -255,4 +255,27 @@ describe('Task relations HTTP / PostgreSQL Integration (MY-WORK-REPORT P4)', () 
     assert.strictEqual(related.from.isRedacted, true);
     assert.ok(!text.includes(tasks.C1.title) && !text.includes(ws.C.name));
   });
+
+  test('relation history never names the other task to someone who cannot open it (RFA-055)', async () => {
+    const created = await call('po', 'POST', 'A', `/${tasks.A1.id}/relations`, {
+      targetTaskId: tasks.XB.id,
+      type: 'relates_to',
+    });
+    assert.strictEqual(created.status, 201, created.text);
+    const own = await call('devA', 'GET', 'A', `/${tasks.A1.id}/activity`);
+    const feed = await fetch(`${baseUrl}/workspaces/${ws.A.id}/activities?limit=100`, {
+      headers: { Cookie: cookies.devA },
+    });
+    const feedText = await feed.text();
+    for (const [name, status, text] of [
+      ['task history', own.status, own.text],
+      ['Workspace history', feed.status, feedText],
+    ] as const) {
+      assert.strictEqual(status, 200, `${name}: ${text}`);
+      assert.ok(text.includes('relation_added'), `${name} still records the relation`);
+      assert.ok(!text.includes(tasks.XB.id), `${name} carries the id`);
+      assert.ok(!text.includes(tasks.XB.title), `${name} carries the title`);
+    }
+    await TaskRelationModel.destroy({ where: { id: created.body.data.id } });
+  });
 });

@@ -25,6 +25,8 @@
 | AC-2 Gagal: tetap di Zona Bahaya Workspace yang sama dan jendelanya tetap terbuka | E2                              | `WorkspaceSettingsPage.test.tsx`                                       |
 | AC-3 Tombol Kembali tidak membuka Zona Bahaya lagi                                | E4 lokal                        | `workspace-permanent-delete.spec.ts`                                   |
 
+**Test Case:** HPS-04
+
 ## Approval Window
 
 - Task / baseline: DANGER-ZONE-EXIT @ `cde90827`

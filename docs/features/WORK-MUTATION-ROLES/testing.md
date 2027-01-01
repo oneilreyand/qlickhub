@@ -4,6 +4,8 @@
 **Gerbang:** G5 — verifier independen atau CI yang mencakup seluruh AC
 **Applicable Policy IDs:** AI-003, AI-004, AI-008, AI-010, TEST-001, DOC-005, AUTH-003, AUTH-021, AUTH-022, FLOW-014
 
+**Test Case:** AKS-08, AKS-09, AKS-10, AKS-11, AKS-12, AKS-13, AKS-24, AKS-25, KRJ-01, KRJ-02, KRJ-03, KRJ-04, KRJ-05, KRJ-06, KRJ-07, KRJ-08, KRJ-09, KRJ-10, TCD-01, TCD-02, TCD-03
+
 ## 1. Matriks AC → bukti
 
 | AC          | Bukti tercapai | Test                                                                               |
