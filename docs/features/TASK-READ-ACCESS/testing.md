@@ -4,6 +4,8 @@
 **Gerbang:** G5 — verifier independen atau CI yang mencakup seluruh AC
 **Applicable Policy IDs:** AI-003, AI-004, AI-008, AI-010, TEST-001, DOC-005, AUTH-013
 
+**Test Case:** AKS-01, AKS-02, AKS-03, AKS-04, AKS-05, AKS-06, AKS-07, AKS-14, AKS-15, AKS-16, AKS-17, AKS-18, AKS-19, AKS-20, AKS-21, AKS-22, AKS-23, AKS-26
+
 ## 1. Matriks AC → bukti
 
 | AC                | Bukti                                                                                                                                                                                                                         | Level | Status      |

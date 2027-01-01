@@ -9,8 +9,9 @@ Standar dengan [Feature folder template](../features/_template/README.md).
 
 Buat kartu dengan `npm run sdlc:new -- quick <TASK-ID>`; kartu tersimpan di
 [`docs/plans/quick/`](quick/README.md). PR yang mengubah kode aplikasi hanya lolos CI bila kartu
-berstatus `Disetujui` atau `Selesai`, WRA ≤ 4, baris `**Disetujui:**` terisi, dan tidak ada
-placeholder `<…>`, `TBD`, atau `YYYY-MM-DD`.
+berstatus `Disetujui` atau `Selesai`, WRA ≤ 4, baris `**Disetujui:**` terisi, tidak ada
+placeholder `<…>`, `TBD`, atau `YYYY-MM-DD`, dan baris `**Test Case:**` menunjuk
+[katalog Test Case](../test-cases/README.md) atau menjelaskan mengapa tidak perlu (`TEST-002`).
 
 ```md
 # QUICK — <TASK-ID> <judul>
@@ -36,6 +37,8 @@ Status yang diizinkan: Draft, Menunggu persetujuan, Disetujui, Selesai, Blocked.
 | AC         | Bukti yang dibutuhkan (E-level) | Perintah / observasi       |
 | ---------- | ------------------------------- | -------------------------- |
 | AC-1 <...> | E2                              | <npm test -- file.test.ts> |
+
+**Test Case:** <ID dari docs/test-cases, atau "Tidak perlu — alasannya">
 
 ## Approval Window
 

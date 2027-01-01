@@ -123,6 +123,7 @@ graph TD
 | Why an architectural or product decision was made                                  | [Architecture decision index](adr/README.md)                                                      |
 | One vertical feature across PO, Backend, Frontend, and QA                          | [Feature knowledge cards](features/README.md) — folder overview, role paths, and shared contracts |
 | Current implementation priority and status                                         | [TODO](../TODO.md)                                                                                |
+| Test Cases of this application, manual and automated                               | [Test Case catalogue](test-cases/README.md)                                                       |
 | Plans and implementation proposals                                                 | [Plans index](plans/README.md)                                                                    |
 | Commands run and evidence actually observed                                        | [Reports index](reports/README.md)                                                                |
 | Local, Preview, and Production configuration and deployment                        | [Deployment & Environments](DEPLOYMENT_AND_ENVIRONMENTS.md)                                       |

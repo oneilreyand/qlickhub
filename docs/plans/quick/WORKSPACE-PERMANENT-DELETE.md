@@ -31,6 +31,8 @@
 | AC-6 Semua folder Google Drive milik Workspace terhapus                                 | E2                              | `googleDriveWorkspaceDeletion.test.ts` (Drive tiruan)                        |
 | AC-7 Alur lewat layar, Owner dan Admin, desktop dan ponsel                              | E4 lokal                        | `workspace-permanent-delete.spec.ts`                                         |
 
+**Test Case:** HPS-01, HPS-02, HPS-03, HPS-05, HPS-06, HPS-07
+
 ## Approval Window
 
 - Task / baseline: WORKSPACE-PERMANENT-DELETE @ `b3791dff`

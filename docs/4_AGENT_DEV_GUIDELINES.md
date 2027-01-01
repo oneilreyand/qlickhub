@@ -479,6 +479,10 @@ satu-file tetap sah dan tidak wajib dimigrasi kecuali Feature tersebut dikerjaka
   (`apps/`, `packages/`, `api/`, `database/`) tanpa folder Feature yang ikut berubah dan tahap 3
   Breakdown-nya disetujui, atau Quick Card yang disetujui; serta (b) penambahan Feature Card
   satu-file baru.
+- **Test Case (`TEST-002`, [ADR-064](adr/ADR-064-TEST-CASE-WITH-EVERY-CHANGE.md)).** `sdlc:check` juga
+  menolak perubahan kode aplikasi bila Quick Card atau `testing.md` Feature-nya tidak memuat baris
+  `**Test Case:**` berisi ID dari [katalog Test Case](test-cases/README.md), atau `Tidak perlu — ` diikuti
+  alasannya. `npm run tc:check` menolak Test Case yang isiannya kurang atau yang tes otomatisnya hilang.
 - Pemeriksaan ini membuktikan bahwa gerbang **tercatat**; kebenaran isi dan persetujuan di chat tetap
   diverifikasi manusia atau verifikator sesuai §2A.F.
 - **Kelengkapan dokumen (`DOC-006`, [ADR-033](adr/ADR-033-DOCUMENTATION-COMPLETENESS-RATCHET.md)).**

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { loadCatalogue, validateTestCaseLine } from './checkTestCases.mjs';
 
 // SDLC gate enforcement (ADR-030, SDLC-002). Static rules run inside `docs:check`;
 // change rules run in CI with `--base <ref>`.
@@ -224,9 +225,10 @@ export function isQuickCard(file) {
 
 /**
  * Change rules. `changes` is [{ status: 'A'|'M'|'D'|..., file }].
- * `readFile(repoRelativePath)` returns content at HEAD or null.
+ * `readFile(repoRelativePath)` returns content at HEAD or null. `testCaseIds` is the Set of IDs in the
+ * Test Case catalogue; without it the Test Case rule (TEST-002) is not evaluated.
  */
-export function evaluateChanges(changes, readFile) {
+export function evaluateChanges(changes, readFile, testCaseIds = null) {
   const errors = [];
   const present = changes.filter((change) => change.status !== 'D');
 
@@ -273,6 +275,13 @@ export function evaluateChanges(changes, readFile) {
         'Scaffold with: npm run sdlc:new -- feature <FEATURE-ID>  |  npm run sdlc:new -- quick <TASK-ID>',
       ].join('\n  '),
     );
+  } else if (testCaseIds) {
+    // One record that answers the question is enough: a PR may also touch the card of older work.
+    const problems = authorizedBy.map((record) => {
+      const file = record.endsWith('.md') ? record : `${record}/testing.md`;
+      return validateTestCaseLine(readFile(file) ?? '', file, testCaseIds);
+    });
+    if (problems.every((list) => list.length > 0)) errors.push(...problems.flat());
   }
   return { errors, runtimeFiles, authorizedBy };
 }
@@ -305,6 +314,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const { errors, runtimeFiles, authorizedBy } = evaluateChanges(
       changedFiles(base),
       readAtWorktree,
+      new Set(loadCatalogue().map((testCase) => testCase.id)),
     );
     if (errors.length > 0) {
       console.error(`SDLC check failed with ${errors.length} error(s):`);

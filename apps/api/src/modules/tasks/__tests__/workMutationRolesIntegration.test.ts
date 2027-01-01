@@ -389,6 +389,16 @@ describe('Work mutations follow responsibility (AUTH-021, FLOW-014, ADR-063)', (
     }
   });
 
+  test('AC-5 a reopened Subtask can change its assignee (RFA-032)', async () => {
+    await createMember('dev3', 'dev');
+    const subtask = await createSubtask({ assigneeId: users.dev.id, status: 'done' });
+    const path = `/tasks/${subtask.id}`;
+    await expectStatus('po', 200, 'PATCH', path, { status: 'in_progress' });
+    await expectStatus('po', 200, 'PATCH', path, { assigneeId: users.dev3.id });
+    await subtask.reload();
+    assert.strictEqual(subtask.assigneeId, users.dev3.id);
+  });
+
   test('AC-6 only a QA member can be given a QA Subtask (RFA-033)', async () => {
     const subtask = await createSubtask({ deliveryArea: 'qa', assigneeId: users.qa.id });
     for (const key of ['po', 'admin', 'owner', 'dev']) {
