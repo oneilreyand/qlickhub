@@ -74,6 +74,10 @@ export interface BugWorkViewProps {
   onReopen?: (reason: string) => Promise<void>;
   /** QA/Owner/Admin (QA-012): set the release scope; omitted = read-only. */
   onSetScope?: (scope: BugScope) => Promise<void>;
+  /** Panel triase, selebar halaman di atas isi Bug. */
+  triagePanel?: React.ReactNode;
+  /** Tindak lanjut bug produksi: sejajar dengan riwayat; tanpa ini riwayat tetap di kolom kiri. */
+  followUpPanel?: React.ReactNode;
 }
 
 function formatDate(value: string | null | undefined): string {
@@ -106,6 +110,8 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
   onStartRetest,
   onReopen,
   onSetScope,
+  triagePanel,
+  followUpPanel,
 }) => {
   const [isResolving, setIsResolving] = useState(false);
   const [values, setValues] = useState<BugResolveValues>({
@@ -170,6 +176,50 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
     }
   };
 
+  const historyCard = (
+    <section aria-labelledby="bug-history" className={`${cardClass} space-y-3 p-5`}>
+      <h2 id="bug-history" className={cardTitleClass}>
+        Riwayat perbaikan dan retest
+      </h2>
+      {!history || history.cycles.length === 0 ? (
+        <p className="text-sm text-stone-500 dark:text-stone-400">
+          Belum ada perbaikan yang dikirim.
+        </p>
+      ) : (
+        history.cycles.map((cycle) => (
+          <article
+            key={cycle.resolutionEvent.id}
+            className="space-y-1.5 rounded-xl border border-stone-200 p-3 dark:border-stone-800"
+          >
+            <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              Siklus perbaikan #{cycle.sequence}
+            </p>
+            <p className="text-sm text-stone-800 dark:text-stone-200">
+              {cycle.resolutionEvent.resolutionNotes}
+            </p>
+            <p className="text-xs text-stone-600 dark:text-stone-400">
+              Kandidat: {cycle.resolutionEvent.candidateFingerprint}
+            </p>
+            {cycle.evidenceLinks.map((link) => (
+              <EvidenceCard key={link.id} link={link} onPreview={setPreview} />
+            ))}
+            <p className="text-xs text-stone-700 dark:text-stone-300">
+              {cycle.retestAttempt
+                ? `Retest: ${
+                    cycle.retestAttempt.outcome === 'verified' ? 'terverifikasi' : 'dibuka kembali'
+                  }${
+                    cycle.retestAttempt.result?.actualResult
+                      ? ` — ${cycle.retestAttempt.result.actualResult}`
+                      : ''
+                  }`
+                : 'Retest: belum dilakukan'}
+            </p>
+          </article>
+        ))
+      )}
+    </section>
+  );
+
   return (
     <TaskDetailPageFrame
       title={bug.title}
@@ -183,6 +233,7 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
         </Button>
       }
     >
+      {triagePanel && <div className="mb-4">{triagePanel}</div>}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
         <ol aria-label="Status Bug" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
           {FLOW.map((step, index) => {
@@ -413,31 +464,37 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
                     : ''}
                 </p>
               )}
-              {originCase?.expectedResult && (
-                <div className="rounded-xl bg-[#F1F9DC] p-3 dark:bg-[#253014]">
-                  <p className="text-xs font-semibold uppercase text-[#3F6212] dark:text-[#B1E743]">
-                    Hasil yang diharapkan
-                  </p>
-                  <p className="text-sm text-stone-900 dark:text-stone-100">
-                    {originCase.expectedResult}
-                  </p>
-                </div>
-              )}
-              {origin?.actualResult && (
-                <div>
-                  <p className="text-xs font-semibold uppercase text-stone-600 dark:text-stone-400">
-                    Hasil aktual
-                  </p>
-                  <p className="text-sm text-stone-800 dark:text-stone-200">
-                    {origin.actualResult}
-                  </p>
+              {(originCase?.expectedResult || origin?.actualResult) && (
+                <div
+                  className={`grid gap-3 ${
+                    originCase?.expectedResult && origin?.actualResult ? 'sm:grid-cols-2' : ''
+                  }`}
+                >
+                  {originCase?.expectedResult && (
+                    <div className="min-w-0 rounded-xl bg-[#F1F9DC] p-3 dark:bg-[#253014]">
+                      <p className="text-xs font-semibold text-[#3F6212] dark:text-[#B1E743]">
+                        Hasil yang diharapkan
+                      </p>
+                      <p className="break-words text-sm text-stone-900 dark:text-stone-100">
+                        {originCase.expectedResult}
+                      </p>
+                    </div>
+                  )}
+                  {origin?.actualResult && (
+                    <div className="min-w-0 rounded-xl bg-stone-100 p-3 dark:bg-stone-800">
+                      <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
+                        Hasil aktual
+                      </p>
+                      <p className="break-words text-sm text-stone-900 dark:text-stone-100">
+                        {origin.actualResult}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
               {(originLinks.length > 0 || triageLinks.length > 0) && (
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase text-stone-600 dark:text-stone-400">
-                    Bukti
-                  </p>
+                  <p className="text-xs font-semibold text-stone-600 dark:text-stone-400">Bukti</p>
                   {originLinks.map((link) => (
                     <EvidenceCard key={link.id} link={link} onPreview={setPreview} />
                   ))}
@@ -453,52 +510,17 @@ export const BugWorkView: React.FC<BugWorkViewProps> = ({
             </section>
           )}
 
-          <section aria-labelledby="bug-history" className={`${cardClass} space-y-3 p-5`}>
-            <h2 id="bug-history" className={cardTitleClass}>
-              Riwayat perbaikan dan retest
-            </h2>
-            {!history || history.cycles.length === 0 ? (
-              <p className="text-sm text-stone-500 dark:text-stone-400">
-                Belum ada perbaikan yang dikirim.
-              </p>
-            ) : (
-              history.cycles.map((cycle) => (
-                <article
-                  key={cycle.resolutionEvent.id}
-                  className="space-y-1.5 rounded-xl border border-stone-200 p-3 dark:border-stone-800"
-                >
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                    Siklus perbaikan #{cycle.sequence}
-                  </p>
-                  <p className="text-sm text-stone-800 dark:text-stone-200">
-                    {cycle.resolutionEvent.resolutionNotes}
-                  </p>
-                  <p className="text-xs text-stone-600 dark:text-stone-400">
-                    Kandidat: {cycle.resolutionEvent.candidateFingerprint}
-                  </p>
-                  {cycle.evidenceLinks.map((link) => (
-                    <EvidenceCard key={link.id} link={link} onPreview={setPreview} />
-                  ))}
-                  <p className="text-xs text-stone-700 dark:text-stone-300">
-                    {cycle.retestAttempt
-                      ? `Retest: ${
-                          cycle.retestAttempt.outcome === 'verified'
-                            ? 'terverifikasi'
-                            : 'dibuka kembali'
-                        }${
-                          cycle.retestAttempt.result?.actualResult
-                            ? ` — ${cycle.retestAttempt.result.actualResult}`
-                            : ''
-                        }`
-                      : 'Retest: belum dilakukan'}
-                  </p>
-                </article>
-              ))
-            )}
-          </section>
+          {!followUpPanel && historyCard}
         </div>
 
-        <aside aria-label="Info Bug" className={`${cardClass} p-5`}>
+        {followUpPanel && (
+          <div className="grid min-w-0 gap-4 lg:col-span-2 lg:row-start-2 lg:grid-cols-2">
+            {followUpPanel}
+            {historyCard}
+          </div>
+        )}
+
+        <aside aria-label="Info Bug" className={`${cardClass} p-5 lg:col-start-2 lg:row-start-1`}>
           <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-2 gap-y-3 text-sm">
             <dt className="text-stone-600 dark:text-stone-400">Status</dt>
             <dd className="font-semibold text-stone-900 dark:text-stone-100">

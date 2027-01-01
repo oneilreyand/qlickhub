@@ -4,9 +4,10 @@ import {
   type LeaderQueueItem,
   type LeaderWorkload,
   type LeaderWorkloadMember,
+  type LeaderWorkloadSubtask,
   type TaskStatus,
 } from '@qlick/contracts';
-import { queueItemText, shortDate } from '../../../../features/leader/workloadText';
+import { dateRange, queueItemText, shortDate } from '../../../../features/leader/workloadText';
 import { Modal } from '../../molecules/Modal';
 import { TaskStatusBadge } from '../../molecules/TaskStatusBadge';
 import { LoadStatusChip } from './LoadStatusChip';
@@ -25,6 +26,11 @@ export interface WorkloadMemberDialogProps {
 
 const MUTED = 'text-xs text-stone-500 dark:text-stone-400';
 
+const LIST =
+  'divide-y divide-stone-200 border-t border-stone-200 dark:divide-stone-800 dark:border-stone-800';
+/** Subtask, Jadwal, Effort, Status: the same tracks for the header and every row. */
+const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_5rem_9.5rem] sm:gap-x-3';
+
 const Title: React.FC<{ text: string; onOpen?: () => void }> = ({ text, onOpen }) =>
   onOpen ? (
     <button
@@ -38,9 +44,19 @@ const Title: React.FC<{ text: string; onOpen?: () => void }> = ({ text, onOpen }
     <span className="text-sm font-semibold break-words text-stone-900 dark:text-white">{text}</span>
   );
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+const Section: React.FC<{ title: string; isLate?: boolean; children: React.ReactNode }> = ({
+  title,
+  isLate = false,
+  children,
+}) => (
   <section aria-label={title}>
-    <h3 className="text-sm font-bold text-stone-900 dark:text-white">{title}</h3>
+    <h3
+      className={`mb-2 text-sm font-bold ${
+        isLate ? 'text-rose-700 dark:text-rose-300' : 'text-stone-900 dark:text-white'
+      }`}
+    >
+      {title}
+    </h3>
     {children}
   </section>
 );
@@ -53,21 +69,65 @@ const QueueSection: React.FC<{
 }> = ({ title, items, onOpenSubtask, onOpenBug }) =>
   items.length === 0 ? null : (
     <Section title={`${title} (${items.length})`}>
-      <ul className="divide-y divide-stone-100 dark:divide-stone-800">
+      <ul className={LIST}>
         {items.map((item) => {
           const open = item.kind === 'bug' || item.kind === 'retest' ? onOpenBug : onOpenSubtask;
           return (
-            <li key={`${item.kind}:${item.id}`} className="py-3">
-              <Title text={item.title} onOpen={open && (() => open(item.id))} />
-              <p className={MUTED}>
-                {[item.featureTitle, item.workspaceName].filter(Boolean).join(' · ')}
-              </p>
-              <p className="mt-0.5 text-xs font-medium text-stone-700 dark:text-stone-300">
+            <li key={`${item.kind}:${item.id}`} className="gap-4 py-3 sm:flex sm:justify-between">
+              <div className="min-w-0">
+                <Title text={item.title} onOpen={open && (() => open(item.id))} />
+                <p className={MUTED}>
+                  {[item.featureTitle, item.workspaceName].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <p className="mt-1 shrink-0 text-xs font-medium text-stone-700 dark:text-stone-300">
                 {queueItemText(item)}
               </p>
             </li>
           );
         })}
+      </ul>
+    </Section>
+  );
+
+/** Aligned columns from `sm`; on a phone the title comes first and the rest goes below it. */
+const SubtaskSection: React.FC<{
+  title: string;
+  isLate?: boolean;
+  items: LeaderWorkloadSubtask[];
+  onOpen?: (subtaskId: string) => void;
+}> = ({ title, isLate, items, onOpen }) =>
+  items.length === 0 ? null : (
+    <Section title={`${title} (${items.length})`} isLate={isLate}>
+      <div aria-hidden="true" className={`hidden pb-2 font-semibold ${MUTED} ${COLUMNS}`}>
+        <span>Subtask</span>
+        <span>Jadwal</span>
+        <span>Effort</span>
+        <span>Status</span>
+      </div>
+      <ul className={LIST}>
+        {items.map((subtask) => (
+          <li key={subtask.id} className={`py-3 ${COLUMNS}`}>
+            <div className="min-w-0">
+              <Title text={subtask.title} onOpen={onOpen && (() => onOpen(subtask.id))} />
+              <p className={MUTED}>
+                {subtask.featureTitle} · {subtask.workspaceName}
+              </p>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone-700 sm:mt-0 sm:contents dark:text-stone-300">
+              <span className="tabular-nums sm:pt-0.5">
+                {dateRange(subtask.startDate, subtask.dueDate)}
+              </span>
+              <span className="sm:pt-0.5">
+                <span className="sm:sr-only">Effort: </span>
+                {subtask.effort ? TASK_EFFORT_LABEL[subtask.effort] : 'Belum diisi'}
+              </span>
+              <span className="max-sm:ml-auto">
+                <TaskStatusBadge state={subtask.status as TaskStatus} size="sm" />
+              </span>
+            </div>
+          </li>
+        ))}
       </ul>
     </Section>
   );
@@ -92,7 +152,7 @@ export const WorkloadMemberDialog: React.FC<WorkloadMemberDialogProps> = ({
           : undefined
       }
       secondaryActionLabel="Tutup"
-      size="lg"
+      size="2xl"
     >
       {member && (
         <div className="space-y-5">
@@ -112,46 +172,27 @@ export const WorkloadMemberDialog: React.FC<WorkloadMemberDialogProps> = ({
             onOpenSubtask={onOpenSubtask}
             onOpenBug={onOpenBug}
           />
-          <Section title={`Subtask (${member.subtasks.length})`}>
-            {member.subtasks.length === 0 ? (
+          {member.subtasks.length === 0 ? (
+            <Section title="Subtask (0)">
               <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
                 Tidak ada Subtask terjadwal atau lewat tenggat di rentang ini.
               </p>
-            ) : (
-              <ul className="divide-y divide-stone-100 dark:divide-stone-800">
-                {member.subtasks.map((subtask) => (
-                  <li
-                    key={subtask.id}
-                    className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <Title
-                        text={subtask.title}
-                        onOpen={onOpenSubtask && (() => onOpenSubtask(subtask.id))}
-                      />
-                      <p className={MUTED}>
-                        {subtask.featureTitle} · {subtask.workspaceName}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600 dark:text-stone-300">
-                      <span className="tabular-nums">
-                        {shortDate(subtask.startDate)} – {shortDate(subtask.dueDate)}
-                      </span>
-                      {subtask.isOverdue && (
-                        <span className="rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
-                          Lewat tenggat
-                        </span>
-                      )}
-                      <span className="rounded-md bg-stone-100 px-1.5 py-0.5 font-semibold dark:bg-stone-800">
-                        {subtask.effort ? TASK_EFFORT_LABEL[subtask.effort] : 'Tanpa effort'}
-                      </span>
-                      <TaskStatusBadge state={subtask.status as TaskStatus} size="sm" />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Section>
+            </Section>
+          ) : (
+            <>
+              <SubtaskSection
+                title="Subtask lewat tenggat"
+                isLate
+                items={member.subtasks.filter((subtask) => subtask.isOverdue)}
+                onOpen={onOpenSubtask}
+              />
+              <SubtaskSection
+                title="Subtask terjadwal"
+                items={member.subtasks.filter((subtask) => !subtask.isOverdue)}
+                onOpen={onOpenSubtask}
+              />
+            </>
+          )}
           {hidden > 0 && (
             <p className={MUTED}>
               {hidden} kerjaan lain di workspace yang tidak ditampilkan di sini ikut dihitung, tanpa
