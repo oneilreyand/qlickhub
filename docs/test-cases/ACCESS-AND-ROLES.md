@@ -5,7 +5,7 @@
 **Last reviewed:** 2027-01-01
 **Applicable Policy IDs:** AUTH-003, AUTH-007, AUTH-013, AUTH-021, AUTH-022, FLOW-014, DATA-003, DATA-004, TEST-002
 
-Berasal dari perbaikan ROLE-FEATURE-AUDIT di PR #294, #296, #302, dan #305. Cara memakai dan mengimpor ada di
+Berasal dari perbaikan ROLE-FEATURE-AUDIT di PR #294, #296, #302, dan #305, serta SUBTASK-PLANNER-REVIEW. Cara memakai dan mengimpor ada di
 [indeks Test Case](README.md).
 
 ## Akses dan keanggotaan
@@ -431,14 +431,14 @@ Berasal dari perbaikan ROLE-FEATURE-AUDIT di PR #294, #296, #302, dan #305. Cara
 - **Requirement:** REQ-011
 - **Jenis:** Positif
 - **Prioritas:** Sedang
-- **Dijalankan:** Otomatis
-- **Asal:** RFA-031, PR #305
-- **Tes otomatis:** `apps/api/src/modules/tasks/__tests__/workMutationRolesIntegration.test.ts` — "AC-4 a Planner approves Developer work only from review (RFA-031)"
+- **Dijalankan:** Manual
+- **Asal:** RFA-031, RFA-190, PR #305
 - **Prasyarat:** Feature A punya Subtask Developer (Dev A) dan Subtask QA (QA A). QA B dan Dev B anggota Workspace yang sama, tanpa Subtask di Feature A.
 - **Hasil yang diharapkan:** Status menjadi selesai dan PO tercatat sebagai peninjau.
 
-1. Dengan sesi Dev A, kirim Subtask ke QA
-2. Dengan sesi PO, ubah statusnya menjadi selesai
+1. Masuk sebagai Dev A, kirim Subtask ke QA
+2. Masuk sebagai PO, buka halaman Subtask itu, lalu pilih Setujui dan Ya, setujui
+3. Buka tab Aktivitas
 
 ### KRJ-05 — Subtask tidak bisa dibuat langsung selesai
 
@@ -528,6 +528,48 @@ Berasal dari perbaikan ROLE-FEATURE-AUDIT di PR #294, #296, #302, dan #305. Cara
 1. Dengan sesi QA B, kirim permintaan melepas Ringkasan Produk dari Feature A
 2. Kirim permintaan melepas dan menautkan dokumen lain di Feature A
 3. Buka Feature A sebagai PO
+
+### KRJ-11 — Kerjaan yang dikembalikan bisa diperbaiki lalu dikirim ulang
+
+- **Requirement:** REQ-011
+- **Jenis:** Positif
+- **Prioritas:** Tinggi
+- **Dijalankan:** Manual
+- **Asal:** RFA-190, RFA-191
+- **Prasyarat:** Satu Subtask Developer milik Dev A sedang dalam review QA.
+- **Hasil yang diharapkan:** Tombol kirim PO tidak aktif sebelum catatan diisi. Dev A membaca catatan itu sebelum dan selama memperbaiki, lalu Subtask kembali ke Review QA tanpa pesan galat.
+
+1. Masuk sebagai PO, buka halaman Subtask itu, lalu pilih Minta perbaikan
+2. Tulis catatan dan pilih Kembalikan ke Developer
+3. Masuk sebagai Dev A, buka Subtask itu, lalu pilih Mulai perbaikan
+4. Centang semua Selesai jika dan pilih Kirim ulang ke QA
+
+### KRJ-12 — PO membuka kembali Subtask yang selesai, lalu mengganti pelaksananya
+
+- **Requirement:** REQ-011
+- **Jenis:** Positif
+- **Prioritas:** Sedang
+- **Dijalankan:** Manual
+- **Asal:** RFA-190
+- **Prasyarat:** Satu Subtask Developer sudah selesai, dan ada Developer lain dengan spesialisasi yang cocok.
+- **Hasil yang diharapkan:** Subtask tidak bisa dibuka kembali tanpa alasan. Setelah dibuka, statusnya Dikerjakan, alasannya tampil di halaman, dan pelaksana baru tersimpan.
+
+1. Masuk sebagai PO, buka halaman Subtask itu, lalu pilih Buka kembali
+2. Tulis alasan dan pilih Buka kembali Subtask
+3. Buka Feature-nya dan ganti pelaksana Subtask itu
+
+### KRJ-13 — PO dan Admin tidak bisa menyetujui kerjaannya sendiri
+
+- **Requirement:** REQ-011
+- **Jenis:** Negatif
+- **Prioritas:** Sedang
+- **Dijalankan:** Otomatis
+- **Asal:** RFA-190
+- **Tes otomatis:** `apps/web/src/pages/__tests__/SubtaskWorkPage.test.tsx` — "blocks self-approval for PO and Admin, as the server does"
+- **Prasyarat:** Satu Subtask Developer dengan PO sebagai pelaksana, sedang dalam review QA.
+- **Hasil yang diharapkan:** Tombol Setujui tidak ada dan halaman menjelaskan bahwa orang lain yang harus menyetujui.
+
+1. Buka halaman Subtask itu sebagai PO
 
 ## Draf Test Case
 

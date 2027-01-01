@@ -182,7 +182,20 @@ describe('SubtaskWorkView', () => {
         'Perlu perbaikan',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Kirim ulang ke QA' })).toBeInTheDocument();
+    // FLOW-001: the server takes returned work back to review only after the fix was started.
+    expect(screen.queryByRole('button', { name: 'Kirim ulang ke QA' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Mulai perbaikan' })).toBeInTheDocument();
+  });
+
+  it('keeps the revision note and offers Kirim ulang once the fix is started (RFA-191)', () => {
+    const props = setup({
+      subtask: { ...subtask, reviewNotes: 'Validasi NIK belum menolak spasi.' } as Task,
+      acceptanceChecks: [check('a1'), check('a2')],
+    });
+    const note = screen.getByRole('region', { name: 'Catatan peninjau' });
+    expect(within(note).getByText('Validasi NIK belum menolak spasi.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim ulang ke QA' }));
+    expect(props.onSendToQa).toHaveBeenCalledTimes(1);
   });
 
   it('asks to use the discussion when QA sent it back without a note', () => {
